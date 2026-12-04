@@ -15,27 +15,13 @@ jobs:
         run: python3 Tools/pinned_corpus.py report-system-jsc
       - id: units
         if: ${{ !cancelled() }}
+        env:
+          SWIFT_BACKTRACE: enable=yes,interactive=no
         run: swift test --skip-build
       - name: Show the failing Swift test stack on macOS
         if: ${{ failure() && steps.units.outcome == 'failure' }}
         run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          from time import sleep
-          directory = Path.home() / "Library/Logs/DiagnosticReports"
-          for attempt in range(6):
-              files = sorted(directory.glob("*.ips"), key=lambda p: p.stat().st_mtime, reverse=True)
-              report = next((p for p in files if "JavaSwiftCore" in p.name or "testing-helper" in p.name), None)
-              if report:
-                  break
-              sleep(2)
-          if report:
-              payload = report.read_text()
-              _, offset = json.JSONDecoder().raw_decode(payload)
-              crash = json.loads(payload[offset:])
-              print(crash.get("exception"), crash.get("termination"))
-              thread = crash["threads"][crash["faultingThread"]]
-              for frame in thread["frames"][:60]:
-                  print(frame.get("symbol", "?"), frame.get("symbolLocation", frame.get("imageOffset")))
-          PY
+          swift_path="$(xcrun --find swift)"
+          helper="$(dirname "$swift_path")/../libexec/swift/pm/swiftpm-testing-helper"
+          binary="$(swift build --show-bin-path)/JavaSwiftCorePackageTests.xctest/Contents/MacOS/JavaSwiftCorePackageTests"
+          xcrun lldb --batch -o run -k 'thread backtrace -c 30' -- "$helper" --test-bundle-path "$binary" "$binary" --testing-library swift-testing
