@@ -6,10 +6,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 Tools/check_safety.py
-      - run: swift test
+      - run: swift build --build-tests
       - run: python3 -m unittest discover -s Tests/Runner
       - name: Check all corpus scripts against the pinned JSC results
         run: python3 Tools/pinned_corpus.py check-swift --interpreter .build/debug/swiftjs
       - name: Report differences between the runner's JSC and the pinned JSC
         if: ${{ !cancelled() }}
         run: python3 Tools/pinned_corpus.py report-system-jsc
+      - id: units
+        if: ${{ !cancelled() }}
+        run: swift test --skip-build
+      - name: Show the failing Swift test stack on macOS
+        if: ${{ failure() && steps.units.outcome == 'failure' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from time import sleep
+          directory = Path.home() / "Library/Logs/DiagnosticReports"
+          for attempt in range(6):
+              files = sorted(directory.glob("*.ips"), key=lambda p: p.stat().st_mtime, reverse=True)
+              report = next((p for p in files if "JavaSwiftCore" in p.name or "testing-helper" in p.name), None)
+              if report:
+                  break
+              sleep(2)
+          if report:
+              payload = report.read_text()
+              _, offset = json.JSONDecoder().raw_decode(payload)
+              crash = json.loads(payload[offset:])
+              print(crash.get("exception"), crash.get("termination"))
+              thread = crash["threads"][crash["faultingThread"]]
+              for frame in thread["frames"][:60]:
+                  print(frame.get("symbol", "?"), frame.get("symbolLocation", frame.get("imageOffset")))
+          PY
