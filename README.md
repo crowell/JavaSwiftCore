@@ -2,7 +2,7 @@
 
 JavaSwiftCore is a Swift interpreter targeting the observable behavior of JavaScript in JIT-disabled WebKit. It runs scripts independently of JavaScriptCore. Compatibility is partial. The project builds a command-line interpreter, an upstream test shell and an experimental page-script backend for macOS WebKit MiniBrowser.
 
-The standalone interpreter matched JIT-disabled JavaScriptCore’s verdict on all 102,362 default Test262 scenarios in WebKit-7625.2.8.11.9. Both engines passed 86,966 and failed 15,396. WebKit stress coverage remains partial. [Full Test262 results for the current interpreter](TestResults/WebKit-7625.2.8.11.9/standalone-runs/ac64cff35acf/summary.md) · [WebKit stress gaps and watchdog comparison on the first-push build](TestResults/WebKit-7625.2.8.11.9/standalone-runs/cfeef638430a/summary.md)
+The standalone interpreter matched JIT-disabled JavaScriptCore’s verdict on all 102,362 default Test262 scenarios in WebKit-7625.2.8.11.9. Both engines passed 86,966 and failed 15,396. In the full WebKit stress run, JSC alone passed 2,800 of 25,072 configurations, including 368 in the lockdown subset. [Test262, stress and lockdown results for the current interpreter](TestResults/WebKit-7625.2.8.11.9/standalone-runs/ac64cff35acf/summary.md) · [Extended lockdown and watchdog comparisons on the first-push build](TestResults/WebKit-7625.2.8.11.9/standalone-runs/cfeef638430a/summary.md)
 
 ## Run a script
 
