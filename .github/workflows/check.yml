@@ -11,4 +11,5 @@ jobs:
       - name: Check all corpus scripts against the pinned JSC results
         run: python3 Tools/pinned_corpus.py check-swift --interpreter .build/debug/swiftjs
       - name: Report differences between the runner's JSC and the pinned JSC
+        if: ${{ !cancelled() }}
         run: python3 Tools/pinned_corpus.py report-system-jsc

@@ -13,6 +13,7 @@ from compare import (CORPUS, ORACLE, ROOT, SYSTEM_JSC, RunError, bundled_cases,
 from compare_stress import file_digest, native_command, native_identity
 
 VERSION = "WebKit-7625.2.8.11.9"
+TIME_ZONE = "America/Los_Angeles"
 FIXTURE = CORPUS.with_name(VERSION + ".jsonl")
 RECEIPT = ROOT / "TestResults" / VERSION / "standalone-runs/cfeef638430a/test262/test262-summary.json"
 
@@ -23,7 +24,7 @@ def metadata():
     if native["jit_disabled_probe"] is not True or native["source"] != "launched":
         raise RunError("expected a live no-JIT JSC release receipt")
     return {"corpus_sha256": file_digest(CORPUS), "oracle_sha256": file_digest(ORACLE),
-            "webkit_revision": receipt["webkit_revision"], "jit_disabled": True,
+            "webkit_revision": receipt["webkit_revision"], "jit_disabled": True, "time_zone": TIME_ZONE,
             "jsc_sha256": native["binary_sha256"], "framework_sha256": native["framework"]["sha256"]}
 
 
@@ -88,6 +89,8 @@ def main():
     modes.add_parser("check-swift").add_argument("--interpreter", type=Path, required=True)
     modes.add_parser("report-system-jsc").add_argument("--jsc", default=os.environ.get("JSC"))
     args = parser.parse_args()
+    # The corpus constructs local dates within both 2024 daylight-saving transitions.
+    os.environ["TZ"] = TIME_ZONE
     try:
         cases = bundled_cases()
         header = metadata()

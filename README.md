@@ -17,7 +17,7 @@ python3 Tools/compare.py -e 'let log=[]; Promise.resolve(4).then(x=>log.push(x))
 
 The CLI accepts an expression, a UTF-8 file, or standard input and prints a JSON result. The second command compares one script with JSC. The third compares the bundled corpus. The fourth compares a second script after both hosts drain promise jobs in the original realm. Pass file paths to compare your own scripts. The runner uses the JSC environment variable, a jsc executable on PATH, or the macOS framework helper. Select another build with the --jsc option.
 
-GitHub Actions executes every corpus script in Swift and compares its serialized value or exception with a recording from the pinned JIT-disabled WebKit build. A second step executes every script in the runner’s system JSC and reports differences between the two WebKit releases. A shell failure, timeout or malformed response fails either step. Run the same Swift check locally after `swift build`. Regenerating the recording requires the native executable and framework identified in the release receipt.
+GitHub Actions executes every corpus script in Swift and compares its serialized value or exception with a recording from the pinned JIT-disabled WebKit build. Recording and replay use `America/Los_Angeles` so the local-date tests exercise daylight-saving transitions. A separate step executes every script in the runner’s system JSC and reports differences between the two WebKit releases. A shell failure, timeout or malformed response fails either step. Run the same Swift check locally after `swift build`. Regenerating the recording requires the native executable and framework identified in the release receipt.
 
 ~~~sh
 python3 Tools/pinned_corpus.py check-swift --interpreter .build/debug/swiftjs
