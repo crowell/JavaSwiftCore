@@ -18,10 +18,3 @@ jobs:
         env:
           SWIFT_BACKTRACE: enable=yes,interactive=no
         run: swift test --skip-build
-      - name: Show the failing Swift test stack on macOS
-        if: ${{ failure() && steps.units.outcome == 'failure' }}
-        run: |
-          swift_path="$(xcrun --find swift)"
-          helper="$(dirname "$swift_path")/../libexec/swift/pm/swiftpm-testing-helper"
-          binary="$(swift build --show-bin-path)/JavaSwiftCorePackageTests.xctest/Contents/MacOS/JavaSwiftCorePackageTests"
-          xcrun lldb --batch -o run -k 'thread backtrace -c 30' -- "$helper" --test-bundle-path "$binary" "$binary" --testing-library swift-testing

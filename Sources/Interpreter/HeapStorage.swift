@@ -66,11 +66,11 @@ final class HeapStorage {
     }
 
     subscript(_ id: Int) -> HeapObject {
-        _read { yield pages[id >> 8]!.slots[id & 255]!.object }
-        _modify {
+        get { pages[id >> 8]!.slots[id & 255]!.object }
+        set {
             let slot = pages[id >> 8]!.slots[id & 255]!
             if let witness = slot.witness { witness.valid = false; slot.witness = nil }
-            yield &slot.object
+            slot.object = newValue
         }
     }
 
