@@ -1,0 +1,157 @@
+Building for production...
+Build complete! (0.32 sec)
+Test Suite 'All tests' started at 2026-12-04 01:32:19.211.
+Test Suite 'All tests' passed at 2026-12-04 01:32:19.212.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Test contentRulesParseNestedGroupsWithoutRecursingOnTheHostStack() started.
+◇ Test unsupportedSyntaxAndResourceLimitsHaveSeparateOutcomes() started.
+◇ Test nativeRegularExpressionsReturnUTF16CaptureRanges() started.
+◇ Test backgroundRealmsAreIsolatedAndStopBetweenInstructions() started.
+◇ Test scalarCallsKeepTheSignOfZeroAndObserveExternalReads() started.
+◇ Test collectionInsideEvalAndDefaultParametersPreservesOuterObjects() started.
+◇ Test largeGuestStringsExposeTheirUTF16LengthAndContents() started.
+◇ Test intlFormatsTemporalSlotsAndResolvesHistoricalLocalTime() started.
+◇ Test liveChildListSurvivesParentWrapperCollection() started.
+◇ Test stringMatchingConsultsSymbolHooksOnObjects() started.
+◇ Test packedArrayPropertiesSurviveHolesAndLengthChanges() started.
+◇ Test unreachableAsyncApplicationFunctionCompletesOnRealmTeardown() started.
+◇ Test shadowRealmWrapsFunctionsAndCreatesErrorsInTheCaller() started.
+◇ Test explicitErrorsKeepMessageCodeUnits() started.
+◇ Test importMapsMergeInRealmAndRememberSuccessfulResolutions() started.
+◇ Test largeJoinsPreserveHolesAndObservableConversions() started.
+◇ Test datesKeepSubmillisecondsUntilClippingAndParseLocalForms() started.
+◇ Test wasmBuffersRetainTheirStorageAcrossGrowth() started.
+◇ Test collectionInsideArrayCallbackKeepsPartiallyBuiltResult() started.
+◇ Test virtualUTF16RangesPreserveOffsetsAndHashEquality() started.
+◇ Test heapCollectionProtectsPendingPromiseCallbacks() started.
+◇ Test testShellRunsScriptsAndNestedEvaluationsInOneGlobal() started.
+◇ Test contentRulesUseLegacyEscapesAndReportUnsupportedAtoms() started.
+◇ Test deepReexportsAndAwaitedModuleCyclesUseExplicitStacks() started.
+◇ Test collectionPreservesCapturedScopesAndGeneratorContinuations() started.
+◇ Test importedWorkerScriptsRethrowTheOriginalGuestValue() started.
+◇ Test asynchronousApplicationCallsSharePageStateAndSettleOnce() started.
+◇ Test webCoreUserGesturesFollowOnlyTheMicrotasksCapturedWithThem() started.
+◇ Test bigIntegerStringConversionsCrossLimbBoundaries() started.
+◇ Test deeplyLinkedObjectsSerializeWithoutRecursion() started.
+◇ Test wasmFunctionReferencesRequireADeclarationInReachableCode() started.
+◇ Test classicScriptsShareOneDocumentAndCheckpointAfterAnException() started.
+◇ Test browserConsoleReportsGuestFramesAndMessageTypes() started.
+◇ Test wasmFunctionsCrossTheGuestBoundaryAndTrap() started.
+◇ Test inspectorParsesWithoutExecutingAndReportsUTF16Ranges() started.
+◇ Test wasmStructReferencesPreserveTypesAndIdentityAcrossInstances() started.
+◇ Test nativeModuleLoaderSharesRequestsAcrossRootsAndCycles() started.
+◇ Test temporalCalendarDatesRespectErasLeapMonthsAndYearBoundaries() started.
+◇ Test synchronousNavigationPreservesTheCallingScriptAndMicrotaskOrder() started.
+◇ Test formPatternsMatchEntireUTF16Inputs() started.
+◇ Test atomicWakeRunsInAHostTaskAfterMicrotasks() started.
+◇ Test callbacksPropagateThrowsAndInstructionLimits() started.
+◇ Test browserRealmKeepsLibraryLimitsAndHasNoShellOrStringCompiler() started.
+◇ Test typedArraySortingAndReversalRespectFloatingPointRepresentations() started.
+◇ Test browserRequestedCollectionPreservesRootsAndReleasesGarbage() started.
+◇ Test iteratorIncludesRetainsAMatchWhenClosingThrows() started.
+◇ Test wasmCompilationConsultsLiveBrowserPolicy() started.
+◇ Test shellBuiltinPrivateFieldsStayOffOrdinaryObjectsAndScripts() started.
+◇ Test lunarCalendarMonthArithmeticBeforeTheJulianEpoch() started.
+◇ Test moduleParseAndFetchFailuresAreCachedSeparately() started.
+◇ Test browserParserUsesTheHostThreadStackCheck() started.
+◇ Test mediaCueValuesRoundTripThroughTheBrowserCloneDecoder() started.
+◇ Test optimizedCallsObserveReplacedMethodsAndReceiverCoercion() started.
+◇ Test htmlDDAInTheTestShellIsCallableAndFalsy() started.
+◇ Test documentMicrotasksRunInOrderWithPromiseJobs() started.
+◇ Test sparseEncodingPreservesByteGroupsAtPageBoundaries() started.
+◇ Test realmsHaveIndependentBindingsAndSharedObjectIdentity() started.
+◇ Test browserModulesResumeAfterNetworkAndUseTheResponseURL() started.
+◇ Test bigIntegerDivisionPreservesSignedQuotientsAndRemainders() started.
+◇ Test weakReferencesAndFinalizersRespectJobBoundaries() started.
+◇ Test applicationResultsRetainObjectsThroughJobsAndAccessorCalls() started.
+◇ Test scriptsShareARealmAndPreserveLexicalBindings() started.
+◇ Test failedModuleCycleCanBeRequestedFromEitherMember() started.
+◇ Test bigIntegerMaximumIsVisibleToGuestCode() started.
+◇ Test workerAtomicsShareBytesAndDeliverAsyncNotification() started.
+◇ Test longFlatExpressionsUseAnExplicitStack() started.
+◇ Test labeledJumpsUnwindRetainedLexicalScopesAndFinally() started.
+◇ Test nativeDOMReferencesFollowTheLifetimeOfTheirSwiftWrappers() started.
+◇ Test webDriverRepliesStayBoundToTheirRequests() started.
+◇ Test shellGlobalCollectionPreservesEscapedIntrinsicsAndProperties() started.
+◇ Test registeredScriptMessageHandlersKeepIdentityAndPendingReplyRoots() started.
+◇ Test heapCollectionPreservesReachableGuestState() started.
+◇ Test evaluationHasAFreshEnvironment() started.
+◇ Test globalReadsObserveDeletionsAccessorsAndLexicalBindings() started.
+✔ Test nativeRegularExpressionsReturnUTF16CaptureRanges() passed after 0.040 seconds.
+✔ Test contentRulesParseNestedGroupsWithoutRecursingOnTheHostStack() passed after 0.041 seconds.
+✔ Test scalarCallsKeepTheSignOfZeroAndObserveExternalReads() passed after 0.041 seconds.
+✔ Test largeGuestStringsExposeTheirUTF16LengthAndContents() passed after 0.041 seconds.
+✔ Test stringMatchingConsultsSymbolHooksOnObjects() passed after 0.041 seconds.
+✔ Test collectionInsideEvalAndDefaultParametersPreservesOuterObjects() passed after 0.041 seconds.
+✔ Test backgroundRealmsAreIsolatedAndStopBetweenInstructions() passed after 0.041 seconds.
+✔ Test packedArrayPropertiesSurviveHolesAndLengthChanges() passed after 0.041 seconds.
+✔ Test unreachableAsyncApplicationFunctionCompletesOnRealmTeardown() passed after 0.041 seconds.
+✔ Test datesKeepSubmillisecondsUntilClippingAndParseLocalForms() passed after 0.041 seconds.
+✔ Test wasmBuffersRetainTheirStorageAcrossGrowth() passed after 0.041 seconds.
+✔ Test contentRulesUseLegacyEscapesAndReportUnsupportedAtoms() passed after 0.041 seconds.
+✔ Test virtualUTF16RangesPreserveOffsetsAndHashEquality() passed after 0.041 seconds.
+✔ Test importMapsMergeInRealmAndRememberSuccessfulResolutions() passed after 0.041 seconds.
+✔ Test collectionInsideArrayCallbackKeepsPartiallyBuiltResult() passed after 0.041 seconds.
+✔ Test explicitErrorsKeepMessageCodeUnits() passed after 0.041 seconds.
+✔ Test bigIntegerStringConversionsCrossLimbBoundaries() passed after 0.041 seconds.
+✔ Test heapCollectionProtectsPendingPromiseCallbacks() passed after 0.041 seconds.
+✔ Test testShellRunsScriptsAndNestedEvaluationsInOneGlobal() passed after 0.041 seconds.
+✔ Test shadowRealmWrapsFunctionsAndCreatesErrorsInTheCaller() passed after 0.041 seconds.
+✔ Test inspectorParsesWithoutExecutingAndReportsUTF16Ranges() passed after 0.041 seconds.
+✔ Test asynchronousApplicationCallsSharePageStateAndSettleOnce() passed after 0.041 seconds.
+✔ Test importedWorkerScriptsRethrowTheOriginalGuestValue() passed after 0.041 seconds.
+✔ Test webCoreUserGesturesFollowOnlyTheMicrotasksCapturedWithThem() passed after 0.041 seconds.
+✔ Test browserConsoleReportsGuestFramesAndMessageTypes() passed after 0.041 seconds.
+✔ Test wasmFunctionReferencesRequireADeclarationInReachableCode() passed after 0.041 seconds.
+✔ Test wasmFunctionsCrossTheGuestBoundaryAndTrap() passed after 0.041 seconds.
+✔ Test nativeModuleLoaderSharesRequestsAcrossRootsAndCycles() passed after 0.041 seconds.
+✔ Test wasmStructReferencesPreserveTypesAndIdentityAcrossInstances() passed after 0.041 seconds.
+✔ Test synchronousNavigationPreservesTheCallingScriptAndMicrotaskOrder() passed after 0.041 seconds.
+✔ Test classicScriptsShareOneDocumentAndCheckpointAfterAnException() passed after 0.041 seconds.
+✔ Test typedArraySortingAndReversalRespectFloatingPointRepresentations() passed after 0.041 seconds.
+✔ Test iteratorIncludesRetainsAMatchWhenClosingThrows() passed after 0.041 seconds.
+✔ Test atomicWakeRunsInAHostTaskAfterMicrotasks() passed after 0.041 seconds.
+✔ Test moduleParseAndFetchFailuresAreCachedSeparately() passed after 0.041 seconds.
+✔ Test browserParserUsesTheHostThreadStackCheck() passed after 0.041 seconds.
+✔ Test browserRequestedCollectionPreservesRootsAndReleasesGarbage() passed after 0.041 seconds.
+✔ Test largeJoinsPreserveHolesAndObservableConversions() passed after 0.042 seconds.
+✔ Test wasmCompilationConsultsLiveBrowserPolicy() passed after 0.041 seconds.
+✔ Test optimizedCallsObserveReplacedMethodsAndReceiverCoercion() passed after 0.041 seconds.
+✔ Test bigIntegerDivisionPreservesSignedQuotientsAndRemainders() passed after 0.041 seconds.
+✔ Test temporalCalendarDatesRespectErasLeapMonthsAndYearBoundaries() passed after 0.041 seconds.
+✔ Test deepReexportsAndAwaitedModuleCyclesUseExplicitStacks() passed after 0.042 seconds.
+✔ Test documentMicrotasksRunInOrderWithPromiseJobs() passed after 0.041 seconds.
+✔ Test sparseEncodingPreservesByteGroupsAtPageBoundaries() passed after 0.041 seconds.
+✔ Test shellBuiltinPrivateFieldsStayOffOrdinaryObjectsAndScripts() passed after 0.041 seconds.
+✔ Test browserModulesResumeAfterNetworkAndUseTheResponseURL() passed after 0.041 seconds.
+✔ Test browserRealmKeepsLibraryLimitsAndHasNoShellOrStringCompiler() passed after 0.041 seconds.
+✔ Test weakReferencesAndFinalizersRespectJobBoundaries() passed after 0.041 seconds.
+✔ Test htmlDDAInTheTestShellIsCallableAndFalsy() passed after 0.041 seconds.
+✔ Test unsupportedSyntaxAndResourceLimitsHaveSeparateOutcomes() passed after 0.042 seconds.
+✔ Test labeledJumpsUnwindRetainedLexicalScopesAndFinally() passed after 0.040 seconds.
+✔ Test scriptsShareARealmAndPreserveLexicalBindings() passed after 0.041 seconds.
+✔ Test bigIntegerMaximumIsVisibleToGuestCode() passed after 0.041 seconds.
+✔ Test failedModuleCycleCanBeRequestedFromEitherMember() passed after 0.041 seconds.
+✔ Test collectionPreservesCapturedScopesAndGeneratorContinuations() passed after 0.042 seconds.
+✔ Test formPatternsMatchEntireUTF16Inputs() passed after 0.041 seconds.
+✔ Test globalReadsObserveDeletionsAccessorsAndLexicalBindings() passed after 0.040 seconds.
+✔ Test deeplyLinkedObjectsSerializeWithoutRecursion() passed after 0.044 seconds.
+✔ Test registeredScriptMessageHandlersKeepIdentityAndPendingReplyRoots() passed after 0.043 seconds.
+✔ Test realmsHaveIndependentBindingsAndSharedObjectIdentity() passed after 0.047 seconds.
+✔ Test evaluationHasAFreshEnvironment() passed after 0.047 seconds.
+✔ Test longFlatExpressionsUseAnExplicitStack() passed after 0.050 seconds.
+✔ Test mediaCueValuesRoundTripThroughTheBrowserCloneDecoder() passed after 0.051 seconds.
+✔ Test lunarCalendarMonthArithmeticBeforeTheJulianEpoch() passed after 0.052 seconds.
+✔ Test workerAtomicsShareBytesAndDeliverAsyncNotification() passed after 0.051 seconds.
+✔ Test intlFormatsTemporalSlotsAndResolvesHistoricalLocalTime() passed after 0.056 seconds.
+✔ Test heapCollectionPreservesReachableGuestState() passed after 0.056 seconds.
+✔ Test callbacksPropagateThrowsAndInstructionLimits() passed after 0.079 seconds.
+✔ Test shellGlobalCollectionPreservesEscapedIntrinsicsAndProperties() passed after 0.094 seconds.
+✔ Test applicationResultsRetainObjectsThroughJobsAndAccessorCalls() passed after 0.136 seconds.
+✔ Test webDriverRepliesStayBoundToTheirRequests() passed after 0.147 seconds.
+✔ Test liveChildListSurvivesParentWrapperCollection() passed after 0.204 seconds.
+✔ Test nativeDOMReferencesFollowTheLifetimeOfTheirSwiftWrappers() passed after 0.214 seconds.
+✔ Test run with 74 tests in 0 suites passed after 0.217 seconds.
