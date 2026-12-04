@@ -5,6 +5,7 @@ let checked: [SwiftSetting] = [.strictMemorySafety(), .treatAllWarnings(as: .err
 
 let package = Package(
     name: "JavaSwiftCore",
+    platforms: [.macOS(.v11)],
     products: [
         .library(name: "Interpreter", targets: ["Interpreter"]),
         .library(name: "JavaSwiftCoreWebKit", type: .static, targets: ["Interpreter"]),

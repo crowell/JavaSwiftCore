@@ -6,7 +6,7 @@ The standalone interpreter matched JIT-disabled JavaScriptCore’s verdict on al
 
 ## Run a script
 
-Requires Swift 6.2 or newer. The differential runner also needs Python 3 and a WebKit JSC shell with the test-realm API and runtime options.
+The Swift package requires Swift 6.2 or newer and targets macOS 11 or newer. The differential runner also needs Python 3 and a WebKit JSC shell with the test-realm API and runtime options.
 
 ~~~sh
 swift run swiftjs -e 'const twice = x => x * 2; [1, 2, 3].map(twice)'

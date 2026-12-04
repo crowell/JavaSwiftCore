@@ -93,7 +93,10 @@ struct InstantStringParser {
         let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
         let days = [31,leap ? 29 : 28,31,30,31,30,31,31,30,31,30,31]
         guard (1...days[m-1]).contains(d) else { return nil }
-        guard eat(84) || eat(116) || eat(32) else { return !requireTime && (next == nil || next == 91) ? (year,m,d,(0,0)) : nil }
+        guard eat(84) || eat(116) || eat(32) else {
+            guard !requireTime, next == nil || next == 91 else { return nil }
+            return (year, m, d, (seconds: 0, nanos: 0))
+        }
         hasDateTimeSeparator = true
         guard let time = clock() else { return nil }
         return (year,m,d,time)
