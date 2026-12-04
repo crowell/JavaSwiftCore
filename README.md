@@ -17,6 +17,13 @@ python3 Tools/compare.py -e 'let log=[]; Promise.resolve(4).then(x=>log.push(x))
 
 The CLI accepts an expression, a UTF-8 file, or standard input and prints a JSON result. The second command compares one script with JSC. The third compares the bundled corpus. The fourth compares a second script after both hosts drain promise jobs in the original realm. Pass file paths to compare your own scripts. The runner uses the JSC environment variable, a jsc executable on PATH, or the macOS framework helper. Select another build with the --jsc option.
 
+GitHub Actions executes every corpus script in Swift and compares its serialized value or exception with a recording from the pinned JIT-disabled WebKit build. A second step executes every script in the runner’s system JSC and reports differences between the two WebKit releases. A shell failure, timeout or malformed response fails either step. Run the same Swift check locally after `swift build`. Regenerating the recording requires the native executable and framework identified in the release receipt.
+
+~~~sh
+python3 Tools/pinned_corpus.py check-swift --interpreter .build/debug/swiftjs
+python3 Tools/pinned_corpus.py record --jsc-library-dir /path/to/pinned/WebKitBuild/Release
+~~~
+
 The Swift library exposes a JavaScriptRealm. Separate calls to evaluate on the same realm share lexical bindings, globals, functions and object identities. The host can call `drainJobs()` between evaluations to run queued promise reactions. The host can call `runReadyTasks()` to deliver pending atomic notifications and perform a microtask checkpoint after each. The convenience evaluate function creates a fresh realm. The swiftjs-jsc executable starts with a fresh realm and preserves individual file boundaries and strict-mode settings. Its test host can create additional realms with independent globals, lexical bindings and intrinsic objects. Objects passed between these realms retain their identity. It accepts local ECMAScript modules with `-m` or `--module-file`. The library exposes host callbacks for resolving and reading modules. The standalone shell resolves relative paths and local file URLs.
 
 ## Run page JavaScript in macOS MiniBrowser

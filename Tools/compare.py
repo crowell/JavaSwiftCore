@@ -13,6 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 ORACLE = ROOT / "Tools" / "oracle.js"
+CORPUS = ROOT / "Tests" / "Corpus" / "milestone.json"
 SYSTEM_JSC = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc")
 
 
@@ -47,18 +48,31 @@ def validate(result):
             raise RunError("missing value or object graph")
 
 
+def swift_outcome(interpreter, source, after_jobs, timeout):
+    arguments = [] if after_jobs is None else ["--after-jobs", after_jobs]
+    return run_engine([interpreter, *arguments, "-"], timeout, source.encode("utf-8"))
+
+
+def jsc_outcome(command, source, after_jobs, source_path, timeout):
+    # ASCII JSON preserves source code units across the shell's file interface.
+    payload = {"source": source, "afterJobs": after_jobs}
+    source_path.write_text(json.dumps(payload, ensure_ascii=True), encoding="ascii")
+    return run_engine([*command, "--useJIT=false", ORACLE, "--", source_path], timeout)
+
+
+def outcomes_match(candidate, reference):
+    if candidate["kind"] == reference["kind"] == "error" and "value" not in candidate:
+        # The Swift shell can report an engine-generated exception by class alone.
+        reference = {"kind": "error", "name": reference["name"]}
+    # Canonical JSON keeps JSON booleans distinct from numbers, unlike Python equality.
+    return json.dumps(candidate, sort_keys=True) == json.dumps(reference, sort_keys=True)
+
+
 def compare_case(name, source, interpreter, jsc, source_path, timeout, after_jobs=None):
     try:
-        arguments = [] if after_jobs is None else ["--after-jobs", after_jobs]
-        swift = run_engine([interpreter, *arguments, "-"], timeout, source.encode("utf-8"))
-        # ASCII JSON preserves source code units across the shell's file interface.
-        source_path.write_text(json.dumps({"source": source, "afterJobs": after_jobs}, ensure_ascii=True), encoding="ascii")
-        reference = run_engine([jsc, "--useJIT=false", ORACLE, "--", source_path], timeout)
-        if swift["kind"] == reference["kind"] == "error" and "value" not in swift:
-            # Engine-generated diagnostic text is implementation-specific.
-            reference = {"kind": "error", "name": reference["name"]}
-        # Canonical JSON keeps JSON booleans distinct from numbers, unlike Python equality.
-        if json.dumps(swift, sort_keys=True) != json.dumps(reference, sort_keys=True):
+        swift = swift_outcome(interpreter, source, after_jobs, timeout)
+        reference = jsc_outcome([jsc], source, after_jobs, source_path, timeout)
+        if not outcomes_match(swift, reference):
             print(f"FAIL {name}\n  Swift: {json.dumps(swift)}\n  JSC:   {json.dumps(reference)}")
             return False
     except (OSError, ValueError, RunError) as exc:
@@ -78,6 +92,13 @@ def locate_jsc(explicit):
     return path
 
 
+def bundled_cases():
+    cases = json.loads(CORPUS.read_text(encoding="utf-8"))
+    if not cases:
+        raise RunError("empty corpus")
+    return [(case["name"], case["source"], case.get("afterJobs")) for case in cases]
+
+
 def sources(args):
     if args.expression is not None:
         if args.files:
@@ -87,10 +108,7 @@ def sources(args):
         return [(str(p), Path(p).read_bytes().decode("utf-8"), args.after_jobs) for p in args.files]
     if args.after_jobs is not None:
         raise RunError("--after-jobs requires an expression or script file")
-    cases = json.loads((ROOT / "Tests" / "Corpus" / "milestone.json").read_text(encoding="utf-8"))
-    if not cases:
-        raise RunError("empty corpus")
-    return [(case["name"], case["source"], case.get("afterJobs")) for case in cases]
+    return bundled_cases()
 
 
 def main():

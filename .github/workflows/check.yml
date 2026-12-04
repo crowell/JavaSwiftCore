@@ -8,4 +8,7 @@ jobs:
       - run: python3 Tools/check_safety.py
       - run: swift test
       - run: python3 -m unittest discover -s Tests/Runner
-      - run: python3 Tools/compare.py
+      - name: Check all corpus scripts against the pinned JSC results
+        run: python3 Tools/pinned_corpus.py check-swift --interpreter .build/debug/swiftjs
+      - name: Report differences between the runner's JSC and the pinned JSC
+        run: python3 Tools/pinned_corpus.py report-system-jsc
