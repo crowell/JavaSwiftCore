@@ -1,0 +1,89 @@
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.messages.in b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.messages.in
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.messages.in
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.messages.in
+@@ -50,6 +50,6 @@
+     DeleteCookie(WebCore::PageIdentifier pageID, std::optional<WebCore::FrameIdentifier> frameID, String cookieName) -> (std::optional<String> errorType)
+ 
+ #if ENABLE(WEBDRIVER_BIDI)
+-    EnsureRealmForInitialEmptyDocument(WebCore::PageIdentifier pageID)
++    EnsureRealmForInitialEmptyDocument(WebCore::PageIdentifier pageID) -> (bool ready)
+ #endif
+ }
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
+@@ -118,7 +118,7 @@
+     void addMessageToConsole(const JSC::MessageSource&, const JSC::MessageLevel&, const String&, const JSC::MessageType&, const WallTime&) override;
+     void scriptRealmCreated(WebCore::FrameIdentifier, const WebCore::SecurityOriginData&) override;
+     void scriptRealmDestroyed(WebCore::FrameIdentifier) override;
+-    void ensureRealmForInitialEmptyDocument(WebCore::PageIdentifier);
++    void ensureRealmForInitialEmptyDocument(WebCore::PageIdentifier, CompletionHandler<void(bool)>&&);
+ #endif
+ 
+     String m_sessionIdentifier;
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
+@@ -1259,20 +1259,20 @@
+ }
+ #endif
+ 
+-void WebAutomationSessionProxy::ensureRealmForInitialEmptyDocument(WebCore::PageIdentifier pageID)
++void WebAutomationSessionProxy::ensureRealmForInitialEmptyDocument(WebCore::PageIdentifier pageID, CompletionHandler<void(bool)>&& reply)
+ {
+     RefPtr page = WebProcess::singleton().webPage(pageID);
+     if (!page)
+-        return;
++        return reply(false);
+ 
+     RefPtr frame = &page->mainWebFrame();
+     RefPtr coreFrame = frame->coreLocalFrame();
+     if (!coreFrame)
+-        return;
++        return reply(false);
+ 
+ #if PLATFORM(MAC)
+     if (ensureJavaSwiftCoreRealmForFrame(*frame))
+-        return;
++        return reply(true);
+ #endif
+ 
+     // FIXME: Eager JSWindowProxy creation for BiDi compliance makes automation tooling invasive by
+@@ -1286,6 +1286,12 @@
+     // Accessing jsWindowProxy() will create the proxy if it doesn't exist, which triggers
+     // the scriptRealmCreated instrumentation in WindowProxy::createJSWindowProxy().
+     protect(coreFrame->windowProxy())->jsWindowProxy(mainThreadNormalWorldSingleton());
++    // A window created before the automation session attached already has its proxy.
++    if (!m_frameToRealmIdentifier.contains(frame->frameID())) {
++        if (RefPtr document = coreFrame->document())
++            sendRealmCreated(frame->frameID(), document->securityOrigin().data());
++    }
++    reply(m_frameToRealmIdentifier.contains(frame->frameID()));
+ }
+ #endif
+ 
+diff --git a/Source/WebKit/UIProcess/Automation/WebAutomationSession.cpp b/Source/WebKit/UIProcess/Automation/WebAutomationSession.cpp
+--- a/Source/WebKit/UIProcess/Automation/WebAutomationSession.cpp
++++ b/Source/WebKit/UIProcess/Automation/WebAutomationSession.cpp
+@@ -546,11 +546,18 @@
+         // WebDriver allows running commands in a browsing context which has not done any loads yet. Force WebProcess to be created so it can receive messages.
+         protectedPage->launchInitialProcessIfNecessary();
+ 
++        auto finish = [protectedThis, protectedPage, callback = WTF::move(callback)](bool ready) mutable {
++            ASYNC_FAIL_WITH_PREDEFINED_ERROR_AND_DETAILS_IF(!ready, WindowNotFound, "The new browsing context has no initial document realm."_s);
++            callback({ { protectedThis->handleForWebPageProxy(*protectedPage), toProtocol(protectedThis->m_client->currentPresentationOfPage(protectedThis.get(), *protectedPage)) } });
++        };
+ #if ENABLE(WEBDRIVER_BIDI)
++        // The first script command can arrive as soon as the client receives the handle.
++        // Wait for the web process to publish the real identifier before completing.
+         Ref process = protectedPage->legacyMainFrameProcess();
+-        process->send(Messages::WebAutomationSessionProxy::EnsureRealmForInitialEmptyDocument(protectedPage->webPageIDInMainFrameProcess()), 0);
+-#endif
+-        callback({ { protectedThis->handleForWebPageProxy(*protectedPage), toProtocol(protectedThis->m_client->currentPresentationOfPage(protectedThis.get(), *protectedPage)) } });
++        process->sendWithAsyncReply(Messages::WebAutomationSessionProxy::EnsureRealmForInitialEmptyDocument(protectedPage->webPageIDInMainFrameProcess()), WTF::move(finish), 0);
++#else
++        finish(true);
++#endif
+     });
+ }
+ 

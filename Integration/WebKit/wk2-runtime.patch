@@ -1,0 +1,242 @@
+diff --git a/Source/WebKit/Configurations/WebKit.xcconfig b/Source/WebKit/Configurations/WebKit.xcconfig
+--- a/Source/WebKit/Configurations/WebKit.xcconfig
++++ b/Source/WebKit/Configurations/WebKit.xcconfig
+@@ -24,7 +24,7 @@
+ #include "BaseTarget.xcconfig"
+ #include? "<DEVELOPER_DIR>/AppleInternal/XcodeConfig/AppleFeatures.xcconfig"
+ 
+-GCC_PREPROCESSOR_DEFINITIONS = $(ENABLE_RELOCATABLE_WEBPUSHD) $(inherited) $(ENABLE_WEBGPU_SWIFT) $(ENABLE_SWIFT_DEMO_URI_SCHEME) $(GENERATE_SINGLE_SWIFT_INTEROP_FILE) $(GCC_PREPROCESSOR_DEFINITIONS_WK_SUPPORTS_SWIFT_OBJCXX_INTEROP_$(WK_SUPPORTS_SWIFT_OBJCXX_INTEROP));
++GCC_PREPROCESSOR_DEFINITIONS = $(WK_MINIBROWSER_DEFINITIONS_$(WK_MINIBROWSER_WK2_ONLY)) $(ENABLE_RELOCATABLE_WEBPUSHD) $(inherited) $(ENABLE_WEBGPU_SWIFT) $(ENABLE_SWIFT_DEMO_URI_SCHEME) $(GENERATE_SINGLE_SWIFT_INTEROP_FILE) $(GCC_PREPROCESSOR_DEFINITIONS_WK_SUPPORTS_SWIFT_OBJCXX_INTEROP_$(WK_SUPPORTS_SWIFT_OBJCXX_INTEROP));
+ GCC_PREPROCESSOR_DEFINITIONS_WK_SUPPORTS_SWIFT_OBJCXX_INTEROP_YES = WK_SUPPORTS_SWIFT_OBJCXX_INTEROP=1
+ 
+ PRODUCT_NAME = WebKit;
+@@ -285,7 +285,15 @@
+ WK_GAMECONTROLLERUI_LDFLAGS_xros = -Wl,-upward_framework,GameControllerUI -Wl,-weak_framework,GameControllerUI;
+ WK_GAMECONTROLLERUI_LDFLAGS_xrsimulator = -Wl,-upward_framework,GameControllerUI -Wl,-weak_framework,GameControllerUI;
+ 
+-FRAMEWORK_AND_LIBRARY_LDFLAGS = -lobjc -framework CFNetwork -framework CoreAudio -framework CoreFoundation -framework CoreGraphics -framework CoreText -framework Foundation -framework ImageIO -framework IOKit -framework IOSurface -framework WebKitLegacy -lnetwork -framework Metal -weak_framework CoreML -weak_framework NaturalLanguage $(WK_APPSERVERSUPPORT_LDFLAGS) $(WK_ACCESSIBILITY_LDFLAGS) $(WK_APPKIT_LDFLAGS) $(WK_APPLE_PUSH_SERVICE_LDFLAGS) $(WK_BACKBOARD_SERVICES_LDFLAGS) $(WK_RUNNINGBOARD_SERVICES_LDFLAGS) $(WK_AUTHKIT_LDFLAGS) $(WK_CARBON_LDFLAGS) $(WK_CONTACTS_LDFLAGS) $(WK_CORE_PREDICTION_LDFLAGS) $(WK_CORE_SERVICES_LDFLAGS) $(WK_GRAPHICS_SERVICES_LDFLAGS) $(WK_LIBNETWORKEXTENSION_LDFLAGS) $(WK_LIBSANDBOX_LDFLAGS) $(WK_LIBWEBRTC_LDFLAGS) $(WK_MOBILE_CORE_SERVICES_LDFLAGS) $(WK_MOBILE_GESTALT_LDFLAGS) $(WK_MOBILE_KEY_BAG_LDFLAGS) $(WK_PDFKIT_LDFLAGS) $(WK_PROTOTYPE_TOOLS_LDFLAGS) $(WK_SECURITY_INTERFACE_LDFLAGS) $(WK_UIKIT_LDFLAGS) $(WK_MRUIKIT_LDFLAGS) $(WK_UNIFORM_TYPE_IDENTIFIERS_LDFLAGS) $(WK_URL_FORMATTING_LDFLAGS) $(WK_WEBINSPECTORUI_LDFLAGS) $(WK_COORDINATOR_LDFLAGS) $(WK_INSTALL_COORDINATION_LDFLAGS) $(WK_APP_STORE_DAEMON_LDFLAGS) $(WK_POWERLOG_LDFLAGS) $(WK_FRONTBOARDSERVICES_LDFLAGS) $(WK_LIBBSM_LDFLAGS) $(WK_NETWORK_EXTENSION_LDFLAGS) $(WK_BROWSERENGINEKIT_LDFLAGS) $(WK_WRITING_TOOLS_LDFLAGS) $(WK_USERNOTIFICATIONS_LDFLAGS) $(WK_UIKITSERVICES_LDFLAGS) $(WK_SPRINGBOARDSERVICES_LDFLAGS) $(WK_UIKITMACHELPER_LDFLAGS) $(WK_TEXT_EXTRACTION_FILTER_LDFLAGS) $(WK_GAMECONTROLLERUI_LDFLAGS)
++// The WKWebView-only MiniBrowser uses the multiprocess API exclusively.
++WK_MINIBROWSER_WK2_ONLY = NO;
++WK_LEGACY_FRAMEWORK = $(WK_LEGACY_FRAMEWORK_$(WK_MINIBROWSER_WK2_ONLY));
++WK_LEGACY_FRAMEWORK_NO = WebKitLegacy;
++WK_LEGACY_LDFLAGS_NO = -framework WebKitLegacy;
++WK_LEGACY_TAPI_FLAGS_NO = -reexport_install_name $(NORMAL_UMBRELLA_FRAMEWORKS_DIR)/WebKitLegacy.framework/$(WK_FRAMEWORK_VERSION_PREFIX)WebKitLegacy;
++WK_MINIBROWSER_DEFINITIONS_YES = WK_MINIBROWSER_WK2_ONLY=1;
++
++FRAMEWORK_AND_LIBRARY_LDFLAGS = -lobjc -framework CFNetwork -framework CoreAudio -framework CoreFoundation -framework CoreGraphics -framework CoreText -framework Foundation -framework ImageIO -framework IOKit -framework IOSurface $(WK_LEGACY_LDFLAGS_$(WK_MINIBROWSER_WK2_ONLY)) -lnetwork -framework Metal -weak_framework CoreML -weak_framework NaturalLanguage $(WK_APPSERVERSUPPORT_LDFLAGS) $(WK_ACCESSIBILITY_LDFLAGS) $(WK_APPKIT_LDFLAGS) $(WK_APPLE_PUSH_SERVICE_LDFLAGS) $(WK_BACKBOARD_SERVICES_LDFLAGS) $(WK_RUNNINGBOARD_SERVICES_LDFLAGS) $(WK_AUTHKIT_LDFLAGS) $(WK_CARBON_LDFLAGS) $(WK_CONTACTS_LDFLAGS) $(WK_CORE_PREDICTION_LDFLAGS) $(WK_CORE_SERVICES_LDFLAGS) $(WK_GRAPHICS_SERVICES_LDFLAGS) $(WK_LIBNETWORKEXTENSION_LDFLAGS) $(WK_LIBSANDBOX_LDFLAGS) $(WK_LIBWEBRTC_LDFLAGS) $(WK_MOBILE_CORE_SERVICES_LDFLAGS) $(WK_MOBILE_GESTALT_LDFLAGS) $(WK_MOBILE_KEY_BAG_LDFLAGS) $(WK_PDFKIT_LDFLAGS) $(WK_PROTOTYPE_TOOLS_LDFLAGS) $(WK_SECURITY_INTERFACE_LDFLAGS) $(WK_UIKIT_LDFLAGS) $(WK_MRUIKIT_LDFLAGS) $(WK_UNIFORM_TYPE_IDENTIFIERS_LDFLAGS) $(WK_URL_FORMATTING_LDFLAGS) $(WK_WEBINSPECTORUI_LDFLAGS) $(WK_COORDINATOR_LDFLAGS) $(WK_INSTALL_COORDINATION_LDFLAGS) $(WK_APP_STORE_DAEMON_LDFLAGS) $(WK_POWERLOG_LDFLAGS) $(WK_FRONTBOARDSERVICES_LDFLAGS) $(WK_LIBBSM_LDFLAGS) $(WK_NETWORK_EXTENSION_LDFLAGS) $(WK_BROWSERENGINEKIT_LDFLAGS) $(WK_WRITING_TOOLS_LDFLAGS) $(WK_USERNOTIFICATIONS_LDFLAGS) $(WK_UIKITSERVICES_LDFLAGS) $(WK_SPRINGBOARDSERVICES_LDFLAGS) $(WK_UIKITMACHELPER_LDFLAGS) $(WK_TEXT_EXTRACTION_FILTER_LDFLAGS) $(WK_GAMECONTROLLERUI_LDFLAGS)
+ 
+ // Prevent C++ standard library basic_stringstream, operator new, delete and their related exception types from being exported as weak symbols.
+ // WebCore::CSS::Range<-inf,inf> can be removed once we no longer support macOS Sonoma. See https://bugs.webkit.org/show_bug.cgi?id=295857
+@@ -317,12 +325,12 @@
+ OTHER_LDFLAGS_DELAY_INIT[sdk=watch*] = ;
+ OTHER_LDFLAGS_DELAY_INIT[sdk=xr*] = ;
+ 
+-REEXPORTED_FRAMEWORK_NAMES = WebKitLegacy;
++REEXPORTED_FRAMEWORK_NAMES = $(WK_LEGACY_FRAMEWORK);
+ // Needed for bincompat (rdar://117360317)
+ REEXPORTED_LIBRARY_NAMES[sdk=macosx*] = objc;
+ 
+ // FIXME: Remove -reexport_install_name once rdar://problem/30820233 is fixed.
+-OTHER_TAPI_FLAGS = $(inherited) -reexport_install_name $(NORMAL_UMBRELLA_FRAMEWORKS_DIR)/WebKitLegacy.framework/$(WK_FRAMEWORK_VERSION_PREFIX)WebKitLegacy -extra-private-header $(SRCROOT)/Platform/ExtraPrivateSymbolsForTAPI.h -extra-private-header $(SRCROOT)/Shared/Cocoa/XPCEndpoint.h -extra-private-header $(SRCROOT)/Shared/Cocoa/XPCEndpointClient.h -extra-public-header $(SRCROOT)/Platform/ExtraPublicSymbolsForTAPI.h -extra-project-header $(SRCROOT)/UIProcess/Cocoa/WebKitSwiftOverlayMacros.h -Xparser -include -Xparser config.h $(OTHER_TAPI_FLAGS_SPI_CHECKING_$(WK_AUDIT_SPI));
++OTHER_TAPI_FLAGS = $(inherited) $(WK_LEGACY_TAPI_FLAGS_$(WK_MINIBROWSER_WK2_ONLY)) -extra-private-header $(SRCROOT)/Platform/ExtraPrivateSymbolsForTAPI.h -extra-private-header $(SRCROOT)/Shared/Cocoa/XPCEndpoint.h -extra-private-header $(SRCROOT)/Shared/Cocoa/XPCEndpointClient.h -extra-public-header $(SRCROOT)/Platform/ExtraPublicSymbolsForTAPI.h -extra-project-header $(SRCROOT)/UIProcess/Cocoa/WebKitSwiftOverlayMacros.h -Xparser -include -Xparser config.h $(OTHER_TAPI_FLAGS_SPI_CHECKING_$(WK_AUDIT_SPI));
+ OTHER_TAPI_FLAGS_SPI_CHECKING_YES = -sdkdb-output-dir $(BUILT_PRODUCTS_DIR)/SDKDB;
+ 
+ WK_EXCLUDED_WEBPUSHD_SANDBOX = $(WK_EXCLUDED_WEBPUSHD_SANDBOX_$(WK_RELOCATABLE_WEBPUSHD));
+diff --git a/Source/WebKit/UIProcess/API/Cocoa/LegacyBundleForClass.mm b/Source/WebKit/UIProcess/API/Cocoa/LegacyBundleForClass.mm
+--- a/Source/WebKit/UIProcess/API/Cocoa/LegacyBundleForClass.mm
++++ b/Source/WebKit/UIProcess/API/Cocoa/LegacyBundleForClass.mm
+@@ -23,6 +23,7 @@
+  * THE POSSIBILITY OF SUCH DAMAGE.
+  */
+ 
++#if !WK_MINIBROWSER_WK2_ONLY
+ #import <WebKitLegacy/WebArchive.h>
+ #import <WebKitLegacy/WebResource.h>
+ 
+@@ -42,3 +43,4 @@
+ DEFINE_BUNDLE_FOR_CLASS(WebArchive)
+ DEFINE_BUNDLE_FOR_CLASS(WebResource)
+ ALLOW_DEPRECATED_IMPLEMENTATIONS_END
++#endif
+diff --git a/Tools/MiniBrowser/Configurations/MiniBrowser.xcconfig b/Tools/MiniBrowser/Configurations/MiniBrowser.xcconfig
+--- a/Tools/MiniBrowser/Configurations/MiniBrowser.xcconfig
++++ b/Tools/MiniBrowser/Configurations/MiniBrowser.xcconfig
+@@ -26,8 +26,12 @@
+ PRODUCT_BUNDLE_IDENTIFIER = org.webkit.$(PRODUCT_NAME:rfc1034identifier)
+ GCC_PREFIX_HEADER = mac/MiniBrowser_Prefix.pch
+ INFOPLIST_FILE = mac/Info.plist
++WK_MINIBROWSER_WK2_ONLY = NO
++WK_MINIBROWSER_EXCLUDED_SOURCES_YES = WK1BrowserWindowController.m
++WK_MINIBROWSER_DEFINITIONS_YES = WK_MINIBROWSER_WK2_ONLY=1
++GCC_PREPROCESSOR_DEFINITIONS = $(inherited) $(WK_MINIBROWSER_DEFINITIONS_$(WK_MINIBROWSER_WK2_ONLY))
+ EXCLUDED_SOURCE_FILE_NAMES[sdk=iphone*] = *
+-EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = $(EXCLUDED_SOURCE_FILE_NAMES_$(WK_PLATFORM_NAME))
++EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = $(EXCLUDED_SOURCE_FILE_NAMES_$(WK_PLATFORM_NAME)) $(WK_MINIBROWSER_EXCLUDED_SOURCES_$(WK_MINIBROWSER_WK2_ONLY))
+ EXCLUDED_SOURCE_FILE_NAMES_maccatalyst = *
+ OTHER_LDFLAGS[sdk=macosx*] = $(inherited) -framework Cocoa -framework PDFKit -framework UniformTypeIdentifiers -framework WebKit
+ STRIP_STYLE = debugging;
+diff --git a/Tools/MiniBrowser/mac/AppDelegate.m b/Tools/MiniBrowser/mac/AppDelegate.m
+--- a/Tools/MiniBrowser/mac/AppDelegate.m
++++ b/Tools/MiniBrowser/mac/AppDelegate.m
+@@ -27,7 +27,9 @@
+ 
+ #import "ExtensionManagerWindowController.h"
+ #import "SettingsController.h"
++#if !WK_MINIBROWSER_WK2_ONLY
+ #import "WK1BrowserWindowController.h"
++#endif
+ #import "WK2BrowserWindowController.h"
+ #import <UserNotifications/UNNotificationContent.h>
+ #import <UserNotifications/UserNotifications.h>
+@@ -355,7 +357,6 @@
+ - (BrowserWindowController *)createBrowserWindowController:(id)sender
+ {
+     BrowserWindowController *controller = nil;
+-    BOOL useWebKit2 = NO;
+     BOOL makeEditable = NO;
+     BOOL forcesSiteIsolation = NO;
+ 
+@@ -368,19 +369,20 @@
+         free(tagReturnType);
+     }
+ 
++    NSInteger senderTag = hasNSIntegerTag ? (NSInteger)[sender performSelector:@selector(tag)] : 0;
+     if (!hasNSIntegerTag) {
+-        useWebKit2 = _settingsController.useWebKit2ByDefault;
+         makeEditable = _settingsController.createEditorByDefault;
+     } else {
+-        NSInteger senderTag = (NSInteger)[sender performSelector:@selector(tag)];
+-        useWebKit2 = senderTag == WebKit2NewWindowTag || senderTag == WebKit2NewEditorTag || senderTag == WebKit2NewSiteIsolationWindowTag;
+         forcesSiteIsolation = senderTag == WebKit2NewSiteIsolationWindowTag;
+         makeEditable = senderTag == WebKit1NewEditorTag || senderTag == WebKit2NewEditorTag;
+     }
+ 
++#if !WK_MINIBROWSER_WK2_ONLY
++    BOOL useWebKit2 = hasNSIntegerTag ? (senderTag == WebKit2NewWindowTag || senderTag == WebKit2NewEditorTag || forcesSiteIsolation) : _settingsController.useWebKit2ByDefault;
+     if (!useWebKit2)
+         controller = [[WK1BrowserWindowController alloc] initWithWindowNibName:@"BrowserWindow"];
+     else
++#endif
+         controller = [[WK2BrowserWindowController alloc] initWithConfiguration:[self defaultConfigurationForcingSiteIsolation:forcesSiteIsolation]];
+ 
+     if (makeEditable)
+@@ -465,8 +467,11 @@
+         // Copy configuration from current window (preserves private browsing, site isolation, etc.)
+         WKWebViewConfiguration *config = [wk2Controller.webView.configuration copy];
+         newController = [[WK2BrowserWindowController alloc] initWithConfiguration:config];
+-    } else
++    }
++#if !WK_MINIBROWSER_WK2_ONLY
++    else
+         newController = [[WK1BrowserWindowController alloc] initWithWindowNibName:@"BrowserWindow"];
++#endif
+ 
+     if (!newController)
+         return;
+@@ -491,8 +496,15 @@
+ 
+ - (void)applicationDidFinishLaunching:(NSNotification *)aNotification
+ {
++#if WK_MINIBROWSER_WK2_ONLY
++    [_newWebKit1WindowItem.menu removeItem:_newWebKit1WindowItem];
++    [_newWebKit1EditorItem.menu removeItem:_newWebKit1EditorItem];
++    _newWebKit1WindowItem = nil;
++    _newWebKit1EditorItem = nil;
++#else
+     WebHistory *webHistory = [[WebHistory alloc] init];
+     [WebHistory setOptionalSharedHistory:webHistory];
++#endif
+ 
+     [self _updateNewWindowKeyEquivalents];
+ 
+diff --git a/Tools/MiniBrowser/mac/SettingsController.m b/Tools/MiniBrowser/mac/SettingsController.m
+--- a/Tools/MiniBrowser/mac/SettingsController.m
++++ b/Tools/MiniBrowser/mac/SettingsController.m
+@@ -178,7 +178,9 @@
+         return addSubmenuToMenu(menu, title);
+     };
+ 
++#if !WK_MINIBROWSER_WK2_ONLY
+     addItem(@"Use WebKit2 By Default", @selector(toggleUseWebKit2ByDefault:));
++#endif
+     addItem(@"Create Editor By Default", @selector(toggleCreateEditorByDefault:));
+     addItem(@"Set Default URL to Current URL", @selector(setDefaultURLToCurrentURL:));
+ 
+@@ -492,7 +494,11 @@
+ 
+ - (BOOL)useWebKit2ByDefault
+ {
++#if WK_MINIBROWSER_WK2_ONLY
++    return YES;
++#else
+     return [[NSUserDefaults standardUserDefaults] boolForKey:UseWebKit2ByDefaultPreferenceKey];
++#endif
+ }
+ 
+ - (void)toggleCreateEditorByDefault:(id)sender
+diff --git a/Source/WebKit/UIProcess/API/Cocoa/_WKNSURLExtras.h b/Source/WebKit/UIProcess/API/Cocoa/_WKNSURLExtras.h
+--- a/Source/WebKit/UIProcess/API/Cocoa/_WKNSURLExtras.h
++++ b/Source/WebKit/UIProcess/API/Cocoa/_WKNSURLExtras.h
+@@ -27,6 +27,8 @@
+ 
+ @interface NSURL (WKExtras)
+ 
+++ (NSURL *)_wk_URLWithUserTypedString:(NSString *)string;
++
+ - (NSString *)_wk_userVisibleString WK_API_AVAILABLE(macos(26.4), ios(26.4), visionos(26.4));
+ 
+ @end
+diff --git a/Source/WebKit/UIProcess/API/Cocoa/_WKNSURLExtras.mm b/Source/WebKit/UIProcess/API/Cocoa/_WKNSURLExtras.mm
+--- a/Source/WebKit/UIProcess/API/Cocoa/_WKNSURLExtras.mm
++++ b/Source/WebKit/UIProcess/API/Cocoa/_WKNSURLExtras.mm
+@@ -30,6 +30,11 @@
+ 
+ @implementation NSURL (WKExtras)
+ 
+++ (NSURL *)_wk_URLWithUserTypedString:(NSString *)string
++{
++    return WTF::URLWithUserTypedString(string);
++}
++
+ - (NSString *)_wk_userVisibleString
+ {
+     return WTF::userVisibleString(self);
+diff --git a/Tools/MiniBrowser/mac/WK2BrowserWindowController.m b/Tools/MiniBrowser/mac/WK2BrowserWindowController.m
+--- a/Tools/MiniBrowser/mac/WK2BrowserWindowController.m
++++ b/Tools/MiniBrowser/mac/WK2BrowserWindowController.m
+@@ -47,7 +47,7 @@
+ #import <WebKit/WKWebpagePreferences.h>
+ #import <WebKit/WKWebpagePreferencesPrivate.h>
+ #import <WebKit/WKWebsiteDataStorePrivate.h>
+-#import <WebKit/WebNSURLExtras.h>
++#import <WebKit/_WKNSURLExtras.h>
+ #import <WebKit/_WKArchiveConfiguration.h>
+ #import <WebKit/_WKFindDelegate.h>
+ #import <WebKit/_WKFindOptions.h>
+@@ -244,7 +244,7 @@
+ - (IBAction)fetch:(id)sender
+ {
+     [urlText setStringValue:[self addProtocolIfNecessary:urlText.stringValue]];
+-    NSURL *url = [NSURL _webkit_URLWithUserTypedString:urlText.stringValue];
++    NSURL *url = [NSURL _wk_URLWithUserTypedString:urlText.stringValue];
+     [_webView loadURL:url];
+ }
+ 
+@@ -698,7 +698,7 @@
+ {
+     if (!title.length) {
+         NSURL *url = _webView.URL;
+-        title = url.lastPathComponent ?: url._web_userVisibleString;
++        title = url.lastPathComponent ?: url._wk_userVisibleString;
+     }
+ 
+     if (!title.length)
+@@ -864,7 +864,7 @@
+     if (!URL.absoluteString.length)
+         return;
+ 
+-    urlText.stringValue = [URL _web_userVisibleString];
++    urlText.stringValue = [URL _wk_userVisibleString];
+ }
+ 
+ - (void)updateLockButtonIcon:(BOOL)hasOnlySecureContent

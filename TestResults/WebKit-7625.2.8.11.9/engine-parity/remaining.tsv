@@ -1,0 +1,615 @@
+suite	case	mode_or_plan	swift_result	diagnostic
+Lockdown	airjs-tests.yaml/stress-test.js.lockdown	171	exit 124	
+Lockdown	basic-tests.yaml/stress-test.js.lockdown	175	exit 124	
+Lockdown	cdjs-tests.yaml/main.js.lockdown	167	exit 124	
+Lockdown	stress/StringObject-define-length-getter-rope-string-oom.js.lockdown	854	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/activation-sink-default-value.js.lockdown	6626	exit 124	
+Lockdown	stress/activation-sink-osrexit-default-value-tdz-error.js.lockdown	11494	exit 124	
+Lockdown	stress/activation-sink-osrexit-default-value.js.lockdown	1789	exit 124	
+Lockdown	stress/activation-sink-osrexit.js.lockdown	3359	exit 124	
+Lockdown	stress/activation-sink.js.lockdown	7828	exit 124	
+Lockdown	stress/ai-typeof-needs-to-be-aware-of-proxy-2.js.lockdown	3860	exit 3	Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(`(function (a) {
+Lockdown	stress/ai-typeof-needs-to-be-aware-of-proxy.js.lockdown	12482	exit 3	Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(`(function (a) {
+Lockdown	stress/any-int-as-double-add.js.lockdown	15495	exit 124	
+Lockdown	stress/argument-count-bytecode.js.lockdown	12404	exit 3	"Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(""(function () { return @argumentCount(); })"")', 'createBuiltin' is undefined)"
+Lockdown	stress/argument-intrinsic-basic.js.lockdown	11228	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/argument-intrinsic-inlining-use-caller-arg.js.lockdown	2061	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/argument-intrinsic-inlining-with-result-escape.js.lockdown	8664	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/argument-intrinsic-inlining-with-vararg-with-enough-arguments.js.lockdown	11652	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/argument-intrinsic-inlining-with-vararg.js.lockdown	6833	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/argument-intrinsic-nested-inlining.js.lockdown	2712	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/argument-intrinsic-not-convert-to-get-argument.js.lockdown	14374	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/argument-intrinsic-with-stack-write.js.lockdown	397	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/arguments-bizarre-behaviour-disable-enumerability.js.lockdown	2665	exit 3	Exception: Error: test threw
+Lockdown	stress/arguments-define-property-throws-out-of-memory.js.lockdown	13439	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/arguments-properties-order.js.lockdown	1623	exit 124	
+Lockdown	stress/arith-add-on-double-array-with-holes.js.lockdown	1117	exit 124	
+Lockdown	stress/arith-nodes-abstract-interpreter-untypeduse.js.lockdown	8725	exit 124	
+Lockdown	stress/arith-sub-on-double-array-with-holes.js.lockdown	17194	exit 124	
+Lockdown	stress/arity-mismatch-get-argument.js.lockdown	7799	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function () {
+Lockdown	stress/array-allocation-sink-contiguous-hole-osr-exit.js.lockdown	11730	exit 124	
+Lockdown	stress/array-concat-intrinsic-sparse-threshold.js.lockdown	4842	exit 124	
+Lockdown	stress/array-concat-runtime-array.js.lockdown	4274	exit 3	Exception: TypeError: $vm.createRuntimeArray is not a function. (In '$vm.createRuntimeArray()', '$vm.createRuntimeArray' is undefined)
+Lockdown	stress/array-from-prototype.js.lockdown	13725	exit 3	Exception: TypeError: $vm.createRuntimeArray is not a function. (In '$vm.createRuntimeArray()', '$vm.createRuntimeArray' is undefined)
+Lockdown	stress/array-indexof-tointeger-order.js.lockdown	6730	exit 3	Exception: TypeError: $vm.indexingMode is not a function. (In '$vm.indexingMode(int32Array)', '$vm.indexingMode' is undefined)
+Lockdown	stress/array-join-on-strings-need-overflow-checks.js.lockdown	9189	exit 2	Exception: SwiftHarness: test limit: joined string size
+Lockdown	stress/array-length-cant-get-casted-to-unsigned.js.lockdown	15242	exit 3	Exception: Error: test threw
+Lockdown	stress/array-prototype-methods-set-length.js.lockdown	1611	exit 3	Exception: Error: Bad error: TypeError!
+Lockdown	stress/array-push-intrinsic.js.lockdown	5718	exit 3	"Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(""(function (a, v) { @arrayPush(a, v); })"")', '$vm.createBuiltin' is undefined)"
+Lockdown	stress/array-push-multiple-int32.js.lockdown	15846	exit 124	
+Lockdown	stress/array-push-with-force-exit.js.lockdown	5129	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (array)
+Lockdown	stress/array-reverse-doesnt-clobber.js.lockdown	10395	exit 124	
+Lockdown	stress/array-sort-inline-boolean-comparator.js.lockdown	16609	exit 3	Exception: Error: index 0 mismatch: [5,3,1,4,2] vs [1,2,3,4,5]
+Lockdown	stress/array-unshift-moved-cell-barrier.js.lockdown	3827	exit 3	Exception: ReferenceError: Can't find variable: releaseWeakRefs
+Lockdown	stress/arrowfunction-activation-sink-osrexit-default-value-tdz-error.js.lockdown	15029	exit 124	
+Lockdown	stress/arrowfunction-activation-sink-osrexit-default-value.js.lockdown	12330	exit 124	
+Lockdown	stress/arrowfunction-activation-sink.js.lockdown	16254	exit 124	
+Lockdown	stress/arrowfunction-lexical-this-activation-sink-osrexit.js.lockdown	18882	exit 124	
+Lockdown	stress/arrowfunction-lexical-this-activation-sink.js.lockdown	11632	exit 124	
+Lockdown	stress/async-arrow-functions-lexical-binding-in-class.js.lockdown	1048	exit 3	Exception: Error: TDZ error is expected, but appeared:ReferenceError
+Lockdown	stress/async-arrow-functions-lexical-super-binding.js.lockdown	4993	exit 3	Exception: Error: bad value: ReferenceError: 'super()' can't be called more than once in a constructor.. Expected ReferenceError
+Lockdown	stress/async-await-basic.js.lockdown	18554	exit 3	Exception: Error: Expected `var obj = { async foo : true };` to throw SyntaxError: 'Unexpected token ':'. Expected a parenthesis for argument list.', but threw 'SyntaxError: Unexpected token ':''
+Lockdown	stress/async-await-module-reserved-word.js.lockdown	3487	exit 3	Exception: Error: bad error: SyntaxError: Unexpected identifier 'await':2
+Lockdown	stress/async-await-reserved-word.js.lockdown	16882	exit 3	Exception: Error: Expected 'Cannot use 'await' as a variable name in an async function.' but threw 'Unexpected identifier 'await''
+Lockdown	stress/async-await-syntax.js.lockdown	15563	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected token '=>'
+Lockdown	stress/async-from-sync-throw-closes-and-rejects.js.lockdown	10497	exit 3	Exception: Error: Assertion failed: case1 message: 
+Lockdown	stress/async-function-lookahead.js.lockdown	19278	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected identifier 'async'
+Lockdown	stress/async-function-return-non-thenable-folding.js.lockdown	11371	exit 2	Exception: SwiftHarness: test limit: object limit
+Lockdown	stress/async-function-return-thenable.js.lockdown	14220	exit 2	Exception: SwiftHarness: test limit: object limit
+Lockdown	stress/async-generator-assertion.js.lockdown	7363	exit 3	Exception: Error: Bad
+Lockdown	stress/async-iteration-basic.js.lockdown	1458	exit 3	"Exception: Error: Error in assert. Expected ""TypeError: |this| should be an async generator"" but was ""TypeError"":step: 0 - on reject"
+Lockdown	stress/async-iteration-yield-star-interface.js.lockdown	19340	exit 3	"Exception: Error: Error in assert. Expected ""TypeError: The iterator, to which yield* delegated iteration, does not have a 'throw' method."" but was ""TypeError"":step: 3 - on reject"
+Lockdown	stress/async-stack-trace-basic.js.lockdown	5294	exit 3	Exception: Error: Expected stack trace to contain 'async one' at '69:18', but got 'undefined'
+Lockdown	stress/async-stack-trace-bound-functions-basic.js.lockdown	13500	exit 3	Exception: Error: Expected stack trace to contain 'async bar' at '80:29', but got 'undefined'
+Lockdown	stress/async-stack-trace-nested-deep.js.lockdown	761	exit 3	Exception: Error: Expected stack trace to contain 'async level100' at '620:19', but got 'undefined'
+Lockdown	stress/async-stack-trace-nested.js.lockdown	18171	exit 3	Exception: Error: Expected stack trace to contain 'async level9' at '130:18', but got 'undefined'
+Lockdown	stress/async-stack-trace-promise-all-basic.js.lockdown	14508	exit 3	Exception: Error: Expected stack trace to contain 'async run' at '66:43', but got 'undefined'
+Lockdown	stress/async-stack-trace-promise-allSettled-basic.js.lockdown	11444	exit 3	Exception: Error: Expected stack trace to contain 'async run' at '55:36', but got 'undefined'
+Lockdown	stress/async-stack-trace-promise-any-basic.js.lockdown	2619	exit 3	Exception: Error: Expected stack trace to contain 'async run' at '69:43', but got 'undefined'
+Lockdown	stress/async-stack-trace-promise-race-basic.js.lockdown	11559	exit 3	Exception: Error: Expected stack trace to contain 'async run' at '66:44', but got 'undefined'
+Lockdown	stress/async-stack-trace-switch.js.lockdown	8289	exit 3	Exception: Error: Expected stack trace to contain 'async bar' at '86:18', but got 'undefined'
+Lockdown	stress/async-stack-trace-tla.js.lockdown	15210	exit 3	Exception: Error: Expected 2 but got 1
+Lockdown	stress/atob-btoa.js.lockdown	11515	exit 3	Exception: ReferenceError: Can't find variable: atob
+Lockdown	stress/awaited-rejected-promise.js.lockdown	16778	exit 2	Exception: SwiftHarness: unsupported shell option --useAsyncStackTrace=1
+Lockdown	stress/baseline-op-del-by-id-write-barrier.js.lockdown	13037	exit 2	Exception: SwiftHarness: unsupported shell option --verifyHeap=1
+Lockdown	stress/baseline-op-del-by-val-write-barrier.js.lockdown	2583	exit 2	Exception: SwiftHarness: unsupported shell option --verifyHeap=1
+Lockdown	stress/big-int-32-parsing-should-be-precise.js.lockdown	10917	exit 3	Exception: ReferenceError: Can't find variable: useBigInt32
+Lockdown	stress/big-int-constructor-oom.js.lockdown	3214	exit 2	Exception: SwiftHarness: test limit: concatenated string size
+Lockdown	stress/big-int-function-apply.js.lockdown	4473	exit 3	Exception: Error: Bad assertion
+Lockdown	stress/big-int-left-shift-range-error.js.lockdown	15246	exit 2	Exception: SwiftHarness: test limit: BigInt shift
+Lockdown	stress/bigint-exponential-oom.js.lockdown	5808	exit 2	Exception: SwiftHarness: test limit: BigInt exponent
+Lockdown	stress/bigint-inc-dec-in-place.js.lockdown	8869	exit 2	Exception: SwiftHarness: test limit: BigInt shift
+Lockdown	stress/bigint-int32-min-shift.js.lockdown	9575	exit 2	Exception: SwiftHarness: test limit: BigInt shift
+Lockdown	stress/bigint-oom-import.js.lockdown	293	exit 2	Exception: SwiftHarness: test limit: BigInt size
+Lockdown	stress/bigint-oom-in-codegen-array-literal-context.js.lockdown	10459	exit 2	Exception: SwiftHarness: test limit: dynamic function size
+Lockdown	stress/bigint-oom-in-codegen-binary-conditional-context.js.lockdown	3177	exit 2	Exception: SwiftHarness: test limit: dynamic function size
+Lockdown	stress/bigint-oom-in-codegen-conditional-context.js.lockdown	18175	exit 2	Exception: SwiftHarness: test limit: dynamic function size
+Lockdown	stress/bigint-typed-array-get-by-val-profiling.js.lockdown	3069	exit 124	
+Lockdown	stress/bound-function-stack-overflow.js.lockdown	6077	exit 2	Exception: SwiftHarness: test limit: bound function call
+Lockdown	stress/call-apply-exponential-bytecode-size.js.lockdown	15988	exit 2	Exception: SwiftHarness: test limit: parser nesting limit
+Lockdown	stress/call-var-args-phantom-arguments-handler-strict.js.lockdown	966	exit 124	
+Lockdown	stress/call-var-args-phantom-arguments-handler.js.lockdown	757	exit 124	
+Lockdown	stress/call-var-args-phantom-arguments-strict.js.lockdown	17857	exit 124	
+Lockdown	stress/call-var-args-phantom-arguments.js.lockdown	6726	exit 124	
+Lockdown	stress/callerIsOMGCompiled-should-be-robust.js.lockdown	15074	exit 3	Exception: ReferenceError: Can't find variable: setUnhandledRejectionCallback
+Lockdown	stress/captureStackTrace-on-error-before-materialization.js.lockdown	6276	exit 3	Exception: TypeError: Error.captureStackTrace is not a function. (In 'Error.captureStackTrace(e, test)', 'Error.captureStackTrace' is undefined)
+Lockdown	stress/captureStackTrace-on-error-object.js.lockdown	4676	exit 3	Exception: TypeError: Error.captureStackTrace is not a function. (In 'Error.captureStackTrace(error, b)', 'Error.captureStackTrace' is undefined)
+Lockdown	stress/captureStackTrace.js.lockdown	16838	exit 3	Exception: TypeError: Error.captureStackTrace is not a function. (In 'Error.captureStackTrace(obj, caller)', 'Error.captureStackTrace' is undefined)
+Lockdown	stress/capturing-native-function.js.lockdown	1361	exit 3	Exception: ReferenceError: Can't find variable: createNoopNativeFunctionWithCapture
+Lockdown	stress/catch-from-function-inlining-simd-function.js.lockdown	17580	exit 3	Exception: ReferenceError: Can't find variable: callerIsBBQOrOMGCompiled
+Lockdown	stress/catch-parameter-syntax.js.lockdown	6878	exit 3	Exception: Error: Bad error: SyntaxError: Cannot declare a let variable twice: 'a'.
+Lockdown	stress/change-attribute-structure-transition.js.lockdown	18453	exit 3	Exception: TypeError: $vm.getStructureTransitionList is not a function. (In '$vm.getStructureTransitionList(obj)', '$vm.getStructureTransitionList' is undefined)
+Lockdown	stress/check-dom-with-signature.js.lockdown	10744	exit 3	Exception: TypeError: createDOMJITFunctionObject is not a function. (In 'createDOMJITFunctionObject()', 'createDOMJITFunctionObject' is undefined)
+Lockdown	stress/check-sub-class.js.lockdown	14586	exit 3	Exception: TypeError: createDOMJITCheckJSCastObject is not a function. (In 'createDOMJITCheckJSCastObject()', 'createDOMJITCheckJSCastObject' is undefined)
+Lockdown	stress/check-symbol-description-oom.js.lockdown	10848	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/checkpoint-side-state-gc-tmps-overflow.js.lockdown	4481	exit 124	
+Lockdown	stress/class-derived-from-null.js.lockdown	8408	exit 3	Exception: Error: Error: `TypeError: function is not a constructor (evaluating 'super(...args)')` is expected, but was `TypeError`
+Lockdown	stress/class-expression-should-store-result-at-last.js.lockdown	6052	exit 3	Exception: Error: bad error: ReferenceError
+Lockdown	stress/class-fields-anonymous-function-name-edge-cases.js.lockdown	1160	exit 3	Exception: Error: bad value:  expected: h
+Lockdown	stress/class-fields-anonymous-function-name-inference.js.lockdown	17770	exit 3	Exception: Error: bad value:  expected: e
+Lockdown	stress/class-fields-private-harmony.js.lockdown	19995	exit 3	Exception: TypeError: $vm.isPrivateSymbol is not a function. (In '$vm.isPrivateSymbol(name)', '$vm.isPrivateSymbol' is undefined)
+Lockdown	stress/class-fields-static-private-harmony.js.lockdown	11150	exit 3	Exception: TypeError: $vm.isPrivateSymbol is not a function. (In '$vm.isPrivateSymbol(name)', '$vm.isPrivateSymbol' is undefined)
+Lockdown	stress/class-static-block.js.lockdown	1570	exit 3	Exception: Error: 
+Lockdown	stress/class-syntax-tdz-osr-entry-in-loop.js.lockdown	9914	exit 124	
+Lockdown	stress/compare-eq-incomplete-profile.js.lockdown	732	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (arg) {
+Lockdown	stress/constructFunctionSkippingEvalEnabledCheck-should-throw-out-of-memory-error.js.lockdown	19795	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/create-error-out-of-memory-rope-string.js.lockdown	1672	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/create-subclass-structure-may-throw-exception-when-getting-prototype.js.lockdown	10387	exit 3	Exception: Error: OK
+Lockdown	stress/cse-propagated-constant-may-not-follow-structure-restrictions.js.lockdown	2793	exit 124	
+Lockdown	stress/custom-accessor-delete-1.js.lockdown	15132	exit 3	Exception: TypeError: $vm.createStaticCustomAccessor is not a function. (In '$vm.createStaticCustomAccessor()', '$vm.createStaticCustomAccessor' is undefined)
+Lockdown	stress/custom-accessor-delete-2.js.lockdown	2895	exit 3	Exception: TypeError: $vm.createStaticCustomAccessor is not a function. (In '$vm.createStaticCustomAccessor()', '$vm.createStaticCustomAccessor' is undefined)
+Lockdown	stress/custom-accessor-delete-3.js.lockdown	1719	exit 3	Exception: TypeError: $vm.createStaticCustomAccessor is not a function. (In '$vm.createStaticCustomAccessor()', '$vm.createStaticCustomAccessor' is undefined)
+Lockdown	stress/custom-get-set-inline-caching-one-level-up-proto-chain.js.lockdown	8568	exit 3	Exception: TypeError: createCustomTestGetterSetter is not a function. (In 'createCustomTestGetterSetter()', 'createCustomTestGetterSetter' is undefined)
+Lockdown	stress/custom-get-set-override.js.lockdown	8709	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/custom-get-set-proto-chain-put.js.lockdown	12080	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/custom-value-delete-property-1.js.lockdown	7565	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/custom-value-delete-property-2.js.lockdown	14797	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/custom-value-delete-property-3.js.lockdown	11059	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/dataview-byte-length-large-array-oob-baseline.js.lockdown	8486	exit 2	Exception: SwiftHarness: test limit: binary buffer allocation
+Lockdown	stress/dataview-byte-length-large-array-oob.js.lockdown	2406	exit 2	Exception: SwiftHarness: test limit: binary buffer allocation
+Lockdown	stress/dataview-byte-length-large-array.js.lockdown	5792	exit 2	Exception: SwiftHarness: test limit: binary buffer allocation
+Lockdown	stress/dataview-bytelength-ic-stub-stack-desync.js.lockdown	18379	exit 124	
+Lockdown	stress/dataview-constructor-bug-313230-weird-bytelength-detach-buffer-and-overrun.js.lockdown	4131	exit 3	Exception: Error: DataView: should throw as the expected: Expected RangeError(Length out of range of buffer) but got TypeError(Buffer is already detached)
+Lockdown	stress/default-value-parsing-should-propagate-error.js.lockdown	19318	exit 3	Exception: Error: Bad error: SyntaxError: Left side of assignment is not a reference.
+Lockdown	stress/delete-property-ic-proxy.js.lockdown	17401	exit 3	Exception: TypeError: $vm.createGlobalProxy is not a function. (In '$vm.createGlobalProxy(global)', '$vm.createGlobalProxy' is undefined)
+Lockdown	stress/delete-property-inline-cache.js.lockdown	12502	exit 3	Exception: TypeError: $vm.hasOwnLengthProperty is not a function. (In '$vm.hasOwnLengthProperty(arr[j])', '$vm.hasOwnLengthProperty' is undefined)
+Lockdown	stress/derived-constructor-return-non-object.js.lockdown	9951	exit 3	"Exception: Error: Expected error: ""TypeError: Cannot return a non-object type in the constructor of a derived class DerivedReturningNumber."""
+Lockdown	stress/describe-huge-strings.js.lockdown	16218	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/destructuring-assignment-require-object-coercible-params.js.lockdown	13613	exit 3	Exception: Error: Bad error: TypeError
+Lockdown	stress/destructuring-assignment-require-object-coercible-symbol-private.js.lockdown	5796	exit 3	Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(
+Lockdown	stress/destructuring-assignment-require-object-coercible.js.lockdown	13588	exit 3	Exception: Error: Bad error: TypeError
+Lockdown	stress/destructuring-assignment-syntax.js.lockdown	8025	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected token ']'
+Lockdown	stress/destructuring-iterator-close-not-called-if-iterator-step-throws.js.lockdown	520	exit 124	
+Lockdown	stress/dfg-ai-direct-get-by-id-attribute-change-transition.js.lockdown	5204	exit 3	Exception: ReferenceError: Can't find variable: describe
+Lockdown	stress/dfg-ensure-absence-dictionary-then-property.js.lockdown	1284	exit 124	
+Lockdown	stress/dfg-getscope-fold-stale-cfa-state.js.lockdown	4477	exit 124	
+Lockdown	stress/dfg-tail-calls.js.lockdown	11322	exit 124	
+Lockdown	stress/dfg-to-string-on-string-object-does-not-gc.js.lockdown	7934	exit 2	Exception: SwiftHarness: unsupported shell option --exceptionStackTraceLimit=0
+Lockdown	stress/dom-jit-with-poly-proto.js.lockdown	15531	exit 3	Exception: TypeError: createDOMJITGetterBaseJSObject is not a function. (In 'createDOMJITGetterBaseJSObject()', 'createDOMJITGetterBaseJSObject' is undefined)
+Lockdown	stress/domjit-exception-ic.js.lockdown	11022	exit 3	Exception: TypeError: createDOMJITGetterComplexObject is not a function. (In 'createDOMJITGetterComplexObject()', 'createDOMJITGetterComplexObject' is undefined)
+Lockdown	stress/domjit-exception.js.lockdown	3889	exit 3	Exception: TypeError: createDOMJITGetterComplexObject is not a function. (In 'createDOMJITGetterComplexObject()', 'createDOMJITGetterComplexObject' is undefined)
+Lockdown	stress/domjit-getter-complex-with-incorrect-object.js.lockdown	16770	exit 3	Exception: TypeError: createDOMJITGetterComplexObject is not a function. (In 'createDOMJITGetterComplexObject()', 'createDOMJITGetterComplexObject' is undefined)
+Lockdown	stress/domjit-getter-complex.js.lockdown	6722	exit 3	Exception: TypeError: createDOMJITGetterComplexObject is not a function. (In 'createDOMJITGetterComplexObject()', 'createDOMJITGetterComplexObject' is undefined)
+Lockdown	stress/domjit-getter-poly.js.lockdown	15547	exit 3	Exception: TypeError: createDOMJITGetterObject is not a function. (In 'createDOMJITGetterObject()', 'createDOMJITGetterObject' is undefined)
+Lockdown	stress/domjit-getter-proto.js.lockdown	19332	exit 3	Exception: TypeError: createDOMJITNodeObject is not a function. (In 'createDOMJITNodeObject()', 'createDOMJITNodeObject' is undefined)
+Lockdown	stress/domjit-getter-super-poly.js.lockdown	11780	exit 3	Exception: TypeError: createDOMJITGetterObject is not a function. (In 'createDOMJITGetterObject()', 'createDOMJITGetterObject' is undefined)
+Lockdown	stress/domjit-getter-try-catch-getter-as-get-by-id-register-restoration.js.lockdown	12184	exit 3	Exception: TypeError: createDOMJITGetterComplexObject is not a function. (In 'createDOMJITGetterComplexObject()', 'createDOMJITGetterComplexObject' is undefined)
+Lockdown	stress/domjit-getter-type-check.js.lockdown	14512	exit 3	Exception: TypeError: createDOMJITGetterObject is not a function. (In 'createDOMJITGetterObject()', 'createDOMJITGetterObject' is undefined)
+Lockdown	stress/domjit-getter.js.lockdown	16822	exit 3	Exception: TypeError: createDOMJITGetterObject is not a function. (In 'createDOMJITGetterObject()', 'createDOMJITGetterObject' is undefined)
+Lockdown	stress/domjit-getter2.js.lockdown	11519	exit 3	Exception: TypeError: createDOMJITGetterObject is not a function. (In 'createDOMJITGetterObject()', 'createDOMJITGetterObject' is undefined)
+Lockdown	stress/dont-assert-ai-proved-array-mode.js.lockdown	1247	exit 2	Exception: SwiftHarness: unsupported shell option --slowPathAllocsBetweenGCs=15
+Lockdown	stress/dont-crash-on-bad-invalidation-point.js.lockdown	8368	exit 124	
+Lockdown	stress/dont-reserve-huge-capacity-lexer.js.lockdown	1557	exit 2	Exception: SwiftHarness: test limit: dynamic function size
+Lockdown	stress/dont-run-cleanup-after-licm.js.lockdown	18698	exit 124	
+Lockdown	stress/elidable-new-object-roflcopter-then-exit.js.lockdown	10011	exit 124	
+Lockdown	stress/elide-new-object-dag-then-exit.js.lockdown	3470	exit 124	
+Lockdown	stress/encode-decode-uri-component-surrogates.js.lockdown	17736	exit 124	
+Lockdown	stress/encode-decode-uri-surrogates.js.lockdown	17845	exit 124	
+Lockdown	stress/equality-type-checking.js.lockdown	17011	exit 3	Exception: ReferenceError: Can't find variable: addressOf
+Lockdown	stress/error-instance.js.lockdown	2579	exit 2	Exception: SwiftHarness: test limit: parser nesting limit
+Lockdown	stress/error-message-for-function-base-not-found.js.lockdown	5341	exit 3	Exception: Error: Bad
+Lockdown	stress/error-messages-for-in-operator-should-not-crash.js.lockdown	17692	exit 3	Exception: Error: Bad
+Lockdown	stress/error-source-location-assertion.js.lockdown	19314	exit 2	Exception: SwiftHarness: unsupported shell option --useRandomizingFuzzerAgent=1
+Lockdown	stress/eval-call-should-update-top-frame.js.lockdown	9318	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/eval-huge-big-int-memory-overflow.js.lockdown	301	exit 2	Exception: SwiftHarness: test limit: BigInt size
+Lockdown	stress/eval-script-global-access-exception-check.js.lockdown	10328	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/exception-check-in-operationObjectAssignUntyped.js.lockdown	15308	exit 2	Exception: SwiftHarness: unsupported shell option --useRandomizingFuzzerAgent=true
+Lockdown	stress/exception-checks-before-and-after-viewwithunderlyingstring.js.lockdown	19042	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/exception-effect-strcat.js.lockdown	4294	exit 2	Exception: SwiftHarness: test limit: concatenated string size
+Lockdown	stress/exception-in-strcat-string-overflow.js.lockdown	3190	exit 2	Exception: SwiftHarness: test limit: concatenated string size
+Lockdown	stress/exit-during-inlined-arity-fixup-recover-proper-frame.js.lockdown	16271	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (f, a, b, c, d) {
+Lockdown	stress/fast-stringifier-check-string-length.js.lockdown	2631	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/fixobviousspills-earlydefs.js.lockdown	19851	exit 124	
+Lockdown	stress/flatten-object-zero-unused-inline-properties.js.lockdown	17944	exit 3	Exception: TypeError: $vm.inlineCapacity is not a function. (In '$vm.inlineCapacity(o)', '$vm.inlineCapacity' is undefined)
+Lockdown	stress/fold-multi-put-by-offset-to-put-by-offset-without-folding-the-structure-check.js.lockdown	20048	exit 124	
+Lockdown	stress/folding-get-by-val-with-immutable-butterfly.js.lockdown	7733	exit 124	
+Lockdown	stress/folding-get-by-val-with-read-only-dont-delete-runtime-array.js.lockdown	12230	exit 3	Exception: TypeError: $vm.createRuntimeArray is not a function. (In '$vm.createRuntimeArray(0, 1, 2, 3, 4, 5)', '$vm.createRuntimeArray' is undefined)
+Lockdown	stress/for-in-proxy-target-changed-structure.js.lockdown	16094	exit 3	Exception: TypeError: $vm.createGlobalProxy is not a function. (In '$vm.createGlobalProxy(global)', '$vm.createGlobalProxy' is undefined)
+Lockdown	stress/for-in-proxy.js.lockdown	607	exit 3	Exception: TypeError: $vm.createGlobalProxy is not a function. (In '$vm.createGlobalProxy(global)', '$vm.createGlobalProxy' is undefined)
+Lockdown	stress/for-in-validation-poly-proto.js.lockdown	3819	exit 2	Exception: SwiftHarness: unsupported shell option --forcePolyProto=1
+Lockdown	stress/for-let-comma.js.lockdown	1950	exit 3	Exception: SyntaxError: test threw
+Lockdown	stress/for-of-in-non-reference.js.lockdown	4521	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected identifier 'of'
+Lockdown	stress/for-of-osr-loop-enter-active-next-differs-from-seen-modes.js.lockdown	19979	exit 2	Exception: SwiftHarness: unsupported shell option --forceDebuggerBytecodeGeneration=1
+Lockdown	stress/ftl-library-inlining-loops.js.lockdown	13692	exit 124	
+Lockdown	stress/ftl-purify-nan-oob.js.lockdown	5680	exit 3	Exception: ReferenceError: Can't find variable: isPureNaN
+Lockdown	stress/ftl-try-catch-oom-error-lazy-slow-path.js.lockdown	16782	exit 2	Exception: SwiftHarness: test limit: concatenated string size
+Lockdown	stress/ftl-uint32-array-out-of-bounds.js.lockdown	14092	exit 124	
+Lockdown	stress/function-bind-bound-target-tainted-structure-transition.js.lockdown	9119	exit 3	Exception: TypeError: $vm.runTaintedString is not a function. (In '$vm.runTaintedString(`
+Lockdown	stress/function-bind-call-frame.js.lockdown	4960	exit 3	Exception: TypeError: $vm.assertFrameAligned is not a function. (In '$vm.assertFrameAligned()', '$vm.assertFrameAligned' is undefined)
+Lockdown	stress/function-bind-double-wrap-throw-more.js.lockdown	5856	exit 2	Exception: SwiftHarness: test limit: bound function call
+Lockdown	stress/function-cache-with-parameters-end-position.js.lockdown	15359	exit 3	Exception: Error: bad error: SyntaxError: Multiline comment was not closed properly
+Lockdown	stress/function-constructor-reading-from-global-lexical-environment.js.lockdown	12277	exit 3	Exception: Error: test threw
+Lockdown	stress/function-delete-prototype.js.lockdown	9846	exit 3	Exception: Error: Bad error: TypeError (redefined get accessor)
+Lockdown	stress/function-hidden-as-caller.js.lockdown	17215	exit 124	
+Lockdown	stress/gc-invocation-with-transfer.js.lockdown	13761	exit 3	Exception: TypeError: $vm.heapExtraMemorySize is not a function. (In '$vm.heapExtraMemorySize()', '$vm.heapExtraMemorySize' is undefined)
+Lockdown	stress/generational-opaque-roots.js.lockdown	3129	exit 3	Exception: TypeError: undefined is not a constructor (evaluating 'new Root()')
+Lockdown	stress/generator-class-methods-syntax.js.lockdown	6323	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected token '}'
+Lockdown	stress/generator-eval-this.js.lockdown	2509	exit 3	Exception: Error: bad error: ReferenceError
+Lockdown	stress/generator-fib-ftl-and-array.js.lockdown	8767	exit 124	
+Lockdown	stress/generator-fib-ftl-and-object.js.lockdown	17072	exit 124	
+Lockdown	stress/generator-fib-ftl-and-string.js.lockdown	3561	exit 124	
+Lockdown	stress/generator-fib-ftl.js.lockdown	19441	exit 124	
+Lockdown	stress/generator-syntax.js.lockdown	3219	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected identifier 'gen'
+Lockdown	stress/generator-yield-star.js.lockdown	5929	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/get-arguments-length-fast.js.lockdown	15683	exit 3	Exception: Error: bad error: TypeError expected TypeError: arguments.length is not a function. (In 'arguments.length()', 'arguments.length' is 0)
+Lockdown	stress/get-array-length-reuse.js.lockdown	5414	exit 2	Exception: SwiftHarness: test limit: typed array length
+Lockdown	stress/get-by-id-direct-getter.js.lockdown	8921	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (obj) {
+Lockdown	stress/get-by-id-direct.js.lockdown	1512	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (obj) {
+Lockdown	stress/get-by-val-double-predicted-int.js.lockdown	18014	exit 3	Exception: ReferenceError: Can't find variable: predictInt32
+Lockdown	stress/get-by-val-generic-structurestubinfo.js.lockdown	15168	exit 2	Exception: SwiftHarness: unsupported shell option --getByValICMaxNumberOfIdentifiers=2
+Lockdown	stress/get-by-val-on-undecided-trivial.js.lockdown	17265	exit 124	
+Lockdown	stress/get-prototype-of.js.lockdown	5349	exit 3	"Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(""(function (v) { return @getPrototypeOf(v); })"")', '$vm.createBuiltin' is undefined)"
+Lockdown	stress/getter-setter-globalobject-in-ic-2.js.lockdown	825	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/getter-setter-globalobject-in-ic.js.lockdown	11861	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/global-const-redeclaration-setting-2.js.lockdown	10174	exit 3	Exception: TypeError: setGlobalConstRedeclarationShouldNotThrow is not a function. (In 'setGlobalConstRedeclarationShouldNotThrow()', 'setGlobalConstRedeclarationShouldNotThrow' is undefined)
+Lockdown	stress/global-const-redeclaration-setting-3.js.lockdown	13869	exit 3	Exception: TypeError: setGlobalConstRedeclarationShouldNotThrow is not a function. (In 'setGlobalConstRedeclarationShouldNotThrow()', 'setGlobalConstRedeclarationShouldNotThrow' is undefined)
+Lockdown	stress/global-const-redeclaration-setting-4.js.lockdown	5571	exit 3	Exception: TypeError: setGlobalConstRedeclarationShouldNotThrow is not a function. (In 'setGlobalConstRedeclarationShouldNotThrow()', 'setGlobalConstRedeclarationShouldNotThrow' is undefined)
+Lockdown	stress/global-const-redeclaration-setting-5.js.lockdown	9181	exit 3	Exception: TypeError: setGlobalConstRedeclarationShouldNotThrow is not a function. (In 'setGlobalConstRedeclarationShouldNotThrow()', 'setGlobalConstRedeclarationShouldNotThrow' is undefined)
+Lockdown	stress/global-const-redeclaration-setting.js.lockdown	12356	exit 3	Exception: TypeError: setGlobalConstRedeclarationShouldNotThrow is not a function. (In 'setGlobalConstRedeclarationShouldNotThrow()', 'setGlobalConstRedeclarationShouldNotThrow' is undefined)
+Lockdown	stress/global-import-function-should-return-a-promise-when-clearing-exceptions.js.lockdown	10467	exit 2	Exception: SwiftHarness: unsupported shell option --maxPerThreadStackUsage=300000
+Lockdown	stress/global-object-define-own-property-put-to-scope.js.lockdown	16983	exit 124	
+Lockdown	stress/global-object-have-a-bad-time-dependency.js.lockdown	16066	exit 3	Exception: ReferenceError: Can't find variable: describe
+Lockdown	stress/global-object-read-modify-write-remove-at-get-strict.js.lockdown	8909	exit 3	Exception: Error: bad error: ReferenceError
+Lockdown	stress/growable-sharedarraybuffer-parallel-grow-during-prototype-methods.js.lockdown	2183	exit 124	
+Lockdown	stress/growable-typed-array.js.lockdown	11267	exit 3	Exception: Error: bad error: RangeError: Length out of range of buffer
+Lockdown	stress/has-custom-properties.js.lockdown	15842	exit 3	Exception: ReferenceError: Can't find variable: hasCustomProperties
+Lockdown	stress/has-static-property-property-condition-needs-to-check-if-structure-has-property.js.lockdown	9939	exit 3	Exception: TypeError: $vm.createStaticCustomValue is not a function. (In '$vm.createStaticCustomValue()', '$vm.createStaticCustomValue' is undefined)
+Lockdown	stress/heap-analyzer-taking-lock.js.lockdown	5137	exit 3	Exception: ReferenceError: Can't find variable: generateHeapSnapshotForGCDebugging
+Lockdown	stress/heap-bigint-dfg-ftl-arith-bitwise-compare.js.lockdown	17961	exit 124	
+Lockdown	stress/import-meta-url.mjs.lockdown	6086	exit 3	Exception: SyntaxError: test threw
+Lockdown	stress/import-syntax.js.lockdown	18139	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected keyword 'import'
+Lockdown	stress/impure-get-own-property-slot-inline-cache.js.lockdown	5054	exit 3	Exception: TypeError: createImpureGetter is not a function. (In 'createImpureGetter(null)', 'createImpureGetter' is undefined)
+Lockdown	stress/in-by-id-custom-accessors.js.lockdown	8179	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/in-by-id-custom-values.js.lockdown	7642	exit 3	Exception: Error: bad value: false
+Lockdown	stress/in-by-val-inside-for-in-loop.js.lockdown	2100	exit 3	Exception: Error: test threw
+Lockdown	stress/incorrect-put-could-generate-invalid-ic-involving-dictionary-flatten.js.lockdown	12698	exit 3	Exception: TypeError: $vm.assertEnabled is not a function. (In '$vm.assertEnabled()', '$vm.assertEnabled' is undefined)
+Lockdown	stress/inline-cache-arguments.js.lockdown	10399	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/inserted-recovery-with-set-last-index.js.lockdown	18635	exit 124	
+Lockdown	stress/int52rep-with-double-checks-int52-range-simple.js.lockdown	7769	exit 124	
+Lockdown	stress/internal-function-subclass-structure-realm.js.lockdown	7472	exit 3	Exception: Error: Structure of Array instance has incorrect global object!
+Lockdown	stress/intl-canonicalize-locale-list-error-oom.js.lockdown	10788	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/intl-collator.js.lockdown	2142	exit 3	Exception: Error: expected true but got false
+Lockdown	stress/intl-data-time-format-string-overflow.js.lockdown	14981	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/intl-date-time-format-error-message.js.lockdown	7749	exit 3	"Exception: Error: bad value: RangeError: timeZoneName must be either ""short"", ""long"", ""shortOffset"", ""longOffset"", ""shortGeneric"", or ""longGeneric"""
+Lockdown	stress/intl-datetimeformat-format-range-should-check-practically-equal.js.lockdown	1192	exit 3	Exception: TypeError: $vm.icuHeaderVersion is not a function. (In '$vm.icuHeaderVersion()', '$vm.icuHeaderVersion' is undefined)
+Lockdown	stress/intl-datetimeformat-format-range-to-parts-should-check-practically-equal.js.lockdown	19130	exit 3	Exception: TypeError: $vm.icuHeaderVersion is not a function. (In '$vm.icuHeaderVersion()', '$vm.icuHeaderVersion' is undefined)
+Lockdown	stress/intl-datetimeformat-formatrange-relevant-extensions-ja.js.lockdown	7481	exit 3	Exception: Error: bad value: 丙戌-11-22 2時00分～3時00分 expected value: 丙戌年11月22日 2時00分～3時00分
+Lockdown	stress/intl-datetimeformat-formatrange-should-not-handle-gregorian-change-date.js.lockdown	7452	exit 3	Exception: TypeError: $vm.icuHeaderVersion is not a function. (In '$vm.icuHeaderVersion()', '$vm.icuHeaderVersion' is undefined)
+Lockdown	stress/intl-datetimeformat-formatrangetoparts-relevant-extensions-ja.js.lockdown	19252	exit 3	Exception: Error: bad value: shared expected value: startRange
+Lockdown	stress/intl-datetimeformat-formatrangetoparts-relevant-extensions.js.lockdown	13749	exit 3	Exception: Error: bad value: 9 expected value: 8
+Lockdown	stress/intl-datetimeformat-formatrangetoparts-should-not-handle-gregorian-change-date.js.lockdown	544	exit 3	Exception: TypeError: $vm.icuHeaderVersion is not a function. (In '$vm.icuHeaderVersion()', '$vm.icuHeaderVersion' is undefined)
+Lockdown	stress/intl-datetimeformat.js.lockdown	4525	exit 3	Exception: Error: expected 0:00 but got 00:00
+Lockdown	stress/intl-default-locale.js.lockdown	1164	exit 3	"Exception: TypeError: $vm.setUserPreferredLanguages is not a function. (In '$vm.setUserPreferredLanguages([ ""fr-FR"" ])', '$vm.setUserPreferredLanguages' is undefined)"
+Lockdown	stress/intl-displaynames.js.lockdown	15659	exit 3	Exception: TypeError: $vm.icuVersion is not a function. (In '$vm.icuVersion()', '$vm.icuVersion' is undefined)
+Lockdown	stress/intl-locale-info.js.lockdown	2065	exit 3	Exception: TypeError: $vm.icuVersion is not a function. (In '$vm.icuVersion()', '$vm.icuVersion' is undefined)
+Lockdown	stress/intl-mathematical-value.js.lockdown	2444	exit 3	Exception: Error: bad value: 1,013,065,324,433,836,200,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000
+Lockdown	stress/intl-number-format-range-order.js.lockdown	1880	exit 3	Exception: Error: bad value: 20 – -20 expected value: 20–-20
+Lockdown	stress/intl-numberformat-approximately-sign.js.lockdown	15463	exit 3	Exception: TypeError: $vm.icuVersion is not a function. (In '$vm.icuVersion()', '$vm.icuVersion' is undefined)
+Lockdown	stress/intl-numberformat-currencyDisplay-formalSymbol.js.lockdown	3847	exit 3	"Exception: RangeError: currencyDisplay must be either ""code"", ""symbol"", ""narrowSymbol"", or ""name"""
+Lockdown	stress/intl-numberformat-currencyDisplay-never.js.lockdown	14398	exit 3	"Exception: RangeError: currencyDisplay must be either ""code"", ""symbol"", ""narrowSymbol"", or ""name"""
+Lockdown	stress/intl-numberformat-fd-handling-v2.js.lockdown	14182	exit 3	Exception: Error: bad value: $97,896
+Lockdown	stress/intl-numberformat-format-to-parts.js.lockdown	17334	exit 3	"Exception: Error: expected [{""type"":""integer"",""value"":""２１""},{""type"":""group"",""value"":"".""},{""type"":""integer"",""value"":""０６９""},{""type"":""group"",""value"":"".""},{""type"":""integer"",""value"":""９３３""},{""type"":""group"",""value"":"".""},{""type"":""integer"",""value"":""５６３""},{""type"":""group"",""value"":"".""},{""type"":""integer"",""value"":""７２５""},{""type"":""decimal"",""value"":"",""},{""type"":""fraction"",""value"":""１００""},{""type"":""literal"",""value"":"" ""},{""type"":""currency"",""value"":""Dólares americanos""}] but got [{""type"":""integer"",""value"":""２１""},{""type"":""literal"",""value"":"".""},{""type"":""integer"",""value"":""０６９""},{""type"":""literal"",""value"":"".""},{""type"":""integer"",""value"":""９３３""},{""type"":""literal"",""value"":"".""},{""type"":""integer"",""value"":""５６３""},{""type"":""literal"",""value"":"".""},{""type"":""integer"",""value"":""７２５""},{""type"":""literal"",""value"":"",""},{""type"":""integer"",""value"":""１０""},{""type"":""literal"",""value"":"" Reais brasileiros""}]"
+Lockdown	stress/intl-numberformat-unified-ja.js.lockdown	19761	exit 2	Exception: SwiftHarness: test unsupported: localized measurement unit meter-per-second
+Lockdown	stress/intl-numberformat-unified.js.lockdown	13492	exit 2	Exception: SwiftHarness: test unsupported: localized measurement unit meter-per-second
+Lockdown	stress/intl-numberformat.js.lockdown	5402	exit 3	Exception: Error: expected 4.00 US dollars but got 4.00 (unknown currency)
+Lockdown	stress/intl-relativetimeformat.js.lockdown	10455	exit 3	Exception: TypeError: $vm.icuVersion is not a function. (In '$vm.icuVersion()', '$vm.icuVersion' is undefined)
+Lockdown	stress/intl-segmenter.js.lockdown	17045	exit 3	Exception: Error: bad value: 23
+Lockdown	stress/is-constructor-should-be-correct-in-ai.js.lockdown	1806	exit 3	"Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(""(function (c) { return @isConstructor(c); })"")', '$vm.createBuiltin' is undefined)"
+Lockdown	stress/is-constructor.js.lockdown	8933	exit 3	"Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(""(function (c) { return @isConstructor(c); })"")', '$vm.createBuiltin' is undefined)"
+Lockdown	stress/is-undefined-or-null-builtin.js.lockdown	19674	exit 3	Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(`(function (value) { return @isUndefinedOrNull(value); })`)', '$vm.createBuiltin' is undefined)
+Lockdown	stress/istypedarrayview-intrinsic.js.lockdown	3865	exit 3	"Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) { ""use strict""; return @isTypedArrayView(a); })`)', 'createBuiltin' is undefined)"
+Lockdown	stress/iteration-helper-hidden.js.lockdown	10768	exit 3	Exception: Error: bad value: null
+Lockdown	stress/iterator-cached-call-bad-time.js.lockdown	16745	exit 3	Exception: TypeError: $vm.isHavingABadTime is not a function. (In '$vm.isHavingABadTime()', '$vm.isHavingABadTime' is undefined)
+Lockdown	stress/iterator-from.js.lockdown	15960	exit 3	Exception: Error: Expected TypeError with 'GetIteratorFlattenable expects its first argument to be an object or a string' but got ''
+Lockdown	stress/iterator-open-checkpoint-liveness.js.lockdown	13757	exit 3	Exception: TypeError: test threw
+Lockdown	stress/jsc-read.js.lockdown	12887	exit 3	Exception: ReferenceError: Can't find variable: readFile
+Lockdown	stress/json-parse-reviver-revoked-proxy-complex.js.lockdown	13114	exit 3	Exception: Error: bad value: TypeError
+Lockdown	stress/json-parse-reviver-revoked-proxy.js.lockdown	7862	exit 3	Exception: Error: bad value: TypeError
+Lockdown	stress/json-parse-very-nested-complex.js.lockdown	2643	exit 2	Exception: SwiftHarness: test limit: JSON nesting depth
+Lockdown	stress/json-parse-very-nested.js.lockdown	16513	exit 2	Exception: SwiftHarness: test limit: JSON nesting depth
+Lockdown	stress/json-raw-json.js.lockdown	4591	exit 3	Exception: Error: bad error: SyntaxError
+Lockdown	stress/json-stringified-overflow-2.js.lockdown	17182	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/json-stringified-overflow.js.lockdown	12760	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/json-stringify-16-bit-ascii-encode-as-8-bits.js.lockdown	10162	exit 3	Exception: ReferenceError: Can't find variable: is8BitString
+Lockdown	stress/json-stringify-executing-in-reserved-zone.js.lockdown	15883	exit 2	Exception: SwiftHarness: unsupported shell option --maxPerThreadStackUsage=153600
+Lockdown	stress/json-stringify-gap-calculation-should-be-after-replacer-check.js.lockdown	6702	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/json-stringify-inspector-check.js.lockdown	6110	exit 2	Exception: SwiftHarness: shell I/O or interpreter failure: limit
+Lockdown	stress/json-stringify-space-fast-path.js.lockdown	11926	exit 2	Exception: SwiftHarness: test limit: JSON serialization depth
+Lockdown	stress/jsonp-program-evaluate-path-must-consider-global-lexical-environment.js.lockdown	7276	exit 3	Exception: ReferenceError: Can't find variable: disableRichSourceInfo
+Lockdown	stress/jsonp-program-evaluate-path-must-handle-tdz.js.lockdown	10211	exit 3	Exception: ReferenceError: Can't find variable: disableRichSourceInfo
+Lockdown	stress/large-number-to-bigint.js.lockdown	6157	exit 3	Exception: Error: bad error: RangeError
+Lockdown	stress/large-regexp-stack-use.js.lockdown	5474	exit 2	Exception: SwiftHarness: test limit: regular expression matching work
+Lockdown	stress/large-string-should-not-crash-error-creation.js.lockdown	7848	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/large-unshift-splice.js.lockdown	14378	exit 124	
+Lockdown	stress/let-and-open-bracket.js.lockdown	11898	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected identifier 'let'
+Lockdown	stress/logical-assignment-with-func-call-lhs.js.lockdown	20044	exit 3	Exception: Error: Expected `function f() {}
+Lockdown	stress/loop-unrolling-tuple-node-aliasing.js.lockdown	17634	exit 124	
+Lockdown	stress/make-atom-string.js.lockdown	7180	exit 124	
+Lockdown	stress/make-large-string-jit-strcat.js.lockdown	19666	exit 2	Exception: SwiftHarness: test limit: concatenated string size
+Lockdown	stress/make-large-string-jit.js.lockdown	15447	exit 2	Exception: SwiftHarness: test limit: concatenated string size
+Lockdown	stress/make-large-string-strcat.js.lockdown	4022	exit 2	Exception: SwiftHarness: test limit: concatenated string size
+Lockdown	stress/make-large-string.js.lockdown	3678	exit 2	Exception: SwiftHarness: test limit: concatenated string size
+Lockdown	stress/make-rope-overflow-nested-catch.js.lockdown	1471	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/make-rope-overflow-nested.js.lockdown	7662	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/many-nested-functions-parser-stack-overflow.js.lockdown	9054	exit 2	Exception: SwiftHarness: test limit: parser nesting limit
+Lockdown	stress/map-constructor.js.lockdown	5502	exit 3	Exception: ThrownValue: Error: bad error TypeError
+Lockdown	stress/map-forEach.js.lockdown	1615	exit 3	Exception: ReferenceError: Can't find variable: WebAssembly
+Lockdown	stress/map-groupBy.js.lockdown	9157	exit 3	Exception: Error: FAIL: expected 'TypeError: Map.groupBy requires that the first argument not be null or undefined' actual 'TypeError'
+Lockdown	stress/map-iteration-oas.js.lockdown	5780	exit 124	
+Lockdown	stress/map-rehash-oom.js.lockdown	5303	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/materialize-past-butterfly-allocation.js.lockdown	14153	exit 124	
+Lockdown	stress/materialize-past-put-structure.js.lockdown	18204	exit 124	
+Lockdown	stress/math-pow-stable-results.js.lockdown	18259	exit 124	
+Lockdown	stress/math-pow-with-constants.js.lockdown	1603	exit 3	Exception: ThrownValue: Error: exponentIsIntegerConstant(2.1) should be 34135823067412.42, was = 34135823067412.465
+Lockdown	stress/math-random-inline-vs-non-inline-paths.js.lockdown	18362	exit 3	Exception: ReferenceError: Can't find variable: setRandomSeed
+Lockdown	stress/max-typed-array-length-toString.js.lockdown	19154	exit 2	Exception: SwiftHarness: test limit: typed array length
+Lockdown	stress/method-name.js.lockdown	17036	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected identifier 'hello'
+Lockdown	stress/microtask-call-cache-delete-all-code.js.lockdown	2549	exit 3	Exception: ReferenceError: Can't find variable: asyncTestStart
+Lockdown	stress/missing-exception-check-in-canonicalizeLocaleList.js.lockdown	14030	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/missing-exception-check-in-string-compare.js.lockdown	393	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/missing-exception-check-in-string-greater-than-compare.js.lockdown	12131	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/missing-exception-check-in-string-greater-than-or-equal-compare.js.lockdown	11255	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/missing-exception-check-in-string-lastIndexOf.js.lockdown	18777	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/missing-exception-check-in-string-less-than-compare.js.lockdown	13674	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/missing-exception-check-in-string-less-than-or-equal-compare.js.lockdown	660	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/missing-exception-check-in-string-toLower.js.lockdown	13346	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/missing-exception-check-in-string-toUpper.js.lockdown	8560	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/modules-syntax-error-with-names.js.lockdown	9987	exit 3	Exception: Error: bad error: SyntaxError: Cannot declare an imported binding name twice: 'A'.:4
+Lockdown	stress/modules-syntax-error.js.lockdown	9279	exit 3	Exception: Error: bad error: SyntaxError: Unexpected token ',':2
+Lockdown	stress/modules-syntax-import-defer-error.js.lockdown	14500	exit 2	Exception: SwiftHarness: unsupported shell option --useImportDefer=1
+Lockdown	stress/modules-syntax-import-defer.js.lockdown	16749	exit 3	Exception: ThrownValue: SyntaxError: Unexpected token '*'. Expected 'from' before imported module name.:1
+Lockdown	stress/new-regex-inline.js.lockdown	16580	exit 124	
+Lockdown	stress/new-regexp-structure.js.lockdown	4290	exit 3	Exception: ReferenceError: Can't find variable: describe
+Lockdown	stress/new-target.js.lockdown	18143	exit 3	Exception: ThrownValue: Error: `delete new.target.prop` should throw a TypeError in strict code when prop is a non-configurable property. was: false wanted: true
+Lockdown	stress/object-assign-fast-path.js.lockdown	11084	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/object-create-check-insertion.js.lockdown	12478	exit 3	Exception: ReferenceError: Can't find variable: describe
+Lockdown	stress/object-create-will-do-transition.js.lockdown	11063	exit 3	Exception: RangeError: Maximum call stack size exceeded.
+Lockdown	stress/object-define-property-intrinsic.js.lockdown	10543	exit 124	
+Lockdown	stress/object-freeze-with-arguments-no-oom-error.js.lockdown	15343	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/object-freeze-with-proxy-preventExtensions.js.lockdown	9426	exit 3	Exception: ThrownValue: Did not throw expected TypeError
+Lockdown	stress/object-groupBy.js.lockdown	2281	exit 3	Exception: Error: FAIL: expected 'TypeError: Object.groupBy requires that the first argument not be null or undefined' actual 'TypeError'
+Lockdown	stress/object-integrity-blank-indexing.js.lockdown	1922	exit 3	Exception: TypeError: $vm.indexingMode is not a function. (In '$vm.indexingMode(o)', '$vm.indexingMode' is undefined)
+Lockdown	stress/object-pattern-simple-fast-path.js.lockdown	18493	exit 3	Exception: Error: bad error: ReferenceError
+Lockdown	stress/object-rest-deconstruct.js.lockdown	1769	exit 3	Exception: Error: Bad assertion!
+Lockdown	stress/object-seal-with-proxy-preventExtensions.js.lockdown	17104	exit 3	Exception: ThrownValue: Did not throw expected TypeError
+Lockdown	stress/object-spread.js.lockdown	11399	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/object-toString-with-proxy.js.lockdown	14346	exit 3	Exception: TypeError: $vm.createGlobalProxy is not a function. (In '$vm.createGlobalProxy(foo)', '$vm.createGlobalProxy' is undefined)
+Lockdown	stress/obviously-elidable-new-object-then-exit.js.lockdown	9038	exit 124	
+Lockdown	stress/oob-sane-chain-negative-index.js.lockdown	8815	exit 124	
+Lockdown	stress/optional-catch-binding-syntax.js.lockdown	11275	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected token ')'
+Lockdown	stress/optional-chaining.js.lockdown	8564	exit 3	Exception: Error: TypeError has wrong message!
+Lockdown	stress/ordinary-set-exceptions.js.lockdown	1259	exit 3	Exception: Error: bad error: TypeError: Proxy object's 'set' trap returned falsy value for property 'cocoa'
+Lockdown	stress/osr-exit-scratch-buffer-gc.js.lockdown	11829	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/out-of-memory-handle-in-join.js.lockdown	16702	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/out-of-memory-in-intl-segmenter.js.lockdown	12518	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/out-of-memory-while-creating-undefined-variable-error.js.lockdown	14997	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/out-of-memory-while-describing-symbol-for-error.js.lockdown	14776	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/poly-call-exit.js.lockdown	11644	exit 124	
+Lockdown	stress/poly-proto-custom-value-and-accessor.js.lockdown	6935	exit 3	Exception: TypeError: createCustomTestGetterSetter is not a function. (In 'createCustomTestGetterSetter()', 'createCustomTestGetterSetter' is undefined)
+Lockdown	stress/poly-stricteq-not-double-nor-string-fail.js.lockdown	8050	exit 124	
+Lockdown	stress/pow-expects-update-expression-on-lhs.js.lockdown	16448	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected token '**'
+Lockdown	stress/pow-stable-results.js.lockdown	16287	exit 124	
+Lockdown	stress/pow-to-number-should-be-executed-in-code-side.js.lockdown	3089	exit 3	Exception: Error: bad value: 2
+Lockdown	stress/pow-with-constants.js.lockdown	4549	exit 3	Exception: ThrownValue: Error: exponentIsIntegerConstant(2.1) should be 34135823067412.42, was = 34135823067412.465
+Lockdown	stress/private-access-nested-eval.js.lockdown	18978	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/private-access-nested.js.lockdown	14859	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/private-in-error.js.lockdown	18902	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/private-name-assignment-in-constructor.js.lockdown	8803	exit 124	
+Lockdown	stress/private-static-method-declaration-error.js.lockdown	18232	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/promise-isPromise.js.lockdown	7680	exit 3	Exception: TypeError: Promise.isPromise is not a function. (In 'Promise.isPromise(undefined)', 'Promise.isPromise' is undefined)
+Lockdown	stress/promise-prototype-finally-bug-312466.js.lockdown	14715	exit 3	Exception: Error: mimic this' constructor does not have [[Construct]]: 1: Expected TypeError(|this|.constructor is not an Object or undefined) but got TypeError()
+Lockdown	stress/promise-prototype-finally-should-accept-non-promise-objects.js.lockdown	16654	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/property-enumeration-object-with-indexed-property-and-string-prototype.js.lockdown	3194	exit 3	"Exception: Error: Mismatch at index 0: got ""bar"", expected ""0"""
+Lockdown	stress/property-inline-cache-jettisoned-stub-stale-condition.js.lockdown	4907	exit 2	Exception: SwiftHarness: unsupported shell option --maxAccessVariantListSize=64
+Lockdown	stress/proxy-get-and-set-recursion-stack-overflow.js.lockdown	19554	exit 3	Exception: Error: bad assertion
+Lockdown	stress/proxy-get-missing-handler-inline-cache.js.lockdown	2126	exit 124	
+Lockdown	stress/proxy-get-set-correct-receiver.js.lockdown	3427	exit 3	Exception: RangeError: test threw
+Lockdown	stress/proxy-inline-cache.js.lockdown	5772	exit 3	Exception: TypeError: $vm.createGlobalProxy is not a function. (In '$vm.createGlobalProxy(target)', '$vm.createGlobalProxy' is undefined)
+Lockdown	stress/proxy-revoke.js.lockdown	12514	exit 3	Exception: Error: bad assertion
+Lockdown	stress/proxy-set-failure-inline-cache.js.lockdown	15700	exit 124	
+Lockdown	stress/proxy-stack-overflow-exceptions.js.lockdown	7790	exit 2	Exception: SwiftHarness: test limit: object limit
+Lockdown	stress/prune-multi-put-by-offset-replace-or-transition-variant.js.lockdown	2952	exit 124	
+Lockdown	stress/put-by-id-direct.js.lockdown	15704	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (obj, value) {
+Lockdown	stress/put-by-val-correctly-clobbers-exit-state-when-misprofiling-index.js.lockdown	4919	exit 3	Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(`(function (array, index) {
+Lockdown	stress/put-by-val-direct-out-of-bounds-setter.js.lockdown	12828	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (array, index, value) {
+Lockdown	stress/put-direct-index-broken-2.js.lockdown	3368	exit 124	
+Lockdown	stress/put-non-reified-static-accessor-or-custom.js.lockdown	12642	exit 3	Exception: TypeError: $vm.createStaticCustomAccessor is not a function. (In '$vm.createStaticCustomAccessor()', '$vm.createStaticCustomAccessor' is undefined)
+Lockdown	stress/put-non-reified-static-function-or-custom.js.lockdown	3782	exit 3	Exception: TypeError: $vm.createStaticCustomValue is not a function. (In '$vm.createStaticCustomValue()', '$vm.createStaticCustomValue' is undefined)
+Lockdown	stress/put-to-primitive-non-reified-static-custom.js.lockdown	3202	exit 3	Exception: TypeError: $vm.createStaticCustomValue is not a function. (In '$vm.createStaticCustomValue()', '$vm.createStaticCustomValue' is undefined)
+Lockdown	stress/put-to-proto-chain-overrides-put.js.lockdown	9683	exit 3	Exception: TypeError: $vm.createGlobalProxy is not a function. (In '$vm.createGlobalProxy($vm.createGlobalObject(t))', '$vm.createGlobalProxy' is undefined)
+Lockdown	stress/putDirectWithReify-JSFinalObject.js.lockdown	14472	exit 3	Exception: TypeError: $vm.createStaticDontDeleteDontEnum is not a function. (In '$vm.createStaticDontDeleteDontEnum()', '$vm.createStaticDontDeleteDontEnum' is undefined)
+Lockdown	stress/racy-slow-put-cloned-arguments-when-having-a-bad-time.js.lockdown	8937	exit 2	Exception: SwiftHarness: test limit: realm count
+Lockdown	stress/recursive-try-catch.js.lockdown	9230	exit 3	Exception: ReferenceError: Can't find variable: gcHeapSize
+Lockdown	stress/redefine-property-same-value-exception-check.js.lockdown	2870	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/reflect-set-custom-value.js.lockdown	5430	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/reflect-set.js.lockdown	19244	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/regexp-bol-optimize-out-of-stack.js.lockdown	16258	exit 2	Exception: SwiftHarness: test limit: regular expression capture count
+Lockdown	stress/regexp-bytecode-compilation-fail.js.lockdown	6767	exit 3	Exception: Error: not thrown
+Lockdown	stress/regexp-fixed-count-multi-alt-backtracking.js.lockdown	5325	exit 124	
+Lockdown	stress/regexp-fixedcount-zero-length-content-backtrack.js.lockdown	9534	exit 2	Exception: SwiftHarness: test limit: regular expression matching work
+Lockdown	stress/regexp-huge-oom.js.lockdown	18279	exit 3	Exception: Error: Expected () => RegExp('a?'.repeat(2**19) + 'b').exec('x')() to throw SyntaxError, but did not throw.
+Lockdown	stress/regexp-max-quantifier.js.lockdown	18718	exit 3	Exception: Error: Not thrown
+Lockdown	stress/regexp-max-size.js.lockdown	16110	exit 3	Exception: ThrownValue: This RegExp: function testTooBigRegExp() {
+Lockdown	stress/regexp-named-capture-groups.js.lockdown	11567	exit 3	Exception: Error: expected: SyntaxError: Invalid regular expression: invalid group specifier name, bad value: SyntaxError
+Lockdown	stress/regexp-noncapturing-group-backreference-count.js.lockdown	16444	exit 3	Exception: SyntaxError: test threw
+Lockdown	stress/regexp-search-lastIndex.js.lockdown	4587	exit 124	
+Lockdown	stress/regexp-split-cache-regexp-statics.js.lockdown	16332	exit 124	
+Lockdown	stress/regexp-string-iterator-next-adversarial.js.lockdown	8229	exit 124	
+Lockdown	stress/regexp-syntax-error-invalid-flags.js.lockdown	8721	exit 3	Exception: Error: bad error: SyntaxError: Unexpected token '/'
+Lockdown	stress/regexp-testinline-stacklimits.js.lockdown	7844	exit 2	Exception: SwiftHarness: test limit: regular expression capture count
+Lockdown	stress/regexp-unicode-bmp-fast-path-code-points.js.lockdown	15821	exit 124	
+Lockdown	stress/register-allocator-stress.js.lockdown	4716	exit 2	Exception: SwiftHarness: unsupported shell option --seedOfVMRandomForFuzzer=2539143341
+Lockdown	stress/regress-109102631.js.lockdown	17124	exit 2	Exception: SwiftHarness: test limit: binary buffer allocation
+Lockdown	stress/regress-119545295.js.lockdown	1946	exit 3	Exception: TypeError: $vm.indexingMode is not a function. (In '$vm.indexingMode(array)', '$vm.indexingMode' is undefined)
+Lockdown	stress/regress-150532.js.lockdown	13136	exit 3	Exception: TypeError: createCustomGetterObject is not a function. (In 'createCustomGetterObject()', 'createCustomGetterObject' is undefined)
+Lockdown	stress/regress-157322.js.lockdown	10748	exit 124	
+Lockdown	stress/regress-159537.js.lockdown	1896	exit 124	
+Lockdown	stress/regress-159954.js.lockdown	15451	exit 3	"Exception: ThrownValue: Expected ""/a{2147483649,2147483650}a{2147483649,2147483650}/.exec('aaaa')"" to throw and it didn't, got: null"
+Lockdown	stress/regress-166812.js.lockdown	2537	exit 3	Exception: ThrownValue: ERROR: expect TypeError: Receiver should be a typed array view, actual TypeError
+Lockdown	stress/regress-169941.js.lockdown	5620	exit 2	Exception: SwiftHarness: test limit: binary buffer allocation
+Lockdown	stress/regress-170990.js.lockdown	10207	exit 3	Exception: ReferenceError: Can't find variable: run
+Lockdown	stress/regress-171079.js.lockdown	3811	exit 3	Exception: ThrownValue: FAILED: actual TypeError, expected TypeError: t2.subarray is not a function. (In 't2.subarray(4, 7)', 't2.subarray' is 1)
+Lockdown	stress/regress-173053.js.lockdown	8516	exit 3	Exception: ThrownValue: FAILED: \n\r should NOT be handled as a line terminator.  Expected exception: 'SyntaxError: Unexpected EOF', actual: 'SyntaxError: Invalid token'
+Lockdown	stress/regress-174463162.js.lockdown	10946	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetterWithSharedStructure is not a function. (In '$vm.createCustomTestGetterSetterWithSharedStructure()', '$vm.createCustomTestGetterSetterWithSharedStructure' is undefined)
+Lockdown	stress/regress-174630697.js.lockdown	19987	exit 124	
+Lockdown	stress/regress-178385.js.lockdown	3626	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/regress-178386.js.lockdown	15927	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/regress-179140.js.lockdown	7898	exit 2	Exception: SwiftHarness: test limit: array operation length
+Lockdown	stress/regress-185896.js.lockdown	14723	exit 3	Exception: ReferenceError: Can't find variable: FAILED
+Lockdown	stress/regress-187211.js.lockdown	17228	exit 3	Exception: TypeError: undefined is not an object (evaluating 'native.hasOwnProperty')
+Lockdown	stress/regress-188577.js.lockdown	17530	exit 3	Exception: ThrownValue: FAILED
+Lockdown	stress/regress-189132.js.lockdown	4326	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/regress-191579.js.lockdown	14855	exit 2	Exception: SwiftHarness: unsupported shell option --maxPerThreadStackUsage=400000
+Lockdown	stress/regress-267728.js.lockdown	13256	exit 3	Exception: Error: Bad assertion!
+Lockdown	stress/regress-84402043.js.lockdown	4818	exit 2	Exception: SwiftHarness: test limit: typed array length
+Lockdown	stress/reject-as-handled.js.lockdown	12574	exit 3	Exception: ReferenceError: Can't find variable: setUnhandledRejectionCallback
+Lockdown	stress/reserved-word-with-escape.js.lockdown	13110	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected keyword 'var'
+Lockdown	stress/resizable-bytelength.js.lockdown	13935	exit 124	
+Lockdown	stress/resizable-byteoffset.js.lockdown	10178	exit 124	
+Lockdown	stress/resizable-length.js.lockdown	15762	exit 124	
+Lockdown	stress/rest-parameter-various-types.js.lockdown	15375	exit 124	
+Lockdown	stress/runString-returns-globalThis-not-globalObject.js.lockdown	19823	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/runtime-array.js.lockdown	11808	exit 3	Exception: TypeError: createRuntimeArray is not a function. (In 'createRuntimeArray(1, 2, 3)', 'createRuntimeArray' is undefined)
+Lockdown	stress/same-value-intrinsic.js.lockdown	6393	exit 3	Exception: TypeError: $vm.createBuiltin is not a function. (In '$vm.createBuiltin(`(function (a, b) {
+Lockdown	stress/sampling-profiler-anonymous-function.js.lockdown	10756	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-basic.js.lockdown	5591	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-bound-function-name.js.lockdown	1324	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-deep-stack.js.lockdown	14306	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-display-name.js.lockdown	16774	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-internal-function-name.js.lockdown	14839	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-line-column.js.lockdown	12076	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-microtasks.js.lockdown	12035	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-regexp.js.lockdown	3347	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sampling-profiler-should-not-sample-beyond-stack-bounds.js.lockdown	9707	exit 2	Exception: SwiftHarness: unsupported shell option --useSamplingProfiler=true
+Lockdown	stress/sampling-profiler-url-directives.js.lockdown	16916	exit 3	Exception: ReferenceError: Can't find variable: platformSupportsSamplingProfiler
+Lockdown	stress/sbfx-offset-overflow.js.lockdown	8977	exit 124	
+Lockdown	stress/scoped-arguments-table-should-be-tolerant-for-oom.js.lockdown	18734	exit 2	Exception: SwiftHarness: test limit: typed array length
+Lockdown	stress/set-constructor.js.lockdown	16352	exit 3	Exception: ThrownValue: Error: bad error TypeError
+Lockdown	stress/set-prototype-symmetricDifference-generic-object.js.lockdown	14651	exit 3	Exception: Error: bad value: 
+Lockdown	stress/set-rehash-oom.js.lockdown	11596	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/simple-module.mjs.lockdown	19194	exit 3	Exception: Error: this === undefined in module code
+Lockdown	stress/sink-arguments-past-invalid-check-int32-dfg.js.lockdown	7288	exit 3	Exception: ReferenceError: Can't find variable: isInt32
+Lockdown	stress/sink-arguments-past-invalid-check-int32.js.lockdown	10060	exit 3	Exception: ReferenceError: Can't find variable: isInt32
+Lockdown	stress/sink-object-past-invalid-check-int32.js.lockdown	3630	exit 3	Exception: ReferenceError: Can't find variable: isInt32
+Lockdown	stress/sloppy-mode-function-hoisting-2.js.lockdown	3778	exit 3	Exception: Error: Bad assertion!
+Lockdown	stress/sloppy-mode-hoist-arguments-function-non-simple-parameter-list.js.lockdown	6630	exit 3	Exception: TypeError: undefined is not an object (evaluating 'arguments.length')
+Lockdown	stress/sort-galloping-merge-optimizations.js.lockdown	2118	exit 3	Exception: Error: boolean-cmp-desc-input: not sorted at index 1 (200 > 199)
+Lockdown	stress/sorting-boolean-result-comparator-typedarray.js.lockdown	12977	exit 3	Exception: Error: Bad value: 10,3,8,5,30,100,6,7,100,3!
+Lockdown	stress/sorting-boolean-result-comparator.js.lockdown	3737	exit 3	Exception: Error: test threw
+Lockdown	stress/source-origin.js.lockdown	6714	exit 3	Exception: ReferenceError: Can't find variable: callerSourceOrigin
+Lockdown	stress/sparse-array-entry-update-144067.js.lockdown	12388	exit 3	Exception: RangeError: Maximum call stack size exceeded.
+Lockdown	stress/species-equivalence.js.lockdown	5073	exit 3	Exception: Error: Failed assertion: actual function get [Symbol.species]() {
+Lockdown	stress/spread-for-runtime-array.js.lockdown	2940	exit 3	Exception: TypeError: $vm.createRuntimeArray is not a function. (In '$vm.createRuntimeArray(0, 1, 2, 3, 4, 5, 6)', '$vm.createRuntimeArray' is undefined)
+Lockdown	stress/spread-forward-varargs-stack-overflow.js.lockdown	13232	exit 3	Exception: ReferenceError: Can't find variable: maxArguments
+Lockdown	stress/spread-set-dfg-ftl.js.lockdown	6517	exit 124	
+Lockdown	stress/spread-set-inline-fast-path.js.lockdown	7717	exit 2	Exception: SwiftHarness: test limit: object limit
+Lockdown	stress/spread-set-osr-exit.js.lockdown	6161	exit 124	
+Lockdown	stress/spread-set.js.lockdown	6127	exit 124	
+Lockdown	stress/stack-overflow-in-custom-hasInstance.js.lockdown	19030	exit 2	Exception: SwiftHarness: unsupported shell option --maxPerThreadStackUsage=147456
+Lockdown	stress/stack-overflow-llint-large-params-and-large-locals.js.lockdown	19572	exit 2	Exception: SwiftHarness: test limit: joined string length
+Lockdown	stress/stack-overflow-regexp.js.lockdown	19751	exit 2	Exception: SwiftHarness: test limit: regular expression capture count
+Lockdown	stress/stack-trace-error-subclasses.js.lockdown	13536	exit 3	Exception: Error: 
+Lockdown	stress/static-property-table-reconfigure-non-enumerable.js.lockdown	10581	exit 3	Exception: TypeError: $vm.createStaticCustomAccessor is not a function. (In '$vm.createStaticCustomAccessor()', '$vm.createStaticCustomAccessor' is undefined)
+Lockdown	stress/static-put-in-prototype-chain.js.lockdown	11812	exit 3	Exception: TypeError: $vm.createCustomTestGetterSetter is not a function. (In '$vm.createCustomTestGetterSetter()', '$vm.createCustomTestGetterSetter' is undefined)
+Lockdown	stress/stress-jitthunks.js.lockdown	696	exit 3	Exception: TypeError: $vm.createEmptyFunctionWithName is not a function. (In '$vm.createEmptyFunctionWithName(i)', '$vm.createEmptyFunctionWithName' is undefined)
+Lockdown	stress/string-compare.js.lockdown	7015	exit 124	
+Lockdown	stress/string-equality-word-compare-16bit.js.lockdown	15879	exit 124	
+Lockdown	stress/string-equality-word-compare.js.lockdown	6698	exit 124	
+Lockdown	stress/string-iterator-next-intrinsic.js.lockdown	2912	exit 124	
+Lockdown	stress/string-localeCompare.js.lockdown	15325	exit 3	Exception: Error: expected -1 but got 0
+Lockdown	stress/string-prototype-match-edge-cases.js.lockdown	5081	exit 3	"Exception: Error: expected null but got [""1""]"
+Lockdown	stress/string-prototype-match-strength-reduction.js.lockdown	2174	exit 124	
+Lockdown	stress/string-prototype-matchall-edge-cases.js.lockdown	14452	exit 3	"Exception: Error: expected [[""/a/g""],[""/a/g""]] but got [[""a""],[""a""]]"
+Lockdown	stress/string-prototype-matchall-species-constructor.js.lockdown	13106	exit 3	Exception: Error: bad error: TypeError: Species construction did not get a valid constructor
+Lockdown	stress/string-prototype-methods-endsWith-startsWith-includes-correctness.js.lockdown	14911	exit 3	Exception: Error: Bad assertion!
+Lockdown	stress/string-prototype-scopes-global-lexical-environment-strict.js.lockdown	9842	exit 3	Exception: Error: bad value: TypeError
+Lockdown	stress/string-prototype-scopes-global-lexical-environment.js.lockdown	7448	exit 3	Exception: Error: bad value: TypeError
+Lockdown	stress/string-prototype-scopes-strict.js.lockdown	1703	exit 3	Exception: Error: bad value: TypeError
+Lockdown	stress/string-prototype-scopes.js.lockdown	18054	exit 3	Exception: Error: bad value: TypeError
+Lockdown	stress/string-prototype-search-strength-reduction.js.lockdown	12164	exit 124	
+Lockdown	stress/string-raw.js.lockdown	7127	exit 3	Exception: Error: bad error: TypeError: undefined is not an object (evaluating 'String.raw({ raw: undefined })')
+Lockdown	stress/string-replace-regexp-exception-check.js.lockdown	1884	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/string-replaceAll-2.js.lockdown	19063	exit 3	Exception: ReferenceError: Can't find variable: console
+Lockdown	stress/string-replaceAll-string-string-overflow.js.lockdown	15479	exit 2	Exception: SwiftHarness: test limit: joined string size
+Lockdown	stress/substring-global-atom-cache.js.lockdown	2696	exit 124	
+Lockdown	stress/super-and-new.js.lockdown	13053	exit 3	Exception: Error: Expected syntax error not thrown
+Lockdown	stress/super-get-by-id.js.lockdown	14350	exit 3	Exception: TypeError: createCustomGetterObject is not a function. (In 'createCustomGetterObject()', 'createCustomGetterObject' is undefined)
+Lockdown	stress/super-property-access-tdz.js.lockdown	17799	exit 3	Exception: Error: Bad!
+Lockdown	stress/superclass-expression-strictness.js.lockdown	19006	exit 3	Exception: Error: Test should have thrown a reference error
+Lockdown	stress/switch-inlining-nested.js.lockdown	9417	exit 124	
+Lockdown	stress/switch-string-oom.js.lockdown	19282	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/syntax-error-if-escaped-keyword-used-as-target-object-pattern.js.lockdown	18587	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected token '}'
+Lockdown	stress/tagged-templates-syntax.js.lockdown	12014	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected token '`Hello${'
+Lockdown	stress/tail-call-host-call-throw.js.lockdown	10023	exit 3	Exception: ThrownValue: Error: bad exception at end: RangeError: Invalid array length
+Lockdown	stress/tail-call-no-stack-overflow.js.lockdown	3532	exit 124	
+Lockdown	stress/tail-call-var-args-phantom-arguments-handler-strict.js.lockdown	9102	exit 124	
+Lockdown	stress/tail-call-var-args-phantom-arguments-handler.js.lockdown	11946	exit 124	
+Lockdown	stress/tail-call-var-args-phantom-arguments-strict.js.lockdown	1553	exit 124	
+Lockdown	stress/tail-call-var-args-phantom-arguments.js.lockdown	1065	exit 124	
+Lockdown	stress/taintedness-tracking-bind.js.lockdown	18312	exit 3	Exception: TypeError: $vm.runTaintedString is not a function. (In '$vm.runTaintedString(`
+Lockdown	stress/taintedness-tracking-inlining.js.lockdown	13496	exit 3	"Exception: TypeError: $vm.runTaintedString is not a function. (In '$vm.runTaintedString(""function taintedFunc() { return $vm.vmTaintedState(); }"")', '$vm.runTaintedString' is undefined)"
+Lockdown	stress/taintedness-tracking.js.lockdown	10861	exit 3	Exception: TypeError: $vm.vmTaintedState is not a function. (In '$vm.vmTaintedState()', '$vm.vmTaintedState' is undefined)
+Lockdown	stress/template-literal-syntax.js.lockdown	3948	exit 3	Exception: Error: Bad error: SyntaxError: Invalid token
+Lockdown	stress/temporal-instant-since-and-until-with-year-month-week-day.js.lockdown	19038	exit 3	Exception: Error: bad error: RangeError: Invalid duration rounding units
+Lockdown	stress/temporal-plainyearmonth-constructor-exception-check.js.lockdown	5971	exit 2	Exception: SwiftHarness: unsupported shell option --validateExceptionChecks=1
+Lockdown	stress/temporal-zdt-rounding-boundary.js.lockdown	8453	exit 3	Exception: RangeError: local date is outside the supported range
+Lockdown	stress/temporal-zdt-rounding-halfeven.js.lockdown	13532	exit 3	Exception: Error: 1969-12-31T11:26:00-12:34[-12:34] round(minutes,4,halfEven): expected minute=24 got 28
+Lockdown	stress/test-static-accessor-on-primitive.js.lockdown	15838	exit 3	Exception: Error: bad error: TypeError: $vm.createStaticCustomAccessor is not a function. (In '$vm.createStaticCustomAccessor()', '$vm.createStaticCustomAccessor' is undefined)
+Lockdown	stress/to-locale-case-root-fast-path.js.lockdown	4221	exit 3	"Exception: Error: bad value: expected ""ı"" but got ""i"""
+Lockdown	stress/to-lower-case-intrinsic-on-empty-rope.js.lockdown	14957	exit 3	Exception: ReferenceError: Can't find variable: isRope
+Lockdown	stress/to-number-throws-correct-exception.js.lockdown	1997	exit 2	Exception: SwiftHarness: test limit: object limit
+Lockdown	stress/to-object-intrinsic-boolean-edge.js.lockdown	19638	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (target) {
+Lockdown	stress/to-object-intrinsic-null-or-undefined-edge.js.lockdown	11825	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (target) {
+Lockdown	stress/to-object-intrinsic-number-edge.js.lockdown	19081	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (target) {
+Lockdown	stress/to-object-intrinsic-object-edge.js.lockdown	13017	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (target) {
+Lockdown	stress/to-object-intrinsic-string-edge.js.lockdown	4644	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (target) {
+Lockdown	stress/to-object-intrinsic-symbol-edge.js.lockdown	5672	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (target) {
+Lockdown	stress/to-object-intrinsic.js.lockdown	1900	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (target) {
+Lockdown	stress/toctou-having-a-bad-time-new-array.js.lockdown	10019	exit 2	Exception: SwiftHarness: test limit: realm count
+Lockdown	stress/too-large-base64-string.js.lockdown	19162	exit 2	Exception: SwiftHarness: test limit: typed array length
+Lockdown	stress/torn-js-value-concurrent-collector.js.lockdown	3982	exit 124	
+Lockdown	stress/trailing-comma-in-function-parameters.js.lockdown	9888	exit 3	Exception: ThrownValue: Error: undefined. was: SyntaxError: Unexpected token ',' wanted: SyntaxError: Unexpected token ','. Expected a parameter pattern or a ')' in parameter list.
+Lockdown	stress/trailing-comma-in-patterns.js.lockdown	9798	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected token ','
+Lockdown	stress/try-catch-custom-getter-as-get-by-id.js.lockdown	14711	exit 3	Exception: TypeError: createCustomGetterObject is not a function. (In 'createCustomGetterObject()', 'createCustomGetterObject' is undefined)
+Lockdown	stress/typed-array-builtin-names.js.lockdown	17732	exit 3	Exception: TypeError: createBuiltin is not a function. (In 'createBuiltin(`(function (a) {
+Lockdown	stress/typed-array-filter-oom.js.lockdown	6763	exit 2	Exception: SwiftHarness: test limit: typed array length
+Lockdown	stress/typed-array-from.js.lockdown	4386	exit 3	Exception: Error: bad error: TypeError
+Lockdown	stress/typed-array-get-by-val-profiling.js.lockdown	11188	exit 124	
+Lockdown	stress/typed-array-large-slice.js.lockdown	6073	exit 2	Exception: SwiftHarness: test limit: typed array length
+Lockdown	stress/typed-array-oom-in-buffer-accessor.js.lockdown	12622	exit 2	Exception: SwiftHarness: test limit: typed array length
+Lockdown	stress/typed-array-put-by-val-profiling.js.lockdown	11263	exit 124	
+Lockdown	stress/typed-array-subarray-can-throw-oom-error.js.lockdown	11784	exit 2	Exception: SwiftHarness: test limit: binary buffer allocation
+Lockdown	stress/typedarray-defineOwnProperty-error.js.lockdown	10439	exit 124	
+Lockdown	stress/typedarray-every.js.lockdown	4088	exit 3	Exception: Error: testPrototypeFunction('every', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.every callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-filter.js.lockdown	8877	exit 3	Exception: Error: testPrototypeFunction('filter', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.filter callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-find.js.lockdown	11109	exit 3	Exception: Error: testPrototypeFunction('find', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.find callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-findIndex.js.lockdown	18537	exit 3	Exception: Error: testPrototypeFunction('findIndex', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.findIndex callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-findLast.js.lockdown	8332	exit 3	Exception: Error: testPrototypeFunction('findLast', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.findLast callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-findLastIndex.js.lockdown	14035	exit 3	Exception: Error: testPrototypeFunction('findLastIndex', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.findLastIndex callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-forEach.js.lockdown	3694	exit 3	Exception: Error: testPrototypeFunction('forEach', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.forEach callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-from-oob-not-detached.js.lockdown	10003	exit 3	Exception: Error: bad value: 8, expected: 5
+Lockdown	stress/typedarray-from-oob.js.lockdown	9066	exit 3	Exception: Error: Int32Array: 1024 callbacks (expected <= 5)
+Lockdown	stress/typedarray-functions-with-neutered.js.lockdown	13144	exit 3	Exception: Error: bad copyWithin
+Lockdown	stress/typedarray-map.js.lockdown	1073	exit 3	Exception: Error: testPrototypeFunction('map', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.map callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-of.js.lockdown	13721	exit 3	Exception: Error: testConstructorFunction('of', '.call(false)', false) should throw TypeError: TypedArray.of requires |this| to be a constructor. Threw exception TypeError.
+Lockdown	stress/typedarray-reduce.js.lockdown	18686	exit 3	Exception: Error: testPrototypeFunction('reduce', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.reduce callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-reduceRight.js.lockdown	18509	exit 3	Exception: Error: testPrototypeFunction('reduceRight', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.reduceRight callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-set.js.lockdown	7061	exit 3	Exception: Error: testPrototypeFunction('set', '([], -1)', [1, 2, 3, 4, 5], false, false) should throw RangeError: Offset should not be negative. Threw exception RangeError.
+Lockdown	stress/typedarray-some.js.lockdown	2611	exit 3	Exception: Error: testPrototypeFunction('some', '(8)', [12, 15, 10, 13, 44], false) should throw TypeError: TypedArray.prototype.some callback must be a function. Threw exception TypeError.
+Lockdown	stress/typedarray-sort-out-of-memory.js.lockdown	17865	exit 2	Exception: SwiftHarness: test limit: binary buffer allocation
+Lockdown	stress/typedarray-sort.js.lockdown	9654	exit 3	Exception: Error: testPrototypeFunction('sort', '(compareException)', [12, 15, 10, 13, 44], true) should throw an exception. Was false.
+Lockdown	stress/uint32-comparison-jump.js.lockdown	6434	exit 124	
+Lockdown	stress/undeclared-private-field-in-eval.js.lockdown	17821	exit 3	Exception: Error: test threw
+Lockdown	stress/unexpected-stack-overflow-below-JSObject-getPropertyNames.js.lockdown	7020	exit 2	Exception: SwiftHarness: unsupported shell option --exceptionStackTraceLimit=0
+Lockdown	stress/unhandled-rejection-callback-enqueues-microtask.js.lockdown	10032	exit 3	Exception: ReferenceError: Can't find variable: setUnhandledRejectionCallback
+Lockdown	stress/v8-bigint32-or.js.lockdown	16633	exit 124	
+Lockdown	stress/v8-crypto-strict.js.lockdown	13118	exit 124	
+Lockdown	stress/v8-deltablue-strict.js.lockdown	1052	exit 124	
+Lockdown	stress/v8-earley-boyer-strict.js.lockdown	14072	exit 124	
+Lockdown	stress/v8-raytrace-strict.js.lockdown	6983	exit 124	
+Lockdown	stress/v8-regexp-strict.js.lockdown	8588	exit 124	
+Lockdown	stress/v8-richards-strict.js.lockdown	3266	exit 124	
+Lockdown	stress/v8-splay-strict.js.lockdown	5868	exit 2	Exception: SwiftHarness: test limit: object limit
+Lockdown	stress/v8-string-replace-cache.js.lockdown	6669	exit 2	Exception: SwiftHarness: unsupported shell option --thresholdForStringReplaceCache=0
+Lockdown	stress/value-add-on-double-array-with-holes.js.lockdown	5321	exit 124	
+Lockdown	stress/var-injection-cache-invalidation.js.lockdown	9239	exit 124	
+Lockdown	stress/vector-values-need-to-be-initialized-for-regexp-atom-fast-path.js.lockdown	8556	exit 2	Exception: SwiftHarness: test limit: padded string length
+Lockdown	stress/waitUntilAllPlansForVMAreReady-should-be-notified-of-cancelled-plans-too.js.lockdown	19827	exit 2	Exception: SwiftHarness: unsupported shell option --destroy-vm
+Lockdown	stress/waitasync-wait-timeout-with-canceled-tickets.js.lockdown	2089	exit 2	Exception: SwiftHarness: unsupported shell option --thresholdForJITSoon=10 --thresholdForJITAfterWarmUp=10 --thresholdForOptimizeAfterWarmUp=100 --useConcurrentJIT=0
+Lockdown	stress/weak-map-constructor.js.lockdown	9177	exit 3	Exception: ThrownValue: Error: bad error TypeError
+Lockdown	stress/weak-map-weak-set-lazy-buffer.js.lockdown	10489	exit 124	
+Lockdown	stress/weak-set-constructor.js.lockdown	17646	exit 3	Exception: Error: bad error TypeError
+Lockdown	stress/yarr-jit-optimize-alternative-inverted-char-class.js.lockdown	10897	exit 2	Exception: SwiftHarness: unsupported shell option --useExecutableAllocationFuzz=true
+Lockdown	stress/yarr-negative-offset.js.lockdown	2857	exit 2	Exception: SwiftHarness: test limit: repeated string size
+Lockdown	stress/yield-and-line-terminator.js.lockdown	19787	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected number
+Lockdown	stress/yield-named-variable-generator.js.lockdown	1255	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected identifier 'yield'
+Lockdown	stress/yield-named-variable.js.lockdown	14810	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected identifier 'yield'
+Lockdown	stress/yield-out-of-generator.js.lockdown	1810	exit 3	Exception: Error: Bad error: SyntaxError: Unexpected end of script
+Lockdown	stress/yield-reserved-word.js.lockdown	3897	exit 3	Exception: Error: bad error: SyntaxError: Unexpected identifier 'yield'
+Lockdown	v8-v6/v8-crypto.js.lockdown	259	exit 124	
+Lockdown	v8-v6/v8-deltablue.js.lockdown	247	exit 124	
+Lockdown	v8-v6/v8-earley-boyer.js.lockdown	243	exit 124	
+Lockdown	v8-v6/v8-raytrace.js.lockdown	251	exit 124	
+Lockdown	v8-v6/v8-regexp.js.lockdown	267	exit 124	
+Lockdown	v8-v6/v8-richards.js.lockdown	263	exit 124	
+Lockdown	v8-v6/v8-splay.js.lockdown	255	exit 2	Exception: SwiftHarness: test limit: object limit

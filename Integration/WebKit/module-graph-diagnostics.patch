@@ -1,0 +1,52 @@
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -541,7 +541,7 @@
+     return String([document.ensureJavaSwiftCoreRealm() integrityForModuleURL:url.string().createNSString().get()]);
+ }
+ 
+-static void prepareSwiftGraph(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm, NSString *key, NSString *source, bool json, Ref<JSC::ScriptFetcher> fetcher, String rootIntegrity, void (^complete)(NSString *, BOOL))
++static void prepareSwiftGraph(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm, NSString *key, NSString *source, bool json, Ref<JSC::ScriptFetcher> fetcher, String rootIntegrity, void (^complete)(NSString *, BOOL, NSString *))
+ {
+     WeakPtr weakContext { context };
+     WeakObjCPtr weakRealm { realm };
+@@ -583,10 +583,10 @@
+             Ref parameters = ModuleFetchParameters::create(json ? JSC::ScriptFetchParameters::JSON : JSC::ScriptFetchParameters::JavaScript, emptyString(), true);
+             descriptor = WorkerScriptFetcher::create(WTF::move(parameters), worker->credentials(), json ? FetchOptions::Destination::Json : FetchOptions::Destination::Script, worker->referrerPolicy());
+         }
+-        prepareSwiftGraph(*context, realm.get(), request, nil, json, WTF::move(descriptor), { }, ^(NSString *error, BOOL) {
++        prepareSwiftGraph(*context, realm.get(), request, nil, json, WTF::move(descriptor), { }, ^(NSString *, BOOL, NSString *errorName) {
+             auto importingRealm = weakRealm.get();
+             if (RefPtr context = weak.get(); context && importingRealm && canEnterBackgroundBinding(*context, importingRealm.get()))
+-                done(!error ? nil : [error isEqualToString:@"SyntaxError"] ? @"SyntaxError" : @"TypeError");
++                done(errorName);
+         });
+     } forOrigin:origin];
+ }
+@@ -853,7 +853,7 @@
+     auto key = url.string().createNSString();
+     configureSwiftImport(scope, realm, key.get(), Ref { fetcher });
+     auto task = createSharedTask<void(String, bool)>(WTF::move(complete));
+-    prepareSwiftGraph(scope, realm, key.get(), source.isNull() ? nil : source.createNSString().get(), false, Ref { fetcher }, { }, ^(NSString *error, BOOL fetchError) {
++    prepareSwiftGraph(scope, realm, key.get(), source.isNull() ? nil : source.createNSString().get(), false, Ref { fetcher }, { }, ^(NSString *error, BOOL fetchError, NSString *) {
+         task->run(String(error), fetchError);
+     });
+ }
+@@ -1096,14 +1096,14 @@
+     // registered its pending-script client. Deliver readiness as a networking task.
+     WeakPtr weak { *this };
+     Ref protectedScript { script };
+-    prepareSwiftGraph(*this, realm, key.get(), script.isInlineModule() ? script.inlineSource().createNSString().get() : nil, false, Ref { script }, script.parameters().integrity(), ^(NSString *error, BOOL fetchError) {
++    prepareSwiftGraph(*this, realm, key.get(), script.isInlineModule() ? script.inlineSource().createNSString().get() : nil, false, Ref { script }, script.parameters().integrity(), ^(NSString *error, BOOL fetchError, NSString *errorName) {
+         if (RefPtr document = weak.get()) {
+-            document->eventLoop().queueTask(TaskSource::Networking, [protectedScript, key, message = String(error), fetchError] {
++            document->eventLoop().queueTask(TaskSource::Networking, [protectedScript, key, message = String(error), fetchError, resolveError = [errorName isEqualToString:@"TypeError"]] {
+                 if (message.isNull())
+                     protectedScript->notifyLoadCompleted(*AtomString { String(key.get()) }.impl());
+                 else
+                     protectedScript->notifyLoadFailed({ fetchError ? LoadableScript::ErrorType::Fetch
+-                        : message == "TypeError"_s ? LoadableScript::ErrorType::Resolve : LoadableScript::ErrorType::Script,
++                        : resolveError ? LoadableScript::ErrorType::Resolve : LoadableScript::ErrorType::Script,
+                         LoadableScript::ConsoleMessage { MessageSource::JS, MessageLevel::Error, message }, { } });
+             });
+         }

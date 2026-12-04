@@ -1,0 +1,22 @@
+{
+  "configurations": 25045,
+  "passes": 461,
+  "process_exits_by_verdict": {
+    "FAIL exit 0": 1,
+    "FAIL exit 1": 28,
+    "FAIL exit 2": 10424,
+    "FAIL exit 3": 14131,
+    "PASS exit 0": 401,
+    "PASS exit 2": 10,
+    "PASS exit 3": 50
+  },
+  "lockdown_exits_by_verdict": {
+    "FAIL exit 2": 1913,
+    "FAIL exit 3": 2742,
+    "PASS exit 0": 187
+  },
+  "diagnostics_among_upstream_passes": {
+    "swift_shell_failure_accepted": 13,
+    "upstream_reports_unsupported_instrumentation": 2
+  }
+}

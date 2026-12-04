@@ -1,0 +1,147 @@
+diff --git a/Source/WebCore/dom/UserGestureIndicator.h b/Source/WebCore/dom/UserGestureIndicator.h
+--- a/Source/WebCore/dom/UserGestureIndicator.h
++++ b/Source/WebCore/dom/UserGestureIndicator.h
+@@ -25,7 +25,11 @@
+ 
+ #pragma once
+ 
++#if defined(WK_JAVASWIFTCORE_ONLY)
++#include <wtf/RefCountedAndCanMakeWeakPtr.h>
++#else
+ #include <JavaScriptCore/CrossTaskToken.h>
++#endif
+ #include <WebCore/DOMPasteAccess.h>
+ #include <wtf/CanMakeWeakPtr.h>
+ #include <wtf/Function.h>
+@@ -66,7 +70,11 @@
+     }
+ };
+ 
++#if defined(WK_JAVASWIFTCORE_ONLY)
++class UserGestureToken : public RefCountedAndCanMakeWeakPtr<UserGestureToken> {
++#else
+ class UserGestureToken : public JSC::CrossTaskToken {
++#endif
+ public:
+     using GestureScope = WebCore::GestureScope;
+ 
+@@ -110,7 +118,13 @@
+ 
+     // Expand the following methods if more propagation sources are added later.
+     enum class ShouldPropagateToMicroTask : bool { No, Yes };
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    bool shouldPropagateToMicroTask() const { return m_propagateToMicrotask == ShouldPropagateToMicroTask::Yes; }
++    void setShouldPropagateToMicroTask(ShouldPropagateToMicroTask value) { m_propagateToMicrotask = value; }
++    void resetShouldPropagateToMicroTask() { m_propagateToMicrotask = ShouldPropagateToMicroTask::No; }
++#else
+     void setShouldPropagateToMicroTask(ShouldPropagateToMicroTask is) { CrossTaskToken::setShouldPropagateToMicroTask(is == ShouldPropagateToMicroTask::Yes); }
++#endif
+ 
+     bool hasExpired(Seconds expirationInterval) const
+     {
+@@ -127,13 +141,18 @@
+ 
+     void forEachImpactedDocument(Function<void(Document&)>&&);
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     RefPtr<JSC::MicrotaskDispatcher> createMicrotaskDispatcher(JSC::VM&, JSC::JSGlobalObject*) override;
++#endif
+ 
+     const UserGestureTokenData& data() const { return m_data; }
+ 
+ private:
+     UserGestureToken(IsProcessingUserGesture, UserGestureType, Document*, std::optional<WTF::UUID> authorizationToken, CanRequestDOMPaste, MonotonicTime, DOMPasteAccessPolicy, GestureScope);
+ 
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    ShouldPropagateToMicroTask m_propagateToMicrotask { ShouldPropagateToMicroTask::No };
++#endif
+     UserGestureTokenData m_data;
+     Vector<Function<void(UserGestureToken&)>> m_destructionObservers;
+     WeakHashSet<Document, WeakPtrImplWithEventTargetData> m_documentsImpactedByUserGesture;
+diff --git a/Source/WebCore/dom/UserGestureIndicator.cpp b/Source/WebCore/dom/UserGestureIndicator.cpp
+--- a/Source/WebCore/dom/UserGestureIndicator.cpp
++++ b/Source/WebCore/dom/UserGestureIndicator.cpp
+@@ -54,19 +54,24 @@
+ static UserGestureToken* currentToken()
+ {
+     ASSERT(isMainThread());
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     if (auto* vm = commonVMOrNull()) {
+         SUPPRESS_MEMORY_UNSAFE_CAST return static_cast<UserGestureToken*>(vm->crossTaskToken());
+     }
++#endif
+     return userGestureTokenBeforeVMCreation().get();
+ }
+ 
+ static void setCurrentToken(RefPtr<UserGestureToken>&& token)
+ {
+     ASSERT(isMainThread());
+-    if (auto* vm = commonVMOrNull())
++#if !defined(WK_JAVASWIFTCORE_ONLY)
++    if (auto* vm = commonVMOrNull()) {
+         vm->setCrossTaskToken(WTF::move(token));
+-    else
+-        userGestureTokenBeforeVMCreation() = WTF::move(token);
++        return;
++    }
++#endif
++    userGestureTokenBeforeVMCreation() = WTF::move(token);
+ }
+ 
+ UserGestureToken::UserGestureToken(IsProcessingUserGesture isProcessingUserGesture, UserGestureType gestureType, Document* document, std::optional<WTF::UUID> authorizationToken, CanRequestDOMPaste canRequestDOMPaste, MonotonicTime startTime, DOMPasteAccessPolicy domPasteAccessPolicy, GestureScope gestureScope)
+@@ -135,6 +140,7 @@
+     m_documentsImpactedByUserGesture.forEach(function);
+ }
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ class UserGestureInitiatedMicrotaskDispatcher final : public WebCoreMicrotaskDispatcher {
+     WTF_MAKE_COMPACT_TZONE_ALLOCATED(UserGestureInitiatedMicrotaskDispatcher);
+ public:
+@@ -179,6 +185,8 @@
+         return nullptr;
+     return UserGestureInitiatedMicrotaskDispatcher::create(protect(context->eventLoop()), Ref { *this });
+ }
++
++#endif
+ 
+ UserGestureIndicator::UserGestureIndicator(const UserGestureTokenData& data, Document* document)
+     : UserGestureIndicator(data.isProcessingUserGesture, document, data.userGestureType, ProcessInteractionStyle::Immediate, data.authorizationToken, data.canRequestDOMPaste, data.startTime, data.domPasteAccessPolicy, data.scope)
+diff --git a/Source/WebCore/bindings/js/CommonVM.cpp b/Source/WebCore/bindings/js/CommonVM.cpp
+--- a/Source/WebCore/bindings/js/CommonVM.cpp
++++ b/Source/WebCore/bindings/js/CommonVM.cpp
+@@ -93,7 +93,9 @@
+ 
+     GarbageCollectionController::applyTimerPolicyToNewVM(vm);
+     g_commonVMOrNull = &vm;
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     vm.setCrossTaskToken(WTF::move(userGestureTokenBeforeVMCreation()));
++#endif
+ 
+     vm.heap.acquireAccess(); // At any time, we may do things that affect the GC.
+ 
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -1023,6 +1023,22 @@
+         if (RefPtr document = weakDocument.get())
+             document->setTitle(String(title));
+     }]);
++    using MicrotaskGesture = void (^)(NS_NOESCAPE void (^)());
++    [realm configureMicrotaskGestureCapture:^MicrotaskGesture {
++        RefPtr document = weakDocument.get();
++        RefPtr token = UserGestureIndicator::currentUserGesture();
++        if (!document || !token || !token->shouldPropagateToMicroTask() || !document->settingsValues().userGesturePromisePropagationEnabled)
++            return nil;
++        return [[^(NS_NOESCAPE void (^run)()) {
++            RefPtr owner = weakDocument.get();
++            if (!owner || owner->eventLoop().isSuspended() || owner->eventLoop().isStoppedPermanently()) {
++                run();
++                return;
++            }
++            UserGestureIndicator scope(token, token->scope(), UserGestureToken::ShouldPropagateToMicroTask::Yes);
++            run();
++        } copy] autorelease];
++    }];
+     [realm configureParserStackCheck:^BOOL {
+         return StackCheck { }.isSafeToRecurse();
+     }];

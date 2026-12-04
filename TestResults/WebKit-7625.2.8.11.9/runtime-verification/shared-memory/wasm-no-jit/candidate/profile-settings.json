@@ -1,0 +1,26 @@
+{
+  "engine": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/merged-runtime/swiftjs-jsc",
+  "argv": [
+    "/usr/bin/timeout",
+    "-k",
+    "2",
+    "30",
+    "/usr/bin/env",
+    "SWIFTJS_AGENT_WAIT_MS=30000",
+    "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/merged-runtime/swiftjs-jsc",
+    "--useJIT=false",
+    "--watchdog=30000"
+  ],
+  "wall_timeout_seconds": 30,
+  "cpu_watchdog_ms": 30000,
+  "workers": 4,
+  "agent_wait_ms": 30000,
+  "native_feature_binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/jsc",
+  "sec_accel_3_marker": "enabled",
+  "profile": "wasm-no-jit",
+  "engine_sha256": "796e1b394247c3c935b991bc03d5514bc3efc190f32c5943a1b5fac675f19b4c",
+  "native_identity_sha256": {
+    "executable": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+    "JavaScriptCore.framework": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+  }
+}

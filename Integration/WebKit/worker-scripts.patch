@@ -1,0 +1,476 @@
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index fe77c45..e9c7413 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -737,28 +737,28 @@ WebJavaSwiftCoreDocumentRealm *WorkerOrWorkletScriptController::ensureJavaSwiftC
+     return m_javaSwiftCoreRealm.get();
+ }
+ 
+-String WorkerOrWorkletScriptController::evaluateJavaSwiftCore(const ScriptSourceCode& code, bool& parseError)
++String WorkerOrWorkletScriptController::runJavaSwiftCoreWorkerScript(StringView source, const URL& url, bool& parseError)
+ {
+     auto* realm = ensureJavaSwiftCoreRealm();
+-    NSString *diagnostic = [realm evaluateClassicScript:code.source().createNSString().get() sourceURL:code.url().string().createNSString().get()];
++    NSString *diagnostic = [realm evaluateClassicScript:source.createNSString().get() sourceURL:url.string().createNSString().get()];
+     parseError = realm.lastClassicScriptHadParseError;
+     return diagnostic ? String(diagnostic) : String();
+ }
+ 
+-String WorkerOrWorkletScriptController::evaluateJavaSwiftCoreModule(const String& key, const ScriptSourceCode* inlineSource)
++String WorkerOrWorkletScriptController::evaluateJavaSwiftCoreModule(const String& key)
+ {
+-    NSString *diagnostic = [ensureJavaSwiftCoreRealm() evaluateModule:inlineSource ? inlineSource->source().createNSString().get() : nil origin:key.createNSString().get()];
++    NSString *diagnostic = [ensureJavaSwiftCoreRealm() evaluateModule:nil origin:key.createNSString().get()];
+     return diagnostic ? String(diagnostic) : String();
+ }
+ 
+-void WorkerOrWorkletScriptController::prepareJavaSwiftCoreModule(const URL& url, const ScriptSourceCode* source, JSC::ScriptFetcher& fetcher, CompletionHandler<void(String, bool)>&& complete)
++void WorkerOrWorkletScriptController::prepareJavaSwiftCoreModule(const URL& url, const String& source, JSC::ScriptFetcher& fetcher, CompletionHandler<void(String, bool)>&& complete)
+ {
+     Ref scope = *m_globalScope;
+     auto* realm = ensureJavaSwiftCoreRealm();
+     auto key = url.string().createNSString();
+     configureSwiftImport(scope, realm, key.get(), Ref { fetcher });
+     auto task = createSharedTask<void(String, bool)>(WTF::move(complete));
+-    prepareSwiftGraph(scope, realm, key.get(), source ? source->source().createNSString().get() : nil, false, Ref { fetcher }, { }, ^(NSString *error, BOOL fetchError) {
++    prepareSwiftGraph(scope, realm, key.get(), source.isNull() ? nil : source.createNSString().get(), false, Ref { fetcher }, { }, ^(NSString *error, BOOL fetchError) {
+         task->run(String(error), fetchError);
+     });
+ }
+diff --git a/Source/WebCore/css/DOMCSSPaintWorklet.cpp b/Source/WebCore/css/DOMCSSPaintWorklet.cpp
+index cde8a9c..6374b44 100644
+--- a/Source/WebCore/css/DOMCSSPaintWorklet.cpp
++++ b/Source/WebCore/css/DOMCSSPaintWorklet.cpp
+@@ -91,7 +91,7 @@ void PaintWorklet::loadModuleWithCompletion(const String& moduleURL, WorkletOpti
+         completion(Exception { ExceptionCode::SecurityError, "Not allowed by CSP"_s });
+         return;
+     }
+-    auto context = PaintWorkletGlobalScope::tryCreate(*document, ScriptSourceCode(emptyString(), JSC::SourceTaintedOrigin::Untainted, URL { url }));
++    auto context = PaintWorkletGlobalScope::tryCreate(*document, url);
+     if (!context) {
+         completion(Exception { ExceptionCode::OutOfMemoryError });
+         return;
+@@ -158,7 +158,7 @@ void PaintWorklet::addModule(const String& moduleURL, WorkletOptions&& options,
+     // FIXME: We should download the source from the URL
+     // https://bugs.webkit.org/show_bug.cgi?id=191136
+     // PaintWorklets don't have access to any sensitive APIs so we don't bother tracking taintedness there.
+-    auto maybeContext = PaintWorkletGlobalScope::tryCreate(*document, ScriptSourceCode(moduleURL, JSC::SourceTaintedOrigin::Untainted));
++    auto maybeContext = PaintWorkletGlobalScope::tryCreate(*document, { }, ScriptSourceCode(moduleURL, JSC::SourceTaintedOrigin::Untainted));
+     if (!maybeContext) [[unlikely]] {
+         promise.reject(Exception { ExceptionCode::OutOfMemoryError });
+         return;
+diff --git a/Source/WebCore/workers/WorkerGlobalScope.cpp b/Source/WebCore/workers/WorkerGlobalScope.cpp
+index 0c3a1f8..5ab193a 100644
+--- a/Source/WebCore/workers/WorkerGlobalScope.cpp
++++ b/Source/WebCore/workers/WorkerGlobalScope.cpp
+@@ -469,6 +469,20 @@ ExceptionOr<void> WorkerGlobalScope::importScripts(const FixedVector<Variant<Ref
+         // https://html.spec.whatwg.org/multipage/webappapis.html#fetch-a-classic-worker-imported-script (step 7).
+         bool mutedErrors = scriptLoader->responseTainting() == ResourceResponse::Tainting::Opaque || scriptLoader->responseTainting() == ResourceResponse::Tainting::Opaqueredirect;
+ 
++#if PLATFORM(MAC)
++        if (script()->usesJavaSwiftCore()) {
++            bool parseError = false;
++            auto message = script()->evaluateJavaSwiftCoreWorkerScript(scriptLoader->script().toString(), scriptLoader->responseURL(), parseError);
++            if (!message.isNull()) {
++                if (mutedErrors)
++                    return Exception { ExceptionCode::NetworkError, "Network response is CORS-cross-origin"_s };
++                return Exception { ExceptionCode::ExistingExceptionError, WTF::move(message) };
++            }
++            if (script()->isExecutionForbidden())
++                return { };
++            continue;
++        }
++#endif
+         WeakPtr<ScriptBufferSourceProvider> sourceProvider;
+         {
+             NakedPtr<JSC::Exception> exception;
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+index c4b8f49..13c7699 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+@@ -254,11 +254,44 @@ void WorkerOrWorkletScriptController::setTrustedTypesEnforcement(JSC::TrustedTyp
+     m_globalScopeWrapper->setTrustedTypesEnforcement(enforcement);
+ }
+ 
++#if PLATFORM(MAC)
++String WorkerOrWorkletScriptController::evaluateJavaSwiftCoreWorkerScript(StringView source, const URL& url, bool& parseError)
++{
++    if (isExecutionForbidden())
++        return { };
++    RefPtr scope = m_globalScope.get();
++    InspectorInstrumentation::willEvaluateScript(*scope, url.string(), 1, 1);
++    auto error = runJavaSwiftCoreWorkerScript(source, url, parseError);
++    InspectorInstrumentation::didEvaluateScript(*scope);
++    if (isTerminatingExecution()) {
++        forbidExecution();
++        return { };
++    }
++    return error;
++}
++#endif
++
+ void WorkerOrWorkletScriptController::evaluate(const ScriptSourceCode& sourceCode, String* returnedExceptionMessage)
+ {
+     if (isExecutionForbidden())
+         return;
+ 
++#if PLATFORM(MAC)
++    if (usesJavaSwiftCore()) {
++        bool parseError = false;
++        auto message = evaluateJavaSwiftCoreWorkerScript(sourceCode.source(), sourceCode.url(), parseError);
++        if (!message.isNull()) {
++            RefPtr scope = m_globalScope.get();
++            if (!scope->canIncludeErrorDetails(nullptr, sourceCode.url().string()))
++                message = "Script error."_s;
++            if (returnedExceptionMessage)
++                *returnedExceptionMessage = message;
++            scope->reportException(message, 0, 0, sourceCode.url().string(), nullptr, nullptr, nullptr);
++        }
++        return;
++    }
++#endif
++
+     NakedPtr<JSC::Exception> uncaughtException;
+     evaluate(sourceCode, uncaughtException, returnedExceptionMessage);
+     if ((uncaughtException && vm().isTerminationException(uncaughtException)) || isTerminatingExecution()) {
+@@ -280,32 +313,13 @@ auto WorkerOrWorkletScriptController::evaluate(const ScriptSourceCode& sourceCod
+     InspectorInstrumentation::willEvaluateScript(*globalScope, sourceCode.url().string(), sourceCode.startLine(), sourceCode.startColumn());
+ 
+     bool isParseErrorForThisSource = false;
+-#if PLATFORM(MAC)
+-    String swiftError;
+-    if (usesJavaSwiftCore()) {
+-        swiftError = evaluateJavaSwiftCore(sourceCode, isParseErrorForThisSource);
+-        if (swiftError.isNull() || isTerminatingExecution()) {
+-            InspectorInstrumentation::didEvaluateScript(*globalScope);
+-            if (isTerminatingExecution()) {
+-                forbidExecution();
+-                return ParseResult::Failed;
+-            }
+-            return ParseResult::Succeeded;
+-        }
+-    }
+-#endif
+ 
+     initScriptIfNeeded();
+     auto& globalObject = *m_globalScopeWrapper.get();
+     VM& vm = globalObject.vm();
+     JSLockHolder lock { vm };
+     const SourceCode& jsSourceCode = sourceCode.jsSourceCode();
+-#if PLATFORM(MAC)
+-    if (!swiftError.isNull())
+-        returnedException = JSC::Exception::create(vm, isParseErrorForThisSource ? JSC::createSyntaxError(&globalObject, swiftError) : JSC::createError(&globalObject, swiftError));
+-    else
+-#endif
+-        JSExecState::profiledEvaluate(&globalObject, JSC::ProfilingReason::Other, jsSourceCode, m_globalScopeWrapper->globalThis(), returnedException);
++    JSExecState::profiledEvaluate(&globalObject, JSC::ProfilingReason::Other, jsSourceCode, m_globalScopeWrapper->globalThis(), returnedException);
+ 
+     InspectorInstrumentation::didEvaluateScript(*globalScope);
+ 
+@@ -411,23 +425,28 @@ static bool waitForModuleLoad(WorkerOrWorkletGlobalScope& globalScope, WorkerScr
+     return success;
+ }
+ 
++#if PLATFORM(MAC)
++bool WorkerOrWorkletScriptController::loadJavaSwiftCoreWorkerModuleSynchronously(WorkerScriptFetcher& scriptFetcher, const URL& url, const String& source)
++{
++    if (isExecutionForbidden())
++        return false;
++    Ref protector { scriptFetcher };
++    prepareJavaSwiftCoreModule(url, source, scriptFetcher, [protector, key = AtomString(url.string())](String error, bool fetchError) {
++        if (error.isNull())
++            protector->notifyLoadCompleted(*key.impl());
++        else
++            protector->notifyLoadFailed({ fetchError ? LoadableScript::ErrorType::Fetch : LoadableScript::ErrorType::Script, LoadableScript::ConsoleMessage { MessageSource::JS, MessageLevel::Error, WTF::move(error) }, { } });
++    });
++    return waitForModuleLoad(*m_globalScope, scriptFetcher);
++}
++#endif
++
+ bool WorkerOrWorkletScriptController::loadModuleSynchronously(WorkerScriptFetcher& scriptFetcher, const ScriptSourceCode& sourceCode)
+ {
+     if (isExecutionForbidden())
+         return false;
+ 
+     Ref protector { scriptFetcher };
+-#if PLATFORM(MAC)
+-    if (usesJavaSwiftCore()) {
+-        prepareJavaSwiftCoreModule(sourceCode.url(), &sourceCode, scriptFetcher, [protector, key = AtomString(sourceCode.url().string())](String error, bool fetchError) {
+-            if (error.isNull())
+-                protector->notifyLoadCompleted(*key.impl());
+-            else
+-                protector->notifyLoadFailed({ fetchError ? LoadableScript::ErrorType::Fetch : LoadableScript::ErrorType::Script, LoadableScript::ConsoleMessage { MessageSource::JS, MessageLevel::Error, WTF::move(error) }, { } });
+-        });
+-        return waitForModuleLoad(*m_globalScope, scriptFetcher);
+-    }
+-#endif
+     initScriptIfNeeded();
+ 
+     auto& globalObject = *m_globalScopeWrapper.get();
+@@ -522,29 +541,31 @@ bool WorkerOrWorkletScriptController::loadModuleSynchronously(WorkerScriptFetche
+     return waitForModuleLoad(*m_globalScope, scriptFetcher);
+ }
+ 
+-void WorkerOrWorkletScriptController::linkAndEvaluateModule(WorkerScriptFetcher& scriptFetcher, const ScriptSourceCode& sourceCode, String* returnedExceptionMessage)
++#if PLATFORM(MAC)
++void WorkerOrWorkletScriptController::linkAndEvaluateJavaSwiftCoreWorkerModule(const URL& url, String& returnedExceptionMessage)
+ {
+     if (isExecutionForbidden())
+         return;
+-
+-#if PLATFORM(MAC)
+-    if (usesJavaSwiftCore()) {
+-        auto message = evaluateJavaSwiftCoreModule(sourceCode.url().string(), &sourceCode);
+-        if (isTerminatingExecution()) {
+-            forbidExecution();
+-            return;
+-        }
+-        if (!message.isNull()) {
+-            if (!globalScope()->canIncludeErrorDetails(protect(sourceCode.cachedScript()), sourceCode.url().string()))
+-                message = "Script error."_s;
+-            if (returnedExceptionMessage)
+-                *returnedExceptionMessage = message;
+-            globalScope()->reportException(message, { }, { }, { }, { }, { }, nullptr, true);
+-        }
++    auto message = evaluateJavaSwiftCoreModule(url.string());
++    if (isTerminatingExecution()) {
++        forbidExecution();
+         return;
+     }
++    if (!message.isNull()) {
++        if (!globalScope()->canIncludeErrorDetails(nullptr, url.string()))
++            message = "Script error."_s;
++        returnedExceptionMessage = message;
++        globalScope()->reportException(message, { }, { }, { }, { }, { }, nullptr, true);
++    }
++}
+ #endif
+ 
++void WorkerOrWorkletScriptController::linkAndEvaluateModule(WorkerScriptFetcher& scriptFetcher, const ScriptSourceCode& sourceCode, String* returnedExceptionMessage)
++{
++    if (isExecutionForbidden())
++        return;
++
++
+     initScriptIfNeeded();
+ 
+     auto& globalObject = *m_globalScopeWrapper.get();
+@@ -632,7 +653,7 @@ void WorkerOrWorkletScriptController::loadAndEvaluateModule(const URL& moduleURL
+ #endif
+ #if PLATFORM(MAC)
+     if (usesJavaSwiftCore()) {
+-        prepareJavaSwiftCoreModule(moduleURL, nullptr, *requestFetcher, [weakScope = m_globalScope, moduleURL, done = WTF::move(completionHandler)](String error, bool fetchError) mutable {
++        prepareJavaSwiftCoreModule(moduleURL, { }, *requestFetcher, [weakScope = m_globalScope, moduleURL, done = WTF::move(completionHandler)](String error, bool fetchError) mutable {
+             RefPtr scope = weakScope.get();
+             if (!scope || !scope->script() || scope->script()->isTerminatingExecution()) {
+                 done(Exception { ExceptionCode::AbortError });
+@@ -642,7 +663,7 @@ void WorkerOrWorkletScriptController::loadAndEvaluateModule(const URL& moduleURL
+                 done(Exception { fetchError ? ExceptionCode::TypeError : ExceptionCode::JSSyntaxError, WTF::move(error) });
+                 return;
+             }
+-            auto diagnostic = scope->script()->evaluateJavaSwiftCoreModule(moduleURL.string(), nullptr);
++            auto diagnostic = scope->script()->evaluateJavaSwiftCoreModule(moduleURL.string());
+             if (!diagnostic.isNull()) {
+                 if (!scope->canIncludeErrorDetails(nullptr, moduleURL.string()))
+                     diagnostic = "Script error."_s;
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.h b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+index 90c8510..fd3f86b 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.h
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+@@ -112,6 +112,11 @@ public:
+ 
+     enum class ParseResult : bool { Failed, Succeeded };
+ 
++#if PLATFORM(MAC)
++    bool loadJavaSwiftCoreWorkerModuleSynchronously(WorkerScriptFetcher&, const URL&, const String&);
++    void linkAndEvaluateJavaSwiftCoreWorkerModule(const URL&, String&);
++    String evaluateJavaSwiftCoreWorkerScript(StringView, const URL&, bool& parseError);
++#endif
+     void evaluate(const ScriptSourceCode&, String* returnedExceptionMessage = nullptr);
+     ParseResult evaluate(const ScriptSourceCode&, NakedPtr<JSC::Exception>& returnedException, String* returnedExceptionMessage = nullptr);
+ 
+@@ -142,9 +147,9 @@ private:
+ 
+ #if PLATFORM(MAC)
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm();
+-    String evaluateJavaSwiftCore(const ScriptSourceCode&, bool& parseError);
+-    void prepareJavaSwiftCoreModule(const URL&, const ScriptSourceCode*, JSC::ScriptFetcher&, CompletionHandler<void(String, bool)>&&);
+-    String evaluateJavaSwiftCoreModule(const String& key, const ScriptSourceCode*);
++    String runJavaSwiftCoreWorkerScript(StringView, const URL&, bool& parseError);
++    void prepareJavaSwiftCoreModule(const URL&, const String&, JSC::ScriptFetcher&, CompletionHandler<void(String, bool)>&&);
++    String evaluateJavaSwiftCoreModule(const String& key);
+     RetainPtr<WebJavaSwiftCoreDocumentRealm> m_javaSwiftCoreRealm;
+ #endif
+     WEBCORE_EXPORT JSC::VM& createVM();
+diff --git a/Source/WebCore/workers/WorkerThread.cpp b/Source/WebCore/workers/WorkerThread.cpp
+index cafad92..5fdd95e 100644
+--- a/Source/WebCore/workers/WorkerThread.cpp
++++ b/Source/WebCore/workers/WorkerThread.cpp
+@@ -163,28 +163,53 @@ void WorkerThread::evaluateScriptIfNecessary(String& exceptionMessage)
+ 
+     WeakPtr<ScriptBufferSourceProvider> sourceProvider;
+     if (m_startupData->params.workerType == WorkerType::Classic) {
+-        ScriptSourceCode sourceCode(m_startupData->sourceCode, URL(m_startupData->params.scriptURL));
+-        sourceProvider = downcast<ScriptBufferSourceProvider>(sourceCode.provider());
+-
+-        NakedPtr<JSC::Exception> uncaughtException;
+-        auto parseResult = globalScope->script()->evaluate(sourceCode, uncaughtException, &exceptionMessage);
+-        if (uncaughtException && !globalScope->vm().isTerminationException(uncaughtException)) {
+-            // Per the spec, if the script has a parse error, fire a simple Event at
+-            // the Worker object rather than an ErrorEvent.
+-            if (globalScope->settingsValues().workerParseErrorReportingEnabled && parseResult == WorkerOrWorkletScriptController::ParseResult::Failed)
+-                globalScope->reportErrorToWorkerObject(exceptionMessage);
+-            else {
+-                JSC::JSLockHolder lock(globalScope->vm());
+-                reportException(globalScope->script()->globalScopeWrapper(), uncaughtException);
++#if PLATFORM(MAC)
++        if (globalScope->script()->usesJavaSwiftCore()) {
++            auto& url = m_startupData->params.scriptURL;
++            bool parseError = false;
++            exceptionMessage = globalScope->script()->evaluateJavaSwiftCoreWorkerScript(m_startupData->sourceCode.toString(), url, parseError);
++            if (!exceptionMessage.isNull()) {
++                if (!globalScope->canIncludeErrorDetails(nullptr, url.string()))
++                    exceptionMessage = "Script error."_s;
++                if (parseError && globalScope->settingsValues().workerParseErrorReportingEnabled)
++                    globalScope->reportErrorToWorkerObject(exceptionMessage);
++                else
++                    globalScope->reportException(exceptionMessage, 0, 0, url.string(), nullptr, nullptr, nullptr);
++            }
++        } else
++#endif
++        {
++            ScriptSourceCode sourceCode(m_startupData->sourceCode, URL(m_startupData->params.scriptURL));
++            sourceProvider = downcast<ScriptBufferSourceProvider>(sourceCode.provider());
++
++            NakedPtr<JSC::Exception> uncaughtException;
++            auto parseResult = globalScope->script()->evaluate(sourceCode, uncaughtException, &exceptionMessage);
++            if (uncaughtException && !globalScope->vm().isTerminationException(uncaughtException)) {
++                // Per the spec, if the script has a parse error, fire a simple Event at
++                // the Worker object rather than an ErrorEvent.
++                if (globalScope->settingsValues().workerParseErrorReportingEnabled && parseResult == WorkerOrWorkletScriptController::ParseResult::Failed)
++                    globalScope->reportErrorToWorkerObject(exceptionMessage);
++                else {
++                    JSC::JSLockHolder lock(globalScope->vm());
++                    reportException(globalScope->script()->globalScopeWrapper(), uncaughtException);
++                }
+             }
+         }
+         finishedEvaluatingScript();
+     } else {
+         auto parameters = ModuleFetchParameters::create(JSC::ScriptFetchParameters::Type::JavaScript, emptyString(), /* isTopLevelModule */ true);
+         auto scriptFetcher = WorkerScriptFetcher::create(WTF::move(parameters), globalScope->credentials(), globalScope->destination(), globalScope->referrerPolicy());
+-        ScriptSourceCode sourceCode(m_startupData->sourceCode, URL(m_startupData->params.scriptURL), { }, { }, JSC::SourceProviderSourceType::Module, scriptFetcher.copyRef());
+-        sourceProvider = downcast<ScriptBufferSourceProvider>(sourceCode.provider());
+-        bool success = globalScope->script()->loadModuleSynchronously(scriptFetcher.get(), sourceCode);
++        auto& url = m_startupData->params.scriptURL;
++        std::optional<ScriptSourceCode> sourceCode;
++        bool success = [&] {
++#if PLATFORM(MAC)
++            if (globalScope->script()->usesJavaSwiftCore())
++                return globalScope->script()->loadJavaSwiftCoreWorkerModuleSynchronously(scriptFetcher.get(), url, m_startupData->sourceCode.toString());
++#endif
++            sourceCode.emplace(m_startupData->sourceCode, URL(url), URL(), TextPosition(), JSC::SourceProviderSourceType::Module, scriptFetcher.copyRef());
++            sourceProvider = downcast<ScriptBufferSourceProvider>(sourceCode->provider());
++            return globalScope->script()->loadModuleSynchronously(scriptFetcher.get(), *sourceCode);
++        }();
+         if (success) {
+             if (auto error = scriptFetcher->error()) {
+                 if (std::optional<LoadableScript::ConsoleMessage> message = error->consoleMessage)
+@@ -193,7 +218,12 @@ void WorkerThread::evaluateScriptIfNecessary(String& exceptionMessage)
+                     exceptionMessage = "Importing a module script failed."_s;
+                 globalScope->reportErrorToWorkerObject(exceptionMessage);
+             } else if (!scriptFetcher->wasCanceled()) {
+-                globalScope->script()->linkAndEvaluateModule(scriptFetcher.get(), sourceCode, &exceptionMessage);
++#if PLATFORM(MAC)
++                if (!sourceCode)
++                    globalScope->script()->linkAndEvaluateJavaSwiftCoreWorkerModule(url, exceptionMessage);
++                else
++#endif
++                    globalScope->script()->linkAndEvaluateModule(scriptFetcher.get(), *sourceCode, &exceptionMessage);
+                 finishedEvaluatingScript();
+             }
+         }
+diff --git a/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp b/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
+index e9ca0c6..d88dd7b 100644
+--- a/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
++++ b/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
+@@ -43,7 +43,7 @@ using namespace JSC;
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(PaintWorkletGlobalScope);
+ 
+-RefPtr<PaintWorkletGlobalScope> PaintWorkletGlobalScope::tryCreate(Document& document, ScriptSourceCode&& code)
++RefPtr<PaintWorkletGlobalScope> PaintWorkletGlobalScope::tryCreate(Document& document, const URL& url, std::optional<ScriptSourceCode>&& code)
+ {
+     RefPtr<JSC::VM> vm;
+ #if PLATFORM(MAC)
+@@ -54,14 +54,14 @@ RefPtr<PaintWorkletGlobalScope> PaintWorkletGlobalScope::tryCreate(Document& doc
+         if (!vm)
+             return nullptr;
+     }
+-    auto scope = adoptRef(*new PaintWorkletGlobalScope(document, WTF::move(vm), WTF::move(code)));
++    auto scope = adoptRef(*new PaintWorkletGlobalScope(document, WTF::move(vm), url, WTF::move(code)));
+     scope->addToContextsMap();
+     scope->applyContentSecurityPolicyResponseHeaders(protect(document.contentSecurityPolicy())->responseHeaders());
+     return scope;
+ }
+ 
+-PaintWorkletGlobalScope::PaintWorkletGlobalScope(Document& document, RefPtr<VM>&& vm, ScriptSourceCode&& code)
+-    : WorkletGlobalScope(document, WTF::move(vm), WTF::move(code))
++PaintWorkletGlobalScope::PaintWorkletGlobalScope(Document& document, RefPtr<VM>&& vm, const URL& url, std::optional<ScriptSourceCode>&& code)
++    : WorkletGlobalScope(document, WTF::move(vm), url, WTF::move(code))
+ {
+ }
+ 
+diff --git a/Source/WebCore/worklets/PaintWorkletGlobalScope.h b/Source/WebCore/worklets/PaintWorkletGlobalScope.h
+index 8fa91d5..3964605 100644
+--- a/Source/WebCore/worklets/PaintWorkletGlobalScope.h
++++ b/Source/WebCore/worklets/PaintWorkletGlobalScope.h
+@@ -65,7 +65,7 @@ class PaintWorkletGlobalScope final : public WorkletGlobalScope {
+     WTF_MAKE_TZONE_ALLOCATED(PaintWorkletGlobalScope);
+     WTF_OVERRIDE_DELETE_FOR_CHECKED_PTR(PaintWorkletGlobalScope);
+ public:
+-    static RefPtr<PaintWorkletGlobalScope> tryCreate(Document&, ScriptSourceCode&&);
++    static RefPtr<PaintWorkletGlobalScope> tryCreate(Document&, const URL&, std::optional<ScriptSourceCode>&& = std::nullopt);
+ 
+ #if PLATFORM(MAC)
+     ExceptionOr<void> registerSwiftPaint(const AtomString&, SwiftPaintCallback&&, Vector<AtomString>&&, Vector<String>&&);
+@@ -92,7 +92,7 @@ public:
+     FetchOptions::Destination destination() const final { return FetchOptions::Destination::Paintworklet; }
+ 
+ private:
+-    PaintWorkletGlobalScope(Document&, RefPtr<JSC::VM>&&, ScriptSourceCode&&);
++    PaintWorkletGlobalScope(Document&, RefPtr<JSC::VM>&&, const URL&, std::optional<ScriptSourceCode>&&);
+ 
+     ~PaintWorkletGlobalScope()
+     {
+diff --git a/Source/WebCore/worklets/WorkletGlobalScope.cpp b/Source/WebCore/worklets/WorkletGlobalScope.cpp
+index c58b836..c6c4b8f 100644
+--- a/Source/WebCore/worklets/WorkletGlobalScope.cpp
++++ b/Source/WebCore/worklets/WorkletGlobalScope.cpp
+@@ -67,11 +67,11 @@ WorkletGlobalScope::WorkletGlobalScope(WorkerOrWorkletThread& thread, RefPtr<JSC
+     setContentSecurityPolicy(makeUnique<ContentSecurityPolicy>(URL { this->url() }, *this));
+ }
+ 
+-WorkletGlobalScope::WorkletGlobalScope(Document& document, RefPtr<JSC::VM>&& vm, ScriptSourceCode&& code)
++WorkletGlobalScope::WorkletGlobalScope(Document& document, RefPtr<JSC::VM>&& vm, const URL& url, std::optional<ScriptSourceCode>&& code)
+     : WorkerOrWorkletGlobalScope(WorkerThreadType::Worklet, *document.sessionID(), WTF::move(vm), document.referrerPolicy(), nullptr, document.noiseInjectionHashSalt(), document.advancedPrivacyProtections())
+     , m_document(document)
+     , m_topOrigin(SecurityOrigin::createOpaque())
+-    , m_url(code.url())
++    , m_url(url)
+     , m_jsRuntimeFlags(document.settings().javaScriptRuntimeFlags())
+     , m_code(WTF::move(code))
+     , m_settingsValues(document.settingsValues().isolatedCopy())
+diff --git a/Source/WebCore/worklets/WorkletGlobalScope.h b/Source/WebCore/worklets/WorkletGlobalScope.h
+index 2cdcee3..d6682c6 100644
+--- a/Source/WebCore/worklets/WorkletGlobalScope.h
++++ b/Source/WebCore/worklets/WorkletGlobalScope.h
+@@ -93,7 +93,7 @@ public:
+ 
+ protected:
+     WorkletGlobalScope(WorkerOrWorkletThread&, RefPtr<JSC::VM>&&, const WorkletParameters&);
+-    WorkletGlobalScope(Document&, RefPtr<JSC::VM>&&, ScriptSourceCode&&);
++    WorkletGlobalScope(Document&, RefPtr<JSC::VM>&&, const URL&, std::optional<ScriptSourceCode>&&);
+ 
+ private:
+     IDBClient::IDBConnectionProxy* idbConnectionProxy() final { ASSERT_NOT_REACHED(); return nullptr; }

@@ -1,0 +1,309 @@
+JSC /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc (framework 22625.2.8.11.9) | Darwin 27.2.0 arm64 | --useJIT=false
+PASS empty script
+PASS declarations have empty completion
+PASS decimal precedence and parentheses
+PASS decimal exponents
+PASS signed zero
+PASS NaN
+PASS infinity
+PASS remainder sign
+PASS strict equality and NaN
+PASS operand preserving logic
+PASS short circuit skips throw
+PASS short circuit skips mutation
+PASS nested short circuit
+PASS primitive coercion
+PASS empty numeric string
+PASS invalid numeric string
+PASS decimal string coercion
+PASS number text boundaries
+PASS UTF-16 astral length
+PASS lone surrogate index
+PASS out of range string index
+PASS non-normalizing keys
+PASS code unit ordering
+PASS string equality
+PASS line continuation
+PASS literal U+2028 inside string
+PASS line comment at EOF
+PASS ASI across a comment
+PASS newline continues expression
+PASS typeof missing
+PASS typeof null
+PASS void evaluates its operand
+PASS missing binding
+PASS var hoisting
+PASS lexical temporal dead zone
+PASS duplicate binding is early error
+PASS parse whole script before throw
+PASS const assignment
+PASS chained assignments
+PASS read lhs before assignment on rhs
+PASS computed property key ordering
+PASS object identity
+PASS missing ordinary property
+PASS ordered keys and overwrite
+PASS shared child and cycle
+PASS null property error
+PASS error from earlier operand wins
+PASS throw primitive
+PASS throw undefined
+PASS throw ordinary object resembling error
+PASS throw constructed error
+PASS error name property
+PASS return error object
+PASS throw newline is syntax error
+PASS strict missing assignment
+PASS sloppy global assignment
+PASS escaped directive stays sloppy
+PASS parenthesized directive stays sloppy
+PASS const requires initializer
+PASS invalid Unicode escape
+PASS strict restricted assignment is early error
+PASS var preserves existing error constructor
+PASS unterminated comment
+PASS forward function declaration
+PASS closure captures updated binding
+PASS captured loop environments
+PASS constructor returns object override
+PASS prototype method receiver
+PASS guest exception crosses call frames
+PASS bound method receiver and leading args
+PASS bound constructor arguments
+PASS inherited getter and setter receiver
+PASS getter result called as method
+PASS callback thrown from getter
+PASS nonconfigurable accessor descriptor
+PASS inherited descriptor fields
+PASS sparse array length shrink blocked
+PASS array callbacks preserve holes
+PASS array callback mutation
+PASS for of string code points
+PASS for in shadowed keys
+PASS object primitive conversion order
+PASS switch default and fallthrough
+PASS big integer radix separator
+PASS big integer signed division
+PASS big integer signed bitwise
+PASS big integer mixed comparison
+PASS big integer conversions
+PASS big integer and number reject mixed addition
+PASS big integer zero division
+PASS number power special values
+PASS direct and indirect eval environment
+PASS strict eval var isolation
+PASS dynamic function in global scope
+PASS function source preserves comments
+PASS arrow captures receiver
+PASS distinct Unicode identifier spellings
+PASS escaped non-BMP identifier
+PASS escaped reserved property
+PASS identifier escape invalid at start
+PASS nested cooked template
+PASS multiline template
+PASS spread arguments and rest parameters
+PASS spread array holes
+PASS spread own enumerable getters
+PASS rest arrow function
+PASS optional method call receiver
+PASS optional computed short circuit
+PASS mixed logical and nullish rejected
+PASS logical assignment property evaluated once
+PASS optional eval is indirect
+PASS finally preserves return and lexical scope
+PASS finally overrides thrown completion
+PASS nested finally and catch
+PASS loop jumps run finally
+PASS break in finally supersedes return
+PASS finally preserves normal completion
+PASS continue from finally nested for of
+PASS descriptor map validation precedes definition
+PASS frozen and sealed objects
+PASS nonextensible prototype rule
+PASS object assign enforces writes
+PASS string wrapper index descriptors
+PASS parseInt prefix rounding and radix
+PASS parseFloat maximal prefix
+PASS elementary math special cases
+PASS derived constructors preserve new.target and receiver
+PASS private brand rejects prototype lookalikes
+PASS class field key and initializer order
+PASS static private names and super methods
+PASS default evaluation sees parameter TDZ
+PASS destructured rest and parameter environments
+PASS computed symbol keys keep identity
+PASS symbol coercion hints and reflection receivers
+PASS symbol descriptions distinguish missing and empty
+PASS Reflect.construct uses alternate newTarget
+PASS object methods capture home for super and inferred names
+PASS iterator close on break return and partial pattern
+PASS iterator result error does not call return
+PASS iterator protocol honors overridden array iterator
+PASS iterator next receiver and permanent exhaustion
+PASS destructured for and catch declarations
+PASS generator delegation and suspended finally
+PASS generator throw caught and return before start
+PASS generator methods carry class brand and home
+PASS class and parameter defaults infer names
+PASS thenables settle once and reactions run in order
+PASS async method awaits and handles a rejection
+PASS async generator queues next and return through finally
+PASS for await closes an asynchronous iterator before return
+PASS for await adapts sync iterables of promises
+PASS async iterator close preserves original throw
+PASS async default errors are rejections
+PASS assignment patterns evaluate member targets before reading values
+PASS assignment patterns preserve RHS identity and respect immutable bindings
+PASS for of assignment reuses outer target values
+PASS promise combinators preserve iteration order and empty outcomes
+PASS asynchronous yield delegation preserves custom iterator values
+PASS async delegation forwards throw and return
+PASS instanceof honors custom symbol handlers and bound targets
+PASS current JSC well-known symbols
+PASS Promise.try calls immediately and rejects thrown values
+PASS default parameter can inspect new.target
+PASS for of accepts property assignment targets
+PASS generator parameters reject yield expressions
+PASS early error in async parameter
+PASS generator declaration cannot be a single loop body
+PASS generator resumes inside destructuring with iterator still open
+PASS generator return closes suspended assignment iterator
+PASS generator suspends in assignment reference and computed key
+PASS await inside a binding default runs in the calling async frame
+PASS injected async generator return rejects if iterator cleanup fails
+PASS literal slash and division in arrow defaults
+PASS named capture indices and unmatched alternatives
+PASS lookbehind captures right to left
+PASS backtracks captures and clears repeated alternatives
+PASS empty global matches advance over Unicode code points
+PASS sticky lastIndex and nonwritable lastIndex
+PASS regex replacement named capture and replacement callback
+PASS regex splitting with unmatched captures and Unicode
+PASS RegExp source flags and own properties
+PASS Unicode scripts properties and folded complements
+PASS scoped flags and disjoint duplicate group names
+PASS Unicode string set difference intersection and fallback
+PASS regex syntax error in unevaluated code
+PASS regexp symbol protocol preserves receiver
+PASS binary views preserve shared buffer identity and endian bytes
+PASS resizable and fixed views recover after grow
+PASS overlapping typed views copy before writing
+PASS detachment during DataView setter coercion
+PASS typed array rounding and signed integer bits
+PASS typed array subclass species
+PASS base64url strict chunks and hex
+PASS typed-array integrity level on fixed and resizable buffers
+PASS legacy RegExp statics follow the last successful match
+PASS reentrant DataView construction rechecks range
+PASS array species holes and copying methods
+PASS atomic integer arithmetic shares bytes across views
+PASS asynchronous atomic notification resolves the waiting promise
+PASS atomic BigInt width and return value
+PASS lazy greedy and backward quantified paths
+PASS global matching reads exec on every match
+PASS large global regular expression match
+PASS RegExp and typed-array builtin identities
+PASS array growth rejects exceeding maximum safe length
+PASS BigInt locale receiver and decimal grouping
+PASS Map graph with a cycle and SameValueZero keys
+PASS Set mutation during iteration
+PASS Weak maps and symbol keys
+PASS Set operations on a set-like argument
+PASS GroupBy on strings and symbols
+PASS Date clipping calendar normalization and invalid dates
+PASS Date getter during coercion
+PASS Date overlap and gap disambiguation
+PASS Iterator helper closing
+PASS Flattenable iterators and lazy concatenation
+PASS Proxy receiver and invariant
+PASS Revocation preserves callability
+PASS Proxy structuring operations
+PASS URI reserved escapes and supplementary scalars
+PASS Normalization preserves isolated UTF16 surrogates
+PASS JSON source precision and raw JSON
+PASS JSON reviver property deletion
+PASS With and unscopables
+PASS Labelled nested loop control
+PASS Global delete and var bindings
+PASS Localized number parts
+PASS Locale inference and canonical extensions
+PASS English list parts with repeated elements
+PASS Cardinal and ordinal plural selection
+PASS Compare strings and bound collator identity
+PASS Exact decimal conversion around a binary midpoint
+PASS Date mutation during value conversion
+PASS Locale date fields and time zone
+PASS Segments use UTF-16 indices and preserve isolated surrogates
+PASS Sloppy octal and non-octal literals
+PASS Strict directive after a legacy string escape
+PASS HTML comments in script goal
+PASS Conditional labelled function is an early error
+PASS Removed global constructors follow identifier lookup
+PASS Localized date range and inferred day period
+PASS Sloppy block function updates only at execution
+PASS Annex B function parameter shadowing
+PASS Eval-created local bindings can be deleted
+PASS Global var and indirect eval var descriptors
+PASS Sloppy catch var binding and function hoisting
+PASS Sloppy let expression before ASI in an if statement
+PASS Tagged template object caching and descriptors
+PASS Tagged template invalid escapes preserve raw input
+PASS Method receiver and left-to-right template evaluation
+PASS RegExp escaped whitespace and control escape recovery
+PASS RegExp subclass compilation and constructor ordering
+PASS Relative dates and signed zero
+PASS Dynamic function parameter and body HTML comments
+PASS Counted stores and inherited setters
+PASS Counted stores guarded branch can change bounds
+PASS Counted stores preserve iteration bindings
+PASS Counted stores on read only length
+PASS Array shrink stops at highest permanent property
+PASS Array length conversion can change descriptor
+PASS Apply observes getter mutations
+PASS Computed compound key conversion and null base
+PASS Compound assignment captures declarative binding
+PASS Finalization registry removes all matching registrations
+PASS Mapped arguments remain live after return
+PASS Duplicate formals remove only the last mapping
+PASS Mapped arguments freeze and descriptor detachment
+PASS Unmapped arguments and strict callee
+PASS Parameter eval redeclarations
+PASS Reserved keywords and unary power early errors
+PASS From entries and legacy lookup on inherited accessor
+PASS Nested groups with alternation, quantification, named and numeric backreferences
+PASS Sticky scanning after prefix rejection
+PASS Typed array copyWithin snapshots bounds before growth
+PASS Typed array inherited set through receiver
+PASS Global binding deleted during strict assignment
+PASS Intl display names language form and styles
+PASS Intl display names localized fields and fallback
+PASS Grammar tracks catch bindings and optional targets
+PASS BigInt fixed-width conversions
+PASS Active caller and argument snapshots
+PASS Function accessors guard strict functions
+PASS Bound function own length and prototype trap order
+PASS Destructuring writes through literal property reference
+PASS Direct eval inside a class field arrow
+PASS Computed class property in for initializer
+PASS Digital duration keeps subsecond precision
+PASS Duration style and display order
+PASS Duration range and sign validation
+PASS Localized duration units and clock separators
+PASS Decimal increment quantization and signed zero
+PASS Exact decimal string and digit grouping
+PASS Accounting signs after rounding
+PASS Scaled decimal notation and rounding carry
+PASS Short and long compact numbers in two locales
+PASS Error cause lookup and native error branding
+PASS Large sparse array indexes and inherited accessor
+PASS Rounding an exact string as a percentage
+PASS Unpaired UTF-16 in dynamic JavaScript source
+PASS Intl chained receiver and shared fallback symbol
+PASS Typed array slice preserves IEEE NaN payload bits
+PASS Typed array input honors replaced iterator next
+PASS Literal RegExp replacement and custom exec lookup
+PASS Computed property names and key coercion order
+PASS Object toString branding with a revoked proxy and non-string tags
+PASS Unit-list patterns inherited across widths
+PASS Digital clock separators follow the numbering system
+307/307 matched

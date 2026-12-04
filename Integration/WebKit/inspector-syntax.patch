@@ -1,0 +1,313 @@
+diff --git a/Source/JavaScriptCore/inspector/agents/InspectorRuntimeAgent.h b/Source/JavaScriptCore/inspector/agents/InspectorRuntimeAgent.h
+--- a/Source/JavaScriptCore/inspector/agents/InspectorRuntimeAgent.h
++++ b/Source/JavaScriptCore/inspector/agents/InspectorRuntimeAgent.h
+@@ -61,7 +61,8 @@
+     // RuntimeBackendDispatcherHandler
+     Protocol::ErrorStringOr<void> enable() override;
+     Protocol::ErrorStringOr<void> disable() override;
+-    Protocol::ErrorStringOr<std::tuple<Protocol::Runtime::SyntaxErrorType, String /* message */, RefPtr<Protocol::Runtime::ErrorRange>>> parse(const String& expression) final;
++    using ParseResult = Protocol::ErrorStringOr<std::tuple<Protocol::Runtime::SyntaxErrorType, String /* message */, RefPtr<Protocol::Runtime::ErrorRange>>>;
++    ParseResult parse(const String& expression) override;
+     Protocol::ErrorStringOr<std::tuple<Ref<Protocol::Runtime::RemoteObject>, std::optional<bool> /* wasThrown */, std::optional<int> /* savedResultIndex */>> evaluate(const String& expression, const String& objectGroup, std::optional<bool>&& includeCommandLineAPI, std::optional<bool>&& doNotPauseOnExceptionsAndMuteConsole, std::optional<Protocol::Runtime::ExecutionContextId>&&, std::optional<bool>&& returnByValue, std::optional<bool>&& generatePreview, std::optional<bool>&& saveResult, std::optional<bool>&& emulateUserGesture) override;
+     void awaitPromise(const Protocol::Runtime::RemoteObjectId&, std::optional<bool>&& returnByValue, std::optional<bool>&& generatePreview, std::optional<bool>&& saveResult, Ref<AwaitPromiseCallback>&&) final;
+     void callFunctionOn(const Protocol::Runtime::RemoteObjectId&, const String& functionDeclaration, RefPtr<JSON::Array>&& arguments, std::optional<bool>&& doNotPauseOnExceptionsAndMuteConsole, std::optional<bool>&& returnByValue, std::optional<bool>&& generatePreview, std::optional<bool>&& emulateUserGesture, std::optional<bool>&& awaitPromise, Ref<CallFunctionOnCallback>&&) override;
+@@ -99,7 +100,7 @@
+ 
+     const CheckedRef<InjectedScriptManager> m_injectedScriptManager;
+     JSC::Debugger* m_debugger { nullptr };
+-    JSC::VM& m_vm;
++    const CheckedRef<InspectorEnvironment> m_environment;
+     bool m_enabled {false};
+     bool m_isTypeProfilingEnabled {false};
+     bool m_isControlFlowProfilingEnabled {false};
+diff --git a/Source/JavaScriptCore/inspector/agents/InspectorRuntimeAgent.cpp b/Source/JavaScriptCore/inspector/agents/InspectorRuntimeAgent.cpp
+--- a/Source/JavaScriptCore/inspector/agents/InspectorRuntimeAgent.cpp
++++ b/Source/JavaScriptCore/inspector/agents/InspectorRuntimeAgent.cpp
+@@ -57,7 +57,7 @@
+     : InspectorAgentBase("Runtime"_s)
+     , m_injectedScriptManager(context.injectedScriptManager)
+     , m_debugger(CheckedRef { context.environment }->debugger())
+-    , m_vm(CheckedRef { context.environment }->vm())
++    , m_environment(context.environment)
+ {
+ }
+ 
+@@ -87,10 +87,11 @@
+ 
+ Protocol::ErrorStringOr<std::tuple<Protocol::Runtime::SyntaxErrorType, String /* message */, RefPtr<Protocol::Runtime::ErrorRange>>> InspectorRuntimeAgent::parse(const String& expression)
+ {
+-    JSLockHolder lock(m_vm);
++    auto& vm = m_environment->vm();
++    JSLockHolder lock(vm);
+ 
+     ParserError error;
+-    checkSyntax(m_vm, JSC::makeSource(expression, { }, SourceTaintedOrigin::Untainted), error);
++    checkSyntax(vm, JSC::makeSource(expression, { }, SourceTaintedOrigin::Untainted), error);
+ 
+     std::optional<Protocol::Runtime::SyntaxErrorType> result;
+     String message;
+@@ -409,13 +410,14 @@
+ {
+     static constexpr bool verbose = false;
+ 
+-    if (!m_vm.typeProfiler())
++    auto& vm = m_environment->vm();
++    if (!vm.typeProfiler())
+         return makeUnexpected("VM has no type information"_s);
+ 
+     auto types = JSON::ArrayOf<Protocol::Runtime::TypeDescription>::create();
+ 
+     MonotonicTime start = MonotonicTime::now();
+-    m_vm.typeProfilerLog()->processLogEntries(m_vm, "User Query"_s);
++    vm.typeProfilerLog()->processLogEntries(vm, "User Query"_s);
+ 
+     for (size_t i = 0; i < locations->length(); i++) {
+         auto location = locations->get(i)->asObject();
+@@ -426,7 +428,7 @@
+         auto sourceIDString = location->getString("sourceID"_s);
+         auto divot = location->getInteger("divot"_s).value_or(0);
+ 
+-        auto typeLocation = m_vm.typeProfiler()->findLocation(divot, parseInteger<uintptr_t>(sourceIDString).value(), static_cast<TypeProfilerSearchDescriptor>(descriptor), m_vm);
++        auto typeLocation = vm.typeProfiler()->findLocation(divot, parseInteger<uintptr_t>(sourceIDString).value(), static_cast<TypeProfilerSearchDescriptor>(descriptor), vm);
+ 
+         RefPtr<TypeSet> typeSet;
+         if (typeLocation) {
+@@ -504,7 +506,7 @@
+         return;
+     m_isTypeProfilingEnabled = isTypeProfilingEnabled;
+ 
+-    VM& vm = m_vm;
++    auto& vm = m_environment->vm();
+     vm.whenIdle([&vm, isTypeProfilingEnabled] () {
+         bool shouldRecompileFromTypeProfiler = (isTypeProfilingEnabled ? vm.enableTypeProfiler() : vm.disableTypeProfiler());
+         if (shouldRecompileFromTypeProfiler)
+@@ -518,7 +520,7 @@
+         return;
+     m_isControlFlowProfilingEnabled = isControlFlowProfilingEnabled;
+ 
+-    VM& vm = m_vm;
++    auto& vm = m_environment->vm();
+     vm.whenIdle([&vm, isControlFlowProfilingEnabled] () {
+         bool shouldRecompileFromControlFlowProfiler = (isControlFlowProfilingEnabled ? vm.enableControlFlowProfiler() : vm.disableControlFlowProfiler());
+ 
+@@ -529,11 +531,12 @@
+ 
+ Protocol::ErrorStringOr<Ref<JSON::ArrayOf<Protocol::Runtime::BasicBlock>>> InspectorRuntimeAgent::getBasicBlocks(const String& sourceID)
+ {
+-    if (!m_vm.controlFlowProfiler())
++    auto& vm = m_environment->vm();
++    if (!vm.controlFlowProfiler())
+         return makeUnexpected("VM has no control flow information"_s);
+ 
+     auto basicBlocks = JSON::ArrayOf<Protocol::Runtime::BasicBlock>::create();
+-    for (const auto& block : m_vm.controlFlowProfiler()->getBasicBlocksForSourceID(parseIntegerAllowingTrailingJunk<uintptr_t>(sourceID).value_or(0), m_vm)) {
++    for (const auto& block : vm.controlFlowProfiler()->getBasicBlocksForSourceID(parseIntegerAllowingTrailingJunk<uintptr_t>(sourceID).value_or(0), vm)) {
+         auto location = Protocol::Runtime::BasicBlock::create()
+             .setStartOffset(block.m_startOffset)
+             .setEndOffset(block.m_endOffset)
+diff --git a/Source/WebCore/inspector/agents/RuntimeAgentUtilities.h b/Source/WebCore/inspector/agents/RuntimeAgentUtilities.h
+--- a/Source/WebCore/inspector/agents/RuntimeAgentUtilities.h
++++ b/Source/WebCore/inspector/agents/RuntimeAgentUtilities.h
+@@ -27,8 +27,15 @@
+ 
+ #include "DOMWrapperWorld.h"
+ #include <JavaScriptCore/InspectorProtocolObjects.h>
++#if PLATFORM(MAC)
++#include <JavaScriptCore/InspectorRuntimeAgent.h>
++#endif
+ 
+ namespace WebCore {
++
++#if PLATFORM(MAC)
++Inspector::InspectorRuntimeAgent::ParseResult checkJavaSwiftCoreInspectorSyntax(const String&);
++#endif
+ 
+ inline Inspector::Protocol::Runtime::ExecutionContextType toProtocol(DOMWrapperWorld::Type type)
+ {
+diff --git a/Source/WebCore/inspector/agents/page/PageRuntimeAgent.h b/Source/WebCore/inspector/agents/page/PageRuntimeAgent.h
+--- a/Source/WebCore/inspector/agents/page/PageRuntimeAgent.h
++++ b/Source/WebCore/inspector/agents/page/PageRuntimeAgent.h
+@@ -54,6 +54,9 @@
+ public:
+     PageRuntimeAgent(PageAgentContext&);
+     ~PageRuntimeAgent();
++#if PLATFORM(MAC)
++    ParseResult parse(const String&) final;
++#endif
+ 
+     // RuntimeBackendDispatcherHandler
+     Inspector::Protocol::ErrorStringOr<void> enable();
+diff --git a/Source/WebCore/inspector/agents/page/PageRuntimeAgent.cpp b/Source/WebCore/inspector/agents/page/PageRuntimeAgent.cpp
+--- a/Source/WebCore/inspector/agents/page/PageRuntimeAgent.cpp
++++ b/Source/WebCore/inspector/agents/page/PageRuntimeAgent.cpp
+@@ -34,12 +34,14 @@
+ 
+ #include "DOMWrapperWorld.h"
+ #include "Document.h"
++#include "Document.h"
+ #include "FrameConsoleClient.h"
+ #include "InspectorIdentifierRegistry.h"
+ #include "InstrumentingAgents.h"
+ #include "JSDOMWindowCustom.h"
+ #include "JSExecState.h"
+ #include "LocalFrame.h"
++#include "LocalFrameInlines.h"
+ #include "Page.h"
+ #include "PageInspectorController.h"
+ #include "RuntimeAgentUtilities.h"
+@@ -69,6 +71,20 @@
+ 
+ PageRuntimeAgent::~PageRuntimeAgent() = default;
+ 
++#if PLATFORM(MAC)
++InspectorRuntimeAgent::ParseResult PageRuntimeAgent::parse(const String& expression)
++{
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    return checkJavaSwiftCoreInspectorSyntax(expression);
++#else
++    RefPtr frame = m_inspectedPage->localMainFrame();
++    if (RefPtr document = frame ? frame->document() : nullptr; document && document->usesJavaSwiftCoreForPageScripts())
++        return checkJavaSwiftCoreInspectorSyntax(expression);
++    return InspectorRuntimeAgent::parse(expression);
++#endif
++}
++#endif
++
+ Inspector::Protocol::ErrorStringOr<void> PageRuntimeAgent::enable()
+ {
+     Ref agents = m_instrumentingAgents.get();
+diff --git a/Source/WebCore/inspector/agents/frame/FrameRuntimeAgent.h b/Source/WebCore/inspector/agents/frame/FrameRuntimeAgent.h
+--- a/Source/WebCore/inspector/agents/frame/FrameRuntimeAgent.h
++++ b/Source/WebCore/inspector/agents/frame/FrameRuntimeAgent.h
+@@ -49,6 +49,9 @@
+ public:
+     FrameRuntimeAgent(FrameAgentContext&);
+     ~FrameRuntimeAgent();
++#if PLATFORM(MAC)
++    ParseResult parse(const String&) final;
++#endif
+ 
+     // RuntimeBackendDispatcherHandler
+     Inspector::CommandResult<void> enable() override;
+diff --git a/Source/WebCore/inspector/agents/frame/FrameRuntimeAgent.cpp b/Source/WebCore/inspector/agents/frame/FrameRuntimeAgent.cpp
+--- a/Source/WebCore/inspector/agents/frame/FrameRuntimeAgent.cpp
++++ b/Source/WebCore/inspector/agents/frame/FrameRuntimeAgent.cpp
+@@ -30,6 +30,7 @@
+ #include "Document.h"
+ #include "DocumentLoader.h"
+ #include "DocumentPage.h"
++#include "Document.h"
+ #include "FrameConsoleClient.h"
+ #include "FrameLoader.h"
+ #include "FrameLoaderStateMachine.h"
+@@ -70,6 +71,20 @@
+ 
+ FrameRuntimeAgent::~FrameRuntimeAgent() = default;
+ 
++#if PLATFORM(MAC)
++InspectorRuntimeAgent::ParseResult FrameRuntimeAgent::parse(const String& expression)
++{
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    return checkJavaSwiftCoreInspectorSyntax(expression);
++#else
++    RefPtr frame = m_inspectedFrame.ptr();
++    if (RefPtr document = frame ? frame->document() : nullptr; document && document->usesJavaSwiftCoreForPageScripts())
++        return checkJavaSwiftCoreInspectorSyntax(expression);
++    return InspectorRuntimeAgent::parse(expression);
++#endif
++}
++#endif
++
+ CommandResult<void> FrameRuntimeAgent::enable()
+ {
+     Ref agents = m_instrumentingAgents.get();
+diff --git a/Source/WebCore/inspector/agents/worker/WorkerRuntimeAgent.h b/Source/WebCore/inspector/agents/worker/WorkerRuntimeAgent.h
+--- a/Source/WebCore/inspector/agents/worker/WorkerRuntimeAgent.h
++++ b/Source/WebCore/inspector/agents/worker/WorkerRuntimeAgent.h
+@@ -45,6 +45,9 @@
+ public:
+     WorkerRuntimeAgent(WorkerAgentContext&);
+     ~WorkerRuntimeAgent();
++#if PLATFORM(MAC)
++    ParseResult parse(const String&) final;
++#endif
+ 
+ private:
+     Inspector::InjectedScript injectedScriptForEval(Inspector::Protocol::ErrorString&, std::optional<Inspector::Protocol::Runtime::ExecutionContextId>&&);
+diff --git a/Source/WebCore/inspector/agents/worker/WorkerRuntimeAgent.cpp b/Source/WebCore/inspector/agents/worker/WorkerRuntimeAgent.cpp
+--- a/Source/WebCore/inspector/agents/worker/WorkerRuntimeAgent.cpp
++++ b/Source/WebCore/inspector/agents/worker/WorkerRuntimeAgent.cpp
+@@ -33,6 +33,9 @@
+ #include "WorkerRuntimeAgent.h"
+ 
+ #include "JSDOMGlobalObject.h"
++#if PLATFORM(MAC)
++#include "RuntimeAgentUtilities.h"
++#endif
+ #include "WorkerOrWorkletGlobalScope.h"
+ #include "WorkerOrWorkletScriptController.h"
+ #include <JavaScriptCore/InjectedScript.h>
+@@ -55,6 +58,19 @@
+ 
+ WorkerRuntimeAgent::~WorkerRuntimeAgent() = default;
+ 
++#if PLATFORM(MAC)
++InspectorRuntimeAgent::ParseResult WorkerRuntimeAgent::parse(const String& expression)
++{
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    return checkJavaSwiftCoreInspectorSyntax(expression);
++#else
++    if (auto* controller = m_globalScope->script(); controller && controller->usesJavaSwiftCore())
++        return checkJavaSwiftCoreInspectorSyntax(expression);
++    return InspectorRuntimeAgent::parse(expression);
++#endif
++}
++#endif
++
+ InjectedScript WorkerRuntimeAgent::injectedScriptForEval(Inspector::Protocol::ErrorString& errorString, std::optional<Inspector::Protocol::Runtime::ExecutionContextId>&& executionContextId)
+ {
+     if (executionContextId) {
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -112,6 +112,7 @@
+ #import <wtf/Box.h>
+ #import "BaseTextInputType.h"
+ #import "JavaSwiftCoreWebKit-Swift.h"
++#import "RuntimeAgentUtilities.h"
+ #import "SwiftDOM/WebKitSwiftDOM-Swift.h"
+ #import "CachedResourceRequestInitiatorTypes.h"
+ #import "DOMCSSPaintWorklet.h"
+@@ -189,6 +190,32 @@
+ namespace WebCore {
+ 
+ #if PLATFORM(MAC)
++Inspector::InspectorRuntimeAgent::ParseResult checkJavaSwiftCoreInspectorSyntax(const String& expression)
++{
++    using namespace Inspector::Protocol::Runtime;
++    auto *failure = [WebJavaSwiftCoreSyntaxDiagnostic checkScript:expression.createNSString().get() hasStackSpace:^BOOL {
++        return StackCheck { }.isSafeToRecurse();
++    }];
++    if (!failure)
++        return { { SyntaxErrorType::None, String { }, nullptr } };
++
++    auto type = SyntaxErrorType::Irrecoverable;
++    switch (failure.kind) {
++    case WebJavaSwiftCoreSyntaxRecoveryIrrecoverable:
++        break;
++    case WebJavaSwiftCoreSyntaxRecoveryRecoverable:
++        type = SyntaxErrorType::Recoverable;
++        break;
++    case WebJavaSwiftCoreSyntaxRecoveryUnterminatedLiteral:
++        type = SyntaxErrorType::UnterminatedLiteral;
++        break;
++    }
++    return { { type, String(failure.message), ErrorRange::create()
++        .setStartOffset(static_cast<int>(failure.startOffset))
++        .setEndOffset(static_cast<int>(failure.endOffset))
++        .release() } };
++}
++
+ #if !defined(WK_JAVASWIFTCORE_ONLY)
+ bool Document::usesJavaSwiftCoreForPageScripts()
+ {

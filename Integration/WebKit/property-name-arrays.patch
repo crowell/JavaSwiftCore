@@ -1,0 +1,170 @@
+diff --git a/Source/JavaScriptCore/API/JSObjectRef.cpp b/Source/JavaScriptCore/API/JSObjectRef.cpp
+--- a/Source/JavaScriptCore/API/JSObjectRef.cpp
++++ b/Source/JavaScriptCore/API/JSObjectRef.cpp
+@@ -44,6 +44,7 @@
+ #include "JSPromise.h"
+ #include "JSString.h"
+ #include "ObjectConstructor.h"
++#include "OpaqueJSPropertyNameArray.h"
+ #include "ObjectPrototype.h"
+ #include "PropertyNameArray.h"
+ #include "ProxyObject.h"
+@@ -765,21 +766,6 @@
+     return result;
+ }
+ 
+-struct OpaqueJSPropertyNameArray {
+-    WTF_DEPRECATED_MAKE_FAST_ALLOCATED(OpaqueJSPropertyNameArray);
+-public:
+-    // FIXME: Why not inherit from RefCounted?
+-    OpaqueJSPropertyNameArray(VM* vm)
+-        : refCount(0)
+-        , vm(vm)
+-    {
+-    }
+-    
+-    unsigned refCount;
+-    VM* vm;
+-    Vector<Ref<OpaqueJSString>> array;
+-};
+-
+ JSPropertyNameArrayRef JSObjectCopyPropertyNames(JSContextRef ctx, JSObjectRef object)
+ {
+     if (!ctx) {
+@@ -792,39 +778,14 @@
+     VM& vm = globalObject->vm();
+ 
+     JSObject* jsObject = toJS(object);
+-    JSPropertyNameArrayRef propertyNames = new OpaqueJSPropertyNameArray(&vm);
+     PropertyNameArrayBuilder arrayBuilder(vm, PropertyNameMode::Strings, PrivateSymbolMode::Exclude);
+     jsObject->getPropertyNames(globalObject, arrayBuilder, DontEnumPropertiesMode::Exclude);
+ 
+-    propertyNames->array = WTF::map(arrayBuilder, [](auto& item) {
++    auto names = WTF::map(arrayBuilder, [](auto& item) {
+         return OpaqueJSString::tryCreate(item.string()).releaseNonNull();
+     });
+ 
+-    return JSPropertyNameArrayRetain(propertyNames);
+-}
+-
+-JSPropertyNameArrayRef JSPropertyNameArrayRetain(JSPropertyNameArrayRef array)
+-{
+-    ++array->refCount;
+-    return array;
+-}
+-
+-void JSPropertyNameArrayRelease(JSPropertyNameArrayRef array)
+-{
+-    if (--array->refCount == 0) {
+-        JSLockHolder locker(array->vm);
+-        delete array;
+-    }
+-}
+-
+-size_t JSPropertyNameArrayGetCount(JSPropertyNameArrayRef array)
+-{
+-    return array->array.size();
+-}
+-
+-JSStringRef JSPropertyNameArrayGetNameAtIndex(JSPropertyNameArrayRef array, size_t index)
+-{
+-    return array->array[static_cast<unsigned>(index)].ptr();
++    return &OpaqueJSPropertyNameArray::create(WTF::move(names)).leakRef();
+ }
+ 
+ void JSPropertyNameAccumulatorAddName(JSPropertyNameAccumulatorRef array, JSStringRef propertyName)
+diff --git a/Source/JavaScriptCore/API/OpaqueJSPropertyNameArray.h b/Source/JavaScriptCore/API/OpaqueJSPropertyNameArray.h
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/API/OpaqueJSPropertyNameArray.h
+@@ -0,0 +1,50 @@
++/*
++ * Copyright (C) 2006-2020 Apple Inc. All rights reserved.
++ * Copyright (C) 2008 Kelvin W Sherlock (ksherlock@gmail.com)
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE INC. OR
++ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#pragma once
++
++#include "OpaqueJSString.h"
++#include <wtf/ThreadSafeRefCounted.h>
++#include <wtf/Vector.h>
++
++// Each OpaqueJSString has an isolated backing string. A completed property
++// list can outlive the creating context and can be released on another thread.
++struct OpaqueJSPropertyNameArray final : public ThreadSafeRefCounted<OpaqueJSPropertyNameArray> {
++    static Ref<OpaqueJSPropertyNameArray> create(Vector<Ref<OpaqueJSString>>&& names)
++    {
++        return adoptRef(*new OpaqueJSPropertyNameArray(WTF::move(names)));
++    }
++
++    size_t size() const { return m_names.size(); }
++    OpaqueJSString* at(size_t index) const { return m_names[index].ptr(); }
++
++private:
++    explicit OpaqueJSPropertyNameArray(Vector<Ref<OpaqueJSString>>&& names)
++        : m_names(WTF::move(names))
++    {
++    }
++    const Vector<Ref<OpaqueJSString>> m_names;
++};
+diff --git a/Source/JavaScriptCore/API/JSStringRef.cpp b/Source/JavaScriptCore/API/JSStringRef.cpp
+--- a/Source/JavaScriptCore/API/JSStringRef.cpp
++++ b/Source/JavaScriptCore/API/JSStringRef.cpp
+@@ -33,6 +33,8 @@
+ #include "JSStringRef.h"
+ #include "JSStringRefPrivate.h"
+ 
++#include "JSObjectRef.h"
++#include "OpaqueJSPropertyNameArray.h"
+ #include "JSStringRuntime.h"
+ #include "OpaqueJSString.h"
+ #include <wtf/unicode/UTF8Conversion.h>
+@@ -115,6 +117,27 @@
+     return JSStringIsEqual(a, adoptRef(JSStringCreateWithUTF8CString(b)).get());
+ }
+ 
++JSPropertyNameArrayRef JSPropertyNameArrayRetain(JSPropertyNameArrayRef array)
++{
++    array->ref();
++    return array;
++}
++
++void JSPropertyNameArrayRelease(JSPropertyNameArrayRef array)
++{
++    array->deref();
++}
++
++size_t JSPropertyNameArrayGetCount(JSPropertyNameArrayRef array)
++{
++    return array->size();
++}
++
++JSStringRef JSPropertyNameArrayGetNameAtIndex(JSPropertyNameArrayRef array, size_t index)
++{
++    return array->at(index);
++}
++
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
+ 
+ #endif

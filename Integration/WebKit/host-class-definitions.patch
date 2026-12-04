@@ -1,0 +1,189 @@
+diff --git a/Source/JavaScriptCore/API/JSObjectRef.cpp b/Source/JavaScriptCore/API/JSObjectRef.cpp
+--- a/Source/JavaScriptCore/API/JSObjectRef.cpp
++++ b/Source/JavaScriptCore/API/JSObjectRef.cpp
+@@ -57,27 +57,6 @@
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_BEGIN
+ 
+-JSClassRef JSClassCreate(const JSClassDefinition* definition)
+-{
+-    JSC::initialize();
+-    auto jsClass = (definition->attributes & kJSClassAttributeNoAutomaticPrototype)
+-        ? OpaqueJSClass::createNoAutomaticPrototype(definition)
+-        : OpaqueJSClass::create(definition);
+-    
+-    return &jsClass.leakRef();
+-}
+-
+-JSClassRef JSClassRetain(JSClassRef jsClass)
+-{
+-    jsClass->ref();
+-    return jsClass;
+-}
+-
+-void JSClassRelease(JSClassRef jsClass)
+-{
+-    jsClass->deref();
+-}
+-
+ JSObjectRef JSObjectMake(JSContextRef ctx, JSClassRef jsClass, void* data)
+ {
+     if (!ctx) {
+diff --git a/Source/JavaScriptCore/API/JSClassRef.h b/Source/JavaScriptCore/API/JSClassRef.h
+--- a/Source/JavaScriptCore/API/JSClassRef.h
++++ b/Source/JavaScriptCore/API/JSClassRef.h
+@@ -28,9 +28,14 @@
+ 
+ #include <JavaScriptCore/JSObjectRef.h>
+ #include <JavaScriptCore/OpaqueJSString.h>
++#if !defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include <JavaScriptCore/Protect.h>
+ #include <JavaScriptCore/Weak.h>
++#endif
++#include <JavaScriptCore/JSExportMacros.h>
+ #include <wtf/HashMap.h>
++#include <wtf/PtrTag.h>
++#include <wtf/text/StringHash.h>
+ #include <wtf/text/WTFString.h>
+ 
+ #define STATIC_VALUE_ENTRY_METHOD(method) \
+@@ -76,6 +81,10 @@
+ typedef UncheckedKeyHashMap<RefPtr<StringImpl>, std::unique_ptr<StaticFunctionEntry>> OpaqueJSClassStaticFunctionsTable;
+ 
+ struct OpaqueJSClass;
++struct OpaqueJSClassContextData;
++namespace JSC { class JSObject; class JSGlobalObject; }
++
++#if !defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ 
+ // An OpaqueJSClass (JSClass) is created without a context, so it can be used with any context, even across context groups.
+ // This structure holds data members that vary across context groups.
+@@ -96,6 +105,8 @@
+     OpaqueJSClassStaticFunctionsTable staticFunctions;
+     JSC::Weak<JSC::JSObject> cachedPrototype;
+ };
++
++#endif
+ 
+ #define OPAQUE_JSCLASS_METHOD(method) \
+     WTF_VTBL_FUNCPTR_PTRAUTH_STR("OpaqueJSClass." #method) method
+diff --git a/Source/JavaScriptCore/API/JSClassRef.cpp b/Source/JavaScriptCore/API/JSClassRef.cpp
+--- a/Source/JavaScriptCore/API/JSClassRef.cpp
++++ b/Source/JavaScriptCore/API/JSClassRef.cpp
+@@ -23,17 +23,47 @@
+  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
+  */
+ 
++#if defined(BUILDING_JAVASWIFTCORE_RUNTIME)
++#include <wtf/Platform.h>
++#else
+ #include "config.h"
++#endif
+ #include "JSClassRef.h"
+ 
++#if !defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "APICast.h"
+ #include "InitializeThreading.h"
+ #include "JSCInlines.h"
+ #include "JSCallbackObject.h"
+ 
+ using namespace JSC;
++#endif
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_BEGIN
++
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
++#include "JSStringRuntime.h"
++
++JSClassRef JSClassCreate(const JSClassDefinition* definition)
++{
++    initializeJSStringRuntime();
++    auto jsClass = (definition->attributes & kJSClassAttributeNoAutomaticPrototype)
++        ? OpaqueJSClass::createNoAutomaticPrototype(definition)
++        : OpaqueJSClass::create(definition);
++
++    return &jsClass.leakRef();
++}
++
++JSClassRef JSClassRetain(JSClassRef jsClass)
++{
++    jsClass->ref();
++    return jsClass;
++}
++
++void JSClassRelease(JSClassRef jsClass)
++{
++    jsClass->deref();
++}
+ 
+ const JSClassDefinition kJSClassDefinitionEmpty = { 0, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr };
+ 
+@@ -53,8 +83,6 @@
+     , convertToType(definition->convertToType)
+     , m_className(String::fromUTF8(definition->className))
+ {
+-    JSC::initialize();
+-
+     if (const JSStaticValue* staticValue = definition->staticValues) {
+         while (staticValue->name) {
+             String valueName = String::fromUTF8(staticValue->name);
+@@ -116,6 +144,9 @@
+     return adoptRef(*new OpaqueJSClass(&definition, protoClass.get()));
+ }
+ 
++#endif
++
++#if !defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ OpaqueJSClassContextData::OpaqueJSClassContextData(JSC::VM&, OpaqueJSClass* jsClass)
+     : m_class(jsClass)
+ {
+@@ -184,4 +215,6 @@
+     return prototype;
+ }
+ 
++#endif
++
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -95,6 +95,7 @@
+ /* End PBXAggregateTarget section */
+ 
+ /* Begin PBXBuildFile section */
++		4A53434C0000000000000001 /* JSClassRef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1440FCE20A51E46B0005F061 /* JSClassRef.cpp */; };
+ 		4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53574D0000000000000001 /* SwiftImportMap.mm */; };
+ 		071D163C2FD290A800249B59 /* testapi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071D163B2FD290A800249B59 /* testapi.swift */; };
+ 		072F534D2E3BEAFE00389E15 /* ParserFunctionInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = 9B4954E81A6640DB002815A6 /* ParserFunctionInfo.h */; };
+@@ -14607,7 +14608,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
++			files = (4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ /* End PBXSourcesBuildPhase section */
+diff --git a/Source/WebKit/Shared/API/c/WKString.cpp b/Source/WebKit/Shared/API/c/WKString.cpp
+--- a/Source/WebKit/Shared/API/c/WKString.cpp
++++ b/Source/WebKit/Shared/API/c/WKString.cpp
+@@ -32,6 +32,7 @@
+ #include <JavaScriptCore/OpaqueJSString.h>
+ #include <WebCore/WebCoreJITOperations.h>
+ #include <wtf/StdLibExtras.h>
++#include <wtf/Threading.h>
+ #include <wtf/unicode/UTF8Conversion.h>
+ 
+ WKTypeID WKStringGetTypeID()
+@@ -141,7 +142,11 @@
+ 
+ JSStringRef WKStringCopyJSString(WKStringRef stringRef)
+ {
++#if PLATFORM(MAC) && !defined(BUILDING_WITH_CMAKE)
++    WTF::initialize();
++#else
+     JSC::initialize();
+     WebCore::populateJITOperations();
++#endif
+     return OpaqueJSString::tryCreate(protect(WebKit::toImpl(stringRef))->string()).leakRef();
+ }

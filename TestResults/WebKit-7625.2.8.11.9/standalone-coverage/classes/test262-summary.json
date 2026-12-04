@@ -1,0 +1,75 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "launcher_provenance": {
+    "jsc": {
+      "engine": "jsc",
+      "binary": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+      "binary_sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+      "argv": [
+        "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+        "--useJIT=false",
+        "--watchdog=10000"
+      ],
+      "features": [
+
+      ],
+      "watchdog_ms": 10000,
+      "workers": 3,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": true,
+      "results_sha256": "6ef3c2df2f8d588f54d3ea14f62427be8e5ceebbda80fae9d4c6914206203c7a",
+      "source": "cached_with_launcher_record"
+    },
+    "swift": {
+      "engine": "swift",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/paired/swiftjs-jsc",
+      "binary_sha256": "85aff254c610f95299a927ab6acb1f9221384a0d8941c0401f3a2bb32b46ff8e",
+      "argv": [
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/paired/swiftjs-jsc",
+        "--useJIT=false",
+        "--watchdog=10000"
+      ],
+      "features": [
+
+      ],
+      "watchdog_ms": 10000,
+      "workers": 3,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": null,
+      "results_sha256": "03bfce43b7895dfdbdcb03da5b2a0fbc3547afcb6022a109347dcbdb40f5fdda",
+      "source": "launched"
+    }
+  },
+  "scenarios": 17099,
+  "files": 8652,
+  "swift_passed": 17043,
+  "jsc_passed": 17043,
+  "verdict_pairs": {
+    "both_pass": 17043,
+    "both_fail": 56
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 14539,
+      "both_fail": 56
+    },
+    "parse": {
+      "both_pass": 2504
+    }
+  },
+  "results_sha256": {
+    "swift": "03bfce43b7895dfdbdcb03da5b2a0fbc3547afcb6022a109347dcbdb40f5fdda",
+    "jsc": "6ef3c2df2f8d588f54d3ea14f62427be8e5ceebbda80fae9d4c6914206203c7a"
+  },
+  "launcher_watchdog_ms": {
+    "jsc": 10000,
+    "swift": 10000
+  },
+  "test_only": [
+    "test/language/expressions/super",
+    "test/language/expressions/delete",
+    "test/language/statements/class",
+    "test/language/expressions/class",
+    "test/language/expressions/yield"
+  ]
+}

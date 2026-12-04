@@ -1,0 +1,198 @@
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
+@@ -85,9 +85,12 @@
+ 
+ private:
+     explicit WebAutomationSessionProxy(const String& sessionIdentifier);
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     JSObjectRef scriptObject(JSGlobalContextRef);
+     void setScriptObject(JSGlobalContextRef, JSObjectRef);
+     JSObjectRef scriptObjectForFrame(WebFrame&);
++#endif
++
+     RefPtr<WebCore::Element> elementForNodeHandle(WebFrame&, const String&);
+     WebCore::AccessibilityObject* getAccessibilityObjectForNode(WebCore::PageIdentifier, std::optional<WebCore::FrameIdentifier>, String nodeHandle, String& error);
+ 
+@@ -122,7 +125,9 @@
+ #endif
+ 
+     String m_sessionIdentifier;
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     JSC::PrivateName m_scriptObjectIdentifier;
++#endif
+ 
+     HashMap<WebCore::FrameIdentifier, HashMap<JSCallbackIdentifier, CompletionHandler<void(String&&, String&&)>>> m_webFramePendingEvaluateJavaScriptCallbacksMap;
+     HashMap<WebCore::FrameIdentifier, Ref<WebAutomationDOMWindowObserver>> m_frameObservers;
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
+@@ -91,6 +91,7 @@
+ 
+ using namespace WebCore;
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ template <typename T>
+ static JSObjectRef toJSArray(JSContextRef context, const Vector<T>& data, JSValueRef (*converter)(JSContextRef, const T&), JSValueRef* exception)
+ {
+@@ -128,6 +129,7 @@
+ 
+     return JSObjectCallAsFunction(context, function, object, argumentCount, arguments, exception);
+ }
++#endif
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(WebAutomationSessionProxy);
+ 
+@@ -138,7 +140,9 @@
+ 
+ WebAutomationSessionProxy::WebAutomationSessionProxy(const String& sessionIdentifier)
+     : m_sessionIdentifier(sessionIdentifier)
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     , m_scriptObjectIdentifier(JSC::PrivateName::Description, "automationSessionProxy"_s)
++#endif
+ {
+     WebProcess::singleton().addMessageReceiver(Messages::WebAutomationSessionProxy::messageReceiverName(), *this);
+ #if ENABLE(WEBDRIVER_BIDI)
+@@ -188,6 +192,7 @@
+     return true;
+ }
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ static JSValueRef isValidNodeIdentifier(JSContextRef context, JSObjectRef function, JSObjectRef thisObject, size_t argumentCount, const JSValueRef arguments[], JSValueRef* exception)
+ {
+     ASSERT_ARG(argumentCount, argumentCount == 1);
+@@ -216,6 +221,7 @@
+ {
+     return toJSValue(context, createVersion4UUIDString().convertToASCIIUppercase());
+ }
++#endif
+ 
+ static String automationScriptErrorType(const String& name)
+ {
+@@ -252,6 +258,7 @@
+ }
+ #endif
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ static JSValueRef evaluateJavaScriptCallback(JSContextRef context, JSObjectRef function, JSObjectRef thisObject, size_t rawArgumentCount, const JSValueRef rawArguments[], JSValueRef* exception)
+ {
+     // This is using the JSC C API so we cannot take a std::span in argument directly.
+@@ -339,6 +346,7 @@
+     setScriptObject(context, scriptObject);
+     return scriptObject;
+ }
++#endif
+ 
+ RefPtr<WebCore::Element> WebAutomationSessionProxy::elementForNodeHandle(WebFrame& frame, const String& nodeHandle)
+ {
+@@ -351,6 +359,9 @@
+         }
+     }
+ #endif
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    return nullptr;
++#else
+     // Don't use scriptObjectForFrame() since we can assume if the script object
+     // does not exist, there are no nodes mapped to handles. Using scriptObjectForFrame()
+     // will make a new script object if it can't find one, preventing us from returning fast.
+@@ -373,6 +384,7 @@
+         return nullptr;
+ 
+     return &elementWrapper->wrapped();
++#endif
+ }
+ 
+ WebCore::AccessibilityObject* WebAutomationSessionProxy::getAccessibilityObjectForNode(WebCore::PageIdentifier pageID, std::optional<WebCore::FrameIdentifier> frameID, String nodeHandle, String& errorType)
+@@ -501,6 +513,9 @@
+     }
+ #endif
+ 
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    didEvaluateJavaScriptFunction(frameID, callbackID, { }, Inspector::Protocol::AutomationHelpers::getEnumConstantValue(Inspector::Protocol::Automation::ErrorMessage::FrameNotFound));
++#else
+     JSObjectRef scriptObject = scriptObjectForFrame(*frame);
+     ASSERT(scriptObject);
+     JSValueRef exception = nullptr;
+@@ -532,6 +547,7 @@
+         exceptionMessage = adoptRef(JSValueToStringCopy(context, exception, nullptr))->string();
+ 
+     didEvaluateJavaScriptFunction(frameID, callbackID, exceptionMessage, errorType);
++#endif
+ }
+ 
+ void WebAutomationSessionProxy::didEvaluateJavaScriptFunction(WebCore::FrameIdentifier frameID, JSCallbackIdentifier callbackID, const String& result, const String& errorType)
+@@ -561,23 +577,32 @@
+     if (!window || !window->frame())
+         return completionHandler({ }, Inspector::Protocol::AutomationHelpers::getEnumConstantValue(Inspector::Protocol::Automation::ErrorMessage::FrameNotFound));
+ 
+-#if PLATFORM(MAC) && ENABLE(WEBDRIVER_BIDI)
++#if PLATFORM(MAC)
++    RefPtr document = coreLocalFrame->document();
++#if ENABLE(WEBDRIVER_BIDI)
+     bool useSwift = ensureJavaSwiftCoreRealmForFrame(*frame);
++#else
++    bool useSwift = document && document->usesJavaSwiftCoreForPageScripts();
++    if (useSwift)
++        ensureObserverForFrame(*frame);
++#endif
+ #endif
+     auto frameID = frame->frameID();
+     auto callbackID = JSCallbackIdentifier::generate();
+     auto result = m_webFramePendingEvaluateJavaScriptCallbacksMap.ensure(frameID, [] { return HashMap<JSCallbackIdentifier, CompletionHandler<void(String&&, String&&)>> { }; });
+     result.iterator->value.set(callbackID, WTF::move(completionHandler));
+ 
+-#if PLATFORM(MAC) && ENABLE(WEBDRIVER_BIDI)
++#if PLATFORM(MAC)
+     if (useSwift) {
+-        Ref document = *coreLocalFrame->document();
+-        WebCore::UserGestureIndicator gestureIndicator { std::nullopt, document.ptr() };
+-        WebCore::ScriptController::evaluateWebDriverBiDiWithJavaSwiftCore(document.get(), StringImpl::createWithoutCopying(WebAutomationSessionProxyScriptSource), expression, awaitPromise, maxObjectDepth, callbackTimeout.value_or(-1), swiftWebDriverReply(frameID, callbackID));
+-        return;
+-    }
+-#endif
+-
++        WebCore::UserGestureIndicator gestureIndicator { std::nullopt, document.get() };
++        WebCore::ScriptController::evaluateWebDriverBiDiWithJavaSwiftCore(*document, StringImpl::createWithoutCopying(WebAutomationSessionProxyScriptSource), expression, awaitPromise, maxObjectDepth, callbackTimeout.value_or(-1), swiftWebDriverReply(frameID, callbackID));
++        return;
++    }
++#endif
++
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    didEvaluateJavaScriptFunction(frameID, callbackID, { }, Inspector::Protocol::AutomationHelpers::getEnumConstantValue(Inspector::Protocol::Automation::ErrorMessage::FrameNotFound));
++#else
+     if (!coreLocalFrame->isMainFrame())
+         ensureObserverForFrame(*frame);
+ 
+@@ -611,6 +636,7 @@
+         exceptionMessage = adoptRef(JSValueToStringCopy(context, exception, nullptr))->string();
+ 
+     didEvaluateJavaScriptFunction(frameID, callbackID, exceptionMessage, errorType);
++#endif
+ }
+ 
+ void WebAutomationSessionProxy::resolveChildFrameWithOrdinal(WebCore::PageIdentifier pageID, std::optional<WebCore::FrameIdentifier> frameID, uint32_t ordinal, CompletionHandler<void(std::optional<String>, std::optional<WebCore::FrameIdentifier>)>&& completionHandler)
+@@ -1303,10 +1329,15 @@
+         return reply(false);
+ 
+ #if PLATFORM(MAC)
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    return reply(ensureJavaSwiftCoreRealmForFrame(*frame));
++#else
+     if (ensureJavaSwiftCoreRealmForFrame(*frame))
+         return reply(true);
+ #endif
+-
++#endif
++
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     // FIXME: Eager JSWindowProxy creation for BiDi compliance makes automation tooling invasive by
+     // forcing JSGlobalObject materialization earlier than WebKit's lazy architecture would naturally.
+     // The better long-term solution is a logical realm registry that binds to JSGlobalObject when it
+@@ -1324,6 +1355,7 @@
+             sendRealmCreated(frame->frameID(), document->securityOrigin().data());
+     }
+     reply(m_frameToRealmIdentifier.contains(frame->frameID()));
++#endif
+ }
+ #endif
+ 

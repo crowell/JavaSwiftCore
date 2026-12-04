@@ -1,0 +1,169 @@
+diff --git a/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
+index 4cdde09bc..037ed7a2e 100644
+--- a/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
++++ b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
+@@ -4550,6 +4550,21 @@ JavaScriptRuntimeFlags:
+     WebCore:
+       default: '{ }'
+ 
++JavaSwiftCoreClassicScriptsEnabled:
++  type: bool
++  status: unstable
++  category: javascript
++  condition: PLATFORM(MAC)
++  humanReadableName: "JavaSwiftCore classic scripts"
++  humanReadableDescription: "Run classic script elements in the experimental Swift interpreter"
++  defaultValue:
++    WebKitLegacy:
++      default: false
++    WebKit:
++      default: false
++    WebCore:
++      default: false
++
+ KeyboardDismissalGestureEnabled:
+   type: bool
+   status: internal
+diff --git a/Source/WebCore/Configurations/WebCore.xcconfig b/Source/WebCore/Configurations/WebCore.xcconfig
+index f20184e92..9ff277691 100644
+--- a/Source/WebCore/Configurations/WebCore.xcconfig
++++ b/Source/WebCore/Configurations/WebCore.xcconfig
+@@ -175,7 +175,8 @@ WEBCORE_ALLOWABLE_CLIENTS_PLATFORM_cocoatouch = -allowable_client iTunesU -allow
+ 
+ OTHER_LDFLAGS = $(inherited) $(OTHER_LDFLAGS_SHARED_CACHE) $(JSC_SEC_LD_FLAGS) -weak-lxslt -lsqlite3 -lobjc $(WEBCORE_ALLOWABLE_CLIENTS) -force_load $(BUILT_PRODUCTS_DIR)/libPAL.a -lswiftCore -framework CFNetwork -framework CoreAudio -framework CoreGraphics -framework CoreText -framework Foundation -framework IOSurface -framework ImageIO -framework Metal -framework Network -lFontParser $(OTHER_LDFLAGS_PLATFORM_$(WK_PLATFORM_NAME)) $(WK_ANGLE_LDFLAGS) $(WK_WEBGPU_LDFLAGS) $(WK_APPKIT_LDFLAGS) $(WK_APPSUPPORT_LDFLAGS) $(WK_AUDIO_UNIT_LDFLAGS) $(WK_CARBON_LDFLAGS) $(WK_CORE_UI_LDFLAGS) $(WK_DATA_DETECTORS_CORE_LDFLAGS) $(WK_GRAPHICS_SERVICES_LDFLAGS) $(WK_IOSURFACE_ACCELERATOR_LDFLAGS) $(WK_LIBWEBRTC_LDFLAGS) $(WK_MOBILE_CORE_SERVICES_LDFLAGS) $(WK_MOBILE_GESTALT_LDFLAGS) $(WK_NETWORK_EXTENSION_LDFLAGS) $(WK_SYSTEM_CONFIGURATION_LDFLAGS) $(WK_CORE_IMAGE_LDFLAGS) $(WK_URL_FORMATTING_LDFLAGS) $(WK_UNIFORM_TYPE_IDENTIFIERS_LDFLAGS) $(SOURCE_VERSION_LDFLAGS) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) $(WK_NO_STATIC_INITIALIZERS) $(WK_DEBUG_LDFLAGS) $(LLVM_PROFILE_GENERATION_OTHER_LD_FLAGS);
+ 
+-OTHER_LDFLAGS_PLATFORM_macosx = -sub_library libobjc $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS);
++JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
++OTHER_LDFLAGS_PLATFORM_macosx = -sub_library libobjc $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) "$(JAVASWIFTCORE_BUILD_DIR)/libJavaSwiftCoreWebKit.a";
+ 
+ // Use order files from WebKitAdditions for internal SDK macOS production builds
+ WK_ORDER_FILE = $(WK_WEBKITADDITIONS_HEADERS_FOLDER_PATH)/OrderFiles/WebCore.order.txt;
+@@ -201,6 +202,7 @@ OTHER_LDFLAGS_SHARED_CACHE = $(OTHER_LDFLAGS_SHARED_CACHE_$(ALLOW_SHARED_CACHE))
+ OTHER_LDFLAGS_SHARED_CACHE_NO = -Wl,-not_for_dyld_shared_cache;
+ 
+ OTHER_CPLUSPLUSFLAGS = $(inherited) -fmodules -fno-cxx-modules;
++OTHER_CPLUSPLUSFLAGS[sdk=macosx*] = $(inherited) -I"$(JAVASWIFTCORE_BUILD_DIR)";
+ 
+ // Enable InstallAPI support, when built with WEBCORE_ENABLE_INSTALLAPI=YES.
+ SUPPORTS_TEXT_BASED_API = $(SUPPORTS_TEXT_BASED_API_$(OVERRIDE_SUPPORTS_TEXT_BASED_API));
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index 015c21b1f..13586dec2 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -43,6 +43,15 @@
+ #import <JavaScriptCore/JSContextInternal.h>
+ #import <JavaScriptCore/JSLock.h>
+ 
++#if PLATFORM(MAC)
++#import "Document.h"
++#import "JavaSwiftCoreWebKit-Swift.h"
++#import "ScriptSourceCode.h"
++#import "Settings.h"
++#import <JavaScriptCore/ConsoleTypes.h>
++#import <wtf/text/MakeString.h>
++#endif
++
+ @interface NSObject (WebPlugin)
+ - (id)objectForWebScript;
+ - (RefPtr<JSC::Bindings::Instance>)createPluginBindingsInstance:(Ref<JSC::Bindings::RootObject>&&)rootObject;
+@@ -50,6 +59,36 @@
+ 
+ namespace WebCore {
+ 
++#if PLATFORM(MAC)
++bool Document::usesJavaSwiftCoreForClassicScripts()
++{
++    // Switching engines mid-document would split the page's global bindings.
++    if (!m_usesJavaSwiftCoreForClassicScripts.has_value())
++        m_usesJavaSwiftCoreForClassicScripts = settings().javaSwiftCoreClassicScriptsEnabled();
++    return *m_usesJavaSwiftCoreForClassicScripts;
++}
++
++void Document::evaluateJavaSwiftCoreClassicScript(const ScriptSourceCode& sourceCode)
++{
++    if (!m_javaSwiftCoreRealm) {
++        WeakPtr weakDocument { *this };
++        m_javaSwiftCoreRealm = adoptNS([[WebJavaSwiftCoreDocumentRealm alloc] initWithReadTitle:^NSString * {
++            RefPtr document = weakDocument.get();
++            return document ? document->title().createNSString().autorelease() : @"";
++        } writeTitle:^(NSString *title) {
++            if (RefPtr document = weakDocument.get())
++                document->setTitle(String(title));
++        }]);
++    }
++
++    auto source = sourceCode.source().createNSString();
++    auto url = sourceCode.url().string().createNSString();
++    RetainPtr diagnostic = [m_javaSwiftCoreRealm evaluateClassicScript:source.get() sourceURL:url.get()];
++    if (diagnostic)
++        ScriptExecutionContext::addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore: "_s, String(diagnostic.get())), sourceCode.url().string(), sourceCode.startLine(), sourceCode.startColumn());
++}
++#endif
++
+ RefPtr<JSC::Bindings::Instance> ScriptController::createScriptInstanceForWidget(Widget* widget)
+ {
+     NSView* widgetView = widget->platformWidget();
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+index b8b169a8f..1ca4898f3 100644
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -75,6 +75,11 @@
+ #include <wtf/WeakListHashSet.h>
+ #include <wtf/text/AtomStringHash.h>
+ 
++#if PLATFORM(MAC)
++#include <wtf/RetainPtr.h>
++OBJC_CLASS WebJavaSwiftCoreDocumentRealm;
++#endif
++
+ #if ENABLE(IOS_TOUCH_EVENTS)
+ #include <WebCore/IntRect.h>
+ #include <wtf/ThreadingPrimitives.h>
+@@ -236,6 +241,7 @@ class SVGUseElement;
+ class SWClientConnection;
+ class ScriptModuleLoader;
+ class ScriptRunner;
++class ScriptSourceCode;
+ class ScriptableDocumentParser;
+ class ScriptedAnimationController;
+ class SecurityOrigin;
+@@ -1199,6 +1205,10 @@ public:
+     // Used by DOM bindings; no direction known.
+     const String& title() const LIFETIME_BOUND { return m_title.string; }
+     WEBCORE_EXPORT void setTitle(String&&);
++#if PLATFORM(MAC)
++    bool usesJavaSwiftCoreForClassicScripts();
++    void evaluateJavaSwiftCoreClassicScript(const ScriptSourceCode&);
++#endif
+     const StringWithDirection& titleWithDirection() const LIFETIME_BOUND { return m_title; }
+ 
+     WEBCORE_EXPORT const AtomString& dir() const;
+@@ -2353,6 +2363,10 @@ private:
+ 
+     StringWithDirection m_title;
+     StringWithDirection m_rawTitle;
++#if PLATFORM(MAC)
++    std::optional<bool> m_usesJavaSwiftCoreForClassicScripts;
++    RetainPtr<WebJavaSwiftCoreDocumentRealm> m_javaSwiftCoreRealm;
++#endif
+     RefPtr<Element> m_titleElement;
+ 
+     const std::unique_ptr<DocumentMarkerController> m_markers;
+diff --git a/Source/WebCore/dom/ScriptElement.cpp b/Source/WebCore/dom/ScriptElement.cpp
+index addfbe6a9..926e5edc4 100644
+--- a/Source/WebCore/dom/ScriptElement.cpp
++++ b/Source/WebCore/dom/ScriptElement.cpp
+@@ -508,7 +508,12 @@ void ScriptElement::executeClassicScript(const ScriptSourceCode& sourceCode)
+     CurrentScriptIncrementer currentScriptIncrementer(document, *this);
+ 
+     WTFBeginSignpost(this, ExecuteScriptElement, "executing classic script from URL: %" PRIVATE_LOG_STRING " async: %d defer: %d", m_isExternalScript ? sourceCode.url().string().utf8().data() : "inline", hasAsyncAttribute(), hasDeferAttribute());
+-    protect(frame->script())->evaluateIgnoringException(sourceCode);
++#if PLATFORM(MAC)
++    if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForClassicScripts())
++        document->evaluateJavaSwiftCoreClassicScript(sourceCode);
++    else
++#endif
++        protect(frame->script())->evaluateIgnoringException(sourceCode);
+     WTFEndSignpost(this, ExecuteScriptElement);
+ }
+ 

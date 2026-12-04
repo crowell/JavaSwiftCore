@@ -1,0 +1,144 @@
+extension JavaScriptRealm {
+    func arrayCallback(_ name: String, _ receiver: Value, _ args: [Value]) throws -> Value {
+        guard !receiver.same(.null), !receiver.same(.undefined) else { throw Problem.js("TypeError") }
+        // Retain values the enclosing native operation could already hold.
+        // Between elements, the new JS values kept by this loop are precisely
+        // the receiver, callback, accumulator, current item and result array.
+        let watermark = callbackWatermark
+        let base = try native("Object", .undefined, [receiver], construct: false)
+        let length = try toLength(property(base, Units("length".utf16)))
+        let fn = args.first ?? .undefined
+        guard isCallable(fn) else { throw Problem.js("TypeError") }
+        let thisArg = args.count > 1 ? args[1] : .undefined
+        let reducing = name.hasSuffix(".reduce") || name.hasSuffix(".reduceRight")
+        var accumulator: Value? = reducing && args.count > 1 ? args[1] : nil
+        let collecting = name.hasSuffix(".map") || name.hasSuffix(".filter")
+        var result = Value.undefined
+        var outputIndex = 0
+        if collecting {
+            result = try arraySpecies(base,count:name.hasSuffix(".map") ? length : 0)
+        }
+        for step in 0..<length {
+            guard step < 1_048_576 else { throw Problem.limit("array iteration length") }
+            let i = name.hasSuffix(".reduceRight") ? length - 1 - step : step
+            let key = indexedKey(i)
+            let item: Value
+            if case .object(let id) = base, heap[id].accessors.isEmpty,
+               let packed = heap[id].values.packedElement(at:i) {
+                item = packed
+            } else {
+                if !name.hasSuffix(".find"), !name.hasSuffix(".findIndex"), try !hasProperty(base, key) { continue }
+                item = try property(base, key)
+            }
+            if reducing {
+                if let acc = accumulator {
+                    accumulator = try invokeCallback(fn, receiver: .undefined, arguments: [acc, item, .number(Double(i)), base], watermark:watermark)
+                } else { accumulator = item }
+                continue
+            }
+            let v = try invokeCallback(fn, receiver: thisArg, arguments: [item, .number(Double(i)), base], watermark:watermark, holding:result)
+            if name.hasSuffix(".some") && v.booleanValue(in:self) { return .bool(true) }
+            if name.hasSuffix(".every") && !v.booleanValue(in:self) { return .bool(false) }
+            if name.hasSuffix(".find") && v.booleanValue(in:self) { return item }
+            if name.hasSuffix(".findIndex") && v.booleanValue(in:self) { return .number(Double(i)) }
+            if case .object(let id) = result {
+                if name.hasSuffix(".map") { try createDataProperty(id, key, v) }
+                else if v.booleanValue(in:self) {
+                    try createDataProperty(id, Units(String(outputIndex).utf16), item)
+                    outputIndex += 1
+                }
+            }
+        }
+        if reducing {
+            guard let accumulator else { throw Problem.js("TypeError") }
+            return accumulator
+        }
+        if name.hasSuffix(".some") { return .bool(false) }
+        if name.hasSuffix(".every") { return .bool(true) }
+        if name.hasSuffix(".findIndex") { return .number(-1) }
+        return result
+    }
+
+    func createDataProperty(_ id: Int, _ key: Units, _ value: Value) throws {
+        try createDataProperty(id, .string(key), value)
+    }
+
+    func createDataProperty(_ id: Int, _ key: PropertyKey, _ value: Value) throws {
+        try defineOwn(id, key, PropertyDescriptor(enumerable: true, configurable: true, writable: true, value: value))
+    }
+}
+
+extension JavaScriptRealm {
+    func indexedArrayMethod(_ method: String, _ receiver: Value, _ args: [Value]) throws -> Value {
+        let obj = try requireObject(receiver)
+        guard let id = objectID(obj) else { throw InterpreterFault.invalidProgram }
+        let n = try toLength(property(obj, Units("length".utf16))), a = args.first ?? .undefined
+        let b = args.dropFirst().first ?? .undefined
+        func key(_ i: Int) -> Units { Units(String(i).utf16) }
+        func remove(_ i: Int) throws {
+            guard try reflect("Reflect.deleteProperty", [obj, .string(key(i))]).booleanValue(in:self) else { throw typeError("Unable to delete property.") }
+        }
+        func set(_ i: Int, _ v: Value) throws { try setProperty(id, key(i), v, throwing: true) }
+        func size(_ n: Int) throws { try setProperty(id, Units("length".utf16), .number(Double(n)), throwing: true) }
+        switch method {
+        case "push":
+            guard n + args.count <= 9_007_199_254_740_991 else { throw typeError("push cannot produce an array of length larger than (2 ** 53) - 1") }
+            if let length = heap[id].arrayLength, n == Int(length), heap[id].extensible,
+               heap[id].proxy == nil, !heap[id].readOnly.contains(.string(Units("length".utf16))),
+               args.count <= Int(UInt32.max-length), hasOrdinaryIndexedPrototypes(id),
+               heap[id].values.appendLiteralElements(args,at:length) {
+                let newLength = length + UInt32(args.count)
+                heap[id].arrayLength = newLength
+                heap[id].set(Units("length".utf16),.number(Double(newLength)))
+                return .number(Double(newLength))
+            }
+            for (i, v) in args.enumerated() { try set(n+i,v) }
+            try size(n+args.count)
+            return .number(Double(n+args.count))
+        case "pop":
+            if n == 0 { try size(0); return .undefined }
+            let v = try property(obj, key(n-1))
+            try remove(n-1); try size(n-1); return v
+        case "at":
+            let pos = try numberValue(a).rounded(.towardZero)
+            let i = pos.isNaN ? 0 : pos >= 0 ? pos : Double(n)+pos
+            guard i >= 0 && i < Double(n) else { return .undefined }
+            return try property(obj, key(Int(i)))
+        case "reverse":
+            for lower in 0..<n/2 {
+                guard lower < 1_048_576 else { throw Problem.limit("array reverse length") }
+                let upper = n-lower-1
+                let hasLower = try hasProperty(obj, key(lower))
+                let lo = try hasLower ? property(obj, key(lower)) : .undefined
+                let hasUpper = try hasProperty(obj, key(upper))
+                let hi = try hasUpper ? property(obj, key(upper)) : .undefined
+                if hasLower && hasUpper { try set(lower,hi); try set(upper,lo) }
+                else if hasUpper { try set(lower,hi); try remove(upper) }
+                else if hasLower { try remove(lower); try set(upper,lo) }
+            }
+            return obj
+        case "slice":
+            let start = try relativePosition(a,length:n)
+            let end = try b.same(.undefined) ? n : relativePosition(b,length:n), count = max(0,end-start)
+            let result = try arraySpecies(obj, count: count)
+            guard let dest = objectID(result) else { throw InterpreterFault.invalidProgram }
+            for i in 0..<count {
+                guard i < 1_048_576 else { throw Problem.limit("array slice length") }
+                if try hasProperty(obj, key(start+i)) { try createDataProperty(dest, key(i), property(obj, key(start+i))) }
+            }
+            try setProperty(dest, Units("length".utf16), .number(Double(count)), throwing: true)
+            return result
+        default:
+            let includes = method == "includes"
+            guard n > 0 else { return includes ? .bool(false) : .number(-1) }
+            let start = try relativePosition(b, length: n)
+            for i in start..<n {
+                guard i-start < 1_048_576 else { throw Problem.limit("array search length") }
+                if !includes, try !hasProperty(obj, key(i)) { continue }
+                let value = try property(obj,key(i))
+                if value.same(a) || includes && sameValue(value,a) { return includes ? .bool(true) : .number(Double(i)) }
+            }
+            return includes ? .bool(false) : .number(-1)
+        }
+    }
+}

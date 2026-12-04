@@ -1,0 +1,138 @@
+diff --git a/Source/JavaScriptCore/inspector/ContentSearchUtilities.cpp b/Source/JavaScriptCore/inspector/ContentSearchUtilities.cpp
+--- a/Source/JavaScriptCore/inspector/ContentSearchUtilities.cpp
++++ b/Source/JavaScriptCore/inspector/ContentSearchUtilities.cpp
+@@ -27,14 +27,16 @@
+  */
+ 
+ #include "config.h"
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "ContentSearchUtilities.h"
+ 
+ #include "InspectorProtocolObjects.h"
+ #include "RegularExpression.h"
++#if !defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "Yarr.h"
+-#include "YarrFlags.h"
+ #include "YarrInterpreter.h"
+ #include <wtf/BumpPointerAllocator.h>
++#endif
+ #include <wtf/StdLibExtras.h>
+ #include <wtf/text/MakeString.h>
+ #include <wtf/text/StringBuilder.h>
+@@ -203,6 +205,7 @@
+     return result;
+ }
+ 
++#if !defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ static String findMagicComment(const String& content, ASCIILiteral patternString)
+ {
+     if (content.isEmpty())
+@@ -232,5 +235,9 @@
+     return findMagicComment(content, "/\\*[#@][\040\t]sourceMappingURL=[\040\t]*([^\\s\'\"]*)[\040\t]*\\*/"_s);
+ }
+ 
++#endif
++
+ } // namespace ContentSearchUtilities
+ } // namespace Inspector
++
++#endif
+diff --git a/Source/JavaScriptCore/yarr/YarrFlags.cpp b/Source/JavaScriptCore/yarr/YarrFlags.cpp
+--- a/Source/JavaScriptCore/yarr/YarrFlags.cpp
++++ b/Source/JavaScriptCore/yarr/YarrFlags.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "config.h"
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "YarrFlags.h"
+ 
+ #include <wtf/OptionSet.h>
+@@ -80,3 +81,5 @@
+ }
+ 
+ } } // namespace JSC::Yarr
++
++#endif
+diff --git a/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm b/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm
+--- a/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm
++++ b/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm
+@@ -26,6 +26,7 @@
+  */
+ 
+ #import "RegularExpression.h"
++#import "ContentSearchUtilities.h"
+ #import "JavaSwiftCoreWebKit-Swift.h"
+ #import <wtf/RefCounted.h>
+ #import <wtf/RetainPtr.h>
+@@ -122,3 +123,22 @@
+ }
+ 
+ } // namespace JSC::Yarr
++
++namespace Inspector::ContentSearchUtilities {
++
++String findStylesheetSourceMapURL(const String& content)
++{
++    if (content.isEmpty())
++        return { };
++
++    // CSS source-map comments accept either the modern '#' or the older '@'.
++    static NeverDestroyed<RetainPtr<WebJavaSwiftCoreRegularExpression>> expression(adoptNS([[WebJavaSwiftCoreRegularExpression alloc]
++        initWithPattern:@"/\\*[#@][ \\t]sourceMappingURL=[ \\t]*([^\\s'\"]*)[ \\t]*\\*/" flags:@"m" entireInput:NO]));
++    RetainPtr ranges = [expression.get() captureRangesInString:content.createNSString().get() fromOffset:0];
++    if ([ranges count] != 2)
++        return { };
++    NSRange range = [[ranges objectAtIndex:1] rangeValue];
++    return content.substring(range.location, range.length);
++}
++
++} // namespace Inspector::ContentSearchUtilities
+diff --git a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+--- a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
++++ b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+@@ -12,5 +12,5 @@
+ GCC_PREFIX_HEADER = ;
+ GCC_PREPROCESSOR_DEFINITIONS = $(inherited) BUILDING_JavaScriptCore=1 BUILDING_JAVASWIFTCORE_RUNTIME=1;
+ JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
+-HEADER_SEARCH_PATHS = "$(JAVASWIFTCORE_BUILD_DIR)" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore" "$(SRCROOT)/yarr" $(inherited);
++HEADER_SEARCH_PATHS = "$(JAVASWIFTCORE_BUILD_DIR)" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore" "$(SRCROOT)/yarr" "$(SRCROOT)/inspector" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector" "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol" $(inherited);
+ OTHER_LDFLAGS = $(inherited) -force_load "$(JAVASWIFTCORE_BUILD_DIR)/libJavaSwiftCoreRuntime.a" -lWebKitSupport -framework Foundation -lc++ -L"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx" -L/usr/lib/swift;
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -2412,6 +2412,8 @@
+ 		4A5352490000000000000005 /* RemoteInspectorCocoa.mm in Sources */ = {isa = PBXBuildFile; fileRef = 992F56B01E4E84790035953B /* RemoteInspectorCocoa.mm */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
+ 		4A5352490000000000000006 /* RemoteInspectorXPCConnection.mm in Sources */ = {isa = PBXBuildFile; fileRef = 992F56B21E4E84790035953B /* RemoteInspectorXPCConnection.mm */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
+ 		4A5352490000000000000007 /* JSRemoteInspectorPolicy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A5352490000000000000080 /* JSRemoteInspectorPolicy.cpp */; };
++		4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A57D23EF1891B5B40031C7FA /* ContentSearchUtilities.cpp */; };
++		4A5352430000000000000001 /* YarrFlags.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A3FF9BC62234746600B1A9AB /* YarrFlags.cpp */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXBuildRule section */
+@@ -13410,7 +13412,7 @@
+ 			buildConfigurationList = 4A5353570000000000000007 /* Configurations for JavaSwiftCore */;
+ 			buildPhases = (4A5353570000000000000006 /* Prepare Runtime Headers */, 4A5353570000000000000005 /* Sources */,);
+ 			buildRules = ();
+-			dependencies = (4A5353570000000000000009 /* Derived Sources */,);
++			dependencies = (4A5352430000000000000010 /* WebInspectorProtocol */,);
+ 			name = JavaSwiftCore;
+ 			productName = JavaSwiftCore;
+ 			productReference = 4A5353570000000000000001 /* libJavaSwiftCore.dylib */;
+@@ -14557,7 +14559,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */,);
++			files = (4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ /* End PBXSourcesBuildPhase section */
+@@ -14749,6 +14751,7 @@
+ 			platformFilter = macos;
+ 			target = 4A5353570000000000000008 /* JavaSwiftCore */;
+ 		};
++		4A5352430000000000000010 /* WebInspectorProtocol */ = {isa = PBXTargetDependency; target = 4A5349500000000000000008 /* WebInspectorProtocol */; };
+ /* End PBXTargetDependency section */
+ 
+ /* Begin XCBuildConfiguration section */

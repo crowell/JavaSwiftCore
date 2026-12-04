@@ -1,0 +1,23 @@
+const n=64*1024*1024, sab=new SharedArrayBuffer(n,{maxByteLength:n+65536});
+const v=new Uint8Array(sab), ints=new Int32Array(sab), last=ints.length-1;
+v[4096]=13;
+print("initial",sab.byteLength,Atomics.load(ints,last),v[4096],Atomics.store(ints,last,123),Atomics.add(ints,last,7),ints[last]);
+sab.grow(n+65536);print("grow",v.length,ints[last],ints[last+1]);
+const other=new Uint8Array(9000);other.set(v.subarray(0,9000));print("slice",other[4096],other[4097]);
+v.copyWithin(4100,4096,4099);print("overlap",v[4096],v[4100],v[4101]);
+const memory=new WebAssembly.Memory({initial:1024,maximum:1026,shared:true});
+const before=memory.buffer,b=new Uint8Array(before);b[n-1]=39;
+print("wasm grow",memory.grow(1),before.byteLength,memory.buffer.byteLength,new Uint8Array(memory.buffer)[n-1]);
+const dynamic=memory.toResizableBuffer();dynamic.grow(n+2*65536);
+print("other growth",memory.buffer===dynamic,before.byteLength,dynamic.byteLength,b[n-1],new Uint8Array(dynamic)[n+65536]);
+const agent=$262.agent;
+agent.start(`$262.agent.receiveBroadcast(s=>{
+    const a=new Int32Array(s);
+    const old=Atomics.add(a,8,23);
+    $262.agent.report(String(old)+":"+Atomics.load(a,8));
+    $262.agent.leaving();
+});`);
+const dispatched=new Int32Array(dynamic);dispatched[8]=19;
+agent.broadcast(dynamic);
+let info;while((info=agent.getReport())===null)agent.sleep(1);
+print("shared agent",info,Atomics.load(dispatched,8));

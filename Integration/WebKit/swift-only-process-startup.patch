@@ -1,0 +1,115 @@
+diff --git a/Source/JavaScriptCore/runtime/ProcessConfigurationSource.h b/Source/JavaScriptCore/runtime/ProcessConfigurationSource.h
+--- a/Source/JavaScriptCore/runtime/ProcessConfigurationSource.h
++++ b/Source/JavaScriptCore/runtime/ProcessConfigurationSource.h
+@@ -28,7 +28,7 @@
+ #include <wtf/Platform.h>
+ 
+ // In this profile the XPC bootstrap applies process policy before an engine exists.
+-#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
++#if defined(WK_JAVASWIFTCORE_ONLY) || (PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE))
+ #define USE_SHARED_WEBKIT_PROCESS_CONFIGURATION 1
+ #else
+ #define USE_SHARED_WEBKIT_PROCESS_CONFIGURATION 0
+diff --git a/Source/JavaScriptCore/runtime/InitializeThreading.h b/Source/JavaScriptCore/runtime/InitializeThreading.h
+--- a/Source/JavaScriptCore/runtime/InitializeThreading.h
++++ b/Source/JavaScriptCore/runtime/InitializeThreading.h
+@@ -37,9 +37,10 @@
+ JS_EXPORT_PRIVATE void initialize();
+ #if PLATFORM(MAC)
+ JS_EXPORT_PRIVATE void initializeForNativeClient();
+-#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
++#if defined(WK_JAVASWIFTCORE_ONLY) || (PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE))
+ JS_EXPORT_PRIVATE void disableJITForBrowserProcess();
+ JS_EXPORT_PRIVATE bool initializeBrowserProcessWithDisabledJIT();
++JS_EXPORT_PRIVATE void initializeSwiftBrowserProcess();
+ #endif
+ #endif
+ JS_EXPORT_PRIVATE void initializeWithOptionsCustomization(const ScopedLambda<void()>& optionsCustomizationCallback);
+diff --git a/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp b/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp
+--- a/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp
++++ b/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp
+@@ -48,6 +48,33 @@
+ #endif
+ }
+ 
++void initializeSwiftBrowserProcess()
++{
++    static std::once_flag once;
++    std::call_once(once, [] {
++        // GPU and Model services may already have permanently frozen their
++        // process configuration during XPC bootstrap.
++        if (g_jscConfig.vmCreationDisallowed && g_jscConfig.isPermanentlyFrozen())
++            return;
++        WTF::initialize();
++        Options::initialize([] { });
++        {
++            Options::AllowUnfinalizedAccessScope scope;
++            disableJITForBrowserProcess();
++            Options::useJIT() = false;
++            Options::notifyOptionsChanged();
++        }
++        g_jscConfig.vmCreationDisallowed = true;
++        g_jscConfig.vmEntryDisallowed = true;
++        Options::finalize();
++#if BUSE(LIBPAS)
++        if (Options::libpasScavengeContinuously())
++            pas_scavenger_disable_shut_down();
++#endif
++        WTF::fastEnableMiniMode(Options::forceMiniVMMode());
++    });
++}
++
+ bool initializeBrowserProcessWithDisabledJIT()
+ {
+     if (!g_jscConfig.jitDisabled || g_jscConfig.vmCreationDisallowed)
+diff --git a/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm b/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
+--- a/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
++++ b/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
+@@ -61,7 +61,9 @@
+     RELEASE_ASSERT_WITH_MESSAGE([NSThread isMainThread], "InitializeWebKit2 should be called on the main thread");
+ 
+     WTF::initializeMainThread();
+-#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E)
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    JSC::initializeSwiftBrowserProcess();
++#elif PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E)
+     // The UI and networking processes start with native WebKit services. An
+     // embedder that later requests a JS context initializes JSC on VM creation.
+     bool initializeEngine = isInAuxiliaryProcess() && !isInNetworkProcess();
+@@ -85,10 +87,12 @@
+ 
+     WTF::RefCountDebuggerBase::enableThreadingChecksGlobally();
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ #if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E)
+     if (initializeEngine)
+ #endif
+         WebCore::populateJITOperations();
++#endif
+ 
+     // Every auxiliary process entry point calls setAuxiliaryProcessType() before this, so this is the UIProcess.
+     if (!isInAuxiliaryProcess())
+diff --git a/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm b/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
+--- a/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
++++ b/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
+@@ -202,7 +202,7 @@
+ 
+ static void disableProcessJIT()
+ {
+-#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
++#if defined(WK_JAVASWIFTCORE_ONLY) || (PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE))
+     JSC::disableJITForBrowserProcess();
+ #else
+     JSC::ExecutableAllocator::disableJIT();
+diff --git a/Source/WebKit/WebProcess/cocoa/WebProcessCocoa.mm b/Source/WebKit/WebProcess/cocoa/WebProcessCocoa.mm
+--- a/Source/WebKit/WebProcess/cocoa/WebProcessCocoa.mm
++++ b/Source/WebKit/WebProcess/cocoa/WebProcessCocoa.mm
+@@ -395,7 +395,7 @@
+         JSC::Options::AllowUnfinalizedAccessScope scope;
+         JSC::Options::enableWasmDebugger() = true;
+         JSC::Options::notifyOptionsChanged();
+-#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
++#if !defined(WK_JAVASWIFTCORE_ONLY) && PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
+         // The XPC bootstrap deferred Wasm debugger registration in this profile.
+         if (g_jscConfig.jitDisabled)
+             JSC::initializeForNativeClient();

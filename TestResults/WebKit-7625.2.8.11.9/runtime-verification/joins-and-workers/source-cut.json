@@ -1,0 +1,28 @@
+{
+  "tested_sha256": "a5deefeb3a3495c130427268b73cca7da046d1d7dc14e30871257efb1634e5be",
+  "integrated_files": [
+    "Sources/Interpreter/ArrayOperations.swift",
+    "Sources/Interpreter/BinaryStorage.swift",
+    "Sources/Interpreter/ByteEncoding.swift",
+    "Sources/Interpreter/DateHost.swift",
+    "Sources/Interpreter/Interpreter.swift",
+    "Sources/Interpreter/Intrinsics.swift",
+    "Sources/Interpreter/SharedMemory.swift",
+    "Sources/Interpreter/StringJoin.swift",
+    "Sources/Interpreter/TemporalCivil.swift",
+    "Sources/Interpreter/TemporalDifference.swift",
+    "Sources/Interpreter/TestAgents.swift",
+    "Sources/Interpreter/TypedArrayMethods.swift",
+    "Sources/Interpreter/WasmBinary.swift",
+    "Sources/Interpreter/WasmLinker.swift",
+    "Sources/Interpreter/WasmStorage.swift",
+    "Tests/InterpreterTests/JoinTests.swift"
+  ],
+  "concurrent_source_differences": [
+    "Sources/Interpreter/Lexer.swift",
+    "Sources/Interpreter/RegexIntrinsics.swift",
+    "Sources/Interpreter/WebKitDocumentRealm.swift",
+    "Sources/Interpreter/Parser.swift",
+    "Sources/Interpreter/Intrinsics.swift"
+  ]
+}

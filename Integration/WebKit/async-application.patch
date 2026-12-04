@@ -1,0 +1,242 @@
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+index 7555bd4..6c3a171 100644
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -733,19 +733,28 @@ std::optional<ExceptionDetails> ScriptController::checkAppBoundScriptPolicy()
+ }
+ 
+ #if PLATFORM(MAC)
+-Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, bool wantsResult)
++void ScriptController::executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, bool wantsResult, const Function<RetainPtr<NSArray>(Document&)>& prepareArguments, ApplicationCompletion&& completion)
+ {
+-    ASSERT(world.isNormal() && parameters.runAsAsyncFunction == RunAsAsyncFunction::No);
++    ASSERT(world.isNormal());
+     if (auto error = checkAppBoundScriptPolicy())
+-        return makeUnexpected(WTF::move(*error));
++        return completion(makeUnexpected(WTF::move(*error)));
+     ForcedUserGestureScope userGestureScope(m_frame, parameters.forceUserGesture, parameters.removeTransientActivation);
+     Ref frame = m_frame.get();
+     RefPtr document = frame->document();
+     if (!document || !canExecuteScripts(ReasonForCallingCanExecuteScripts::AboutToExecuteScript, &world) || isPaused())
+-        return makeUnexpected(ExceptionDetails { "Cannot execute JavaScript in this document"_s });
++        return completion(makeUnexpected(ExceptionDetails { "Cannot execute JavaScript in this document"_s }));
+ 
+     auto sourceURL = parameters.sourceURL.isValid() ? parameters.sourceURL : document->url();
+-    return evaluateJavaSwiftCoreScript(*document, parameters.source, sourceURL, wantsResult);
++    if (parameters.runAsAsyncFunction == RunAsAsyncFunction::No)
++        return completion(evaluateJavaSwiftCoreScript(*document, parameters.source, sourceURL, wantsResult));
++
++    auto arguments = prepareArguments(*document);
++    if (!arguments)
++        return completion(makeUnexpected(ExceptionDetails { "Unable to deserialize arguments to the asynchronous JavaScript function"_s }));
++    SetForScope sourceURLScope(m_sourceURL, &sourceURL);
++    InspectorInstrumentation::willEvaluateScript(frame.get(), sourceURL.string(), 1, 1);
++    callJavaSwiftCoreApplicationFunction(*document, parameters.source, sourceURL, arguments.get(), wantsResult, WTF::move(completion));
++    InspectorInstrumentation::didEvaluateScript(frame.get());
+ }
+ 
+ Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwiftCoreScript(Document& document, const String& source, const URL& sourceURL, bool wantsResult)
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+index af7f8c7..aa1e9e5 100644
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -110,7 +110,8 @@ public:
+     WEBCORE_EXPORT ValueOrException executeUserAgentScriptInWorld(DOMWrapperWorld&, const String& script, bool forceUserGesture);
+ #if PLATFORM(MAC)
+     Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreScript(Document&, const String&, const URL&, bool wantsResult);
+-    WEBCORE_EXPORT Expected<RetainPtr<NSArray>, ExceptionDetails> executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld&, RunJavaScriptParameters&&, bool wantsResult);
++    using ApplicationCompletion = CompletionHandler<void(Expected<RetainPtr<NSArray>, ExceptionDetails>)>;
++    WEBCORE_EXPORT void executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld&, RunJavaScriptParameters&&, bool wantsResult, const Function<RetainPtr<NSArray>(Document&)>& prepareArguments, ApplicationCompletion&&);
+ #endif
+     WEBCORE_EXPORT void executeAsynchronousUserAgentScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, ResolveFunction&&);
+     ValueOrException evaluateInWorld(const ScriptSourceCode&, DOMWrapperWorld&);
+@@ -187,6 +188,7 @@ public:
+ private:
+     std::optional<ExceptionDetails> checkAppBoundScriptPolicy();
+ #if PLATFORM(MAC)
++    static void callJavaSwiftCoreApplicationFunction(Document&, const String&, const URL&, NSArray *, bool wantsResult, ApplicationCompletion&&);
+     static Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreApplicationResult(Document&, const String&, const URL&, bool);
+ #endif
+     ValueOrException executeScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, String* swiftNavigationResult = nullptr);
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index 07554ab..20f4cd3 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -821,6 +821,17 @@ Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwi
+     return records;
+ }
+ 
++void ScriptController::callJavaSwiftCoreApplicationFunction(Document& document, const String& body, const URL& url, NSArray *arguments, bool wantsResult, ApplicationCompletion&& completion)
++{
++    auto send = createSharedTask<void(Expected<RetainPtr<NSArray>, ExceptionDetails>)>(WTF::move(completion));
++    [document.ensureJavaSwiftCoreRealm() callAsyncForApplication:body.createNSString().get() sourceURL:url.string().createNSString().get() arguments:arguments wantsResult:wantsResult completion:^(NSArray *records, NSString *error) {
++        if (error)
++            send->run(makeUnexpected(ExceptionDetails { String(error) }));
++        else
++            send->run(RetainPtr<NSArray> { records });
++    }];
++}
++
+ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealmForMicrotasks()
+ {
+     if (m_javaSwiftCoreRealm)
+diff --git a/Source/WebCore/dom/SerializedNode.h b/Source/WebCore/dom/SerializedNode.h
+index 64d4adc..bf10d5d 100644
+--- a/Source/WebCore/dom/SerializedNode.h
++++ b/Source/WebCore/dom/SerializedNode.h
+@@ -112,7 +112,7 @@ struct SerializedNode {
+     Variant<Attr, CDATASection, Comment, Document, DocumentFragment, DocumentType, Element, ProcessingInstruction, ShadowRoot, Text, HTMLTemplateElement> data;
+ 
+     WEBCORE_EXPORT static JSC::JSValue deserialize(SerializedNode&&, JSC::JSGlobalObject* lexicalGlobalObject, JSDOMGlobalObject*, WebCore::Document&);
+-    static Ref<WebCore::Node> deserialize(SerializedNode&&, WebCore::Document&);
++    WEBCORE_EXPORT static Ref<WebCore::Node> deserialize(SerializedNode&&, WebCore::Document&);
+ };
+ 
+ }
+diff --git a/Source/WebKit/Shared/JavaScriptEvaluationResult.h b/Source/WebKit/Shared/JavaScriptEvaluationResult.h
+index 5313dfe..81eb936 100644
+--- a/Source/WebKit/Shared/JavaScriptEvaluationResult.h
++++ b/Source/WebKit/Shared/JavaScriptEvaluationResult.h
+@@ -45,6 +45,7 @@ typedef struct _JSCValue JSCValue;
+ #endif
+ 
+ namespace WebCore {
++class Document;
+ struct SerializedNode;
+ }
+ 
+@@ -89,6 +90,7 @@ public:
+ #if PLATFORM(COCOA)
+     static std::optional<JavaScriptEvaluationResult> extract(id);
+ #if PLATFORM(MAC)
++    static RetainPtr<NSArray> argumentsForJavaSwiftCore(Vector<std::pair<String, JavaScriptEvaluationResult>>&&, WebCore::Document&);
+     static std::optional<JavaScriptEvaluationResult> fromJavaSwiftCore(NSArray *);
+ #endif
+     RetainPtr<id> toID();
+diff --git a/Source/WebKit/Shared/JavaScriptEvaluationResult.mm b/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
+index 953b6de..6be4e89 100644
+--- a/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
++++ b/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
+@@ -30,10 +30,86 @@
+ #import "WKJSHandleInternal.h"
+ #import "_WKJSHandle.h"
+ #import <wtf/cocoa/SpanCocoa.h>
++#if PLATFORM(MAC)
++#import <WebCore/Document.h>
++#import <WebCore/NodeInlines.h>
++#import <WebCore/SerializedNode.h>
++#import <wtf/BlockPtr.h>
++#endif
+ 
+ namespace WebKit {
+ 
+ #if PLATFORM(MAC)
++RetainPtr<NSArray> JavaScriptEvaluationResult::argumentsForJavaSwiftCore(Vector<std::pair<String, JavaScriptEvaluationResult>>&& arguments, WebCore::Document& document)
++{
++    RetainPtr result = adoptNS([[NSMutableArray alloc] initWithCapacity:arguments.size()]);
++    for (auto& [name, argument] : arguments) {
++        auto& map = argument.m_map;
++        if (!map.contains(argument.m_root) || map.size() > 1000000)
++            return nullptr;
++        Vector<JSObjectID> order { argument.m_root };
++        HashMap<JSObjectID, size_t> indices;
++        indices.add(argument.m_root, 0);
++        for (auto id : map.keys()) {
++            if (indices.add(id, order.size()).isNewEntry)
++                order.append(id);
++        }
++        RetainPtr rows = adoptNS([[NSMutableArray alloc] initWithCapacity:order.size()]);
++        for (auto id : order) {
++            auto row = WTF::switchOn(map.find(id)->value, [] (EmptyType type) -> NSArray * {
++                return @[type == EmptyType::Null ? @"null" : @"undefined"];
++            }, [] (bool value) -> NSArray * {
++                return @[@"boolean", @(value)];
++            }, [] (double value) -> NSArray * {
++                return @[@"number", @(value)];
++            }, [] (const String& value) -> NSArray * {
++                Vector<uint8_t> bytes;
++                for (auto unit : StringView(value).codeUnits()) {
++                    bytes.append(static_cast<uint8_t>(unit));
++                    bytes.append(static_cast<uint8_t>(unit >> 8));
++                }
++                return @[@"string", [NSData dataWithBytes:bytes.span().data() length:bytes.size()]];
++            }, [] (Seconds value) -> NSArray * {
++                return @[@"date", @(value.milliseconds())];
++            }, [&] (const Vector<JSObjectID>& array) -> NSArray * {
++                auto *edges = [NSMutableArray arrayWithCapacity:array.size()];
++                for (auto child : array) {
++                    auto it = indices.find(child);
++                    if (it == indices.end())
++                        return nil;
++                    [edges addObject:@(it->value)];
++                }
++                return @[@"array", edges];
++            }, [&] (const ObjectMap& object) -> NSArray * {
++                auto *edges = [NSMutableArray arrayWithCapacity:object.size() * 2];
++                for (auto [key, child] : object) {
++                    auto k = indices.find(key);
++                    auto v = indices.find(child);
++                    if (k == indices.end() || v == indices.end())
++                        return nil;
++                    [edges addObject:@(k->value)];
++                    [edges addObject:@(v->value)];
++                }
++                return @[@"object", edges];
++            }, [] (const UniqueRef<JSHandleInfo>&) -> NSArray * {
++                // A JavaScriptCore handle belongs to a different realm.
++                return @[@"undefined"];
++            }, [&] (UniqueRef<WebCore::SerializedNode>& snapshot) -> NSArray * {
++                Ref node = WebCore::SerializedNode::deserialize(WTF::move(snapshot.get()), document);
++                auto identifier = node->nodeIdentifier().toRawValue();
++                auto type = static_cast<unsigned>(node->nodeType());
++                auto owner = makeBlockPtr([node = WTF::move(node)] { UNUSED_PARAM(node); });
++                return @[@"node", @(identifier), @(type), owner.get()];
++            });
++            if (!row)
++                return nullptr;
++            [rows addObject:row];
++        }
++        [result addObject:@[name.createNSString().get(), rows.get()]];
++    }
++    return result;
++}
++
+ std::optional<JavaScriptEvaluationResult> JavaScriptEvaluationResult::fromJavaSwiftCore(NSArray *records)
+ {
+     if (!records.count)
+diff --git a/Source/WebKit/WebProcess/WebPage/WebPage.cpp b/Source/WebKit/WebProcess/WebPage/WebPage.cpp
+index 980d75a..f7bb132 100644
+--- a/Source/WebKit/WebProcess/WebPage/WebPage.cpp
++++ b/Source/WebKit/WebProcess/WebPage/WebPage.cpp
+@@ -4862,15 +4862,23 @@ void WebPage::runJavaScript(WebFrame* frame, RunJavaScriptParameters&& parameter
+ #if PLATFORM(MAC)
+     Ref localFrame = *frame->coreLocalFrame();
+     if (RefPtr document = localFrame->document(); document && document->usesJavaSwiftCoreForPageScripts()
+-        && world->coreWorld().isNormal() && parameters.runAsAsyncFunction == RunAsAsyncFunction::No) {
++        && world->coreWorld().isNormal()) {
+         WebCore::RunJavaScriptParameters coreParameters { WTF::move(*source), parameters.taintedness, WTF::move(parameters.sourceURL),
+-            RunAsAsyncFunction::No, std::nullopt, parameters.forceUserGesture, parameters.removeTransientActivation };
+-        auto result = protect(localFrame->script())->executeApplicationScriptWithJavaSwiftCore(protect(world->coreWorld()), WTF::move(coreParameters), wantsResult);
+-        if (!result)
+-            return completionHandler(makeUnexpected(result.error()));
+-        if (auto converted = JavaScriptEvaluationResult::fromJavaSwiftCore(result->get()))
+-            return completionHandler(WTF::move(*converted));
+-        return completionHandler(makeUnexpected(std::nullopt));
++            parameters.runAsAsyncFunction, std::nullopt, parameters.forceUserGesture, parameters.removeTransientActivation };
++        Function<RetainPtr<NSArray>(Document&)> arguments = [&](Document& owner) -> RetainPtr<NSArray> {
++            if (!parameters.arguments)
++                return nullptr;
++            return JavaScriptEvaluationResult::argumentsForJavaSwiftCore(WTF::move(*parameters.arguments), owner);
++        };
++        protect(localFrame->script())->executeApplicationScriptWithJavaSwiftCore(protect(world->coreWorld()), WTF::move(coreParameters), wantsResult, arguments,
++            [completionHandler = WTF::move(completionHandler)] (Expected<RetainPtr<NSArray>, ExceptionDetails> result) mutable {
++                if (!result)
++                    return completionHandler(makeUnexpected(result.error()));
++                if (auto converted = JavaScriptEvaluationResult::fromJavaSwiftCore(result->get()))
++                    return completionHandler(WTF::move(*converted));
++                completionHandler(makeUnexpected(std::nullopt));
++            });
++        return;
+     }
+ #endif
+     auto resolveFunction = [world = Ref { *world }, frame = Ref { *frame }, coreFrame = Ref { *frame->coreLocalFrame() }, wantsResult, completionHandler = WTF::move(completionHandler)] (ValueOrException result) mutable {

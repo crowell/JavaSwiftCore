@@ -1,0 +1,360 @@
+diff --git a/Source/WebCore/animation/KeyframeEffect.cpp b/Source/WebCore/animation/KeyframeEffect.cpp
+index 9a05086..0d9bc23 100644
+--- a/Source/WebCore/animation/KeyframeEffect.cpp
++++ b/Source/WebCore/animation/KeyframeEffect.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "config.h"
++#include "DocumentEventLoop.h"
+ #include "KeyframeEffect.h"
+ 
+ #include "AnimationTimelinesController.h"
+@@ -2337,7 +2338,7 @@ void KeyframeEffect::wasRemovedFromEffectStack()
+             // to allow the finished promise callback to observe the final animation state (e.g., layer tree).
+             // Only immediately stop animations removed mid-flight.
+             if (RefPtr context = animation->scriptExecutionContext()) {
+-                context->eventLoop().queueMicrotask(context->vm(), [protectedThis = Ref { *this }] {
++                queueWebCoreMicrotask(*context, [protectedThis = Ref { *this }] {
+                     protectedThis->applyPendingAcceleratedActions();
+                 });
+             }
+diff --git a/Source/WebCore/animation/WebAnimation.cpp b/Source/WebCore/animation/WebAnimation.cpp
+index 5428506..d2abc9c 100644
+--- a/Source/WebCore/animation/WebAnimation.cpp
++++ b/Source/WebCore/animation/WebAnimation.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "config.h"
++#include "DocumentEventLoop.h"
+ #include "WebAnimation.h"
+ 
+ #include "AnimationEffect.h"
+@@ -858,7 +859,7 @@ void WebAnimation::cancel(Silently silently)
+         // 2. Reject the current finished promise with a DOMException named "AbortError".
+         // 3. Set the [[PromiseIsHandled]] internal slot of the current finished promise to true.
+         if (RefPtr context = scriptExecutionContext(); context && !m_finishedPromise->isFulfilled()) {
+-            context->eventLoop().queueMicrotask(context->vm(), [finishedPromise = WTF::move(m_finishedPromise)]() mutable {
++            queueWebCoreMicrotask(*context, [finishedPromise = WTF::move(m_finishedPromise)]() mutable {
+                 finishedPromise->reject(Exception { ExceptionCode::AbortError }, RejectAsHandled::Yes);
+             });
+         }
+@@ -979,7 +980,7 @@ void WebAnimation::resetPendingTasks()
+     // 5. Reject animation's current ready promise with a DOMException named "AbortError".
+     // 6. Set the [[PromiseIsHandled]] internal slot of animation’s current ready promise to true.
+     if (RefPtr context = scriptExecutionContext()) {
+-        context->eventLoop().queueMicrotask(context->vm(), [readyPromise = WTF::move(m_readyPromise)]() mutable {
++        queueWebCoreMicrotask(*context, [readyPromise = WTF::move(m_readyPromise)]() mutable {
+             if (!readyPromise->isFulfilled())
+                 readyPromise->reject(Exception { ExceptionCode::AbortError }, RejectAsHandled::Yes);
+         });
+@@ -1128,7 +1129,7 @@ void WebAnimation::updateFinishedState(DidSeek didSeek, SynchronouslyNotify sync
+             // is already a microtask queued to run those steps for animation.
+             m_finishNotificationStepsMicrotaskPending = true;
+             if (RefPtr context = scriptExecutionContext()) {
+-                context->eventLoop().queueMicrotask(context->vm(), [this, protectedThis = Ref { *this }] {
++                queueWebCoreMicrotask(*context, [this, protectedThis = Ref { *this }] {
+                     if (m_finishNotificationStepsMicrotaskPending) {
+                         m_finishNotificationStepsMicrotaskPending = false;
+                         finishNotificationSteps();
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index e9c7413..07554ab 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -50,6 +50,7 @@
+ #import "CachedScriptFetcher.h"
+ #import "ContextDestructionObserverInlines.h"
+ #import "DOMTimer.h"
++#import "DocumentEventLoop.h"
+ #import "DOMURL.h"
+ #import "DedicatedWorkerGlobalScope.h"
+ #import "SharedWorkerGlobalScope.h"
+@@ -763,6 +764,49 @@ void WorkerOrWorkletScriptController::prepareJavaSwiftCoreModule(const URL& url,
+     });
+ }
+ 
++static void performJavaSwiftCoreDocumentCheckpoint(Document& document)
++{
++    CheckedRef group = document.eventLoop();
++    if (group->isStoppedPermanently())
++        return;
++    if (group->isSuspended()) {
++        group->queueTask(TaskSource::InternalAsyncTask, [weakDocument = WeakPtr { document }] {
++            if (RefPtr owner = weakDocument.get())
++                performJavaSwiftCoreDocumentCheckpoint(*owner);
++        });
++        return;
++    }
++    [document.ensureJavaSwiftCoreRealmForMicrotasks() performWebCoreMicrotaskCheckpoint];
++}
++
++void queueJavaSwiftCoreDocumentMicrotask(Document& document, EventLoop::TaskFunction&& function)
++{
++    if (document.eventLoop().isStoppedPermanently())
++        return;
++    WeakPtr weakDocument { document };
++    auto task = createSharedTask<void()>(WTF::move(function));
++    auto* realm = document.ensureJavaSwiftCoreRealmForMicrotasks();
++    bool needsCheckpoint = [realm enqueueWebCoreMicrotask:^{
++        RefPtr owner = weakDocument.get();
++        if (!owner || owner->eventLoop().isStoppedPermanently())
++            return;
++        if (owner->eventLoop().isSuspended()) {
++            owner->eventLoop().queueTask(TaskSource::InternalAsyncTask, [weakDocument, task] {
++                if (RefPtr owner = weakDocument.get())
++                    queueJavaSwiftCoreDocumentMicrotask(*owner, [task] { task->run(); });
++            });
++            return;
++        }
++        task->run();
++    }];
++    if (needsCheckpoint) {
++        document.windowEventLoop().scheduleJavaSwiftCoreCheckpoint([weakDocument] {
++            if (RefPtr owner = weakDocument.get())
++                performJavaSwiftCoreDocumentCheckpoint(*owner);
++        });
++    }
++}
++
+ Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwiftCoreApplicationResult(Document& document, const String& source, const URL& sourceURL, bool wantsResult)
+ {
+     __block RetainPtr<NSArray> records;
+@@ -777,7 +821,7 @@ Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwi
+     return records;
+ }
+ 
+-WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
++WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealmForMicrotasks()
+ {
+     if (m_javaSwiftCoreRealm)
+         return m_javaSwiftCoreRealm.get();
+@@ -790,6 +834,15 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+         if (RefPtr document = weakDocument.get())
+             document->setTitle(String(title));
+     }]);
++    return m_javaSwiftCoreRealm.get();
++}
++
++WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
++{
++    ensureJavaSwiftCoreRealmForMicrotasks();
++    if (std::exchange(m_javaSwiftCoreBindingsConfigured, true))
++        return m_javaSwiftCoreRealm.get();
++    WeakPtr weakDocument { *this };
+     [m_javaSwiftCoreRealm configureResolver:^NSString *(NSString *specifier, NSString *origin) {
+         RefPtr document = weakDocument.get();
+         if (!document)
+diff --git a/Source/WebCore/dom/Document.cpp b/Source/WebCore/dom/Document.cpp
+index cf2048f..88597a6 100644
+--- a/Source/WebCore/dom/Document.cpp
++++ b/Source/WebCore/dom/Document.cpp
+@@ -916,6 +916,7 @@ void Document::removedLastRef()
+     m_wasRemovedLastRefCalled = true;
+ #if PLATFORM(MAC)
+     // Swift DOM wrappers can own native nodes that keep this document alive.
++    m_javaSwiftCoreBindingsConfigured = false;
+     m_javaSwiftCoreRealm = nullptr;
+ #endif
+ 
+@@ -4857,7 +4858,7 @@ void Document::considerSpeculationRules()
+     // 3. Set document's consider speculative loads microtask queued to true.
+     m_speculationRulesConsiderationScheduled = true;
+     // 4. Queue a microtask given document to run the following steps:
+-    eventLoop().queueMicrotask(vm(), [weakThis = WeakPtr<Document, WeakPtrImplWithEventTargetData> { *this }] {
++    queueWebCoreMicrotask(*this, [weakThis = WeakPtr<Document, WeakPtrImplWithEventTargetData> { *this }] {
+         RefPtr protectedThis = weakThis.get();
+         if (!protectedThis)
+             return;
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+index 1321a8e..669ff3f 100644
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -1210,6 +1210,7 @@ public:
+     WEBCORE_EXPORT void setTitle(String&&);
+ #if PLATFORM(MAC)
+     WEBCORE_EXPORT bool usesJavaSwiftCoreForPageScripts();
++    WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealmForMicrotasks();
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm();
+     void loadJavaSwiftCoreModule(LoadableModuleScript&, const URL&);
+     void evaluateJavaSwiftCoreModule(LoadableModuleScript&);
+@@ -2374,6 +2375,7 @@ private:
+     StringWithDirection m_rawTitle;
+ #if PLATFORM(MAC)
+     std::optional<bool> m_usesJavaSwiftCoreForPageScripts;
++    bool m_javaSwiftCoreBindingsConfigured { false };
+     RetainPtr<WebJavaSwiftCoreDocumentRealm> m_javaSwiftCoreRealm;
+ #endif
+     RefPtr<Element> m_titleElement;
+diff --git a/Source/WebCore/dom/DocumentEventLoop.h b/Source/WebCore/dom/DocumentEventLoop.h
+index 6f4affc..9728d6e 100644
+--- a/Source/WebCore/dom/DocumentEventLoop.h
++++ b/Source/WebCore/dom/DocumentEventLoop.h
+@@ -27,11 +27,31 @@
+ 
+ #include <WebCore/Document.h>
+ #include <WebCore/EventLoop.h>
++#if PLATFORM(MAC)
++#include <WebCore/WindowEventLoop.h>
++#endif
+ 
+ namespace WebCore {
+ 
++#if PLATFORM(MAC)
++void queueJavaSwiftCoreDocumentMicrotask(Document&, EventLoop::TaskFunction&&);
++#endif
++inline void queueWebCoreMicrotask(ScriptExecutionContext& context, EventLoop::TaskFunction&& function)
++{
++#if PLATFORM(MAC)
++    if (RefPtr document = dynamicDowncast<Document>(context); document && document->usesJavaSwiftCoreForPageScripts()) {
++        queueJavaSwiftCoreDocumentMicrotask(*document, WTF::move(function));
++        return;
++    }
++#endif
++    context.eventLoop().queueMicrotask(context.vm(), WTF::move(function));
++}
++
+ inline void performDocumentMicrotaskCheckpoint(Document& document)
+ {
++#if PLATFORM(MAC)
++    document.windowEventLoop().performJavaSwiftCoreCheckpoints();
++#endif
+     if (auto* vm = document.vmIfExists())
+         protect(document.eventLoop())->performMicrotaskCheckpoint(*vm);
+ }
+diff --git a/Source/WebCore/dom/DocumentStorageAccess.cpp b/Source/WebCore/dom/DocumentStorageAccess.cpp
+index 54adf96..7ca2fbf 100644
+--- a/Source/WebCore/dom/DocumentStorageAccess.cpp
++++ b/Source/WebCore/dom/DocumentStorageAccess.cpp
+@@ -258,7 +258,7 @@ void DocumentStorageAccess::requestStorageAccess(Ref<DeferredPromise>&& promise)
+ 
+         Ref document = protectedThis->m_document.get();
+         if (shouldPreserveUserGesture) {
+-            protect(document->eventLoop())->queueMicrotask(document->vm(), [weakThis] {
++            queueWebCoreMicrotask(document.get(), [weakThis] {
+                 if (RefPtr protectedThis = weakThis.get())
+                     protectedThis->enableTemporaryTimeUserGesture();
+             });
+@@ -283,7 +283,7 @@ void DocumentStorageAccess::requestStorageAccess(Ref<DeferredPromise>&& promise)
+         }
+ 
+         if (shouldPreserveUserGesture) {
+-            protect(document->eventLoop())->queueMicrotask(document->vm(), [weakThis] {
++            queueWebCoreMicrotask(document.get(), [weakThis] {
+                 if (RefPtr protectedThis = weakThis.get())
+                     protectedThis->consumeTemporaryTimeUserGesture();
+             });
+@@ -361,7 +361,7 @@ void DocumentStorageAccess::requestStorageAccessQuirk(RegistrableDomain&& reques
+         bool shouldPreserveUserGesture = result.wasGranted == StorageAccessWasGranted::Yes || result.promptWasShown == StorageAccessPromptWasShown::No;
+ 
+         if (shouldPreserveUserGesture) {
+-            protect(document->eventLoop())->queueMicrotask(document->vm(), [weakThis] {
++            queueWebCoreMicrotask(document.get(), [weakThis] {
+                 if (RefPtr protectedThis = weakThis.get())
+                     protectedThis->enableTemporaryTimeUserGesture();
+             });
+@@ -379,7 +379,7 @@ void DocumentStorageAccess::requestStorageAccessQuirk(RegistrableDomain&& reques
+         }
+ 
+         if (shouldPreserveUserGesture) {
+-            protect(document->eventLoop())->queueMicrotask(document->vm(), [weakThis] {
++            queueWebCoreMicrotask(document.get(), [weakThis] {
+                 if (RefPtr protectedThis = weakThis.get())
+                     protectedThis->consumeTemporaryTimeUserGesture();
+             });
+diff --git a/Source/WebCore/dom/WindowEventLoop.cpp b/Source/WebCore/dom/WindowEventLoop.cpp
+index 00008af..433ee1e 100644
+--- a/Source/WebCore/dom/WindowEventLoop.cpp
++++ b/Source/WebCore/dom/WindowEventLoop.cpp
+@@ -25,6 +25,8 @@
+ 
+ #include "config.h"
+ #include "WindowEventLoop.h"
++#include "ScriptDisallowedScope.h"
++#include <wtf/SetForScope.h>
+ 
+ #include "CommonVM.h"
+ #include "ContextDestructionObserverInlines.h"
+@@ -229,12 +231,35 @@ std::optional<MonotonicTime> WindowEventLoop::nextRenderingTime() const
+     return nextRenderingTime;
+ }
+ 
++#if PLATFORM(MAC)
++void WindowEventLoop::scheduleJavaSwiftCoreCheckpoint(TaskFunction&& checkpoint)
++{
++    m_javaSwiftCoreCheckpoints.append(WTF::move(checkpoint));
++    scheduleToRunIfNeeded();
++}
++
++void WindowEventLoop::performJavaSwiftCoreCheckpoints()
++{
++    if (m_javaSwiftCoreCheckpoints.isEmpty() || m_performingJavaSwiftCoreCheckpoint || !ScriptDisallowedScope::InMainThread::isScriptAllowed())
++        return;
++    SetForScope guard(m_performingJavaSwiftCoreCheckpoint, true);
++    while (!m_javaSwiftCoreCheckpoints.isEmpty()) {
++        auto checkpoints = std::exchange(m_javaSwiftCoreCheckpoints, { });
++        for (auto& checkpoint : checkpoints)
++            checkpoint();
++    }
++}
++#endif
++
+ void WindowEventLoop::didReachTimeToRun()
+ {
+     Ref protectedThis { *this }; // Executing tasks may remove the last reference to this WindowEventLoop.
+     auto deadline = ApproximateTime::now() + ThreadTimers::maxDurationOfFiringTimers;
+     // A task may create the first VM, so query after each task.
+     run([this] {
++#if PLATFORM(MAC)
++        performJavaSwiftCoreCheckpoints();
++#endif
+         if (auto* vm = commonVMOrNull())
+             performMicrotaskCheckpoint(*vm);
+     }, deadline);
+diff --git a/Source/WebCore/dom/WindowEventLoop.h b/Source/WebCore/dom/WindowEventLoop.h
+index 29b5820..c7828e9 100644
+--- a/Source/WebCore/dom/WindowEventLoop.h
++++ b/Source/WebCore/dom/WindowEventLoop.h
+@@ -53,6 +53,10 @@ public:
+ 
+     virtual ~WindowEventLoop();
+ 
++#if PLATFORM(MAC)
++    void scheduleJavaSwiftCoreCheckpoint(TaskFunction&&);
++    void performJavaSwiftCoreCheckpoints();
++#endif
+     void queueMutationObserverCompoundMicrotask();
+     Vector<GCReachableRef<HTMLSlotElement>>& signalSlotList() LIFETIME_BOUND { return m_signalSlotList; }
+     HashSet<Ref<MutationObserver>>& activeMutationObservers() LIFETIME_BOUND { return m_activeObservers; }
+@@ -71,6 +75,10 @@ private:
+     static Ref<WindowEventLoop> create(const String&);
+     WindowEventLoop(const String&);
+ 
++#if PLATFORM(MAC)
++    Vector<TaskFunction> m_javaSwiftCoreCheckpoints;
++    bool m_performingJavaSwiftCoreCheckpoint { false };
++#endif
+     void scheduleToRun() final;
+     bool isContextThread() const final;
+     MicrotaskQueue& microtaskQueue() final;
+diff --git a/Source/WebCore/loader/ImageLoader.cpp b/Source/WebCore/loader/ImageLoader.cpp
+index fccf5c9..1f1f81b 100644
+--- a/Source/WebCore/loader/ImageLoader.cpp
++++ b/Source/WebCore/loader/ImageLoader.cpp
+@@ -20,6 +20,7 @@
+  */
+ 
+ #include "config.h"
++#include "DocumentEventLoop.h"
+ #include "ImageLoader.h"
+ 
+ #include "ArchiveResource.h"
+@@ -615,7 +616,7 @@ void ImageLoader::decode(Ref<DeferredPromise>&& promise)
+ 
+     if (m_imageComplete) {
+         Ref document = element().document();
+-        document->eventLoop().queueMicrotask(document->vm(), [weakThis = WeakPtr { *this }]() mutable {
++        queueWebCoreMicrotask(document.get(), [weakThis = WeakPtr { *this }]() mutable {
+             RefPtr protectedThis = weakThis;
+             if (!protectedThis || !protectedThis->m_imageComplete)
+                 return;

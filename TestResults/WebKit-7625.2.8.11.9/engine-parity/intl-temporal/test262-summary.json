@@ -1,0 +1,38 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "scenarios": 4058,
+  "files": 2029,
+  "swift_passed": 3546,
+  "jsc_passed": 2616,
+  "verdict_pairs": {
+    "both_pass": 2616,
+    "swift_only_pass": 930,
+    "both_fail": 512
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 2616,
+      "swift_only_pass": 930,
+      "both_fail": 512
+    }
+  },
+  "results_sha256": {
+    "swift": "392a4809883cc0f0bdc459229857f13e01836f315d1594d9a26e38a8b173e4bb",
+    "jsc": "92b40d88af163081db344f3781e7507aad4a6834692cbe891fee9f7c7a65255f"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 10000,
+    "jsc": 10000
+  },
+  "launcher_features": {
+    "swift": [
+      "Temporal"
+    ],
+    "jsc": [
+      "Temporal"
+    ]
+  },
+  "test_only": [
+    "test/intl402/Temporal"
+  ]
+}

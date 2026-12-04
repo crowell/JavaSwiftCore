@@ -1,0 +1,599 @@
+diff --git a/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
+index 037ed7a2e..35a14150c 100644
+--- a/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
++++ b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
+@@ -4555,8 +4555,8 @@ JavaSwiftCoreClassicScriptsEnabled:
+   status: unstable
+   category: javascript
+   condition: PLATFORM(MAC)
+-  humanReadableName: "JavaSwiftCore classic scripts"
+-  humanReadableDescription: "Run classic script elements in the experimental Swift interpreter"
++  humanReadableName: "JavaSwiftCore page scripts"
++  humanReadableDescription: "Run document scripts, modules, event handlers and JavaScript URLs in the experimental Swift interpreter"
+   defaultValue:
+     WebKitLegacy:
+       default: false
+diff --git a/Source/WebCore/bindings/js/JSEventListener.h b/Source/WebCore/bindings/js/JSEventListener.h
+index dab8a34ca..a2f9da88c 100644
+--- a/Source/WebCore/bindings/js/JSEventListener.h
++++ b/Source/WebCore/bindings/js/JSEventListener.h
+@@ -59,6 +59,7 @@ public:
+     JSC::JSObject* jsFunction() const final { return m_jsFunction.get(); }
+     JSC::JSObject* wrapper() const final { return m_wrapper.get(); }
+ 
++    virtual String code() const { return String(); }
+     virtual URL sourceURL() const { return { }; }
+     virtual TextPosition sourcePosition() const { return TextPosition(); }
+ 
+@@ -79,7 +80,6 @@ private:
+     template<typename Visitor> void visitJSFunctionImplInGCThread(Visitor&);
+     void visitJSFunctionInGCThread(JSC::AbstractSlotVisitor&) final;
+     void visitJSFunctionInGCThread(JSC::SlotVisitor&) final;
+-    virtual String code() const { return String(); }
+ 
+     // JSVMClientDataClient
+     void willDestroyVM() final;
+diff --git a/Source/WebCore/bindings/js/JSLazyEventListener.cpp b/Source/WebCore/bindings/js/JSLazyEventListener.cpp
+index e44a784ec..8775e60e5 100644
+--- a/Source/WebCore/bindings/js/JSLazyEventListener.cpp
++++ b/Source/WebCore/bindings/js/JSLazyEventListener.cpp
+@@ -147,6 +147,13 @@ JSObject* JSLazyEventListener::initializeJSFunction(ScriptExecutionContext& exec
+     auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+     JSGlobalObject* lexicalGlobalObject = globalObject;
+ 
++#if PLATFORM(MAC)
++    if (document->usesJavaSwiftCoreForPageScripts() && !(element && element->isInUserAgentShadowTree())) {
++        if (m_originalNode && !wrapper())
++            setWrapperWhenInitializingJSFunction(vm, asObject(toJS(lexicalGlobalObject, globalObject, protect(*m_originalNode))));
++        return document->javaSwiftCoreEventFunction(*globalObject, m_functionName, m_code, m_functionParameters == "(evt)"_s, m_sourceURL);
++    }
++#endif
+     static NeverDestroyed<const String> functionPrefix(MAKE_STATIC_STRING_IMPL("function "));
+     int functionConstructorParametersEndPosition = functionPrefix->length() + m_functionName.length() + m_functionParameters.length();
+     String code = makeString(functionPrefix.get(), m_functionName, m_functionParameters, " {\n"_s, m_code, "\n}"_s);
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+index 8dfa0623c..f8994f23a 100644
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -712,7 +712,7 @@ private:
+     UserGestureIndicator m_gestureIndicator;
+ };
+ 
+-ValueOrException ScriptController::executeScriptInWorld(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters)
++ValueOrException ScriptController::executeScriptInWorld(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, bool isJavaScriptURL)
+ {
+ #if ENABLE(APP_BOUND_DOMAINS)
+     if (m_frame->loader().client().shouldEnableInAppBrowserPrivacyProtections()) {
+@@ -729,6 +729,16 @@ ValueOrException ScriptController::executeScriptInWorld(DOMWrapperWorld& world,
+     if (!canExecuteScripts(ReasonForCallingCanExecuteScripts::AboutToExecuteScript, &world) || isPaused())
+         return makeUnexpected(ExceptionDetails { "Cannot execute JavaScript in this document"_s });
+ 
++#if PLATFORM(MAC)
++    if (RefPtr document = m_frame->document(); isJavaScriptURL && document && document->usesJavaSwiftCoreForPageScripts()) {
++        JSC::JSLockHolder lock(world.vm());
++        String completion = document->evaluateJavaSwiftCoreNavigation(parameters.source);
++        return completion.isNull() ? JSC::jsUndefined() : JSC::JSValue(JSC::jsString(world.vm(), completion));
++    }
++#else
++    UNUSED_PARAM(isJavaScriptURL);
++#endif
++
+     auto sourceURL = parameters.sourceURL;
+     if (!sourceURL.isValid()) {
+         // FIXME: This is gross, but when setTimeout() and setInterval() are passed JS strings, the thrown errors should use the frame document URL (according to WPT).
+@@ -967,7 +977,8 @@ void ScriptController::executeJavaScriptURL(const URL& url, const NavigationActi
+     const int javascriptSchemeLength = sizeof("javascript:") - 1;
+     String decodedURL = PAL::decodeURLEscapeSequences(preNavigationCheckURLString);
+     // FIXME: This probably needs to figure out if the origin is considered tainted.
+-    auto result = executeScriptIgnoringException(decodedURL.substring(javascriptSchemeLength), JSC::SourceTaintedOrigin::Untainted);
++    auto evaluated = executeScriptInWorld(mainThreadNormalWorldSingleton(), { decodedURL.substring(javascriptSchemeLength), JSC::SourceTaintedOrigin::Untainted, URL { }, false, std::nullopt, false, RemoveTransientActivation::Yes }, true);
++    auto result = evaluated ? evaluated.value() : JSC::JSValue { };
+     RELEASE_ASSERT(&vm == &jsWindowProxy(mainThreadNormalWorldSingleton()).window()->vm());
+ 
+     // If executing script caused this frame to be removed from the page, we
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+index e67c48f25..75484f911 100644
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -180,7 +180,7 @@ public:
+     bool registerSpeculationRules(Node&, const ScriptSourceCode&, const URL& baseURL);
+ 
+ private:
+-    ValueOrException executeScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&);
++    ValueOrException executeScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, bool isJavaScriptURL = false);
+     ValueOrException callInWorld(RunJavaScriptParameters&&, DOMWrapperWorld&);
+     
+     void setupModuleScriptHandlers(LoadableModuleScript&, JSC::JSPromise&, DOMWrapperWorld&);
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index 13586dec2..90171bc6e 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -44,9 +44,32 @@
+ #import <JavaScriptCore/JSLock.h>
+ 
+ #if PLATFORM(MAC)
++#import "AbortSignal.h"
++#import "CachedScriptFetcher.h"
++#import "ContentSecurityPolicy.h"
+ #import "Document.h"
++#import "DocumentInlines.h"
++#import "ElementInlines.h"
++#import "FrameDestructionObserverInlines.h"
++#import "HTMLElement.h"
++#import "JSDOMWindow.h"
++#import "JSDocument.h"
++#import "JSHTMLElement.h"
++#import "JSEvent.h"
++#import "JSEventListener.h"
++#import "JSEventTarget.h"
++#import "JSExecState.h"
++#import "LoadableModuleScript.h"
++#import "ModuleFetchParameters.h"
++#import <JavaScriptCore/ImportMap.h>
++#import <JavaScriptCore/JSNativeStdFunction.h>
++#import <JavaScriptCore/JSPromise.h>
++#import <JavaScriptCore/PropertyNameArray.h>
++#import <wtf/BlockPtr.h>
++#import <wtf/Box.h>
+ #import "JavaSwiftCoreWebKit-Swift.h"
+ #import "ScriptSourceCode.h"
++#import "ScheduledAction.h"
+ #import "Settings.h"
+ #import <JavaScriptCore/ConsoleTypes.h>
+ #import <wtf/text/MakeString.h>
+@@ -60,30 +83,293 @@
+ namespace WebCore {
+ 
+ #if PLATFORM(MAC)
+-bool Document::usesJavaSwiftCoreForClassicScripts()
++bool Document::usesJavaSwiftCoreForPageScripts()
+ {
+     // Switching engines mid-document would split the page's global bindings.
+-    if (!m_usesJavaSwiftCoreForClassicScripts.has_value())
+-        m_usesJavaSwiftCoreForClassicScripts = settings().javaSwiftCoreClassicScriptsEnabled();
+-    return *m_usesJavaSwiftCoreForClassicScripts;
++    if (!m_usesJavaSwiftCoreForPageScripts.has_value())
++        m_usesJavaSwiftCoreForPageScripts = settings().javaSwiftCoreClassicScriptsEnabled();
++    return *m_usesJavaSwiftCoreForPageScripts;
+ }
+ 
+-void Document::evaluateJavaSwiftCoreClassicScript(const ScriptSourceCode& sourceCode)
++static bool canRunPageScript(Document& document)
++{
++    RefPtr frame = document.frame();
++    return frame && !document.isJSExecutionForbidden() && document.window() && document.window()->isCurrentlyDisplayedInFrame()
++        && frame->script().canExecuteScripts(ReasonForCallingCanExecuteScripts::AboutToExecuteScript) && !frame->script().isPaused();
++}
++
++static int64_t targetIdentifier(Document& document, EventTarget* target)
++{
++    if (target == document.window())
++        return 0;
++    if (target == &document)
++        return -1;
++    if (auto* node = dynamicDowncast<Node>(target); node && &node->document() == &document && !node->isInUserAgentShadowTree())
++        return node->nodeIdentifier().toRawValue();
++    return -2;
++}
++
++static RefPtr<EventTarget> targetForIdentifier(Document& document, int64_t identifier)
++{
++    if (!identifier)
++        return document.window();
++    if (identifier == -1)
++        return &document;
++    if (identifier > 0) {
++        RefPtr node = Node::fromIdentifier(NodeIdentifier { static_cast<uint64_t>(identifier) });
++        if (node && &node->document() == &document && !node->isInUserAgentShadowTree())
++            return node;
++    }
++    return nullptr;
++}
++
++JSC::JSObject* Document::javaSwiftCoreEventFunction(JSC::JSGlobalObject& global, const String& name, const String& source, bool svg, const URL& url, int64_t token)
+ {
+-    if (!m_javaSwiftCoreRealm) {
+-        WeakPtr weakDocument { *this };
+-        m_javaSwiftCoreRealm = adoptNS([[WebJavaSwiftCoreDocumentRealm alloc] initWithReadTitle:^NSString * {
++    return JSC::JSNativeStdFunction::create(global.vm(), &global, 1, name,
++        [weakDocument = WeakPtr { *this }, source, svg, url, token](JSC::JSGlobalObject* global, JSC::CallFrame* call) {
+             RefPtr document = weakDocument.get();
+-            return document ? document->title().createNSString().autorelease() : @"";
+-        } writeTitle:^(NSString *title) {
+-            if (RefPtr document = weakDocument.get())
+-                document->setTitle(String(title));
+-        }]);
++            RefPtr event = JSEvent::toWrapped(global->vm(), call->argument(0));
++            if (!document || !event || !canRunPageScript(*document))
++                return JSC::JSValue::encode(JSC::jsUndefined());
++            auto reply = [document->ensureJavaSwiftCoreRealm() dispatch:token source:source.isNull() ? nil : source.createNSString().get()
++                parameter:svg ? @"evt" : @"event" origin:url.string().createNSString().get() type:event->type().string().createNSString().get()
++                target:targetIdentifier(*document, event->target()) currentTarget:targetIdentifier(*document, event->currentTarget())
++                bubbles:event->bubbles() cancelable:event->cancelable() defaultPrevented:event->defaultPrevented() action:^BOOL(NSString *operation) {
++                    if ([operation isEqualToString:@"preventDefault"])
++                        event->preventDefault();
++                    else if ([operation isEqualToString:@"stopPropagation"])
++                        event->stopPropagation();
++                    else if ([operation isEqualToString:@"stopImmediatePropagation"])
++                        event->stopImmediatePropagation();
++                    return event->defaultPrevented();
++                }];
++            if (reply && event->type() == "beforeunload"_s)
++                return JSC::JSValue::encode(JSC::jsString(global->vm(), String(reply)));
++            return JSC::JSValue::encode(reply ? JSC::jsBoolean(false) : JSC::jsUndefined());
++        });
++}
++
++static void installFetcher(Document& document, WebJavaSwiftCoreDocumentRealm *realm, NSString *origin, RefPtr<JSC::ScriptFetcher> fetcher)
++{
++    WeakPtr weakDocument { document };
++    [realm setFetcher:^(NSString *urlString, BOOL json, void (^done)(BOOL)) {
++        RefPtr document = weakDocument.get();
++        if (!document || !canRunPageScript(*document)) {
++            done(NO);
++            return;
++        }
++        auto* global = document->globalObject();
++        JSC::JSLockHolder lock(global->vm());
++        URL url { String(urlString) };
++        Ref parameters = ModuleFetchParameters::create(json ? JSC::ScriptFetchParameters::JSON : JSC::ScriptFetchParameters::JavaScript, global->importMap().integrityForURL(url), true);
++        auto* promise = JSExecState::loadModule(*global, url, WTF::move(parameters), fetcher ? fetcher : RefPtr<JSC::ScriptFetcher> { CachedScriptFetcher::create(document->charset()) });
++        if (!promise) {
++            done(NO);
++            return;
++        }
++        auto handler = [&](bool success) {
++            return JSC::JSNativeStdFunction::create(global->vm(), global, 1, String(), [weakDocument, complete = makeBlockPtr(done), success](JSC::JSGlobalObject*, JSC::CallFrame*) {
++                if (RefPtr document = weakDocument.get(); document && canRunPageScript(*document))
++                    complete(success);
++                return JSC::JSValue::encode(JSC::jsUndefined());
++            });
++        };
++        promise->then(global, handler(true), handler(false));
++    } forOrigin:origin];
++}
++
++WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
++{
++    if (m_javaSwiftCoreRealm)
++        return m_javaSwiftCoreRealm.get();
++
++    WeakPtr weakDocument { *this };
++    m_javaSwiftCoreRealm = adoptNS([[WebJavaSwiftCoreDocumentRealm alloc] initWithReadTitle:^NSString * {
++        RefPtr document = weakDocument.get();
++        return document ? document->title().createNSString().autorelease() : @"";
++    } writeTitle:^(NSString *title) {
++        if (RefPtr document = weakDocument.get())
++            document->setTitle(String(title));
++    }]);
++    [m_javaSwiftCoreRealm configureResolver:^NSString *(NSString *specifier, NSString *origin) {
++        RefPtr document = weakDocument.get();
++        if (!document || !document->globalObject())
++            return nil;
++        URL base { String(origin) };
++        auto& map = document->globalObject()->importMap();
++        auto url = map.resolve(String(specifier), document->baseURLForComplete(base));
++        if (url.isNull() && base.isAboutSrcDoc())
++            url = map.resolve(String(specifier), document->fallbackBaseURL());
++        return url.isNull() ? nil : url.string().createNSString().autorelease();
++    } report:^(NSString *diagnostic) {
++        if (RefPtr document = weakDocument.get())
++            document->addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore: "_s, String(diagnostic)));
++    } canCompile:^BOOL(NSString *source) {
++        RefPtr document = weakDocument.get();
++        if (!document)
++            return NO;
++        CheckedRef policy = *document->contentSecurityPolicy();
++        return !policy->requireTrustedTypesForSinkGroup("script"_s, IncludeReportOnlyPolicies::No)
++            && policy->allowEval(document->globalObject(), LogToConsole::Yes, String(source));
++    }];
++    installFetcher(*this, m_javaSwiftCoreRealm.get(), @"", nullptr);
++    [m_javaSwiftCoreRealm configureTimers:^int32_t(int32_t delay, BOOL repeating) {
++        RefPtr document = weakDocument.get();
++        if (!document || !document->window() || !document->globalObject())
++            return 0;
++        auto* global = document->globalObject();
++        JSC::JSLockHolder lock(global->vm());
++        // DOMTimer allocates the handle after the callback has been constructed.
++        auto handle = Box<int>::create(0);
++        auto* trampoline = JSC::JSNativeStdFunction::create(global->vm(), global, 0, String(), [weakDocument, handle](JSC::JSGlobalObject*, JSC::CallFrame*) {
++            if (RefPtr document = weakDocument.get(); document && canRunPageScript(*document))
++                [document->ensureJavaSwiftCoreRealm() fireTimer:*handle];
++            return JSC::JSValue::encode(JSC::jsUndefined());
++        });
++        auto action = ScheduledAction::create(mainThreadNormalWorldSingleton(), JSC::Strong<JSC::JSObject> { global->vm(), trampoline });
++        auto result = repeating ? document->window()->setInterval(WTF::move(action), delay, { }) : document->window()->setTimeout(WTF::move(action), delay, { });
++        if (result.hasException())
++            return 0;
++        *handle = result.releaseReturnValue();
++        return *handle;
++    } cancel:^(int32_t handle) {
++        if (RefPtr document = weakDocument.get(); document && document->window())
++            document->window()->clearTimeout(handle);
++    }];
++    if (auto* global = downcast<JSDOMGlobalObject>(globalObject())) {
++        JSC::JSLockHolder lock(global->vm());
++        // Discover the generated Web IDL handler names without invoking getters.
++        auto handlerNames = [&](JSC::JSObject& object) {
++            JSC::PropertyNameArrayBuilder names(global->vm(), JSC::PropertyNameMode::Strings, JSC::PrivateSymbolMode::Exclude);
++            object.getPropertyNames(global, names, JSC::DontEnumPropertiesMode::Include);
++            NSMutableArray<NSString *> *events = [NSMutableArray array];
++            for (auto& name : names) {
++                if (name.string().startsWith("on"_s))
++                    [events addObject:StringView(name.string()).substring(2).createNSString().get()];
++            }
++            return events;
++        };
++        [m_javaSwiftCoreRealm configureProperties:^NSString *(int64_t identifier, NSString *name) {
++            RefPtr document = weakDocument.get();
++            RefPtr element = document ? dynamicDowncast<Element>(targetForIdentifier(*document, identifier)) : nullptr;
++            if (!element)
++                return nil;
++            return ([name isEqualToString:@"id"] ? element->getIdAttribute().string() : element->tagName()).createNSString().autorelease();
++        } writeID:^(int64_t identifier, NSString *value) {
++            if (RefPtr document = weakDocument.get()) {
++                if (RefPtr element = dynamicDowncast<Element>(targetForIdentifier(*document, identifier)))
++                    element->setIdAttribute(AtomString { String(value) });
++            }
++        } markup:^NSArray<NSString *> *(int64_t identifier, NSString *name) {
++            RefPtr document = weakDocument.get();
++            if (!document || !canRunPageScript(*document))
++                return nil;
++            RefPtr target = targetForIdentifier(*document, identifier);
++            if (!target)
++                return nil;
++            RefPtr listener = target->attributeEventListener(AtomString { String(name) }, mainThreadNormalWorldSingleton());
++            if (!listener || !listener->wasCreatedFromMarkup() || !listener->ensureJSFunction(*document))
++                return nil;
++            RefPtr element = dynamicDowncast<Element>(target);
++            auto source = listener->code();
++            auto url = listener->sourceURL().string();
++            if (!protect(document->contentSecurityPolicy())->allowInlineEventHandlers(url, listener->sourcePosition().m_line, source, element.get()))
++                return nil;
++            return @[source.createNSString().get(), element && element->isSVGElement() ? @"evt" : @"event", url.createNSString().get()];
++        } windowHandlers:handlerNames(*global) documentHandlers:handlerNames(*JSDocument::prototype(global->vm(), *global))
++            elementHandlers:handlerNames(*JSHTMLElement::prototype(global->vm(), *global))];
+     }
++    using RemoveListener = void (^)(void);
++    [m_javaSwiftCoreRealm configureElements:^int64_t(NSString *identifier) {
++        RefPtr document = weakDocument.get();
++        return document ? targetIdentifier(*document, document->getElementById(String(identifier)).get()) : -2;
++    } click:^(int64_t identifier) {
++        if (RefPtr document = weakDocument.get()) {
++            if (RefPtr element = dynamicDowncast<HTMLElement>(targetForIdentifier(*document, identifier)))
++                element->click();
++        }
++    } listen:^RemoveListener(int64_t identifier, NSString *name, NSInteger token, BOOL capture, BOOL once, NSInteger passive, BOOL attribute) {
++        RefPtr document = weakDocument.get();
++        if (!document || !document->globalObject())
++            return nil;
++        RefPtr target = targetForIdentifier(*document, identifier);
++        if (!target)
++            return nil;
++        AtomString type { String(name) };
++        auto& world = mainThreadNormalWorldSingleton();
++        if (!token) {
++            target->setAttributeEventListener(type, nullptr, world);
++            return nil;
++        }
++        auto* global = document->globalObject();
++        JSC::JSLockHolder lock(global->vm());
++        auto wrapper = toJS(global, downcast<JSDOMGlobalObject>(global), *target);
++        if (!wrapper.isObject())
++            return nil;
++        auto* trampoline = document->javaSwiftCoreEventFunction(*global, type, String(), false, document->url(), token);
++        Ref listener = JSEventListener::create(*trampoline, *JSC::asObject(wrapper), attribute, world);
++        AddEventListenerOptions options;
++        options.capture = capture;
++        options.once = once;
++        if (passive >= 0)
++            options.passive = !!passive;
++        if (attribute)
++            target->setAttributeEventListener(type, listener.copyRef(), world);
++        else
++            target->addEventListener(type, listener.copyRef(), options);
++        WeakPtr weakListener { listener.get() };
++        return [[^{
++            RefPtr document = weakDocument.get();
++            RefPtr callback = weakListener.get();
++            if (document && callback) {
++                if (RefPtr target = targetForIdentifier(*document, identifier))
++                    target->removeEventListener(type, *callback, { .capture = !!capture });
++            }
++        } copy] autorelease];
++    }];
++    return m_javaSwiftCoreRealm.get();
++}
++
++void Document::recordJavaSwiftCoreModule(const JSC::SourceCode& code, const URL& request, const URL& response, bool json)
++{
++    auto* realm = ensureJavaSwiftCoreRealm();
++    auto key = request.string().createNSString();
++    [realm recordModule:code.view().createNSString().get() requestURL:key.get() responseURL:response.string().createNSString().get() json:json];
++    installFetcher(*this, realm, key.get(), code.provider()->sourceOrigin().fetcher());
++}
+ 
+-    auto source = sourceCode.source().createNSString();
++void Document::evaluateJavaSwiftCoreModule(LoadableModuleScript& script)
++{
++    if (!canRunPageScript(*this))
++        return;
++    auto* realm = ensureJavaSwiftCoreRealm();
++    RetainPtr<NSString> origin;
++    RetainPtr<NSString> text;
++    if (script.isInlineModule()) {
++        origin = adoptNS([realm newScriptOrigin:script.inlineBase().string().createNSString().get()]);
++        text = script.inlineSource().createNSString();
++        installFetcher(*this, realm, origin.get(), &script);
++    } else
++        origin = String(script.moduleKey()).createNSString();
++    if (NSString *message = [realm evaluateModule:text.get() origin:origin.get()])
++        addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore: "_s, String(message)));
++}
++
++String Document::evaluateJavaSwiftCoreNavigation(const String& source)
++{
++    NSString *result = [ensureJavaSwiftCoreRealm() evaluateNavigation:source.createNSString().get() sourceURL:url().string().createNSString().get()];
++    return result ? String(result) : String();
++}
++
++void Document::evaluateJavaSwiftCoreClassicScript(const ScriptSourceCode& sourceCode)
++{
++    if (!canRunPageScript(*this))
++        return;
++    auto* realm = ensureJavaSwiftCoreRealm();
+     auto url = sourceCode.url().string().createNSString();
+-    RetainPtr diagnostic = [m_javaSwiftCoreRealm evaluateClassicScript:source.get() sourceURL:url.get()];
++    auto origin = adoptNS([realm newScriptOrigin:url.get()]);
++    installFetcher(*this, realm, origin.get(), sourceCode.jsSourceCode().provider()->sourceOrigin().fetcher());
++    RetainPtr diagnostic = [realm evaluateClassicScript:sourceCode.source().createNSString().get() sourceURL:origin.get()];
+     if (diagnostic)
+         ScriptExecutionContext::addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore: "_s, String(diagnostic.get())), sourceCode.url().string(), sourceCode.startLine(), sourceCode.startColumn());
+ }
+diff --git a/Source/WebCore/bindings/js/ScriptModuleLoader.cpp b/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
+index b120e7b55..fbdac1b22 100644
+--- a/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
++++ b/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
+@@ -554,7 +554,7 @@ void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader,
+         }
+ 
+         URL responseURL = canonicalizeAndRegisterResponseURL(cachedScript->response().url(), cachedScript->hasRedirections(), cachedScript->response().source());
+-        m_requestURLToResponseURLMap.add(sourceURL.string(), WTF::move(responseURL));
++        m_requestURLToResponseURLMap.add(sourceURL.string(), responseURL);
+         switch (type) {
+         case ModuleType::JavaScript:
+             sourceCode = JSC::SourceCode { ScriptSourceCode { cachedScript.ptr(), JSC::SourceProviderSourceType::Module, loader.scriptFetcher() }.jsSourceCode() };
+@@ -570,6 +570,12 @@ void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader,
+         default:
+             RELEASE_ASSERT_NOT_REACHED();
+         }
++#if PLATFORM(MAC)
++        Ref document = downcast<Document>(*context);
++        if (promise->globalObject() == globalObject && document->usesJavaSwiftCoreForPageScripts()
++            && (type == ModuleType::JavaScript || type == ModuleType::JSON))
++            document->recordJavaSwiftCoreModule(sourceCode, sourceURL, responseURL, type == ModuleType::JSON);
++#endif
+     } else {
+         auto& loader = downcast<WorkerModuleScriptLoader>(moduleScriptLoader);
+ 
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+index 1ca4898f3..a6e7980c0 100644
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -88,6 +88,7 @@ OBJC_CLASS WebJavaSwiftCoreDocumentRealm;
+ namespace JSC {
+ class CallFrame;
+ class InputCursor;
++class SourceCode;
+ }
+ 
+ namespace WTF {
+@@ -241,6 +242,7 @@ class SVGUseElement;
+ class SWClientConnection;
+ class ScriptModuleLoader;
+ class ScriptRunner;
++class LoadableModuleScript;
+ class ScriptSourceCode;
+ class ScriptableDocumentParser;
+ class ScriptedAnimationController;
+@@ -1206,7 +1208,12 @@ public:
+     const String& title() const LIFETIME_BOUND { return m_title.string; }
+     WEBCORE_EXPORT void setTitle(String&&);
+ #if PLATFORM(MAC)
+-    bool usesJavaSwiftCoreForClassicScripts();
++    bool usesJavaSwiftCoreForPageScripts();
++    WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm();
++    void recordJavaSwiftCoreModule(const JSC::SourceCode&, const URL& request, const URL& response, bool json);
++    void evaluateJavaSwiftCoreModule(LoadableModuleScript&);
++    String evaluateJavaSwiftCoreNavigation(const String&);
++    JSC::JSObject* javaSwiftCoreEventFunction(JSC::JSGlobalObject&, const String& name, const String& source, bool svg, const URL&, int64_t token = 0);
+     void evaluateJavaSwiftCoreClassicScript(const ScriptSourceCode&);
+ #endif
+     const StringWithDirection& titleWithDirection() const LIFETIME_BOUND { return m_title; }
+@@ -2364,7 +2371,7 @@ private:
+     StringWithDirection m_title;
+     StringWithDirection m_rawTitle;
+ #if PLATFORM(MAC)
+-    std::optional<bool> m_usesJavaSwiftCoreForClassicScripts;
++    std::optional<bool> m_usesJavaSwiftCoreForPageScripts;
+     RetainPtr<WebJavaSwiftCoreDocumentRealm> m_javaSwiftCoreRealm;
+ #endif
+     RefPtr<Element> m_titleElement;
+diff --git a/Source/WebCore/dom/LoadableModuleScript.h b/Source/WebCore/dom/LoadableModuleScript.h
+index 3697fdcb1..07db275be 100644
+--- a/Source/WebCore/dom/LoadableModuleScript.h
++++ b/Source/WebCore/dom/LoadableModuleScript.h
+@@ -55,6 +55,11 @@ public:
+     void notifyLoadFailed(LoadableScript::Error&&);
+     void notifyLoadWasCanceled();
+ 
++#if PLATFORM(MAC)
++    void setJavaSwiftCoreInlineSource(const String& text, const URL& base) { m_inlineSource = text; m_inlineBase = base; }
++    const String& inlineSource() const { return m_inlineSource; }
++    const URL& inlineBase() const { return m_inlineBase; }
++#endif
+     UniquedStringImpl* moduleKey() const { return m_moduleKey.get(); }
+ 
+     ModuleFetchParameters& parameters() const LIFETIME_BOUND { return m_parameters.get(); }
+@@ -62,6 +67,10 @@ public:
+ private:
+     LoadableModuleScript(IsInline, const AtomString& nonce, const AtomString& integrity, ReferrerPolicy, RequestPriority, const AtomString& crossOriginMode, const AtomString& charset, const AtomString& initiatorType, bool isInUserAgentShadowTree);
+ 
++#if PLATFORM(MAC)
++    String m_inlineSource;
++    URL m_inlineBase;
++#endif
+     const Ref<ModuleFetchParameters> m_parameters;
+     RefPtr<UniquedStringImpl> m_moduleKey;
+     std::optional<LoadableScript::Error> m_error;
+diff --git a/Source/WebCore/dom/ScriptElement.cpp b/Source/WebCore/dom/ScriptElement.cpp
+index 926e5edc4..e9f6329d8 100644
+--- a/Source/WebCore/dom/ScriptElement.cpp
++++ b/Source/WebCore/dom/ScriptElement.cpp
+@@ -474,6 +474,10 @@ bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosi
+             return false;
+     }
+ 
++#if PLATFORM(MAC)
++    if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
++        script->setJavaSwiftCoreInlineSource(sourceText, document->baseURL());
++#endif
+     m_loadableScript = script.copyRef();
+     if (RefPtr frame = document->frame())
+         protect(frame->script())->loadModuleScript(script, sourceCode);
+@@ -509,7 +513,7 @@ void ScriptElement::executeClassicScript(const ScriptSourceCode& sourceCode)
+ 
+     WTFBeginSignpost(this, ExecuteScriptElement, "executing classic script from URL: %" PRIVATE_LOG_STRING " async: %d defer: %d", m_isExternalScript ? sourceCode.url().string().utf8().data() : "inline", hasAsyncAttribute(), hasDeferAttribute());
+ #if PLATFORM(MAC)
+-    if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForClassicScripts())
++    if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
+         document->evaluateJavaSwiftCoreClassicScript(sourceCode);
+     else
+ #endif
+@@ -566,7 +570,12 @@ void ScriptElement::executeModuleScript(LoadableModuleScript& loadableModuleScri
+     CurrentScriptIncrementer currentScriptIncrementer(document, *this);
+ 
+     WTFBeginSignpost(this, ExecuteScriptElement, "executing module script");
+-    frame->script().linkAndEvaluateModuleScript(loadableModuleScript);
++#if PLATFORM(MAC)
++    if (!element().isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
++        document->evaluateJavaSwiftCoreModule(loadableModuleScript);
++    else
++#endif
++        frame->script().linkAndEvaluateModuleScript(loadableModuleScript);
+     WTFEndSignpost(this, ExecuteScriptElement, "executing module script");
+ }
+ 
+diff --git a/Tools/MiniBrowser/mac/AppDelegate.m b/Tools/MiniBrowser/mac/AppDelegate.m
+index 83aef31df..c9a8d03fc 100644
+--- a/Tools/MiniBrowser/mac/AppDelegate.m
++++ b/Tools/MiniBrowser/mac/AppDelegate.m
+@@ -99,6 +99,8 @@ static BOOL enabledForFeature(_WKFeature *feature)
+ {
+     if ([[NSUserDefaults standardUserDefaults] objectForKey:feature.key])
+         return [[NSUserDefaults standardUserDefaults] boolForKey:feature.key];
++    if ([feature.key isEqualToString:@"JavaSwiftCoreClassicScriptsEnabled"])
++        return YES;
+     return [feature defaultValue];
+ }
+ 

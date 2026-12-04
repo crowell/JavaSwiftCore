@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Waiting for page JavaScript</title>
+<script type="importmap">{"imports":{"counter":"./modules/counter.js"}}</script>
+<script>
+    const stages = ["classic"];
+    const ready = { load: false, modules: false };
+    let moduleRuns = 0;
+    Promise.resolve().then(() => stages.push("promise"));
+</script>
+<script src="smoke.js"></script>
+<body onload="if (this === window && event.type === 'load') { ready.load = true; finish(); }">
+<button id="button" onclick="if (id === 'button' && this.tagName === 'BUTTON' && event.currentTarget === this && event.target === this) stages.push('attribute'); event.preventDefault(); return false">Run event check</button>
+<a id="report" href="javascript:reportPage()">Show result</a>
+<p>The window title displays the engine and the result.</p>
+<script type="module" src="modules/entry.js"></script>
+<script type="module" src="modules/entry.js"></script>
+<script type="module">
+    import { count, increment } from "counter";
+    increment();
+    if (count === 2 && moduleRuns === 1) stages.push("live binding");
+</script>
+<script type="module">
+    import { count } from "counter";
+    const dynamic = await import("./modules/dynamic.js");
+    if (count === 2 && dynamic.answer === 42) stages.push("dynamic import");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    ready.modules = true;
+    finish();
+</script>

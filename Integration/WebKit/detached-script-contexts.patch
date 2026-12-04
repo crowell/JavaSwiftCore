@@ -1,0 +1,57 @@
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.h b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.h
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+@@ -124,7 +124,7 @@
+ 
+ #if PLATFORM(MAC)
+ #if defined(WK_JAVASWIFTCORE_ONLY)
+-    bool usesJavaSwiftCore() const { return !!m_globalScope; }
++    bool usesJavaSwiftCore() const { return true; }
+ #else
+     bool usesJavaSwiftCore() const;
+ #endif
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+@@ -153,6 +153,8 @@
+ 
+ bool WorkerOrWorkletScriptController::isExecutionForbidden() const
+ {
++    if (!m_globalScope)
++        return true;
+     ASSERT(m_globalScope->isContextThread());
+     return m_executionForbidden || (m_vm && m_vm->executionForbidden());
+ }
+diff --git a/Source/WebKit/WebProcess/WebPage/WebPage.cpp b/Source/WebKit/WebProcess/WebPage/WebPage.cpp
+--- a/Source/WebKit/WebProcess/WebPage/WebPage.cpp
++++ b/Source/WebKit/WebProcess/WebPage/WebPage.cpp
+@@ -4861,7 +4861,12 @@
+     SetForScope userIsInteractingChange { m_userIsInteracting, shouldAllowUserInteraction };
+ #if PLATFORM(MAC)
+     Ref localFrame = *frame->coreLocalFrame();
+-    if (RefPtr document = localFrame->document(); document && document->usesJavaSwiftCoreForPageScripts()) {
++    RefPtr document = localFrame->document();
++    if (!document) {
++        completionHandler(makeUnexpected(ExceptionDetails { "Unable to execute JavaScript: Target frame has no document"_s, 0, 0, ExceptionDetails::Type::InvalidTargetFrame }));
++        return;
++    }
++    if (document->usesJavaSwiftCoreForPageScripts()) {
+         WebCore::RunJavaScriptParameters coreParameters { WTF::move(*source), parameters.taintedness, WTF::move(parameters.sourceURL),
+             parameters.runAsAsyncFunction, std::nullopt, parameters.forceUserGesture, parameters.removeTransientActivation };
+         Function<RetainPtr<NSArray>(Document&)> arguments = [&](Document& owner) -> RetainPtr<NSArray> {
+@@ -4880,6 +4885,7 @@
+         return;
+     }
+ #endif
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     auto resolveFunction = [world = Ref { *world }, frame = Ref { *frame }, coreFrame = Ref { *frame->coreLocalFrame() }, wantsResult, completionHandler = WTF::move(completionHandler)] (ValueOrException result) mutable {
+         if (!result)
+             return completionHandler(makeUnexpected(result.error()));
+@@ -4918,6 +4924,7 @@
+ 
+     JSC::JSLockHolder lock(commonVM());
+     protect(protect(frame->coreLocalFrame())->script())->executeAsynchronousUserAgentScriptInWorld(protect(world->coreWorld()), WTF::move(coreParameters), WTF::move(resolveFunction));
++#endif
+ }
+ 
+ void WebPage::runJavaScriptInFrameInScriptWorld(RunJavaScriptParameters&& parameters, std::optional<WebCore::FrameIdentifier> frameID, const ContentWorldData& worldData, bool wantsResult, CompletionHandler<void(Expected<JavaScriptEvaluationResult, std::optional<WebCore::ExceptionDetails>>)>&& completionHandler)

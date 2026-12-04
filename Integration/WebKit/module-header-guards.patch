@@ -1,0 +1,23 @@
+diff --git a/Source/WebCore/css/scripts/process-css-properties.py b/Source/WebCore/css/scripts/process-css-properties.py
+index 569f7d2a4..1b6e99e52 100755
+--- a/Source/WebCore/css/scripts/process-css-properties.py
++++ b/Source/WebCore/css/scripts/process-css-properties.py
+@@ -4503,6 +4503,10 @@ class GenerateCSSPropertyNames:
+             self.generation_context.generate_required_header_pragma(
+                 to=writer
+             )
++            # The same generated header can be reached through the built
++            # framework and DerivedSources paths while Clang builds modules.
++            # Keep a macro guard as well as #pragma once for those aliases.
++            output_file.write("\n#ifndef WebCore_CSSPropertyNames_h\n#define WebCore_CSSPropertyNames_h\n")
+ 
+             self.generation_context.generate_includes(
+                 to=writer,
+@@ -4538,6 +4542,7 @@ class GenerateCSSPropertyNames:
+             self._generate_css_property_names_h_iterator_traits(
+                 to=writer
+             )
++            output_file.write("\n#endif // WebCore_CSSPropertyNames_h\n")
+ 
+ 
+ # Generates `CSSStyleProperties+PropertyNames.idl`.

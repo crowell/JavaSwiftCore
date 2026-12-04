@@ -1,0 +1,274 @@
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+index a5b0fc0..251c3f1 100644
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -718,17 +718,55 @@ private:
+     UserGestureIndicator m_gestureIndicator;
+ };
+ 
+-ValueOrException ScriptController::executeScriptInWorld(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, String* swiftNavigationResult)
++std::optional<ExceptionDetails> ScriptController::checkAppBoundScriptPolicy()
+ {
+ #if ENABLE(APP_BOUND_DOMAINS)
+     if (m_frame->loader().client().shouldEnableInAppBrowserPrivacyProtections()) {
+         if (RefPtr document = m_frame->document())
+             document->addConsoleMessage(MessageSource::Security, MessageLevel::Warning, "Ignoring user script injection for non-app bound domain."_s);
+         SCRIPTCONTROLLER_RELEASE_LOG_ERROR(Loading, "executeScriptInWorld: Ignoring user script injection for non app-bound domain");
+-        return makeUnexpected(ExceptionDetails { "Ignoring user script injection for non-app bound domain"_s });
++        return ExceptionDetails { "Ignoring user script injection for non-app bound domain"_s };
+     }
+     m_frame->loader().client().notifyPageOfAppBoundBehavior();
+ #endif
++    return std::nullopt;
++}
++
++#if PLATFORM(MAC)
++Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, bool wantsResult)
++{
++    ASSERT(world.isNormal() && parameters.runAsAsyncFunction == RunAsAsyncFunction::No);
++    if (auto error = checkAppBoundScriptPolicy())
++        return makeUnexpected(WTF::move(*error));
++    ForcedUserGestureScope userGestureScope(m_frame, parameters.forceUserGesture, parameters.removeTransientActivation);
++    Ref frame = m_frame.get();
++    RefPtr document = frame->document();
++    if (!document || !canExecuteScripts(ReasonForCallingCanExecuteScripts::AboutToExecuteScript, &world) || isPaused())
++        return makeUnexpected(ExceptionDetails { "Cannot execute JavaScript in this document"_s });
++
++    auto sourceURL = parameters.sourceURL.isValid() ? parameters.sourceURL : document->url();
++    return evaluateJavaSwiftCoreScript(*document, parameters.source, sourceURL, wantsResult);
++}
++
++Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwiftCoreScript(Document& document, const String& source, const URL& sourceURL, bool wantsResult)
++{
++    Ref frame = m_frame.get();
++    SetForScope sourceURLScope(m_sourceURL, &sourceURL);
++    if (auto quirk = document.quirks().scriptToEvaluateBeforeRunningScriptFromURL(sourceURL); !quirk.isEmpty())
++        evaluateJavaSwiftCoreApplicationResult(document, quirk, { }, false);
++    InspectorInstrumentation::willEvaluateScript(frame.get(), sourceURL.string(), 1, 1);
++    auto result = evaluateJavaSwiftCoreApplicationResult(document, source, sourceURL, wantsResult);
++    InspectorInstrumentation::didEvaluateScript(frame.get());
++    if (!result)
++        document.addConsoleMessage(MessageSource::JS, MessageLevel::Error, result.error().message);
++    return result;
++}
++#endif
++
++ValueOrException ScriptController::executeScriptInWorld(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, String* swiftNavigationResult)
++{
++    if (auto error = checkAppBoundScriptPolicy())
++        return makeUnexpected(WTF::move(*error));
+ 
+     ForcedUserGestureScope userGestureScope(m_frame, parameters.forceUserGesture, parameters.removeTransientActivation);
+ 
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+index 83030cc..04f3393 100644
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -39,6 +39,7 @@
+ 
+ #if PLATFORM(COCOA)
+ #include <wtf/RetainPtr.h>
++OBJC_CLASS NSArray;
+ OBJC_CLASS JSContext;
+ OBJC_CLASS WebScriptObject;
+ #endif
+@@ -107,6 +108,10 @@ public:
+     WEBCORE_EXPORT JSC::JSValue executeScriptInWorldIgnoringException(DOMWrapperWorld&, const String& script, JSC::SourceTaintedOrigin, bool forceUserGesture = false);
+     WEBCORE_EXPORT JSC::JSValue executeUserAgentScriptInWorldIgnoringException(DOMWrapperWorld&, const String& script, bool forceUserGesture);
+     WEBCORE_EXPORT ValueOrException executeUserAgentScriptInWorld(DOMWrapperWorld&, const String& script, bool forceUserGesture);
++#if PLATFORM(MAC)
++    Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreScript(Document&, const String&, const URL&, bool wantsResult);
++    WEBCORE_EXPORT Expected<RetainPtr<NSArray>, ExceptionDetails> executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld&, RunJavaScriptParameters&&, bool wantsResult);
++#endif
+     WEBCORE_EXPORT void executeAsynchronousUserAgentScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, ResolveFunction&&);
+     ValueOrException evaluateInWorld(const ScriptSourceCode&, DOMWrapperWorld&);
+     JSC::JSValue evaluateIgnoringException(const ScriptSourceCode&);
+@@ -180,6 +185,10 @@ public:
+     bool registerSpeculationRules(Node&, const ScriptSourceCode&, const URL& baseURL);
+ 
+ private:
++    std::optional<ExceptionDetails> checkAppBoundScriptPolicy();
++#if PLATFORM(MAC)
++    static Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreApplicationResult(Document&, const String&, const URL&, bool);
++#endif
+     ValueOrException executeScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, String* swiftNavigationResult = nullptr);
+     ValueOrException callInWorld(RunJavaScriptParameters&&, DOMWrapperWorld&);
+     
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index c997cd9..03f0ff2 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -763,6 +763,20 @@ void WorkerOrWorkletScriptController::prepareJavaSwiftCoreModule(const URL& url,
+     });
+ }
+ 
++Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwiftCoreApplicationResult(Document& document, const String& source, const URL& sourceURL, bool wantsResult)
++{
++    __block RetainPtr<NSArray> records;
++    __block std::optional<ExceptionDetails> exception;
++    [document.ensureJavaSwiftCoreRealm() evaluateForApplication:source.createNSString().get() sourceURL:sourceURL.string().createNSString().get() wantsResult:wantsResult completion:^(NSArray *graph, NSString *diagnostic) {
++        records = graph;
++        if (diagnostic)
++            exception = ExceptionDetails { String(diagnostic), 0, 0, ExceptionDetails::Type::Script, sourceURL.string() };
++    }];
++    if (exception)
++        return makeUnexpected(WTF::move(*exception));
++    return records;
++}
++
+ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+ {
+     if (m_javaSwiftCoreRealm)
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+index cb20e19..0cb5992 100644
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -1208,7 +1208,7 @@ public:
+     const String& title() const LIFETIME_BOUND { return m_title.string; }
+     WEBCORE_EXPORT void setTitle(String&&);
+ #if PLATFORM(MAC)
+-    bool usesJavaSwiftCoreForPageScripts();
++    WEBCORE_EXPORT bool usesJavaSwiftCoreForPageScripts();
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm();
+     void loadJavaSwiftCoreModule(LoadableModuleScript&, const URL&);
+     void evaluateJavaSwiftCoreModule(LoadableModuleScript&);
+diff --git a/Source/WebCore/page/LocalFrame.cpp b/Source/WebCore/page/LocalFrame.cpp
+index 33b0fc6..72ea92e 100644
+--- a/Source/WebCore/page/LocalFrame.cpp
++++ b/Source/WebCore/page/LocalFrame.cpp
+@@ -861,7 +861,12 @@ void LocalFrame::injectUserScriptImmediately(DOMWrapperWorld& world, const UserS
+     loader->client().willInjectUserScript(world);
+ 
+     WTFBeginSignpost(this, UserScript, "injectUserScript: %" PRIVATE_LOG_STRING " (%u bytes, top frame only %d, doc start %d)", script.debugDescription().ascii().data(), script.source().length(), script.injectedFrames() == UserContentInjectedFrames::InjectInTopFrameOnly, script.injectionTime() == UserScriptInjectionTime::DocumentStart);
+-    protect(this->script())->evaluateInWorldIgnoringException(ScriptSourceCode(script.source(), JSC::SourceTaintedOrigin::Untainted, URL(script.url())), world);
++#if PLATFORM(MAC)
++    if (world.isNormal() && document->usesJavaSwiftCoreForPageScripts())
++        protect(this->script())->evaluateJavaSwiftCoreScript(*document, script.source(), script.url(), false);
++    else
++#endif
++        protect(this->script())->evaluateInWorldIgnoringException(ScriptSourceCode(script.source(), JSC::SourceTaintedOrigin::Untainted, URL(script.url())), world);
+     WTFEndSignpost(this, UserScript);
+ }
+ 
+diff --git a/Source/WebKit/Shared/JavaScriptEvaluationResult.h b/Source/WebKit/Shared/JavaScriptEvaluationResult.h
+index e0fe1c2..5313dfe 100644
+--- a/Source/WebKit/Shared/JavaScriptEvaluationResult.h
++++ b/Source/WebKit/Shared/JavaScriptEvaluationResult.h
+@@ -35,6 +35,7 @@
+ 
+ #if PLATFORM(COCOA)
+ #include <wtf/RetainPtr.h>
++OBJC_CLASS NSArray;
+ #endif
+ 
+ #if USE(GLIB)
+@@ -87,6 +88,9 @@ public:
+ 
+ #if PLATFORM(COCOA)
+     static std::optional<JavaScriptEvaluationResult> extract(id);
++#if PLATFORM(MAC)
++    static std::optional<JavaScriptEvaluationResult> fromJavaSwiftCore(NSArray *);
++#endif
+     RetainPtr<id> toID();
+ #endif
+ 
+diff --git a/Source/WebKit/Shared/JavaScriptEvaluationResult.mm b/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
+index 479202b..953b6de 100644
+--- a/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
++++ b/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
+@@ -29,9 +29,70 @@
+ #import "WKDOMNodeSnapshotInternal.h"
+ #import "WKJSHandleInternal.h"
+ #import "_WKJSHandle.h"
++#import <wtf/cocoa/SpanCocoa.h>
+ 
+ namespace WebKit {
+ 
++#if PLATFORM(MAC)
++std::optional<JavaScriptEvaluationResult> JavaScriptEvaluationResult::fromJavaSwiftCore(NSArray *records)
++{
++    if (!records.count)
++        return std::nullopt;
++    Vector<JSObjectID> ids;
++    ids.reserveInitialCapacity(records.count);
++    for (size_t i = 0; i < records.count; ++i)
++        ids.append(JSObjectID::generate());
++
++    Map map;
++    size_t index = 0;
++    for (NSArray *record in records) {
++        NSString *tag = record.firstObject;
++        id payload = record.count == 2 ? record.lastObject : nil;
++        std::optional<Value> value;
++        if ([tag isEqualToString:@"undefined"])
++            value = EmptyType::Undefined;
++        else if ([tag isEqualToString:@"null"])
++            value = EmptyType::Null;
++        else if ([tag isEqualToString:@"boolean"])
++            value = static_cast<bool>([payload boolValue]);
++        else if ([tag isEqualToString:@"number"])
++            value = [payload doubleValue];
++        else if ([tag isEqualToString:@"date"])
++            value = Seconds::fromMilliseconds([payload doubleValue]);
++        else if ([tag isEqualToString:@"string"]) {
++            auto bytes = span(dynamic_objc_cast<NSData>(payload));
++            if (bytes.size() % 2)
++                return std::nullopt;
++            Vector<char16_t> units(bytes.size() / 2, [&](size_t i) -> char16_t { return bytes[i * 2] | (bytes[i * 2 + 1] << 8); });
++            value = units.isEmpty() ? emptyString() : String(units.span());
++        } else {
++            NSArray *edges = dynamic_objc_cast<NSArray>(payload);
++            if (!edges)
++                return std::nullopt;
++            Vector<JSObjectID> references;
++            references.reserveInitialCapacity(edges.count);
++            for (NSNumber *edge in edges) {
++                size_t target = edge.unsignedIntegerValue;
++                if (target >= ids.size())
++                    return std::nullopt;
++                references.append(ids[target]);
++            }
++            if ([tag isEqualToString:@"array"])
++                value = WTF::move(references);
++            else if ([tag isEqualToString:@"object"] && !(references.size() % 2)) {
++                ObjectMap entries;
++                for (size_t i = 0; i < references.size(); i += 2)
++                    entries.add(references[i], references[i + 1]);
++                value = WTF::move(entries);
++            } else
++                return std::nullopt;
++        }
++        map.add(ids[index++], WTF::move(*value));
++    }
++    return JavaScriptEvaluationResult(ids.first(), WTF::move(map));
++}
++#endif
++
+ class JavaScriptEvaluationResult::ObjCExtractor {
+ public:
+     Map NODELETE takeMap() { return WTF::move(m_map); }
+diff --git a/Source/WebKit/WebProcess/WebPage/WebPage.cpp b/Source/WebKit/WebProcess/WebPage/WebPage.cpp
+index 65d20f5..980d75a 100644
+--- a/Source/WebKit/WebProcess/WebPage/WebPage.cpp
++++ b/Source/WebKit/WebProcess/WebPage/WebPage.cpp
+@@ -4859,6 +4859,20 @@ void WebPage::runJavaScript(WebFrame* frame, RunJavaScriptParameters&& parameter
+     }();
+ 
+     SetForScope userIsInteractingChange { m_userIsInteracting, shouldAllowUserInteraction };
++#if PLATFORM(MAC)
++    Ref localFrame = *frame->coreLocalFrame();
++    if (RefPtr document = localFrame->document(); document && document->usesJavaSwiftCoreForPageScripts()
++        && world->coreWorld().isNormal() && parameters.runAsAsyncFunction == RunAsAsyncFunction::No) {
++        WebCore::RunJavaScriptParameters coreParameters { WTF::move(*source), parameters.taintedness, WTF::move(parameters.sourceURL),
++            RunAsAsyncFunction::No, std::nullopt, parameters.forceUserGesture, parameters.removeTransientActivation };
++        auto result = protect(localFrame->script())->executeApplicationScriptWithJavaSwiftCore(protect(world->coreWorld()), WTF::move(coreParameters), wantsResult);
++        if (!result)
++            return completionHandler(makeUnexpected(result.error()));
++        if (auto converted = JavaScriptEvaluationResult::fromJavaSwiftCore(result->get()))
++            return completionHandler(WTF::move(*converted));
++        return completionHandler(makeUnexpected(std::nullopt));
++    }
++#endif
+     auto resolveFunction = [world = Ref { *world }, frame = Ref { *frame }, coreFrame = Ref { *frame->coreLocalFrame() }, wantsResult, completionHandler = WTF::move(completionHandler)] (ValueOrException result) mutable {
+         if (!result)
+             return completionHandler(makeUnexpected(result.error()));

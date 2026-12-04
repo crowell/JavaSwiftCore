@@ -1,0 +1,812 @@
+diff --git a/Source/WebCore/Modules/fetch/FormDataConsumer.cpp b/Source/WebCore/Modules/fetch/FormDataConsumer.cpp
+index 16ae129c4..2c8835a6f 100644
+--- a/Source/WebCore/Modules/fetch/FormDataConsumer.cpp
++++ b/Source/WebCore/Modules/fetch/FormDataConsumer.cpp
+@@ -110,11 +110,11 @@ void FormDataConsumer::consumeBlob(const URL& blobURL)
+             return;
+         }
+ 
+-        if (auto data = loader->arrayBufferResult())
+-            protectedThis->consume(data->span());
++        Ref data = loader->takeSharedBuffer();
++        protectedThis->consume(data->span());
+     });
+     if (RefPtr blobLoader = m_blobLoader.get()) {
+-        blobLoader->start(blobURL, m_context.get(), FileReaderLoader::ReadAsArrayBuffer);
++        blobLoader->start(blobURL, m_context.get(), FileReaderLoader::ReadAsBinaryChunks);
+         if (blobLoader->isLoading())
+             return;
+     }
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+index 1088f35b5..a5b0fc09e 100644
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -718,7 +718,7 @@ private:
+     UserGestureIndicator m_gestureIndicator;
+ };
+ 
+-ValueOrException ScriptController::executeScriptInWorld(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, bool isJavaScriptURL)
++ValueOrException ScriptController::executeScriptInWorld(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, String* swiftNavigationResult)
+ {
+ #if ENABLE(APP_BOUND_DOMAINS)
+     if (m_frame->loader().client().shouldEnableInAppBrowserPrivacyProtections()) {
+@@ -736,13 +736,12 @@ ValueOrException ScriptController::executeScriptInWorld(DOMWrapperWorld& world,
+         return makeUnexpected(ExceptionDetails { "Cannot execute JavaScript in this document"_s });
+ 
+ #if PLATFORM(MAC)
+-    if (RefPtr document = m_frame->document(); isJavaScriptURL && document && document->usesJavaSwiftCoreForPageScripts()) {
+-        JSC::JSLockHolder lock(world.vm());
+-        String completion = document->evaluateJavaSwiftCoreNavigation(parameters.source);
+-        return completion.isNull() ? JSC::jsUndefined() : JSC::JSValue(JSC::jsString(world.vm(), completion));
++    if (RefPtr document = m_frame->document(); swiftNavigationResult && document && document->usesJavaSwiftCoreForPageScripts()) {
++        *swiftNavigationResult = document->evaluateJavaSwiftCoreNavigation(parameters.source);
++        return JSC::jsUndefined();
+     }
+ #else
+-    UNUSED_PARAM(isJavaScriptURL);
++    UNUSED_PARAM(swiftNavigationResult);
+ #endif
+ 
+     auto sourceURL = parameters.sourceURL;
+@@ -958,48 +957,46 @@ void ScriptController::executeJavaScriptURL(const URL& url, const NavigationActi
+     if (!frame->page())
+         return;
+ 
+-    JSDOMGlobalObject* globalObject = jsWindowProxy(mainThreadNormalWorldSingleton()).window();
+-
+-    RefPtr scriptExecutionContext = globalObject->scriptExecutionContext();
+-    if (!scriptExecutionContext)
+-        return;
+-
+-    VM& vm = globalObject->vm();
+-    auto throwScope = DECLARE_THROW_SCOPE(vm);
++    auto checkedSource = [&](ScriptExecutionContext& context) -> String {
++        auto checked = requireTrustedTypesForPreNavigationCheckPasses(context, url.string());
++        if (checked.hasException())
++            return { };
++        auto checkedURL = checked.releaseReturnValue();
++        if (checkedURL.isNull() || !protect(ownerDocument->contentSecurityPolicy())->allowJavaScriptURLs(ownerDocument->url().string(), eventHandlerPosition().m_line, checkedURL, nullptr))
++            return { };
++        return PAL::decodeURLEscapeSequences(checkedURL).substring(sizeof("javascript:") - 1);
++    };
+ 
+-    auto preNavigationCheckHolder = requireTrustedTypesForPreNavigationCheckPasses(*scriptExecutionContext, url.string());
+-    if (preNavigationCheckHolder.hasException()) {
++    String scriptResult;
++#if PLATFORM(MAC)
++    if (ownerDocument->usesJavaSwiftCoreForPageScripts()) {
++        auto source = checkedSource(*ownerDocument);
++        if (source.isNull())
++            return;
++        executeScriptInWorld(mainThreadNormalWorldSingleton(), { WTF::move(source), JSC::SourceTaintedOrigin::Untainted, URL { }, false, std::nullopt, false, RemoveTransientActivation::Yes }, &scriptResult);
++    } else
++#endif
++    {
++        auto* globalObject = jsWindowProxy(mainThreadNormalWorldSingleton()).window();
++        RefPtr context = globalObject->scriptExecutionContext();
++        if (!context)
++            return;
++        auto& vm = globalObject->vm();
++        auto throwScope = DECLARE_THROW_SCOPE(vm);
++        auto source = checkedSource(*context);
+         TRY_CLEAR_EXCEPTION(throwScope, void());
+-        return;
++        if (source.isNull())
++            return;
++        auto evaluated = executeScriptInWorld(mainThreadNormalWorldSingleton(), { WTF::move(source), JSC::SourceTaintedOrigin::Untainted, URL { }, false, std::nullopt, false, RemoveTransientActivation::Yes });
++        RELEASE_ASSERT(&vm == &jsWindowProxy(mainThreadNormalWorldSingleton()).window()->vm());
++        if (!frame->page() || !evaluated || !evaluated.value())
++            return;
++        bool isString = evaluated.value().getString(globalObject, scriptResult);
++        RETURN_IF_EXCEPTION(throwScope, void());
++        if (!isString)
++            return;
+     }
+-
+-    auto preNavigationCheckURLString = preNavigationCheckHolder.releaseReturnValue();
+-    if (preNavigationCheckURLString.isNull())
+-        return;
+-
+-    if (!protect(ownerDocument->contentSecurityPolicy())->allowJavaScriptURLs(ownerDocument->url().string(), eventHandlerPosition().m_line, preNavigationCheckURLString, nullptr))
+-        return;
+-
+-    const int javascriptSchemeLength = sizeof("javascript:") - 1;
+-    String decodedURL = PAL::decodeURLEscapeSequences(preNavigationCheckURLString);
+-    // FIXME: This probably needs to figure out if the origin is considered tainted.
+-    auto evaluated = executeScriptInWorld(mainThreadNormalWorldSingleton(), { decodedURL.substring(javascriptSchemeLength), JSC::SourceTaintedOrigin::Untainted, URL { }, false, std::nullopt, false, RemoveTransientActivation::Yes }, true);
+-    auto result = evaluated ? evaluated.value() : JSC::JSValue { };
+-    RELEASE_ASSERT(&vm == &jsWindowProxy(mainThreadNormalWorldSingleton()).window()->vm());
+-
+-    // If executing script caused this frame to be removed from the page, we
+-    // don't want to try to replace its document!
+-    if (!frame->page())
+-        return;
+-
+-    if (!result)
+-        return;
+-
+-    String scriptResult;
+-    bool isString = result.getString(globalObject, scriptResult);
+-    RETURN_IF_EXCEPTION(throwScope, void());
+-
+-    if (!isString)
++    if (!frame->page() || scriptResult.isNull())
+         return;
+ 
+     // FIXME: We should always replace the document, but doing so
+@@ -1074,20 +1071,17 @@ void ScriptController::registerImportMap(const ScriptSourceCode& sourceCode, con
+     RefPtr document = m_frame->document();
+     if (!document)
+         return;
+-    ImportMapLogReporter reporter(*document);
+-    auto merge = [&](JSC::ImportMap& map) {
+-        if (auto parsed = ImportMap::parseImportMapString(sourceCode.jsSourceCode(), baseURL, reporter))
+-            map.mergeExistingAndNewImportMaps(WTF::move(parsed.value()), reporter);
+-    };
+ #if PLATFORM(MAC)
+     if (document->usesJavaSwiftCoreForPageScripts()) {
+-        merge(ScriptModuleLoader::mainWorldImportMap(*document));
++        ScriptModuleLoader::registerSwiftImportMap(*document, sourceCode.source().toString(), baseURL);
+         return;
+     }
+ #endif
++    ImportMapLogReporter reporter(*document);
+     auto& world = mainThreadNormalWorldSingleton();
+     JSLockHolder lock(world.vm());
+-    merge(jsWindowProxy(world).window()->importMap());
++    if (auto parsed = ImportMap::parseImportMapString(sourceCode.jsSourceCode(), baseURL, reporter))
++        jsWindowProxy(world).window()->importMap().mergeExistingAndNewImportMaps(WTF::move(*parsed), reporter);
+ }
+ 
+ bool ScriptController::registerSpeculationRules(Node& sourceNode, const ScriptSourceCode& sourceCode, const URL& baseURL)
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+index 75484f911..83030cc22 100644
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -180,7 +180,7 @@ public:
+     bool registerSpeculationRules(Node&, const ScriptSourceCode&, const URL& baseURL);
+ 
+ private:
+-    ValueOrException executeScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, bool isJavaScriptURL = false);
++    ValueOrException executeScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, String* swiftNavigationResult = nullptr);
+     ValueOrException callInWorld(RunJavaScriptParameters&&, DOMWrapperWorld&);
+     
+     void setupModuleScriptHandlers(LoadableModuleScript&, JSC::JSPromise&, DOMWrapperWorld&);
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index f89147839..f06e5ffb9 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -102,6 +102,7 @@
+ #import "JSElement.h"
+ #import <wtf/BlockPtr.h>
+ #import <wtf/Box.h>
++#import "BaseTextInputType.h"
+ #import "JavaSwiftCoreWebKit-Swift.h"
+ #import "CachedResourceRequestInitiatorTypes.h"
+ #import "DOMCSSPaintWorklet.h"
+@@ -433,6 +434,48 @@ private:
+ 
+ static void configureSwiftImport(ScriptExecutionContext&, WebJavaSwiftCoreDocumentRealm *, NSString *, Ref<JSC::ScriptFetcher>);
+ 
++RetainPtr<WebJavaSwiftCoreFormPattern> BaseTextInputType::compileSwiftFormPattern(StringView pattern, const String& flags)
++{
++    return adoptNS([[WebJavaSwiftCoreFormPattern alloc] initWithPattern:pattern.toString().createNSString().get() flags:flags.createNSString().get()]);
++}
++
++bool BaseTextInputType::swiftFormPatternMatches(WebJavaSwiftCoreFormPattern *pattern, StringView value)
++{
++    return [pattern matches:value.toString().createNSString().get()];
++}
++
++// Share WebKit's WHATWG URL parser with Swift. A nil base requests absolute
++// parsing, which keeps bare specifiers distinct from relative URLs.
++static auto parseSwiftImportURL = ^NSString *(NSString *input, NSString *base) {
++    auto url = base ? URL { URL { String(base) }, String(input) } : URL { String(input) };
++    return url.isValid() ? url.string().createNSString().autorelease() : nil;
++};
++
++static URL resolveSwiftImport(WebJavaSwiftCoreDocumentRealm *realm, const String& specifier, const URL& base, bool remember)
++{
++    NSString *url = [realm resolveImport:specifier.createNSString().get() baseURL:base.string().createNSString().get()
++        remember:remember parseURL:parseSwiftImportURL];
++    return url ? URL { String(url) } : URL { };
++}
++
++void ScriptModuleLoader::registerSwiftImportMap(Document& document, const String& source, const URL& base)
++{
++    [document.ensureJavaSwiftCoreRealm() registerImportMap:source.createNSString().get() baseURL:base.string().createNSString().get()
++        parseURL:parseSwiftImportURL report:^(NSString *message, BOOL isError) {
++            document.addConsoleMessage(MessageSource::JS, isError ? MessageLevel::Error : MessageLevel::Warning, String(message));
++        }];
++}
++
++URL ScriptModuleLoader::resolveSwiftDocumentImport(Document& document, const String& specifier, const URL& base)
++{
++    return resolveSwiftImport(document.ensureJavaSwiftCoreRealm(), specifier, base, true);
++}
++
++String ScriptModuleLoader::swiftDocumentIntegrity(Document& document, const URL& url)
++{
++    return String([document.ensureJavaSwiftCoreRealm() integrityForModuleURL:url.string().createNSString().get()]);
++}
++
+ static void prepareSwiftGraph(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm, NSString *key, NSString *source, bool json, Ref<JSC::ScriptFetcher> fetcher, String rootIntegrity, void (^complete)(NSString *, BOOL))
+ {
+     WeakPtr weakContext { context };
+@@ -446,7 +489,7 @@ static void prepareSwiftGraph(ScriptExecutionContext& context, WebJavaSwiftCoreD
+         }
+         bool topLevel = !source && [request isEqualToString:key];
+         URL url { String(request) };
+-        auto integrity = topLevel && !rootIntegrity.isEmpty() ? rootIntegrity : ScriptModuleLoader::mainWorldImportMap(*context).integrityForURL(url);
++        auto integrity = topLevel && !rootIntegrity.isEmpty() ? rootIntegrity : String([realm integrityForModuleURL:request]);
+         Ref resourceFetcher = fetcher.copyRef();
+         if (auto* worker = dynamicDowncast<WorkerScriptFetcher>(fetcher.get()); worker && !topLevel && !is<WorkletGlobalScope>(*context)) {
+             Ref parameters = ModuleFetchParameters::create(isJSON ? JSC::ScriptFetchParameters::JSON : JSC::ScriptFetchParameters::JavaScript, integrity, false);
+@@ -632,8 +675,7 @@ static void installBackgroundBindings(ScriptExecutionContext& context, WebJavaSw
+             context.addConsoleMessage(MessageSource::JS, MessageLevel::Error, String(error));
+     }
+     WeakPtr weakContext { context };
+-    JSC::PrivateName key { JSC::PrivateName::PrivateSymbol, "JavaSwiftCore background host"_s };
+-    auto bindings = adoptRef(*new SwiftBrowserBindings(context, realm, key));
++    auto bindings = adoptRef(*new SwiftBrowserBindings(context, realm));
+     NSString *diagnostic = [realm installBackgroundBindings:String(backgroundSwiftBindings).createNSString().get() invoke:^NSString *(NSString *op, NSString *payload) {
+         RefPtr context = weakContext.get();
+         if (!context || !canEnterBackgroundBinding(*context))
+@@ -664,11 +706,12 @@ WebJavaSwiftCoreDocumentRealm *WorkerOrWorkletScriptController::ensureJavaSwiftC
+         RefPtr scope = weakScope.get();
+         return !scope || !scope->script() || scope->script()->isTerminatingExecution();
+     }]);
++    WeakObjCPtr weakRealm { m_javaSwiftCoreRealm.get() };
+     [m_javaSwiftCoreRealm configureResolver:^NSString *(NSString *specifier, NSString *base) {
+         RefPtr scope = weakScope.get();
+         if (!scope || !scope->script())
+             return nil;
+-        auto url = ScriptModuleLoader::mainWorldImportMap(*scope).resolve(String(specifier), URL { String(base) });
++        auto url = resolveSwiftImport(weakRealm.get().get(), String(specifier), URL { String(base) }, false);
+         return url.isValid() ? url.string().createNSString().autorelease() : nil;
+     } report:^(NSString *message) {
+         if (RefPtr scope = weakScope.get())
+@@ -734,10 +777,9 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+         if (!document)
+             return nil;
+         URL base { String(origin) };
+-        auto& map = ScriptModuleLoader::mainWorldImportMap(*document);
+-        auto url = map.resolve(String(specifier), document->baseURLForComplete(base));
++        auto url = ScriptModuleLoader::resolveSwiftDocumentImport(*document, String(specifier), document->baseURLForComplete(base));
+         if (url.isNull() && base.isAboutSrcDoc())
+-            url = map.resolve(String(specifier), document->fallbackBaseURL());
++            url = ScriptModuleLoader::resolveSwiftDocumentImport(*document, String(specifier), document->fallbackBaseURL());
+         return url.isNull() ? nil : url.string().createNSString().autorelease();
+     } report:^(NSString *diagnostic) {
+         if (RefPtr document = weakDocument.get())
+diff --git a/Source/WebCore/bindings/js/ScriptModuleLoader.cpp b/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
+index 65a6ec58e..7b921c199 100644
+--- a/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
++++ b/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
+@@ -80,33 +80,45 @@ ScriptModuleLoader::ScriptModuleLoader(ScriptExecutionContext* context, OwnerTyp
+ 
+ ScriptExecutionContext* ScriptModuleLoader::context() { return m_context.get(); }
+ 
+-// The Swift realm has no JSGlobalObject. Keep its import map with the WebCore
+-// loader for the lifetime of the document or worker, including Inspector access
+-// to that same world. Isolated worlds retain their own maps.
+-JSC::ImportMap& ScriptModuleLoader::mainWorldImportMap(ScriptExecutionContext& context)
++#if PLATFORM(MAC)
++static Document* swiftDocumentForGlobal(ScriptExecutionContext& context, JSC::JSGlobalObject& global)
++{
++    auto* document = dynamicDowncast<Document>(context);
++    auto* domGlobal = dynamicDowncast<JSDOMGlobalObject>(global);
++    return document && document->usesJavaSwiftCoreForPageScripts() && domGlobal && domGlobal->worldIsNormal()
++        && domGlobal->scriptExecutionContext() == document && document->globalObject() == domGlobal ? document : nullptr;
++}
++#endif
++
++static URL resolveImport(ScriptExecutionContext& context, JSC::JSGlobalObject& global, const String& specifier, const URL& base)
+ {
+ #if PLATFORM(MAC)
+-    ScriptModuleLoader* loader = nullptr;
+-    if (auto* document = dynamicDowncast<Document>(context); document && document->usesJavaSwiftCoreForPageScripts())
+-        loader = &document->moduleLoader();
+-    else if (auto* scope = dynamicDowncast<WorkerOrWorkletGlobalScope>(context); scope && scope->script() && scope->script()->usesJavaSwiftCore())
+-        loader = &scope->moduleLoader();
+-    if (loader) {
+-        if (!loader->m_javaSwiftCoreImportMap)
+-            loader->m_javaSwiftCoreImportMap = JSC::ImportMap::create();
+-        return *loader->m_javaSwiftCoreImportMap;
+-    }
++    if (auto* document = swiftDocumentForGlobal(context, global))
++        return ScriptModuleLoader::resolveSwiftDocumentImport(*document, specifier, base);
++#else
++    UNUSED_PARAM(context);
++#endif
++    return global.importMap().resolve(specifier, base);
++}
++
++static String moduleIntegrity(ScriptExecutionContext& context, JSC::JSGlobalObject& global, const URL& url)
++{
++#if PLATFORM(MAC)
++    if (auto* document = swiftDocumentForGlobal(context, global))
++        return ScriptModuleLoader::swiftDocumentIntegrity(*document, url);
++#else
++    UNUSED_PARAM(context);
+ #endif
+-    return context.globalObject()->importMap();
++    return global.importMap().integrityForURL(url);
+ }
+ 
+-static JSC::ImportMap& importMapForGlobal(ScriptExecutionContext& context, JSC::JSGlobalObject& global)
++String ScriptModuleLoader::integrityForModuleRoot(Document& document, const URL& url)
+ {
+ #if PLATFORM(MAC)
+-    if (auto* domGlobal = dynamicDowncast<JSDOMGlobalObject>(global); domGlobal && domGlobal->worldIsNormal() && context.globalObject() == domGlobal)
+-        return ScriptModuleLoader::mainWorldImportMap(context);
++    if (document.usesJavaSwiftCoreForPageScripts())
++        return swiftDocumentIntegrity(document, url);
+ #endif
+-    return global.importMap();
++    return document.globalObject()->importMap().integrityForURL(url);
+ }
+ 
+ ScriptModuleLoader::~ScriptModuleLoader()
+@@ -127,15 +139,15 @@ static bool NODELETE isRootModule(JSC::JSValue importerModuleKey)
+     return importerModuleKey.isSymbol() || importerModuleKey.isUndefined();
+ }
+ 
+-static Expected<URL, String> resolveModuleSpecifier(ScriptExecutionContext& context, ScriptModuleLoader::OwnerType ownerType, JSC::ImportMap& importMap, const String& specifier, const URL& originalBaseURL)
++static Expected<URL, String> resolveModuleSpecifier(ScriptExecutionContext& context, ScriptModuleLoader::OwnerType ownerType, JSC::JSGlobalObject& global, const String& specifier, const URL& originalBaseURL)
+ {
+     // https://html.spec.whatwg.org/multipage/webappapis.html#resolve-a-module-specifier
+ 
+     auto* document = ownerType == ScriptModuleLoader::OwnerType::Document ? &downcast<Document>(context) : nullptr;
+-    URL result = importMap.resolve(specifier, document ? document->baseURLForComplete(originalBaseURL) : originalBaseURL);
++    URL result = resolveImport(context, global, specifier, document ? document->baseURLForComplete(originalBaseURL) : originalBaseURL);
+     if (result.isNull()) {
+         if (document && originalBaseURL.isAboutSrcDoc()) {
+-            result = importMap.resolve(specifier, document->fallbackBaseURL());
++            result = resolveImport(context, global, specifier, document->fallbackBaseURL());
+             if (!result.isNull())
+                 return result;
+         }
+@@ -187,7 +199,7 @@ JSC::Identifier ScriptModuleLoader::resolve(JSC::JSGlobalObject* jsGlobalObject,
+             return JSC::Identifier::fromString(vm, asURL.string());
+     }
+ 
+-    auto result = resolveModuleSpecifier(*protect(m_context), m_ownerType, importMapForGlobal(*m_context, *jsGlobalObject), specifier, baseURL);
++    auto result = resolveModuleSpecifier(*protect(m_context), m_ownerType, *jsGlobalObject, specifier, baseURL);
+     if (!result) {
+         auto* error = JSC::createTypeError(jsGlobalObject, result.error());
+         ASSERT(error);
+@@ -409,9 +421,8 @@ JSC::JSPromise* ScriptModuleLoader::importModule(JSC::JSGlobalObject* jsGlobalOb
+             return rejectPromise(*protect(m_context), globalObject, ExceptionCode::TypeError, "Importer module key is not a Symbol or a String."_s);
+         }
+ 
+-        auto& importMap = importMapForGlobal(*m_context, globalObject);
+-        URL moduleURL = importMap.resolve(specifier, baseURL);
+-        parameters = ModuleFetchParameters::create(type, importMap.integrityForURL(moduleURL), /* isTopLevelModule */ true);
++        URL moduleURL = resolveImport(*m_context, globalObject, specifier, baseURL);
++        parameters = ModuleFetchParameters::create(type, moduleIntegrity(*m_context, globalObject, moduleURL), /* isTopLevelModule */ true);
+         auto destination = type == JSC::ScriptFetchParameters::JSON ? FetchOptions::Destination::Json : FetchOptions::Destination::Script;
+ 
+         if (sourceOrigin.fetcher()) {
+@@ -477,7 +488,7 @@ JSC::JSObject* ScriptModuleLoader::createImportMetaProperties(JSC::JSGlobalObjec
+         if (!context) [[unlikely]]
+             return JSC::throwVMTypeError(globalObject, scope);
+ 
+-        auto result = resolveModuleSpecifier(*context, ownerType, importMapForGlobal(*context, *domGlobalObject), specifier, responseURL);
++        auto result = resolveModuleSpecifier(*context, ownerType, *domGlobalObject, specifier, responseURL);
+         if (!result) [[unlikely]]
+             return JSC::throwVMTypeError(globalObject, scope, result.error());
+ 
+@@ -572,7 +583,7 @@ void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader,
+         }
+ 
+         auto* globalObject = context->globalObject();
+-        String integrity = globalObject ? importMapForGlobal(*context, *globalObject).integrityForURL(sourceURL) : String();
++        String integrity = globalObject ? moduleIntegrity(*context, *globalObject, sourceURL) : String();
+ 
+         if (auto* parameters = loader.parameters())
+             integrity = parameters->integrity();
+diff --git a/Source/WebCore/bindings/js/ScriptModuleLoader.h b/Source/WebCore/bindings/js/ScriptModuleLoader.h
+index f3b3ec1d3..ec8405396 100644
+--- a/Source/WebCore/bindings/js/ScriptModuleLoader.h
++++ b/Source/WebCore/bindings/js/ScriptModuleLoader.h
+@@ -52,6 +52,7 @@ class SourceOrigin;
+ 
+ namespace WebCore {
+ 
++class Document;
+ class JSDOMGlobalObject;
+ class ScriptExecutionContext;
+ 
+@@ -67,7 +68,12 @@ public:
+     UniqueRef<ScriptModuleLoader> shadowRealmLoader(JSC::JSGlobalObject* realmGlobal) const;
+ 
+     ScriptExecutionContext* context();
+-    static JSC::ImportMap& mainWorldImportMap(ScriptExecutionContext&);
++    static String integrityForModuleRoot(Document&, const URL&);
++#if PLATFORM(MAC)
++    static void registerSwiftImportMap(Document&, const String&, const URL&);
++    static URL resolveSwiftDocumentImport(Document&, const String&, const URL&);
++    static String swiftDocumentIntegrity(Document&, const URL&);
++#endif
+ 
+     JSC::Identifier resolve(JSC::JSGlobalObject*, JSC::JSModuleLoader*, JSC::JSValue moduleName, JSC::JSValue importerModuleKey, RefPtr<JSC::ScriptFetcher>, bool useImportMap);
+     JSC::JSPromise* fetch(JSC::JSGlobalObject*, JSC::JSModuleLoader*, JSC::JSValue moduleKey, RefPtr<JSC::ScriptFetchParameters>, RefPtr<JSC::ScriptFetcher>);
+@@ -84,9 +90,6 @@ private:
+     WeakPtr<ScriptExecutionContext> m_context;
+     MemoryCompactRobinHoodHashMap<String, URL> m_requestURLToResponseURLMap;
+     HashMap<Ref<ModuleScriptLoader>, RefPtr<DeferredPromise>> m_loaders;
+-#if PLATFORM(MAC)
+-    RefPtr<JSC::ImportMap> m_javaSwiftCoreImportMap;
+-#endif
+     OwnerType m_ownerType;
+     JSC::JSGlobalObject* m_shadowRealmGlobal { nullptr };
+ };
+diff --git a/Source/WebCore/dom/CollectionIndexCache.cpp b/Source/WebCore/dom/CollectionIndexCache.cpp
+index c9ca0d7c6..6668a6701 100644
+--- a/Source/WebCore/dom/CollectionIndexCache.cpp
++++ b/Source/WebCore/dom/CollectionIndexCache.cpp
+@@ -35,11 +35,13 @@ namespace WebCore {
+ 
+ void reportExtraMemoryAllocatedForCollectionIndexCache(size_t cost)
+ {
+-    JSC::VM& vm = commonVM();
++    auto* vm = commonVMOrNull();
++    if (!vm)
++        return;
+     JSC::JSLockHolder lock(vm);
+     // FIXME: Adopt reportExtraMemoryVisited, and switch to reportExtraMemoryAllocated.
+     // https://bugs.webkit.org/show_bug.cgi?id=142595
+-    vm.heap.deprecatedReportExtraMemory(cost);
++    vm->heap.deprecatedReportExtraMemory(cost);
+ }
+ 
+ }
+diff --git a/Source/WebCore/dom/ScriptElement.cpp b/Source/WebCore/dom/ScriptElement.cpp
+index e46661ae9..efbbad74a 100644
+--- a/Source/WebCore/dom/ScriptElement.cpp
++++ b/Source/WebCore/dom/ScriptElement.cpp
+@@ -446,7 +446,7 @@ bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosi
+         m_isExternalScript = true;
+         AtomString integrity = element->attributeWithoutSynchronization(HTMLNames::integrityAttr);
+         if (integrity.isNull())
+-            integrity = AtomString { ScriptModuleLoader::mainWorldImportMap(document.get()).integrityForURL(moduleScriptRootURL) };
++            integrity = AtomString { ScriptModuleLoader::integrityForModuleRoot(document.get(), moduleScriptRootURL) };
+         Ref script = LoadableModuleScript::create(LoadableModuleScript::IsInline::No, nonce, integrity, referrerPolicy(), fetchPriority(), crossOriginMode,
+             scriptCharset(), element->localName(), element->isInUserAgentShadowTree());
+ 
+@@ -468,15 +468,13 @@ bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosi
+     Ref script = LoadableModuleScript::create(LoadableModuleScript::IsInline::Yes, nonce, emptyAtom(), referrerPolicy(), fetchPriority(), crossOriginMode, scriptCharset(), element->localName(), element->isInUserAgentShadowTree());
+ 
+     TextPosition position = document->isInDocumentWrite() ? TextPosition() : scriptStartPosition;
+-    ScriptSourceCode sourceCode(sourceText, m_taintedOrigin, URL(document->url()), position, JSC::SourceProviderSourceType::Module, script.copyRef());
+-
+     ASSERT(document->contentSecurityPolicy());
+     {
+         CheckedRef contentSecurityPolicy = *document->contentSecurityPolicy();
+-        if (!contentSecurityPolicy->allowScriptForStrictDynamic(URL(), document->url(), m_startPosition.m_line, element->nonce(), script->parameters().integrity(), sourceCode.source(), m_parserInserted))
++        if (!contentSecurityPolicy->allowScriptForStrictDynamic(URL(), document->url(), m_startPosition.m_line, element->nonce(), script->parameters().integrity(), sourceText, m_parserInserted))
+             return false;
+ 
+-        if (!contentSecurityPolicy->allowInlineScript(document->url().string(), m_startPosition, sourceCode.source(), element, nonce, element->isInUserAgentShadowTree()))
++        if (!contentSecurityPolicy->allowInlineScript(document->url().string(), m_startPosition, sourceText, element, nonce, element->isInUserAgentShadowTree()))
+             return false;
+     }
+ 
+@@ -489,8 +487,10 @@ bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosi
+     }
+ #endif
+     m_loadableScript = script.copyRef();
+-    if (RefPtr frame = document->frame())
++    if (RefPtr frame = document->frame()) {
++        ScriptSourceCode sourceCode(sourceText, m_taintedOrigin, URL(document->url()), position, JSC::SourceProviderSourceType::Module, script.copyRef());
+         protect(frame->script())->loadModuleScript(script, sourceCode);
++    }
+     return true;
+ }
+ 
+diff --git a/Source/WebCore/dom/TrustedType.cpp b/Source/WebCore/dom/TrustedType.cpp
+index b2cae7769..dac8b0a44 100644
+--- a/Source/WebCore/dom/TrustedType.cpp
++++ b/Source/WebCore/dom/TrustedType.cpp
+@@ -113,16 +113,20 @@ ASCIILiteral trustedTypeToCallbackName(TrustedType trustedType)
+     return { };
+ }
+ 
+-// https://w3c.github.io/trusted-types/dist/spec/#process-value-with-a-default-policy-algorithm
+-Variant<std::monostate, Exception, Ref<TrustedHTML>, Ref<TrustedScript>, Ref<TrustedScriptURL>> processValueWithDefaultPolicy(ScriptExecutionContext& scriptExecutionContext, TrustedType expectedType, const String& input, const String& sink)
++static RefPtr<TrustedTypePolicy> defaultTrustedTypePolicy(ScriptExecutionContext& scriptExecutionContext)
+ {
+-    RefPtr<TrustedTypePolicy> protectedPolicy;
+     if (RefPtr document = dynamicDowncast<Document>(scriptExecutionContext)) {
+         if (RefPtr window = document->window())
+-            protectedPolicy = WindowOrWorkerGlobalScopeTrustedTypes::trustedTypes(*window)->defaultPolicy();
++            return WindowOrWorkerGlobalScopeTrustedTypes::trustedTypes(*window)->defaultPolicy();
+     } else if (RefPtr workerGlobalScope = dynamicDowncast<WorkerGlobalScope>(scriptExecutionContext))
+-        protectedPolicy = WindowOrWorkerGlobalScopeTrustedTypes::trustedTypes(*workerGlobalScope)->defaultPolicy();
++        return WindowOrWorkerGlobalScopeTrustedTypes::trustedTypes(*workerGlobalScope)->defaultPolicy();
++    return nullptr;
++}
+ 
++// https://w3c.github.io/trusted-types/dist/spec/#process-value-with-a-default-policy-algorithm
++Variant<std::monostate, Exception, Ref<TrustedHTML>, Ref<TrustedScript>, Ref<TrustedScriptURL>> processValueWithDefaultPolicy(ScriptExecutionContext& scriptExecutionContext, TrustedType expectedType, const String& input, const String& sink)
++{
++    RefPtr protectedPolicy = defaultTrustedTypePolicy(scriptExecutionContext);
+     if (!protectedPolicy)
+         return std::monostate();
+ 
+@@ -293,19 +297,23 @@ ExceptionOr<String> requireTrustedTypesForPreNavigationCheckPasses(ScriptExecuti
+     auto decodedURLString = PAL::decodeURLEscapeSequences(urlString);
+     auto scriptSource = decodedURLString.substring(javascriptSchemeLength);
+ 
+-    VM& vm = scriptExecutionContext.vm();
+-    auto throwScope = DECLARE_THROW_SCOPE(vm);
++    // A default JS policy needs its original exception scope. With no
++    // policy, apply WebCore's normal report-only/enforcement decision below.
++    if (defaultTrustedTypePolicy(scriptExecutionContext)) {
++        VM& vm = scriptExecutionContext.vm();
++        auto throwScope = DECLARE_THROW_SCOPE(vm);
+ 
+-    auto convertedScriptSource = processValueWithDefaultPolicy(scriptExecutionContext, expectedType, scriptSource, sink);
+-    if (std::holds_alternative<Exception>(convertedScriptSource))
+-        TRY_CLEAR_EXCEPTION(throwScope, WTF::move(std::get<Exception>(convertedScriptSource)));
+-    else if (!std::holds_alternative<std::monostate>(convertedScriptSource)) {
+-        auto stringifiedConvertedScriptSource = WTF::visit(TrustedTypeVisitor { }, convertedScriptSource);
++        auto convertedScriptSource = processValueWithDefaultPolicy(scriptExecutionContext, expectedType, scriptSource, sink);
++        if (std::holds_alternative<Exception>(convertedScriptSource))
++            TRY_CLEAR_EXCEPTION(throwScope, WTF::move(std::get<Exception>(convertedScriptSource)));
++        else if (!std::holds_alternative<std::monostate>(convertedScriptSource)) {
++            auto stringifiedConvertedScriptSource = WTF::visit(TrustedTypeVisitor { }, convertedScriptSource);
+ 
+-        auto newURL = URL(makeString("javascript:"_s, stringifiedConvertedScriptSource));
++            auto newURL = URL(makeString("javascript:"_s, stringifiedConvertedScriptSource));
+ 
+-        if (newURL.isValid())
+-            return String(newURL.string());
++            if (newURL.isValid())
++                return String(newURL.string());
++        }
+     }
+ 
+     auto allowMissingTrustedTypes = contentSecurityPolicy->allowMissingTrustedTypesForSinkGroup(trustedTypeToString(expectedType), sink, sinkGroup, scriptSource);
+diff --git a/Source/WebCore/fileapi/Blob.cpp b/Source/WebCore/fileapi/Blob.cpp
+index bd00721ca..8b73b688a 100644
+--- a/Source/WebCore/fileapi/Blob.cpp
++++ b/Source/WebCore/fileapi/Blob.cpp
+@@ -335,6 +335,16 @@ void Blob::arrayBuffer(DOMPromiseDeferred<IDLArrayBuffer>&& promise)
+     });
+ }
+ 
++void Blob::getSharedBuffer(CompletionHandler<void(ExceptionOr<Ref<SharedBuffer>>)>&& completionHandler)
++{
++    loadBlob(FileReaderLoader::ReadAsBinaryChunks, [completionHandler = WTF::move(completionHandler)](BlobLoader& loader) mutable {
++        if (auto error = loader.errorCode())
++            completionHandler(Exception { *error });
++        else
++            completionHandler(loader.takeSharedBuffer());
++    });
++}
++
+ void Blob::getArrayBuffer(CompletionHandler<void(ExceptionOr<Ref<JSC::ArrayBuffer>>)>&& completionHandler)
+ {
+     loadBlob(FileReaderLoader::ReadAsArrayBuffer, [completionHandler = WTF::move(completionHandler)](BlobLoader& blobLoader) mutable {
+diff --git a/Source/WebCore/fileapi/Blob.h b/Source/WebCore/fileapi/Blob.h
+index dc89ef43d..930490c1d 100644
+--- a/Source/WebCore/fileapi/Blob.h
++++ b/Source/WebCore/fileapi/Blob.h
+@@ -56,7 +56,7 @@ class DeferredPromise;
+ class FragmentedSharedBuffer;
+ class ReadableStream;
+ class ScriptExecutionContext;
+-class FragmentedSharedBuffer;
++class SharedBuffer;
+ class WebCoreOpaqueRoot;
+ 
+ struct IDLArrayBuffer;
+@@ -133,6 +133,7 @@ public:
+ 
+     void text(Ref<DeferredPromise>&&);
+     void arrayBuffer(DOMPromiseDeferred<IDLArrayBuffer>&&);
++    void getSharedBuffer(CompletionHandler<void(ExceptionOr<Ref<SharedBuffer>>)>&&);
+     void getArrayBuffer(CompletionHandler<void(ExceptionOr<Ref<JSC::ArrayBuffer>>)>&&);
+     void bytes(Ref<DeferredPromise>&&);
+     ExceptionOr<Ref<ReadableStream>> stream();
+diff --git a/Source/WebCore/fileapi/BlobLoader.h b/Source/WebCore/fileapi/BlobLoader.h
+index 32c5d6c9b..8c6ce7e1a 100644
+--- a/Source/WebCore/fileapi/BlobLoader.h
++++ b/Source/WebCore/fileapi/BlobLoader.h
+@@ -57,6 +57,7 @@ public:
+     bool isLoading() const { return m_loader && m_completeCallback; }
+     String stringResult() const { return m_loader ? m_loader->stringResult() : String(); }
+     RefPtr<JSC::ArrayBuffer> arrayBufferResult() const { return m_loader ? m_loader->arrayBufferResult() : nullptr; }
++    Ref<SharedBuffer> takeSharedBuffer() { return m_binaryChunks.takeBufferAsContiguous(); }
+     std::optional<ExceptionCode> errorCode() const { return m_loader ? m_loader->errorCode() : std::nullopt; }
+ 
+ private:
+@@ -64,6 +65,7 @@ private:
+ 
+     void didStartLoading() final { }
+     void didReceiveData() final { }
++    void didReceiveBinaryChunk(const SharedBuffer& buffer) final { m_binaryChunks.append(buffer); }
+ 
+     void didFinishLoading() final;
+     void didFail(ExceptionCode errorCode) final;
+@@ -71,6 +73,7 @@ private:
+ 
+     const RefPtr<FileReaderLoader> m_loader;
+     CompleteCallback m_completeCallback;
++    SharedBufferBuilder m_binaryChunks;
+ };
+ 
+ inline BlobLoader::BlobLoader(CompleteCallback&& completeCallback)
+diff --git a/Source/WebCore/html/BaseTextInputType.cpp b/Source/WebCore/html/BaseTextInputType.cpp
+index ce3450eda..c7a3e1b02 100644
+--- a/Source/WebCore/html/BaseTextInputType.cpp
++++ b/Source/WebCore/html/BaseTextInputType.cpp
+@@ -48,27 +48,36 @@ bool BaseTextInputType::patternMismatch(StringView value) const
+     if (rawPattern.isNull() || value.isEmpty())
+         return false;
+ 
+-    JSC::Yarr::RegularExpression regex(rawPattern, { JSC::Yarr::Flags::UnicodeSets }, JSC::Yarr::MatchMode::EntireInput);
+-    if (!regex.isValid()) {
++    auto invalidPattern = [&] {
+         protect(element->document())->addConsoleMessage(MessageSource::Other, MessageLevel::Warning, makeString("Pattern attribute value '"_s, rawPattern, "' is not a valid regular expression."_s));
+         return false;
+-    }
+-
+-    auto valuePatternMismatch = [&regex](auto value) {
+-        int matchLength = 0;
+-        int valueLength = value.length();
+-        int matchOffset = regex.match(value, 0, &matchLength);
+-        return matchOffset || matchLength != valueLength;
+     };
+ 
+-    if (isEmailField() && element->multiple()) {
+-        for (auto splitValue : value.split(',')) {
+-            if (valuePatternMismatch(splitValue))
+-                return true;
++    auto mismatch = [&](auto&& matches) {
++        if (isEmailField() && element->multiple()) {
++            for (auto item : value.split(',')) {
++                if (!matches(item))
++                    return true;
++            }
++            return false;
+         }
+-        return false;
++        return !matches(value);
++    };
++#if PLATFORM(MAC)
++    if (element->document().usesJavaSwiftCoreForPageScripts()) {
++        auto pattern = compileSwiftFormPattern(rawPattern, "v"_s);
++        if (!pattern)
++            return invalidPattern();
++        return mismatch([&](StringView item) { return swiftFormPatternMatches(pattern.get(), item); });
+     }
+-    return valuePatternMismatch(value);
++#endif
++    JSC::Yarr::RegularExpression regex(rawPattern, { JSC::Yarr::Flags::UnicodeSets }, JSC::Yarr::MatchMode::EntireInput);
++    if (!regex.isValid())
++        return invalidPattern();
++    return mismatch([&](StringView item) {
++        int matchLength = 0;
++        return !regex.match(item, 0, &matchLength) && matchLength == static_cast<int>(item.length());
++    });
+ }
+ 
+ bool BaseTextInputType::supportsPlaceholder() const
+diff --git a/Source/WebCore/html/BaseTextInputType.h b/Source/WebCore/html/BaseTextInputType.h
+index ea904cc72..d87b62cde 100644
+--- a/Source/WebCore/html/BaseTextInputType.h
++++ b/Source/WebCore/html/BaseTextInputType.h
+@@ -33,6 +33,10 @@
+ #include "TextFieldInputType.h"
+ #include <wtf/TZoneMalloc.h>
+ 
++#if PLATFORM(MAC)
++OBJC_CLASS WebJavaSwiftCoreFormPattern;
++#endif
++
+ namespace WebCore {
+ 
+ // Base of email, password, search, tel, text, and URL types.
+@@ -44,6 +48,10 @@ public:
+     bool patternMismatch(StringView) const final;
+ 
+ protected:
++#if PLATFORM(MAC)
++    static RetainPtr<WebJavaSwiftCoreFormPattern> compileSwiftFormPattern(StringView pattern, const String& flags);
++    static bool swiftFormPatternMatches(WebJavaSwiftCoreFormPattern*, StringView);
++#endif
+     explicit BaseTextInputType(Type type, HTMLInputElement& element)
+         : TextFieldInputType(type, element)
+     {
+diff --git a/Source/WebCore/html/EmailInputType.cpp b/Source/WebCore/html/EmailInputType.cpp
+index 2aefa769f..88b88dfe2 100644
+--- a/Source/WebCore/html/EmailInputType.cpp
++++ b/Source/WebCore/html/EmailInputType.cpp
+@@ -68,10 +68,19 @@ bool EmailInputType::typeMismatchFor(StringView value) const
+     ASSERT(element());
+     if (value.isEmpty())
+         return false;
++    auto validAddress = [&](StringView address) {
++#if PLATFORM(MAC)
++        if (element()->document().usesJavaSwiftCoreForPageScripts()) {
++            static NeverDestroyed pattern = compileSwiftFormPattern(emailPattern, "i"_s);
++            return swiftFormPatternMatches(pattern.get().get(), address);
++        }
++#endif
++        return isValidEmailAddress(address);
++    };
+     if (!element()->multiple())
+-        return !isValidEmailAddress(value);
++        return !validAddress(value);
+     for (auto address : value.splitAllowingEmptyEntries(',')) {
+-        if (!isValidEmailAddress(address.trim(isASCIIWhitespace<char16_t>)))
++        if (!validAddress(address.trim(isASCIIWhitespace<char16_t>)))
+             return true;
+     }
+     return false;
+diff --git a/Source/WebCore/html/HTMLImageLoader.cpp b/Source/WebCore/html/HTMLImageLoader.cpp
+index 232f3417d..37a48f499 100644
+--- a/Source/WebCore/html/HTMLImageLoader.cpp
++++ b/Source/WebCore/html/HTMLImageLoader.cpp
+@@ -86,13 +86,12 @@ void HTMLImageLoader::notifyFinished(CachedResource&, const NetworkLoadMetrics&
+     ImageLoader::notifyFinished(cachedImage, metrics, loadWillContinueInAnotherProcess);
+ 
+     bool loadError = cachedImage->errorOccurred() || cachedImage->response().httpStatusCode() >= httpStatus400BadRequest;
+-    if (!loadError) {
+-        if (!element().isConnected()) {
+-            JSC::VM& vm = commonVM();
++    if (!loadError && !element().isConnected()) {
++        if (auto* vm = commonVMOrNull()) {
+             JSC::JSLockHolder lock(vm);
+             // FIXME: Adopt reportExtraMemoryVisited, and switch to reportExtraMemoryAllocated.
+             // https://bugs.webkit.org/show_bug.cgi?id=142595
+-            vm.heap.deprecatedReportExtraMemory(cachedImage->encodedSize());
++            vm->heap.deprecatedReportExtraMemory(cachedImage->encodedSize());
+         }
+     }
+ 
+diff --git a/Source/WebCore/html/HTMLMediaElement.cpp b/Source/WebCore/html/HTMLMediaElement.cpp
+index ddd6a6948..86a44f3e5 100644
+--- a/Source/WebCore/html/HTMLMediaElement.cpp
++++ b/Source/WebCore/html/HTMLMediaElement.cpp
+@@ -1282,14 +1282,16 @@ void HTMLMediaElement::pauseAfterDetachedTask()
+ 
+     size_t extraMemoryCost = player->extraMemoryCost();
+     if (extraMemoryCost > m_reportedExtraMemoryCost) {
+-        JSC::VM& vm = commonVM();
++        auto* vm = commonVMOrNull();
++        if (!vm)
++            return;
+         JSC::JSLockHolder lock(vm);
+ 
+         size_t extraMemoryCostDelta = extraMemoryCost - m_reportedExtraMemoryCost;
+         m_reportedExtraMemoryCost = extraMemoryCost;
+         // FIXME: Adopt reportExtraMemoryVisited, and switch to reportExtraMemoryAllocated.
+         // https://bugs.webkit.org/show_bug.cgi?id=142595
+-        vm.heap.deprecatedReportExtraMemory(extraMemoryCostDelta);
++        vm->heap.deprecatedReportExtraMemory(extraMemoryCostDelta);
+     }
+ }
+ 
+diff --git a/Source/WebCore/page/MemoryRelease.cpp b/Source/WebCore/page/MemoryRelease.cpp
+index 3def80124..ff1f253b5 100644
+--- a/Source/WebCore/page/MemoryRelease.cpp
++++ b/Source/WebCore/page/MemoryRelease.cpp
+@@ -275,10 +275,12 @@ void logMemoryStatistics(LogMemoryStatisticsReason reason)
+         return;
+ #endif
+ 
+-    auto& vm = commonVM();
++    auto* vm = commonVMOrNull();
++    if (!vm)
++        return;
+     JSC::JSLockHolder locker(vm);
+     RELEASE_LOG(MemoryPressure, "Live JavaScript objects at time of %" PUBLIC_LOG_STRING ":", description.characters());
+-    for (auto& it : vm.heap.objectTypeCounts())
++    for (auto& it : vm->heap.objectTypeCounts())
+         RELEASE_LOG(MemoryPressure, "  %" PUBLIC_LOG_STRING ": %d", it.key.characters(), it.value);
+ }
+ #endif

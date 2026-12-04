@@ -1,0 +1,184 @@
+diff --git a/Source/JavaScriptCore/inspector/agents/InspectorAgent.h b/Source/JavaScriptCore/inspector/agents/InspectorAgent.h
+--- a/Source/JavaScriptCore/inspector/agents/InspectorAgent.h
++++ b/Source/JavaScriptCore/inspector/agents/InspectorAgent.h
+@@ -29,25 +29,26 @@
+ 
+ #pragma once
+ 
+-#include <JavaScriptCore/InspectorAgentBase.h>
++#include <JavaScriptCore/InspectorProtocolAgent.h>
+ #include <JavaScriptCore/InspectorBackendDispatchers.h>
+ #include <JavaScriptCore/InspectorFrontendDispatchers.h>
+ #include <wtf/CheckedPtr.h>
+ #include <wtf/Forward.h>
++#include <wtf/Function.h>
+ #include <wtf/TZoneMalloc.h>
+ #include <wtf/Vector.h>
+ 
+ namespace Inspector {
+ 
+ class BackendDispatcher;
+-class InspectorEnvironment;
++class FrontendRouter;
+ 
+ class JS_EXPORT_PRIVATE InspectorAgent final : public InspectorAgentBase, public InspectorBackendDispatcherHandler, public CanMakeCheckedPtr<InspectorAgent> {
+     WTF_MAKE_NONCOPYABLE(InspectorAgent);
+     WTF_MAKE_TZONE_ALLOCATED(InspectorAgent);
+     WTF_OVERRIDE_DELETE_FOR_CHECKED_PTR(InspectorAgent);
+ public:
+-    InspectorAgent(AgentContext&);
++    InspectorAgent(FrontendRouter&, BackendDispatcher&, Function<void()>&& frontendInitialized);
+     ~InspectorAgent() final;
+ 
+     // InspectorAgentBase
+@@ -65,7 +66,7 @@
+     void evaluateForTestInFrontend(const String& script);
+ 
+ private:
+-    WeakRef<InspectorEnvironment> m_environment;
++    Function<void()> m_frontendInitialized;
+     const UniqueRef<InspectorFrontendDispatcher> m_frontendDispatcher;
+     const Ref<InspectorBackendDispatcher> m_backendDispatcher;
+ 
+diff --git a/Source/JavaScriptCore/inspector/agents/InspectorAgent.cpp b/Source/JavaScriptCore/inspector/agents/InspectorAgent.cpp
+--- a/Source/JavaScriptCore/inspector/agents/InspectorAgent.cpp
++++ b/Source/JavaScriptCore/inspector/agents/InspectorAgent.cpp
+@@ -31,7 +31,7 @@
+ #include "config.h"
+ #include "InspectorAgent.h"
+ 
+-#include "InspectorEnvironment.h"
++#include "InspectorFrontendRouter.h"
+ #include <wtf/JSONValues.h>
+ #include <wtf/TZoneMallocInlines.h>
+ 
+@@ -39,11 +39,11 @@
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(InspectorAgent);
+ 
+-InspectorAgent::InspectorAgent(AgentContext& context)
++InspectorAgent::InspectorAgent(FrontendRouter& frontend, BackendDispatcher& backend, Function<void()>&& frontendInitialized)
+     : InspectorAgentBase("Inspector"_s)
+-    , m_environment(context.environment)
+-    , m_frontendDispatcher(makeUniqueRef<InspectorFrontendDispatcher>(context.frontendRouter))
+-    , m_backendDispatcher(InspectorBackendDispatcher::create(context.backendDispatcher, this))
++    , m_frontendInitialized(WTF::move(frontendInitialized))
++    , m_frontendDispatcher(makeUniqueRef<InspectorFrontendDispatcher>(frontend))
++    , m_backendDispatcher(InspectorBackendDispatcher::create(Ref { backend }, this))
+ {
+ }
+ 
+@@ -84,7 +84,7 @@
+ 
+ Protocol::ErrorStringOr<void> InspectorAgent::initialized()
+ {
+-    protect(m_environment)->frontendInitialized();
++    m_frontendInitialized();
+ 
+     return { };
+ }
+diff --git a/Source/JavaScriptCore/inspector/JSGlobalObjectInspectorController.cpp b/Source/JavaScriptCore/inspector/JSGlobalObjectInspectorController.cpp
+--- a/Source/JavaScriptCore/inspector/JSGlobalObjectInspectorController.cpp
++++ b/Source/JavaScriptCore/inspector/JSGlobalObjectInspectorController.cpp
+@@ -277,8 +277,9 @@
+ InspectorAgent& JSGlobalObjectInspectorController::ensureInspectorAgent()
+ {
+     if (!m_inspectorAgent) {
+-        auto context = jsAgentContext();
+-        auto inspectorAgent = makeUniqueRef<InspectorAgent>(context);
++        auto inspectorAgent = makeUniqueRef<InspectorAgent>(m_frontendRouter.get(), m_backendDispatcher.get(), [environment = WeakRef<InspectorEnvironment> { *this }] {
++            protect(environment)->frontendInitialized();
++        });
+         m_inspectorAgent = inspectorAgent.ptr();
+         m_agents.append(WTF::move(inspectorAgent));
+     }
+diff --git a/Source/WebCore/inspector/PageInspectorController.cpp b/Source/WebCore/inspector/PageInspectorController.cpp
+--- a/Source/WebCore/inspector/PageInspectorController.cpp
++++ b/Source/WebCore/inspector/PageInspectorController.cpp
+@@ -455,8 +455,9 @@
+ InspectorAgent& PageInspectorController::ensureInspectorAgent()
+ {
+     if (!m_inspectorAgent) {
+-        auto pageContext = pageAgentContext();
+-        auto inspectorAgent = makeUniqueRef<InspectorAgent>(pageContext);
++        auto inspectorAgent = makeUniqueRef<InspectorAgent>(m_frontendRouter.get(), m_backendDispatcher.get(), [environment = WeakRef<InspectorEnvironment> { *this }] {
++            protect(environment)->frontendInitialized();
++        });
+         m_inspectorAgent = inspectorAgent.ptr();
+         m_instrumentingAgents->setPersistentInspectorAgent(m_inspectorAgent.get());
+         m_agents.append(WTF::move(inspectorAgent));
+diff --git a/Source/WebCore/inspector/WorkerInspectorController.cpp b/Source/WebCore/inspector/WorkerInspectorController.cpp
+--- a/Source/WebCore/inspector/WorkerInspectorController.cpp
++++ b/Source/WebCore/inspector/WorkerInspectorController.cpp
+@@ -228,7 +228,9 @@
+     m_agents.append(makeUniqueRef<WorkerRuntimeAgent>(workerContext));
+ 
+     if (is<ServiceWorkerGlobalScope>(m_globalScope)) {
+-        m_agents.append(makeUniqueRef<InspectorAgent>(workerContext));
++        m_agents.append(makeUniqueRef<InspectorAgent>(m_frontendRouter.get(), m_backendDispatcher.get(), [environment = WeakRef<InspectorEnvironment> { *this }] {
++            protect(environment)->frontendInitialized();
++        }));
+         m_agents.append(makeUniqueRef<ServiceWorkerAgent>(workerContext));
+         m_agents.append(makeUniqueRef<WorkerNetworkAgent>(workerContext));
+     }
+diff --git a/Source/JavaScriptCore/Sources.txt b/Source/JavaScriptCore/Sources.txt
+--- a/Source/JavaScriptCore/Sources.txt
++++ b/Source/JavaScriptCore/Sources.txt
+@@ -601,7 +601,6 @@
+ inspector/ScriptCallStackFactory.cpp
+ inspector/ScriptFunctionCall.cpp
+ 
+-inspector/agents/InspectorAgent.cpp
+ inspector/agents/InspectorAuditAgent.cpp
+ inspector/agents/InspectorConsoleAgentJavaScript.cpp
+ inspector/agents/InspectorDebuggerAgent.cpp
+diff --git a/Source/JavaScriptCore/SourcesInspectorProtocol.txt b/Source/JavaScriptCore/SourcesInspectorProtocol.txt
+--- a/Source/JavaScriptCore/SourcesInspectorProtocol.txt
++++ b/Source/JavaScriptCore/SourcesInspectorProtocol.txt
+@@ -12,3 +12,4 @@
+ inspector/ConsoleMessage.cpp
+ inspector/IdentifiersFactory.cpp
+ inspector/agents/InspectorConsoleAgent.cpp
++inspector/agents/InspectorAgent.cpp
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -2448,6 +2448,7 @@
+ 			isa = PBXBuildFile;
+ 			fileRef = 52335628225EB8E900268BD2 /* CPU.cpp */;
+ 		};
++		4A5346410000000000000001 /* InspectorAgent.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5CEEE12187F3BAD00E55C99 /* InspectorAgent.cpp */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXBuildRule section */
+@@ -14230,6 +14231,7 @@
+ 				"$(SRCROOT)/inspector/IdentifiersFactory.h",
+ 				"$(SRCROOT)/runtime/ConsoleTypes.h",
+ 				"$(SRCROOT)/inspector/agents/InspectorConsoleAgent.h",
++				"$(SRCROOT)/inspector/agents/InspectorAgent.h",
+ 			);
+ 			outputPaths = (
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/JSExportMacros.h",
+@@ -14264,11 +14266,12 @@
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/IdentifiersFactory.h",
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/ConsoleTypes.h",
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorConsoleAgent.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorAgent.h",
+ 			);
+ 			name = "Prepare Protocol Headers";
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/sh;
+-			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\nln -sf \"$SCRIPT_INPUT_FILE_9\" \"$SCRIPT_OUTPUT_FILE_9\"\nln -sf \"$SCRIPT_INPUT_FILE_10\" \"$SCRIPT_OUTPUT_FILE_10\"\nln -sf \"$SCRIPT_INPUT_FILE_11\" \"$SCRIPT_OUTPUT_FILE_11\"\nln -sf \"$SCRIPT_INPUT_FILE_12\" \"$SCRIPT_OUTPUT_FILE_12\"\nln -sf \"$SCRIPT_INPUT_FILE_13\" \"$SCRIPT_OUTPUT_FILE_13\"\nln -sf \"$SCRIPT_INPUT_FILE_14\" \"$SCRIPT_OUTPUT_FILE_14\"\nln -sf \"$SCRIPT_INPUT_FILE_15\" \"$SCRIPT_OUTPUT_FILE_15\"\nln -sf \"$SCRIPT_INPUT_FILE_16\" \"$SCRIPT_OUTPUT_FILE_16\"\nln -sf \"$SCRIPT_INPUT_FILE_17\" \"$SCRIPT_OUTPUT_FILE_17\"\nln -sf \"$SCRIPT_INPUT_FILE_18\" \"$SCRIPT_OUTPUT_FILE_18\"\nln -sf \"$SCRIPT_INPUT_FILE_19\" \"$SCRIPT_OUTPUT_FILE_19\"\nln -sf \"$SCRIPT_INPUT_FILE_20\" \"$SCRIPT_OUTPUT_FILE_20\"\nln -sf \"$SCRIPT_INPUT_FILE_21\" \"$SCRIPT_OUTPUT_FILE_21\"\nln -sf \"$SCRIPT_INPUT_FILE_22\" \"$SCRIPT_OUTPUT_FILE_22\"\nln -sf \"$SCRIPT_INPUT_FILE_23\" \"$SCRIPT_OUTPUT_FILE_23\"\nln -sf \"$SCRIPT_INPUT_FILE_24\" \"$SCRIPT_OUTPUT_FILE_24\"\nln -sf \"$SCRIPT_INPUT_FILE_25\" \"$SCRIPT_OUTPUT_FILE_25\"\nln -sf \"$SCRIPT_INPUT_FILE_26\" \"$SCRIPT_OUTPUT_FILE_26\"\nln -sf \"$SCRIPT_INPUT_FILE_27\" \"$SCRIPT_OUTPUT_FILE_27\"\nln -sf \"$SCRIPT_INPUT_FILE_28\" \"$SCRIPT_OUTPUT_FILE_28\"\nln -sf \"$SCRIPT_INPUT_FILE_29\" \"$SCRIPT_OUTPUT_FILE_29\"\nln -sf \"$SCRIPT_INPUT_FILE_30\" \"$SCRIPT_OUTPUT_FILE_30\"\nln -sf \"$SCRIPT_INPUT_FILE_31\" \"$SCRIPT_OUTPUT_FILE_31\"\n";
++			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\nln -sf \"$SCRIPT_INPUT_FILE_9\" \"$SCRIPT_OUTPUT_FILE_9\"\nln -sf \"$SCRIPT_INPUT_FILE_10\" \"$SCRIPT_OUTPUT_FILE_10\"\nln -sf \"$SCRIPT_INPUT_FILE_11\" \"$SCRIPT_OUTPUT_FILE_11\"\nln -sf \"$SCRIPT_INPUT_FILE_12\" \"$SCRIPT_OUTPUT_FILE_12\"\nln -sf \"$SCRIPT_INPUT_FILE_13\" \"$SCRIPT_OUTPUT_FILE_13\"\nln -sf \"$SCRIPT_INPUT_FILE_14\" \"$SCRIPT_OUTPUT_FILE_14\"\nln -sf \"$SCRIPT_INPUT_FILE_15\" \"$SCRIPT_OUTPUT_FILE_15\"\nln -sf \"$SCRIPT_INPUT_FILE_16\" \"$SCRIPT_OUTPUT_FILE_16\"\nln -sf \"$SCRIPT_INPUT_FILE_17\" \"$SCRIPT_OUTPUT_FILE_17\"\nln -sf \"$SCRIPT_INPUT_FILE_18\" \"$SCRIPT_OUTPUT_FILE_18\"\nln -sf \"$SCRIPT_INPUT_FILE_19\" \"$SCRIPT_OUTPUT_FILE_19\"\nln -sf \"$SCRIPT_INPUT_FILE_20\" \"$SCRIPT_OUTPUT_FILE_20\"\nln -sf \"$SCRIPT_INPUT_FILE_21\" \"$SCRIPT_OUTPUT_FILE_21\"\nln -sf \"$SCRIPT_INPUT_FILE_22\" \"$SCRIPT_OUTPUT_FILE_22\"\nln -sf \"$SCRIPT_INPUT_FILE_23\" \"$SCRIPT_OUTPUT_FILE_23\"\nln -sf \"$SCRIPT_INPUT_FILE_24\" \"$SCRIPT_OUTPUT_FILE_24\"\nln -sf \"$SCRIPT_INPUT_FILE_25\" \"$SCRIPT_OUTPUT_FILE_25\"\nln -sf \"$SCRIPT_INPUT_FILE_26\" \"$SCRIPT_OUTPUT_FILE_26\"\nln -sf \"$SCRIPT_INPUT_FILE_27\" \"$SCRIPT_OUTPUT_FILE_27\"\nln -sf \"$SCRIPT_INPUT_FILE_28\" \"$SCRIPT_OUTPUT_FILE_28\"\nln -sf \"$SCRIPT_INPUT_FILE_29\" \"$SCRIPT_OUTPUT_FILE_29\"\nln -sf \"$SCRIPT_INPUT_FILE_30\" \"$SCRIPT_OUTPUT_FILE_30\"\nln -sf \"$SCRIPT_INPUT_FILE_31\" \"$SCRIPT_OUTPUT_FILE_31\"\nln -sf \"$SCRIPT_INPUT_FILE_32\" \"$SCRIPT_OUTPUT_FILE_32\"\n";
+ 		};
+ 		4A5353570000000000000006 /* Prepare Runtime Headers */ = {
+ 			isa = PBXShellScriptBuildPhase;
+@@ -14674,7 +14677,7 @@
+ 		4A5349500000000000000003 /* Protocol Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */, 4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */, 4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */, 4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */, 4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */, 4A5352490000000000000000 /* RemoteAutomationTarget.cpp in Sources */, 4A5352490000000000000001 /* RemoteControllableTarget.cpp in Sources */, 4A5352490000000000000002 /* RemoteInspectionTarget.cpp in Sources */, 4A5352490000000000000003 /* RemoteInspector.cpp in Sources */, 4A5352490000000000000004 /* RemoteConnectionToTargetCocoa.mm in Sources */, 4A5352490000000000000005 /* RemoteInspectorCocoa.mm in Sources */, 4A5352490000000000000006 /* RemoteInspectorXPCConnection.mm in Sources */, 4A5352490000000000000007 /* JSRemoteInspectorPolicy.cpp in Sources */, 4A5354410000000000000000 /* InspectorAgentRegistry.cpp in Sources */, 4A5354410000000000000001 /* InspectorTarget.cpp in Sources */, 4A5354410000000000000002 /* InspectorTargetAgent.cpp in Sources */, 4A5354460000000000000000 /* ScriptCallFrame.cpp in Sources */, 4A5354460000000000000001 /* ScriptCallStack.cpp in Sources */, 4A5354460000000000000002 /* AsyncStackTrace.cpp in Sources */, 4A53434D0000000000000000 /* ConsoleMessage.cpp in Sources */, 4A53434D0000000000000001 /* IdentifiersFactory.cpp in Sources */, 4A5343410000000000000000 /* InspectorConsoleAgent.cpp in Sources */,);
++			files = (4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */, 4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */, 4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */, 4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */, 4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */, 4A5352490000000000000000 /* RemoteAutomationTarget.cpp in Sources */, 4A5352490000000000000001 /* RemoteControllableTarget.cpp in Sources */, 4A5352490000000000000002 /* RemoteInspectionTarget.cpp in Sources */, 4A5352490000000000000003 /* RemoteInspector.cpp in Sources */, 4A5352490000000000000004 /* RemoteConnectionToTargetCocoa.mm in Sources */, 4A5352490000000000000005 /* RemoteInspectorCocoa.mm in Sources */, 4A5352490000000000000006 /* RemoteInspectorXPCConnection.mm in Sources */, 4A5352490000000000000007 /* JSRemoteInspectorPolicy.cpp in Sources */, 4A5354410000000000000000 /* InspectorAgentRegistry.cpp in Sources */, 4A5354410000000000000001 /* InspectorTarget.cpp in Sources */, 4A5354410000000000000002 /* InspectorTargetAgent.cpp in Sources */, 4A5354460000000000000000 /* ScriptCallFrame.cpp in Sources */, 4A5354460000000000000001 /* ScriptCallStack.cpp in Sources */, 4A5354460000000000000002 /* AsyncStackTrace.cpp in Sources */, 4A53434D0000000000000000 /* ConsoleMessage.cpp in Sources */, 4A53434D0000000000000001 /* IdentifiersFactory.cpp in Sources */, 4A5343410000000000000000 /* InspectorConsoleAgent.cpp in Sources */, 4A5346410000000000000001 /* InspectorAgent.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ 		4A5353570000000000000005 /* Sources */ = {

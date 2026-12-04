@@ -1,0 +1,68 @@
+JavaSwiftCore upstream test run | December 1, 2026
+
+The Swift interpreter was tested against the public WebKit-7625.2.8.11.9 release.
+WebKit commit 5e62f67e97ebccc9da92e1ab166cfe640767dea4
+Bundled Test262 commit 4249661388e5d3f92a85186213da140a6481490f
+macOS 27.2.1 arm64, Apple Swift 6.4.2, system JSC framework 22625.2.8.11.9
+
+Suite                                     Invocations     Passed     Failed
+JSC full stress matrix                        117,332        899    116,433
+JSC interpreter profile                        25,045        163     24,882
+WebKit's bundled Test262                      102,362          2    102,360
+
+The two stress profiles overlap. Counts are per upstream test/configuration pair.
+The full matrix logged 0 configurations without a final result. The interpreter profile logged 0.
+WebKit explicitly logged skips for 283 distinct names in the full matrix and 505 in the interpreter profile. Additional inapplicable modes may be filtered during scheduling.
+
+Test262
+The driver ran 102,362 scenarios across 53,293 test files, with zero files skipped.
+102,330 failed loading the standard test harness at a function declaration before the test body ran.
+The 32 raw cases bypassed the prelude. Two passed and 30 failed.
+Both passing raw cases check early SyntaxError for assignment to eval in strict mode.
+Both were also checked independently with the release swiftjs CLI and JIT-disabled system JSC.
+
+Interpreting upstream stress passes
+Full matrix
+  2  no unsupported-feature diagnostic
+  892  upstream expected-failure path accepted adapter failure
+  5  upstream helper reports unsupported instrumentation
+Interpreter profile
+  1  no unsupported-feature diagnostic
+  157  upstream expected-failure path accepted adapter failure
+  5  upstream helper reports unsupported instrumentation
+The clean interpreter-profile pass evaluates x = -0 (JSONP-negative-0.js). Its value also matched JIT-disabled system JSC independently.
+The full matrix also passed a comment-only script with a non-Latin sourceURL (directive-includes-non-latin1.js).
+Both of these full-matrix cases matched native JSC in a separate JIT-disabled run.
+The per-configuration TSV files include the upstream plan ID, exit status, verdict, first output line and pass annotation.
+For duplicate upstream names, WebKit shares the .out path, so the table omits the ambiguous output line.
+
+Native suites
+The top-level WebKit driver attempted seven native invocations. The six executable names were
+testmasm, testair, testb3, testdfg, testapi (twice), and testwasmdebugger.
+These require native JSC implementations. The standalone Swift product supplies none of these binaries.
+
+Method
+The test-only shell in shell-adapter.swift was compiled with the project's Sources/Interpreter/*.swift,
+-O, -swift-version 6, -strict-memory-safety and -warnings-as-errors. It evaluates each script through the same evaluate() used by swiftjs.
+The adapter handles script files, strict scripts and named exceptions. It fails on unsupported
+features, additional scripts requiring a shared realm, modules, and unimplemented shell modes.
+Common validation switches are accepted as launch metadata. The Swift engine has no JIT.
+Upstream verdicts are measured against WebKit's expectations. The native JSC engine did not execute the stress corpus.
+The installed JSC version was used to select the WebKit release and to verify both Test262 successes and both clean stress cases.
+
+All Test262 scenarios ran with --ignore-config --ignore-expectations --child-processes 8.
+The full run used Tools/Scripts/run-javascriptcore-tests with --root=<adapter product> --no-build
+--no-copy --no-fail-fast --no-retry --max-timeout=10 --child-processes=10.
+The companion run also selected --jsc-stress --mozilla-tests --no-jit-stress-tests with 6 child processes.
+Both used the default stress suite manifests, with WebKit's normal platform and feature selection.
+Two changes to the cached driver are recorded in swift-profile.patch. The Swift shell declares the
+JSC-specific SecAccel3 feature absent. The logger escapes percent signs in test names for awk.
+All upstream tests and expectations were used as checked in at the pinned revision.
+
+Files
+jsc-stress-results.tsv.gz        One row per full-matrix invocation
+nojit-stress-results.tsv.gz      One row per interpreter-profile invocation
+test262-results.yaml.gz          Full per-scenario Test262 records from WebKit
+*-summary.json                  Counts, passing cases and diagnostics
+shell-adapter.swift             Exact test shell source
+swift-profile.patch             Cached driver changes

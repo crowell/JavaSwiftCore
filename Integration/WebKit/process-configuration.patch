@@ -1,0 +1,806 @@
+diff --git a/Source/JavaScriptCore/runtime/ProcessConfigurationSource.h b/Source/JavaScriptCore/runtime/ProcessConfigurationSource.h
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/runtime/ProcessConfigurationSource.h
+@@ -0,0 +1,41 @@
++/*
++ * Copyright (C) 2011-2025 Apple Inc. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE INC. OR
++ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
++ */
++
++#pragma once
++
++#include <wtf/Platform.h>
++
++// In this profile the XPC bootstrap applies process policy before an engine exists.
++#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
++#define USE_SHARED_WEBKIT_PROCESS_CONFIGURATION 1
++#else
++#define USE_SHARED_WEBKIT_PROCESS_CONFIGURATION 0
++#endif
++
++#if (USE_SHARED_WEBKIT_PROCESS_CONFIGURATION && defined(BUILDING_WEBKIT_PROCESS_CONFIGURATION)) || (!USE_SHARED_WEBKIT_PROCESS_CONFIGURATION && !defined(BUILDING_WEBKIT_PROCESS_CONFIGURATION))
++#define COMPILE_WEBKIT_PROCESS_CONFIGURATION 1
++#else
++#define COMPILE_WEBKIT_PROCESS_CONFIGURATION 0
++#endif
+diff --git a/Source/JavaScriptCore/runtime/Options.cpp b/Source/JavaScriptCore/runtime/Options.cpp
+--- a/Source/JavaScriptCore/runtime/Options.cpp
++++ b/Source/JavaScriptCore/runtime/Options.cpp
+@@ -24,12 +24,19 @@
+  */
+ 
+ #include "config.h"
++#include "ProcessConfigurationSource.h"
++
++#if COMPILE_WEBKIT_PROCESS_CONFIGURATION
+ #include "Options.h"
+ 
+ #include "CPU.h"
+ #include "JITOperationValidation.h"
+ #include "LLIntCommon.h"
++#if USE_SHARED_WEBKIT_PROCESS_CONFIGURATION
++#include <bmalloc/Gigacage.h>
++#else
+ #include "MacroAssembler.h"
++#endif
+ #include "MinimumReservedZoneSize.h"
+ #include <algorithm>
+ #include <limits>
+@@ -513,6 +520,9 @@
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
+ 
++#if USE_SHARED_WEBKIT_PROCESS_CONFIGURATION
++JS_EXPORT_PRIVATE
++#endif
+ bool OptionRange::isInRange(unsigned count) const
+ {
+     if (m_state < Normal)
+@@ -1159,6 +1169,9 @@
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
+ 
++#if USE_SHARED_WEBKIT_PROCESS_CONFIGURATION
++JS_EXPORT_PRIVATE
++#endif
+ void Options::finalize()
+ {
+     ASSERT(!g_jscConfig.options.allowUnfinalizedAccess);
+@@ -1580,3 +1593,5 @@
+ } // namespace JSC
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
++
++#endif // COMPILE_WEBKIT_PROCESS_CONFIGURATION
+diff --git a/Source/JavaScriptCore/runtime/JSCConfig.cpp b/Source/JavaScriptCore/runtime/JSCConfig.cpp
+--- a/Source/JavaScriptCore/runtime/JSCConfig.cpp
++++ b/Source/JavaScriptCore/runtime/JSCConfig.cpp
+@@ -24,6 +24,9 @@
+  */
+ 
+ #include "config.h"
++#include "ProcessConfigurationSource.h"
++
++#if COMPILE_WEBKIT_PROCESS_CONFIGURATION
+ #include "JSCConfig.h"
+ 
+ namespace JSC {
+@@ -40,3 +43,5 @@
+ }
+ 
+ } // namespace JSC
++
++#endif // COMPILE_WEBKIT_PROCESS_CONFIGURATION
+diff --git a/Source/JavaScriptCore/runtime/ConfigFile.cpp b/Source/JavaScriptCore/runtime/ConfigFile.cpp
+--- a/Source/JavaScriptCore/runtime/ConfigFile.cpp
++++ b/Source/JavaScriptCore/runtime/ConfigFile.cpp
+@@ -24,6 +24,9 @@
+  */
+ 
+ #include "config.h"
++#include "ProcessConfigurationSource.h"
++
++#if COMPILE_WEBKIT_PROCESS_CONFIGURATION
+ #include "ConfigFile.h"
+ 
+ #include "Options.h"
+@@ -533,3 +536,5 @@
+ } // namespace JSC
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
++
++#endif // COMPILE_WEBKIT_PROCESS_CONFIGURATION
+diff --git a/Source/JavaScriptCore/assembler/CPU.cpp b/Source/JavaScriptCore/assembler/CPU.cpp
+--- a/Source/JavaScriptCore/assembler/CPU.cpp
++++ b/Source/JavaScriptCore/assembler/CPU.cpp
+@@ -24,6 +24,9 @@
+  */
+ 
+ #include "config.h"
++#include "../runtime/ProcessConfigurationSource.h"
++
++#if COMPILE_WEBKIT_PROCESS_CONFIGURATION
+ #include "CPU.h"
+ 
+ #if (CPU(X86) || CPU(X86_64) || CPU(ARM64)) && OS(DARWIN)
+@@ -31,13 +34,18 @@
+ #include <sys/sysctl.h>
+ #endif
+ 
+-#if ENABLE(ASSEMBLER)
++#if USE_SHARED_WEBKIT_PROCESS_CONFIGURATION
++#include "Options.h"
++#elif ENABLE(ASSEMBLER)
+ #include "MacroAssembler.h"
+ #endif
+ 
+ namespace JSC {
+ 
+ #if PLATFORM(MAC) || PLATFORM(MACCATALYST)
++#if USE_SHARED_WEBKIT_PROCESS_CONFIGURATION
++JS_EXPORT_PRIVATE
++#endif
+ bool isKernOpenSource()
+ {
+     uint32_t val = 0;
+@@ -187,3 +195,5 @@
+ #endif
+ 
+ } // namespace JSC
++
++#endif // COMPILE_WEBKIT_PROCESS_CONFIGURATION
+diff --git a/Source/JavaScriptCore/jit/PermanentJITProhibition.h b/Source/JavaScriptCore/jit/PermanentJITProhibition.h
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/jit/PermanentJITProhibition.h
+@@ -0,0 +1,86 @@
++/*
++ * Copyright (C) 2011-2025 Apple Inc. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE INC. OR
++ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
++ */
++
++#pragma once
++
++#include "CPU.h"
++#include "JITOperationValidation.h"
++#include "Options.h"
++#include <bmalloc/Gigacage.h>
++#include <wtf/OSAllocator.h>
++#if HAVE(IOS_JIT_RESTRICTIONS) || HAVE(MAC_JIT_RESTRICTIONS)
++#include <sys/mman.h>
++#include <wtf/cocoa/Entitlements.h>
++#endif
++
++namespace JSC {
++
++inline void applyPermanentJITProhibition()
++{
++    ASSERT(!g_jscConfig.fixedVMPoolExecutableAllocator);
++    if (g_jscConfig.jitDisabled) {
++        RELEASE_ASSERT(!Options::useJIT());
++        return;
++    }
++
++    g_jscConfig.jitDisabled = true;
++    Options::useJIT() = false;
++
++#if HAVE(IOS_JIT_RESTRICTIONS) || HAVE(MAC_JIT_RESTRICTIONS) && USE(APPLE_INTERNAL_SDK)
++#if HAVE(IOS_JIT_RESTRICTIONS)
++    bool shouldDisableJITMemory = processHasEntitlement("dynamic-codesigning"_s) || processHasEntitlement("com.apple.developer.cs.allow-jit"_s);
++#else
++    bool shouldDisableJITMemory = processHasEntitlement("com.apple.security.cs.allow-jit"_s) && !isKernOpenSource();
++#endif
++    if (shouldDisableJITMemory) {
++#if PLATFORM(MAC)
++        RELEASE_ASSERT(processHasEntitlement("com.apple.private.verified-jit"));
++        RELEASE_ASSERT(processHasEntitlement("com.apple.security.cs.single-jit"));
++#endif
++        // Because of an OS quirk, even after the JIT region has been unmapped,
++        // the OS thinks that region is reserved, and as such, can cause Gigacage
++        // allocation to fail. We work around this by initializing the Gigacage
++        // first.
++        // Note: when called, disableJIT() is always called extra early in the
++        // process bootstrap. Under normal operation (when disableJIT() isn't
++        // called at all), we will naturally initialize the Gigacage before we
++        // allocate the JIT region. Hence, this workaround is merely ensuring the
++        // same behavior of allocation ordering.
++        Gigacage::ensureGigacage();
++
++        constexpr size_t size = 1;
++        constexpr int protection = PROT_READ | PROT_WRITE | PROT_EXEC;
++        constexpr int fd = OSAllocator::JSJITCodePages;
++        int flags = MAP_PRIVATE | MAP_ANON | (Options::useJITCage() ? MAP_EXECUTABLE_FOR_JIT_WITH_JIT_CAGE : MAP_EXECUTABLE_FOR_JIT);
++        void* allocation = mmap(nullptr, size, protection, flags, fd, 0);
++        const void* executableMemoryAllocationFailure = reinterpret_cast<void*>(-1);
++        RELEASE_ASSERT_WITH_MESSAGE(allocation && allocation != executableMemoryAllocationFailure, "We should not have allocated executable memory before disabling the JIT.");
++        RELEASE_ASSERT_WITH_MESSAGE(!munmap(allocation, size), "Unmapping executable memory should succeed so we do not have any executable memory in the address space");
++        RELEASE_ASSERT_WITH_MESSAGE(mmap(nullptr, size, protection, flags, fd, 0) == executableMemoryAllocationFailure, "Allocating executable memory should fail after disableJIT() is called.");
++    }
++#endif
++}
++
++} // namespace JSC
+diff --git a/Source/JavaScriptCore/jit/ExecutableAllocator.cpp b/Source/JavaScriptCore/jit/ExecutableAllocator.cpp
+--- a/Source/JavaScriptCore/jit/ExecutableAllocator.cpp
++++ b/Source/JavaScriptCore/jit/ExecutableAllocator.cpp
+@@ -31,6 +31,7 @@
+ #include "ExecutableAllocationFuzz.h"
+ #include "JITOperationValidation.h"
+ #include "LinkBuffer.h"
++#include "PermanentJITProhibition.h"
+ #include <bit>
+ #include <wtf/CryptographicallyRandomNumber.h>
+ #include <wtf/FastBitVector.h>
+@@ -154,48 +155,7 @@
+ 
+ void ExecutableAllocator::disableJIT()
+ {
+-    ASSERT(!g_jscConfig.fixedVMPoolExecutableAllocator);
+-    if (g_jscConfig.jitDisabled) {
+-        RELEASE_ASSERT(!Options::useJIT());
+-        return;
+-    }
+-
+-    g_jscConfig.jitDisabled = true;
+-    Options::useJIT() = false;
+-
+-#if HAVE(IOS_JIT_RESTRICTIONS) || HAVE(MAC_JIT_RESTRICTIONS) && USE(APPLE_INTERNAL_SDK)
+-#if HAVE(IOS_JIT_RESTRICTIONS)
+-    bool shouldDisableJITMemory = processHasEntitlement("dynamic-codesigning"_s) || processHasEntitlement("com.apple.developer.cs.allow-jit"_s);
+-#else
+-    bool shouldDisableJITMemory = processHasEntitlement("com.apple.security.cs.allow-jit"_s) && !isKernOpenSource();
+-#endif
+-    if (shouldDisableJITMemory) {
+-#if PLATFORM(MAC)
+-        RELEASE_ASSERT(processHasEntitlement("com.apple.private.verified-jit"));
+-        RELEASE_ASSERT(processHasEntitlement("com.apple.security.cs.single-jit"));
+-#endif
+-        // Because of an OS quirk, even after the JIT region has been unmapped,
+-        // the OS thinks that region is reserved, and as such, can cause Gigacage
+-        // allocation to fail. We work around this by initializing the Gigacage
+-        // first.
+-        // Note: when called, disableJIT() is always called extra early in the
+-        // process bootstrap. Under normal operation (when disableJIT() isn't
+-        // called at all), we will naturally initialize the Gigacage before we
+-        // allocate the JIT region. Hence, this workaround is merely ensuring the
+-        // same behavior of allocation ordering.
+-        Gigacage::ensureGigacage();
+-
+-        constexpr size_t size = 1;
+-        constexpr int protection = PROT_READ | PROT_WRITE | PROT_EXEC;
+-        constexpr int fd = OSAllocator::JSJITCodePages;
+-        int flags = MAP_PRIVATE | MAP_ANON | (Options::useJITCage() ? MAP_EXECUTABLE_FOR_JIT_WITH_JIT_CAGE : MAP_EXECUTABLE_FOR_JIT);
+-        void* allocation = mmap(nullptr, size, protection, flags, fd, 0);
+-        const void* executableMemoryAllocationFailure = reinterpret_cast<void*>(-1);
+-        RELEASE_ASSERT_WITH_MESSAGE(allocation && allocation != executableMemoryAllocationFailure, "We should not have allocated executable memory before disabling the JIT.");
+-        RELEASE_ASSERT_WITH_MESSAGE(!munmap(allocation, size), "Unmapping executable memory should succeed so we do not have any executable memory in the address space");
+-        RELEASE_ASSERT_WITH_MESSAGE(mmap(nullptr, size, protection, flags, fd, 0) == executableMemoryAllocationFailure, "Allocating executable memory should fail after disableJIT() is called.");
+-    }
+-#endif
++    applyPermanentJITProhibition();
+ }
+ 
+ #if OS(DARWIN) && HAVE(REMAP_JIT)
+diff --git a/Source/JavaScriptCore/runtime/InitializeThreading.h b/Source/JavaScriptCore/runtime/InitializeThreading.h
+--- a/Source/JavaScriptCore/runtime/InitializeThreading.h
++++ b/Source/JavaScriptCore/runtime/InitializeThreading.h
+@@ -37,6 +37,10 @@
+ JS_EXPORT_PRIVATE void initialize();
+ #if PLATFORM(MAC)
+ JS_EXPORT_PRIVATE void initializeForNativeClient();
++#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
++JS_EXPORT_PRIVATE void disableJITForBrowserProcess();
++JS_EXPORT_PRIVATE bool initializeBrowserProcessWithDisabledJIT();
++#endif
+ #endif
+ JS_EXPORT_PRIVATE void initializeWithOptionsCustomization(const ScopedLambda<void()>& optionsCustomizationCallback);
+ 
+diff --git a/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp b/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp
+@@ -0,0 +1,83 @@
++/*
++ * Copyright (C) 2011-2025 Apple Inc. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE INC. OR
++ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
++ */
++
++#include "config.h"
++#include "ProcessConfigurationSource.h"
++
++#if USE_SHARED_WEBKIT_PROCESS_CONFIGURATION
++#include "InitializeThreading.h"
++#include "PermanentJITProhibition.h"
++#include <bmalloc/BPlatform.h>
++#include <mutex>
++#include <wtf/Threading.h>
++
++WTF_IGNORE_WARNINGS_IN_THIRD_PARTY_CODE_BEGIN
++#if BUSE(LIBPAS)
++#include <bmalloc/pas_scavenger.h>
++#endif
++WTF_IGNORE_WARNINGS_IN_THIRD_PARTY_CODE_END
++
++namespace JSC {
++
++void disableJITForBrowserProcess()
++{
++#if ENABLE(JIT)
++    applyPermanentJITProhibition();
++#endif
++}
++
++bool initializeBrowserProcessWithDisabledJIT()
++{
++    if (!g_jscConfig.jitDisabled || g_jscConfig.vmCreationDisallowed)
++        return false;
++
++    // The XPC process applied its entitlements and initialized Options before
++    // selecting this profile. Debugger and sampler clients need engine startup.
++    {
++        Options::AllowUnfinalizedAccessScope scope;
++        if (Options::enableWasmDebugger() || Options::useSuperSampler())
++            return false;
++    }
++
++    static std::once_flag once;
++    std::call_once(once, [] {
++        WTF::initialize();
++        {
++            Options::AllowUnfinalizedAccessScope scope;
++            Options::useJIT() = false;
++            Options::notifyOptionsChanged();
++        }
++        Options::finalize();
++#if BUSE(LIBPAS)
++        if (Options::libpasScavengeContinuously())
++            pas_scavenger_disable_shut_down();
++#endif
++        WTF::fastEnableMiniMode(Options::forceMiniVMMode());
++    });
++    return true;
++}
++
++} // namespace JSC
++#endif
+diff --git a/Source/JavaScriptCore/runtime/InitializeThreading.cpp b/Source/JavaScriptCore/runtime/InitializeThreading.cpp
+--- a/Source/JavaScriptCore/runtime/InitializeThreading.cpp
++++ b/Source/JavaScriptCore/runtime/InitializeThreading.cpp
+@@ -38,6 +38,7 @@
+ #include "LLIntData.h"
+ #include "NativeCalleeRegistry.h"
+ #include "Options.h"
++#include "ProcessConfigurationSource.h"
+ #include "StructureAlignedMemoryAllocator.h"
+ #include "SuperSampler.h"
+ #include "VMManager.h"
+@@ -100,8 +101,14 @@
+ {
+     static std::once_flag processOptionsOnce;
+     std::call_once(processOptionsOnce, [&] {
+-        WTF::initialize();
+-        Options::initialize(optionsCustomizationCallback);
++        bool processPolicyApplied = false;
++#if USE_SHARED_WEBKIT_PROCESS_CONFIGURATION
++        processPolicyApplied = initializeBrowserProcessWithDisabledJIT();
++#endif
++        if (!processPolicyApplied) {
++            WTF::initialize();
++            Options::initialize(optionsCustomizationCallback);
++        }
+ 
+         initializePtrTagLookup();
+ 
+@@ -113,7 +120,9 @@
+             JITOperationList::initialize();
+             ExecutableAllocator::initialize();
+             VM::computeCanUseJIT();
+-            if (!g_jscConfig.vm.canUseJIT) {
++            if (processPolicyApplied) {
++                RELEASE_ASSERT(!g_jscConfig.vm.canUseJIT && !Options::useJIT());
++            } else if (!g_jscConfig.vm.canUseJIT) {
+                 Options::useJIT() = false;
+                 Options::notifyOptionsChanged();
+             } else {
+@@ -123,6 +132,8 @@
+ #endif
+             }
+         }
++        if (processPolicyApplied)
++            return;
+         Options::finalize();
+ 
+ #if BUSE(LIBPAS)
+diff --git a/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm b/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
+--- a/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
++++ b/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
+@@ -65,6 +65,10 @@
+     // The UI and networking processes start with native WebKit services. An
+     // embedder that later requests a JS context initializes JSC on VM creation.
+     bool initializeEngine = isInAuxiliaryProcess() && !isInNetworkProcess();
++#if !defined(BUILDING_WITH_CMAKE)
++    if (initializeEngine && isInWebProcess() && JSC::initializeBrowserProcessWithDisabledJIT())
++        initializeEngine = false;
++#endif
+     if (initializeEngine) {
+         if (isInWebProcess())
+             JSC::initializeForNativeClient();
+diff --git a/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm b/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
+--- a/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
++++ b/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
+@@ -29,6 +29,7 @@
+ #import "SandboxUtilities.h"
+ #import "XPCServiceEntryPoint.h"
+ #import <JavaScriptCore/JSCConfig.h>
++#import <JavaScriptCore/InitializeThreading.h>
+ #import <WebCore/ProcessIdentifier.h>
+ #import <signal.h>
+ #import <wtf/StdLibExtras.h>
+@@ -199,6 +200,15 @@
+ }
+ #endif
+ 
++static void disableProcessJIT()
++{
++#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
++    JSC::disableJITForBrowserProcess();
++#else
++    JSC::ExecutableAllocator::disableJIT();
++#endif
++}
++
+ void setJSCOptions(xpc_object_t initializerMessage, EnableLockdownMode enableLockdownMode, EnableEnhancedSecurity enableEnhancedSecurity, bool isWebContentProcess)
+ {
+     // Launch policy must precede even a partial WebContent engine initialization.
+@@ -210,7 +220,7 @@
+         RELEASE_ASSERT(enableEnhancedSecurity == EnableEnhancedSecurity::No);
+         JSC::Options::machExceptionHandlerSandboxPolicy = JSC::Options::SandboxPolicy::Block;
+         JSC::Options::initialize([] {
+-            JSC::ExecutableAllocator::disableJIT();
++            disableProcessJIT();
+             JSC::Options::useGenerationalGC() = false;
+             JSC::Options::useConcurrentGC() = false;
+             JSC::Options::useLLIntICs() = false;
+@@ -221,7 +231,7 @@
+         });
+     } else if (xpc_dictionary_get_bool(initializerMessage, "disable-jit") || enableEnhancedSecurity == EnableEnhancedSecurity::Yes) {
+         JSC::Options::initialize([] {
+-            JSC::ExecutableAllocator::disableJIT();
++            disableProcessJIT();
+         });
+     }
+     if (xpc_dictionary_get_bool(initializerMessage, "enable-shared-array-buffer")) {
+@@ -246,7 +256,7 @@
+     WTF::initializeMainThread();
+     {
+         JSC::Options::initialize([] {
+-            JSC::ExecutableAllocator::disableJIT();
++            disableProcessJIT();
+             JSC::Options::useWasm() = false;
+         });
+     }
+diff --git a/Source/JavaScriptCore/Configurations/WebKitProcessConfiguration.xcconfig b/Source/JavaScriptCore/Configurations/WebKitProcessConfiguration.xcconfig
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/Configurations/WebKitProcessConfiguration.xcconfig
+@@ -0,0 +1,15 @@
++#include "BaseTarget.xcconfig"
++
++PRODUCT_NAME = WebKitProcessConfiguration;
++EXECUTABLE_PREFIX = lib;
++SUPPORTED_PLATFORMS = macosx;
++INSTALL_PATH = /usr/lib;
++DYLIB_INSTALL_NAME_BASE = $(INSTALL_PATH);
++DYLIB_CURRENT_VERSION = 1;
++DYLIB_COMPATIBILITY_VERSION = 1;
++SKIP_INSTALL = NO;
++GENERATE_TEXT_BASED_STUBS = NO;
++GCC_PREFIX_HEADER = ;
++GCC_PREPROCESSOR_DEFINITIONS = $(inherited) BUILDING_JavaScriptCore=1 BUILDING_WEBKIT_PROCESS_CONFIGURATION=1;
++HEADER_SEARCH_PATHS = "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration" "$(SRCROOT)/runtime" "$(SRCROOT)/assembler" "$(SRCROOT)/jit" "$(SRCROOT)/llint" "$(SRCROOT)/heap" $(inherited);
++OTHER_LDFLAGS = $(inherited) -lWebKitSupport -lc++;
+diff --git a/Source/WebKit/Configurations/WebKit.xcconfig b/Source/WebKit/Configurations/WebKit.xcconfig
+--- a/Source/WebKit/Configurations/WebKit.xcconfig
++++ b/Source/WebKit/Configurations/WebKit.xcconfig
+@@ -317,7 +317,7 @@
+ // StagedFrameworks/WebKit.framework/Versions/A/ => StagedFrameworks/
+ RPATH_LDFLAGS_YES = -rpath @loader_path/../../..;
+ 
+-WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lJavaSwiftCore -lWebInspectorProtocol -lWebKitSupport;
++WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebKitProcessConfiguration -lJavaSwiftCore -lWebInspectorProtocol -lWebKitSupport;
+ OTHER_LDFLAGS = $(inherited) $(WEBKIT_SUPPORT_LDFLAGS) -lsqlite3 -iframework $(SDK_DIR)$(SYSTEM_LIBRARY_DIR)/PrivateFrameworks $(UNEXPORTED_SYMBOL_LDFLAGS) $(FRAMEWORK_AND_LIBRARY_LDFLAGS) $(OTHER_LDFLAGS_DELAY_INIT) $(OTHER_LDFLAGS_SHARED_CACHE) $(SOURCE_VERSION_LDFLAGS) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) $(WK_NO_STATIC_INITIALIZERS) $(RPATH_LDFLAGS);
+ 
+ OTHER_LDFLAGS_DELAY_INIT[sdk=iphone*] = -Wl,-delay_framework,CoreTelephony;
+diff --git a/Source/WebCore/Configurations/WebCore.xcconfig b/Source/WebCore/Configurations/WebCore.xcconfig
+--- a/Source/WebCore/Configurations/WebCore.xcconfig
++++ b/Source/WebCore/Configurations/WebCore.xcconfig
+@@ -173,7 +173,7 @@
+ WEBCORE_ALLOWABLE_CLIENTS_YES = -allowable_client WebCoreTestSupport -allowable_client WebKitLegacy -allowable_client WebKit -allowable_client TestIPC -allowable_client TestWebKitAPI -allowable_client DumpRenderTree -allowable_client WebKitTestRunner $(WEBCORE_ALLOWABLE_CLIENTS_PLATFORM_$(WK_COCOA_TOUCH));
+ WEBCORE_ALLOWABLE_CLIENTS_PLATFORM_cocoatouch = -allowable_client iTunesU -allowable_client Casablanca -allowable_client Remote -allowable_client TVBooks;
+ 
+-WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lJavaSwiftCore -lWebInspectorProtocol -lWebKitSupport;
++WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebKitProcessConfiguration -lJavaSwiftCore -lWebInspectorProtocol -lWebKitSupport;
+ OTHER_LDFLAGS = $(inherited) $(WEBKIT_SUPPORT_LDFLAGS) $(OTHER_LDFLAGS_SHARED_CACHE) $(JSC_SEC_LD_FLAGS) -weak-lxslt -lsqlite3 -lobjc $(WEBCORE_ALLOWABLE_CLIENTS) -force_load $(BUILT_PRODUCTS_DIR)/libPAL.a -lswiftCore -framework CFNetwork -framework CoreAudio -framework CoreGraphics -framework CoreText -framework Foundation -framework IOSurface -framework ImageIO -framework Metal -framework Network -lFontParser $(OTHER_LDFLAGS_PLATFORM_$(WK_PLATFORM_NAME)) $(WK_ANGLE_LDFLAGS) $(WK_WEBGPU_LDFLAGS) $(WK_APPKIT_LDFLAGS) $(WK_APPSUPPORT_LDFLAGS) $(WK_AUDIO_UNIT_LDFLAGS) $(WK_CARBON_LDFLAGS) $(WK_CORE_UI_LDFLAGS) $(WK_DATA_DETECTORS_CORE_LDFLAGS) $(WK_GRAPHICS_SERVICES_LDFLAGS) $(WK_IOSURFACE_ACCELERATOR_LDFLAGS) $(WK_LIBWEBRTC_LDFLAGS) $(WK_MOBILE_CORE_SERVICES_LDFLAGS) $(WK_MOBILE_GESTALT_LDFLAGS) $(WK_NETWORK_EXTENSION_LDFLAGS) $(WK_SYSTEM_CONFIGURATION_LDFLAGS) $(WK_CORE_IMAGE_LDFLAGS) $(WK_URL_FORMATTING_LDFLAGS) $(WK_UNIFORM_TYPE_IDENTIFIERS_LDFLAGS) $(SOURCE_VERSION_LDFLAGS) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) $(WK_NO_STATIC_INITIALIZERS) $(WK_DEBUG_LDFLAGS) $(LLVM_PROFILE_GENERATION_OTHER_LD_FLAGS);
+ 
+ JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
+diff --git a/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig b/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
+--- a/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
++++ b/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
+@@ -106,7 +106,7 @@
+ // C++ dialect flags (-fvisibility, others inherited from CommonBase.xcconfig)
+ // are needed because JavaScriptCore / WTF private headers are only safe to use
+ // from other WebKit projects, which build with the same dialect.
+-JSC_SUPPORT_TAPI_FLAGS[sdk=macosx*] = -reexport-lJavaSwiftCore -reexport-lWebInspectorProtocol -reexport-lWebKitSupport;
++JSC_SUPPORT_TAPI_FLAGS[sdk=macosx*] = -reexport-lWebKitProcessConfiguration -reexport-lJavaSwiftCore -reexport-lWebInspectorProtocol -reexport-lWebKitSupport;
+ OTHER_TAPI_FLAGS = $(inherited) $(JSC_SUPPORT_TAPI_FLAGS) -fvisibility=hidden -exclude-private-header **/*SPI.h -extra-project-header $(SRCROOT)/API/ExtraSymbolsForTAPI.h $(OTHER_TAPI_FLAGS_STATICLIBS_$(DEPLOYMENT_LOCATION)) $(OTHER_TAPI_FLAGS_SPI_CHECKING_$(WK_AUDIT_SPI));
+ // JavaScriptCore exports libWTF.a and libbmalloc.a, so tapi needs to know about headers from those projects. The extra filelists are generated by their respective projects. In install-style builds, there is a postprocessing step done as a JavaScriptCore build phase.
+ OTHER_TAPI_FLAGS_STATICLIBS_NO = -filelist $(BUILT_PRODUCTS_DIR)/usr/local/include/bmalloc/bmalloc.json -filelist $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/WTF.json
+@@ -125,7 +125,7 @@
+ 
+ JSC_SUPPORT_LDFLAGS = -force_load $(WTF_ARCHIVE) -force_load $(BMALLOC_ARCHIVE);
+ JSC_SUPPORT_LDFLAGS[sdk=macosx*] = $(JSC_PROTOCOL_LDFLAGS_$(TARGET_NAME)) -lWebKitSupport -Wl,-reexport-lWebKitSupport;
+-JSC_PROTOCOL_LDFLAGS_JavaScriptCore = -lJavaSwiftCore -Wl,-reexport-lJavaSwiftCore -lWebInspectorProtocol -Wl,-reexport-lWebInspectorProtocol;
++JSC_PROTOCOL_LDFLAGS_JavaScriptCore = -lWebKitProcessConfiguration -Wl,-reexport-lWebKitProcessConfiguration -lJavaSwiftCore -Wl,-reexport-lJavaSwiftCore -lWebInspectorProtocol -Wl,-reexport-lWebInspectorProtocol;
+ OTHER_LDFLAGS_BASE = $(OTHER_LDFLAGS_JAVASCRIPTCORE_DEPS) -unexported_symbols_list $(SRCROOT)/unexported-libc++.txt $(JSC_SUPPORT_LDFLAGS) -force_load $(LIBJAVASCRIPTCORE_ARCHIVE) $(SOURCE_VERSION_LDFLAGS) $(WK_NO_STATIC_INITIALIZERS);
+ OTHER_LDFLAGS[sdk=embedded*] = $(inherited) $(OTHER_LDFLAGS_BASE) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS);
+ OTHER_LDFLAGS[sdk=macosx*] = $(inherited) $(OTHER_LDFLAGS_BASE) -framework CoreServices $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS);
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -2427,6 +2427,26 @@
+ 		4A53434D0000000000000000 /* ConsoleMessage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5FD0077189B051000633231 /* ConsoleMessage.cpp */; };
+ 		4A53434D0000000000000001 /* IdentifiersFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5FD0072189B038C00633231 /* IdentifiersFactory.cpp */; };
+ 		4A5343410000000000000000 /* InspectorConsoleAgent.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5FD007F189B191A00633231 /* InspectorConsoleAgent.cpp */; };
++		4A535043000000000000001E /* BrowserProcessConfiguration.cpp in Sources */ = {
++			isa = PBXBuildFile;
++			fileRef = 4A5350430000000000000003 /* BrowserProcessConfiguration.cpp */;
++		};
++		4A535043000000000000001F /* Options.cpp in Sources */ = {
++			isa = PBXBuildFile;
++			fileRef = 0FE228EA1436AB2300196C48 /* Options.cpp */;
++		};
++		4A5350430000000000000020 /* JSCConfig.cpp in Sources */ = {
++			isa = PBXBuildFile;
++			fileRef = FE48BD4323245E8700F136D0 /* JSCConfig.cpp */;
++		};
++		4A5350430000000000000021 /* ConfigFile.cpp in Sources */ = {
++			isa = PBXBuildFile;
++			fileRef = 658824B01E5CFDF400FB7359 /* ConfigFile.cpp */;
++		};
++		4A5350430000000000000022 /* CPU.cpp in Sources */ = {
++			isa = PBXBuildFile;
++			fileRef = 52335628225EB8E900268BD2 /* CPU.cpp */;
++		};
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXBuildRule section */
+@@ -6696,6 +6716,25 @@
+ 		4A5352490000000000000080 /* JSRemoteInspectorPolicy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = API/JSRemoteInspectorPolicy.cpp; sourceTree = SOURCE_ROOT; };
+ 		4A53434D0000000000000010 /* ConsoleMessageJavaScript.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ConsoleMessageJavaScript.cpp; sourceTree = "<group>"; };
+ 		4A5343410000000000000010 /* InspectorConsoleAgentJavaScript.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = InspectorConsoleAgentJavaScript.cpp; sourceTree = "<group>"; };
++		4A5350430000000000000001 /* libWebKitProcessConfiguration.dylib */ = {
++			isa = PBXFileReference;
++			explicitFileType = "compiled.mach-o.dylib";
++			includeInIndex = 0;
++			path = libWebKitProcessConfiguration.dylib;
++			sourceTree = BUILT_PRODUCTS_DIR;
++		};
++		4A5350430000000000000002 /* WebKitProcessConfiguration.xcconfig */ = {
++			isa = PBXFileReference;
++			lastKnownFileType = text.xcconfig;
++			path = Configurations/WebKitProcessConfiguration.xcconfig;
++			sourceTree = SOURCE_ROOT;
++		};
++		4A5350430000000000000003 /* BrowserProcessConfiguration.cpp */ = {
++			isa = PBXFileReference;
++			lastKnownFileType = sourcecode.cpp.cpp;
++			path = runtime/BrowserProcessConfiguration.cpp;
++			sourceTree = SOURCE_ROOT;
++		};
+ /* End PBXFileReference section */
+ 
+ /* Begin PBXFrameworksBuildPhase section */
+@@ -6833,6 +6872,7 @@
+ 		034768DFFF38A50411DB9C8B /* Products */ = {
+ 			isa = PBXGroup;
+ 			children = (
++				4A5350430000000000000001 /* libWebKitProcessConfiguration.dylib */,
+ 				4A5353570000000000000001 /* libJavaSwiftCore.dylib */,
+ 				4A5349500000000000000001 /* libWebInspectorProtocol.dylib */,
+ 				0F9327591C20BCBA00CF6564 /* dynbench */,
+@@ -6872,6 +6912,7 @@
+ 				4A5352490000000000000080 /* JSRemoteInspectorPolicy.cpp */,
+ 				4A53534E0000000000000001 /* SwiftStringNumber.mm */,
+ 				4A53574D0000000000000001 /* SwiftImportMap.mm */,
++				4A5350430000000000000003 /* BrowserProcessConfiguration.cpp */,
+ 				4A5353570000000000000003 /* SwiftRegularExpression.mm */,
+ 				4A5349500000000000000009 /* SourcesInspectorProtocol.txt */,
+ 				530A63411FA3E31D0026A545 /* Sources.txt */,
+@@ -8046,6 +8087,7 @@
+ 				1C9051440BA9E8A70081E9D0 /* DebugRelease.xcconfig */,
+ 				1C9051430BA9E8A70081E9D0 /* JavaScriptCore.xcconfig */,
+ 				5DAFD6CB146B686300FBEFB4 /* JSC.xcconfig */,
++				4A5350430000000000000002 /* WebKitProcessConfiguration.xcconfig */,
+ 				4A5353570000000000000002 /* JavaSwiftCore.xcconfig */,
+ 				4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */,
+ 				44F93DFD2AE71EBD00FFA37C /* libJavaScriptCore.xcconfig */,
+@@ -13351,6 +13393,7 @@
+ 				DD559E612BE5BD4700C2D03E /* PBXBuildRule */,
+ 			);
+ 			dependencies = (
++				4A535043000000000000000A /* WebKitProcessConfiguration */,
+ 				4A535357000000000000000A /* JavaSwiftCore */,
+ 				4A5349500000000000000007 /* WebInspectorProtocol */,
+ 				DDFE17040000000000000001 /* PBXTargetDependency */,
+@@ -13440,6 +13483,17 @@
+ 			name = JavaSwiftCore;
+ 			productName = JavaSwiftCore;
+ 			productReference = 4A5353570000000000000001 /* libJavaSwiftCore.dylib */;
++			productType = "com.apple.product-type.library.dynamic";
++		};
++		4A5350430000000000000008 /* WebKitProcessConfiguration */ = {
++			isa = PBXNativeTarget;
++			buildConfigurationList = 4A5350430000000000000007 /* Configurations for WebKitProcessConfiguration */;
++			buildPhases = (4A5350430000000000000006 /* Prepare Configuration Headers */, 4A5350430000000000000005 /* Sources */,);
++			buildRules = ();
++			dependencies = (4A5350430000000000000009 /* Derived Sources */,);
++			name = WebKitProcessConfiguration;
++			productName = WebKitProcessConfiguration;
++			productReference = 4A5350430000000000000001 /* libWebKitProcessConfiguration.dylib */;
+ 			productType = "com.apple.product-type.library.dynamic";
+ 		};
+ /* End PBXNativeTarget section */
+@@ -13482,6 +13536,7 @@
+ 				932F5BE30822A1C700736975 /* All */,
+ 				44F93E012AE71F5300FFA37C /* libJavaScriptCore */,
+ 				932F5B3E0822A1C700736975 /* JavaScriptCore */,
++				4A5350430000000000000008 /* WebKitProcessConfiguration */,
+ 				4A5353570000000000000008 /* JavaSwiftCore */,
+ 				4A5349500000000000000008 /* WebInspectorProtocol */,
+ 				65FB3F6609D11E9100F49DEB /* Derived Sources */,
+@@ -14222,6 +14277,17 @@
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/sh;
+ 			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\n";
++		};
++		4A5350430000000000000006 /* Prepare Configuration Headers */ = {
++			isa = PBXShellScriptBuildPhase;
++			buildActionMask = 2147483647;
++			files = ();
++			inputPaths = ("$(SRCROOT)/runtime/JSExportMacros.h", "$(SRCROOT)/assembler/CPU.h", "$(SRCROOT)/runtime/JSCConfig.h", "$(SRCROOT)/runtime/OptionsList.h", "$(SRCROOT)/runtime/Gate.h", "$(SRCROOT)/assembler/SecureARM64EHashPins.h", "$(SRCROOT)/runtime/StopTheWorldCallback.h", "$(SRCROOT)/heap/GCLogging.h", "$(SRCROOT)/runtime/Options.h", "$(SRCROOT)/runtime/InitializeThreading.h",);
++			outputPaths = ("$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/JSExportMacros.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/CPU.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/JSCConfig.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/OptionsList.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/Gate.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/SecureARM64EHashPins.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/StopTheWorldCallback.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/GCLogging.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/Options.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebKitProcessConfiguration/JavaScriptCore/InitializeThreading.h",);
++			name = "Prepare Configuration Headers";
++			runOnlyForDeploymentPostprocessing = 0;
++			shellPath = /bin/sh;
++			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\nln -sf \"$SCRIPT_INPUT_FILE_9\" \"$SCRIPT_OUTPUT_FILE_9\"\n";
+ 		};
+ /* End PBXShellScriptBuildPhase section */
+ 
+@@ -14614,6 +14680,12 @@
+ 			files = (4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
++		4A5350430000000000000005 /* Sources */ = {
++			isa = PBXSourcesBuildPhase;
++			buildActionMask = 2147483647;
++			files = (4A535043000000000000001E /* BrowserProcessConfiguration.cpp in Sources */, 4A535043000000000000001F /* Options.cpp in Sources */, 4A5350430000000000000020 /* JSCConfig.cpp in Sources */, 4A5350430000000000000021 /* ConfigFile.cpp in Sources */, 4A5350430000000000000022 /* CPU.cpp in Sources */,);
++			runOnlyForDeploymentPostprocessing = 0;
++		};
+ /* End PBXSourcesBuildPhase section */
+ 
+ /* Begin PBXTargetDependency section */
+@@ -14804,6 +14876,15 @@
+ 			target = 4A5353570000000000000008 /* JavaSwiftCore */;
+ 		};
+ 		4A5352430000000000000010 /* WebInspectorProtocol */ = {isa = PBXTargetDependency; target = 4A5349500000000000000008 /* WebInspectorProtocol */; };
++		4A5350430000000000000009 /* Derived Sources */ = {
++			isa = PBXTargetDependency;
++			target = 65FB3F6609D11E9100F49DEB /* Derived Sources */;
++		};
++		4A535043000000000000000A /* WebKitProcessConfiguration */ = {
++			isa = PBXTargetDependency;
++			platformFilter = macos;
++			target = 4A5350430000000000000008 /* WebKitProcessConfiguration */;
++		};
+ /* End PBXTargetDependency section */
+ 
+ /* Begin XCBuildConfiguration section */
+@@ -15485,6 +15566,24 @@
+ 		4A5353570000000000000016 /* Production */ = {
+ 			isa = XCBuildConfiguration;
+ 			baseConfigurationReference = 4A5353570000000000000002 /* JavaSwiftCore.xcconfig */;
++			buildSettings = { };
++			name = Production;
++		};
++		4A5350430000000000000014 /* Debug */ = {
++			isa = XCBuildConfiguration;
++			baseConfigurationReference = 4A5350430000000000000002 /* WebKitProcessConfiguration.xcconfig */;
++			buildSettings = { };
++			name = Debug;
++		};
++		4A5350430000000000000015 /* Release */ = {
++			isa = XCBuildConfiguration;
++			baseConfigurationReference = 4A5350430000000000000002 /* WebKitProcessConfiguration.xcconfig */;
++			buildSettings = { };
++			name = Release;
++		};
++		4A5350430000000000000016 /* Production */ = {
++			isa = XCBuildConfiguration;
++			baseConfigurationReference = 4A5350430000000000000002 /* WebKitProcessConfiguration.xcconfig */;
+ 			buildSettings = { };
+ 			name = Production;
+ 		};
+@@ -15745,6 +15844,12 @@
+ 			defaultConfigurationIsVisible = 0;
+ 			defaultConfigurationName = Release;
+ 		};
++		4A5350430000000000000007 /* Configurations for WebKitProcessConfiguration */ = {
++			isa = XCConfigurationList;
++			buildConfigurations = (4A5350430000000000000014 /* Debug */, 4A5350430000000000000015 /* Release */, 4A5350430000000000000016 /* Production */,);
++			defaultConfigurationIsVisible = 0;
++			defaultConfigurationName = Release;
++		};
+ /* End XCConfigurationList section */
+ 	};
+ 	rootObject = 0867D690FE84028FC02AAC07 /* Project object */;

@@ -1,0 +1,182 @@
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -62,6 +62,7 @@
+ class Node;
+ class HTMLPlugInElement;
+ class LoadableModuleScript;
++class Element;
+ class LocalFrame;
+ class ModuleFetchParameters;
+ class NavigationAction;
+@@ -110,6 +111,9 @@
+     WEBCORE_EXPORT ValueOrException executeUserAgentScriptInWorld(DOMWrapperWorld&, const String& script, bool forceUserGesture);
+ #if PLATFORM(MAC)
+     Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreScript(Document&, DOMWrapperWorld&, const String&, const URL&, bool wantsResult);
++    using WebDriverReply = Function<void(const String&, const String&)>;
++    WEBCORE_EXPORT static void evaluateWebDriverFunctionWithJavaSwiftCore(Document&, const String& helper, const String& session, const String& function, const Vector<String>& arguments, bool implicitCallback, bool forceGesture, double timeout, bool (*validHandle)(const String&), WebDriverReply&&);
++    WEBCORE_EXPORT static RefPtr<Element> javaSwiftCoreElementForWebDriverHandle(Document&, const String& session, const String& handle);
+     WEBCORE_EXPORT static void evaluateWebDriverBiDiWithJavaSwiftCore(Document&, const String& helper, const String& expression, bool awaitPromise, int maxDepth, double timeout, Function<void(const String&, const String&)>&&);
+     using ApplicationCompletion = CompletionHandler<void(Expected<RetainPtr<NSArray>, ExceptionDetails>)>;
+     WEBCORE_EXPORT void executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld&, RunJavaScriptParameters&&, bool wantsResult, const Function<RetainPtr<NSArray>(Document&)>& prepareArguments, ApplicationCompletion&&);
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -915,6 +915,30 @@
+     return records;
+ }
+ 
++RefPtr<Element> ScriptController::javaSwiftCoreElementForWebDriverHandle(Document& document, const String& session, const String& handle)
++{
++    auto identifier = [document.ensureJavaSwiftCoreRealm() elementForWebDriverHandle:handle.createNSString().get() session:session.createNSString().get()];
++    if (identifier <= 0)
++        return nullptr;
++    RefPtr element = dynamicDowncast<Element>(targetForIdentifier(document, identifier));
++    if (!element || !element->isConnected())
++        return nullptr;
++    return element;
++}
++
++void ScriptController::evaluateWebDriverFunctionWithJavaSwiftCore(Document& document, const String& helper, const String& session, const String& function, const Vector<String>& arguments, bool implicitCallback, bool forceGesture, double timeout, bool (*validHandle)(const String&), WebDriverReply&& reply)
++{
++    RetainPtr strings = adoptNS([[NSMutableArray alloc] initWithCapacity:arguments.size()]);
++    for (auto& argument : arguments)
++        [strings addObject:argument.createNSString().get()];
++    auto send = createSharedTask<void(const String&, const String&)>(WTF::move(reply));
++    [document.ensureJavaSwiftCoreRealm() evaluateWebDriverFunctionWithHelper:helper.createNSString().get() session:session.createNSString().get() source:function.createNSString().get() arguments:strings.get() implicitCallback:implicitCallback forceGesture:forceGesture timeout:timeout validHandle:^BOOL(NSString *handle) {
++        return validHandle(String(handle));
++    } completion:^(NSString *result, NSString *errorName) {
++        send->run(String(result), String(errorName));
++    }];
++}
++
+ void ScriptController::evaluateWebDriverBiDiWithJavaSwiftCore(Document& document, const String& helper, const String& expression, bool awaitPromise, int maxDepth, double timeout, Function<void(const String&, const String&)>&& reply)
+ {
+     auto send = createSharedTask<void(const String&, const String&)>(WTF::move(reply));
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
+@@ -238,6 +238,20 @@
+     return getEnumConstantValue(Error::JavaScriptError);
+ }
+ 
++#if PLATFORM(MAC)
++static WebCore::ScriptController::WebDriverReply swiftWebDriverReply(WebCore::FrameIdentifier frameID, WebAutomationSessionProxy::JSCallbackIdentifier callbackID)
++{
++    return [frameID, callbackID](const String& result, const String& errorName) {
++        if (RefPtr session = WebProcess::singleton().automationSessionProxy()) {
++            String errorType;
++            if (!errorName.isNull())
++                errorType = errorName == "InternalError"_s ? Inspector::Protocol::AutomationHelpers::getEnumConstantValue(Inspector::Protocol::Automation::ErrorMessage::InternalError) : automationScriptErrorType(errorName);
++            session->didEvaluateJavaScriptFunction(frameID, callbackID, result, errorType);
++        }
++    };
++}
++#endif
++
+ static JSValueRef evaluateJavaScriptCallback(JSContextRef context, JSObjectRef function, JSObjectRef thisObject, size_t rawArgumentCount, const JSValueRef rawArguments[], JSValueRef* exception)
+ {
+     // This is using the JSC C API so we cannot take a std::span in argument directly.
+@@ -326,8 +340,17 @@
+     return scriptObject;
+ }
+ 
+-WebCore::Element* WebAutomationSessionProxy::elementForNodeHandle(WebFrame& frame, const String& nodeHandle)
+-{
++RefPtr<WebCore::Element> WebAutomationSessionProxy::elementForNodeHandle(WebFrame& frame, const String& nodeHandle)
++{
++#if PLATFORM(MAC)
++    if (RefPtr coreFrame = frame.coreLocalFrame()) {
++        if (RefPtr document = coreFrame->document(); document && document->usesJavaSwiftCoreForPageScripts()) {
++            if (!isValidNodeHandle(nodeHandle))
++                return nullptr;
++            return WebCore::ScriptController::javaSwiftCoreElementForWebDriverHandle(*document, m_sessionIdentifier, nodeHandle);
++        }
++    }
++#endif
+     // Don't use scriptObjectForFrame() since we can assume if the script object
+     // does not exist, there are no nodes mapped to handles. Using scriptObjectForFrame()
+     // will make a new script object if it can't find one, preventing us from returning fast.
+@@ -450,21 +473,38 @@
+     if (!window || !window->frame())
+         return completionHandler({ }, Inspector::Protocol::AutomationHelpers::getEnumConstantValue(Inspector::Protocol::Automation::ErrorMessage::WindowNotFound));
+ 
+-    // No need to track the main frame, this is handled by didClearWindowObjectForFrame.
++#if PLATFORM(MAC)
++    RefPtr document = coreLocalFrame->document();
++    bool useSwift = document && document->usesJavaSwiftCoreForPageScripts();
++    if (useSwift) {
++#if ENABLE(WEBDRIVER_BIDI)
++        ensureJavaSwiftCoreRealmForFrame(*frame);
++#else
++        ensureObserverForFrame(*frame);
++#endif
++    }
++#endif
+     if (!coreLocalFrame->isMainFrame())
+         ensureObserverForFrame(*frame);
+ 
++    auto frameID = frame->frameID();
++    auto callbackID = JSCallbackIdentifier::generate();
++    auto result = m_webFramePendingEvaluateJavaScriptCallbacksMap.ensure(frameID, [] { return HashMap<JSCallbackIdentifier, CompletionHandler<void(String&&, String&&)>> { }; });
++    result.iterator->value.set(callbackID, WTF::move(completionHandler));
++
++    auto isProcessingUserGesture = forceUserGesture ? std::optional { WebCore::IsProcessingUserGesture::Yes } : std::nullopt;
++#if PLATFORM(MAC)
++    if (useSwift) {
++        WebCore::UserGestureIndicator gestureIndicator { isProcessingUserGesture, document.get() };
++        WebCore::ScriptController::evaluateWebDriverFunctionWithJavaSwiftCore(*document, StringImpl::createWithoutCopying(WebAutomationSessionProxyScriptSource), m_sessionIdentifier, function, arguments, expectsImplicitCallbackArgument, forceUserGesture, callbackTimeout.value_or(-1), isValidNodeHandle, swiftWebDriverReply(frameID, callbackID));
++        return;
++    }
++#endif
++
+     JSObjectRef scriptObject = scriptObjectForFrame(*frame);
+     ASSERT(scriptObject);
+-
+-    auto frameID = frame->frameID();
+     JSValueRef exception = nullptr;
+     JSGlobalContextRef context = frame->jsContext();
+-    auto callbackID = JSCallbackIdentifier::generate();
+-
+-    auto result = m_webFramePendingEvaluateJavaScriptCallbacksMap.add(frameID, HashMap<JSCallbackIdentifier, CompletionHandler<void(String&&, String&&)>>());
+-    result.iterator->value.set(callbackID, WTF::move(completionHandler));
+-
+     JSValueRef functionArguments[] = {
+         toJSValue(context, function),
+         toJSArray(context, arguments, toJSValue, &exception),
+@@ -476,7 +516,6 @@
+         JSValueMakeNumber(context, callbackTimeout.value_or(-1))
+     };
+ 
+-    auto isProcessingUserGesture = forceUserGesture ? std::optional { WebCore::IsProcessingUserGesture::Yes } : std::nullopt;
+     WebCore::UserGestureIndicator gestureIndicator { isProcessingUserGesture, frame->coreLocalFrame()->document() };
+     callPropertyFunction(context, scriptObject, "evaluateJavaScriptFunction"_s, std::size(functionArguments), functionArguments, &exception);
+ 
+@@ -534,14 +573,7 @@
+     if (useSwift) {
+         Ref document = *coreLocalFrame->document();
+         WebCore::UserGestureIndicator gestureIndicator { std::nullopt, document.ptr() };
+-        WebCore::ScriptController::evaluateWebDriverBiDiWithJavaSwiftCore(document.get(), StringImpl::createWithoutCopying(WebAutomationSessionProxyScriptSource), expression, awaitPromise, maxObjectDepth, callbackTimeout.value_or(-1), [frameID, callbackID](const String& result, const String& errorName) {
+-            if (RefPtr session = WebProcess::singleton().automationSessionProxy()) {
+-                String errorType;
+-                if (!errorName.isNull())
+-                    errorType = errorName == "InternalError"_s ? Inspector::Protocol::AutomationHelpers::getEnumConstantValue(Inspector::Protocol::Automation::ErrorMessage::InternalError) : automationScriptErrorType(errorName);
+-                session->didEvaluateJavaScriptFunction(frameID, callbackID, result, errorType);
+-            }
+-        });
++        WebCore::ScriptController::evaluateWebDriverBiDiWithJavaSwiftCore(document.get(), StringImpl::createWithoutCopying(WebAutomationSessionProxyScriptSource), expression, awaitPromise, maxObjectDepth, callbackTimeout.value_or(-1), swiftWebDriverReply(frameID, callbackID));
+         return;
+     }
+ #endif
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
+@@ -88,7 +88,7 @@
+     JSObjectRef scriptObject(JSGlobalContextRef);
+     void setScriptObject(JSGlobalContextRef, JSObjectRef);
+     JSObjectRef scriptObjectForFrame(WebFrame&);
+-    WebCore::Element* elementForNodeHandle(WebFrame&, const String&);
++    RefPtr<WebCore::Element> elementForNodeHandle(WebFrame&, const String&);
+     WebCore::AccessibilityObject* getAccessibilityObjectForNode(WebCore::PageIdentifier, std::optional<WebCore::FrameIdentifier>, String nodeHandle, String& error);
+ 
+     void ensureObserverForFrame(WebFrame&);

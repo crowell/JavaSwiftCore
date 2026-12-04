@@ -1,0 +1,145 @@
+diff --git a/Source/JavaScriptCore/builtins/BuiltinNames.cpp b/Source/JavaScriptCore/builtins/BuiltinNames.cpp
+--- a/Source/JavaScriptCore/builtins/BuiltinNames.cpp
++++ b/Source/JavaScriptCore/builtins/BuiltinNames.cpp
+@@ -31,22 +31,6 @@
+ #include <wtf/TZoneMallocInlines.h>
+ 
+ namespace JSC {
+-namespace Symbols {
+-
+-#define INITIALIZE_BUILTIN_STATIC_SYMBOLS(name) SymbolImpl::StaticSymbolImpl name##Symbol { "Symbol." #name };
+-JSC_COMMON_PRIVATE_IDENTIFIERS_EACH_WELL_KNOWN_SYMBOL(INITIALIZE_BUILTIN_STATIC_SYMBOLS)
+-JSC_COMMON_PRIVATE_IDENTIFIERS_EACH_EXPLICIT_RESOURCE_MANAGEMENT_WELL_KNOWN_SYMBOL(INITIALIZE_BUILTIN_STATIC_SYMBOLS)
+-#undef INITIALIZE_BUILTIN_STATIC_SYMBOLS
+-
+-#define INITIALIZE_BUILTIN_PRIVATE_NAMES(name) SymbolImpl::StaticSymbolImpl name##PrivateName { #name, SymbolImpl::s_flagIsPrivate };
+-JSC_FOREACH_BUILTIN_FUNCTION_NAME(INITIALIZE_BUILTIN_PRIVATE_NAMES)
+-JSC_COMMON_PRIVATE_IDENTIFIERS_EACH_PROPERTY_NAME(INITIALIZE_BUILTIN_PRIVATE_NAMES)
+-#undef INITIALIZE_BUILTIN_PRIVATE_NAMES
+-
+-SymbolImpl::StaticSymbolImpl dollarVMPrivateName { "$vm", SymbolImpl::s_flagIsPrivate };
+-SymbolImpl::StaticSymbolImpl polyProtoPrivateName { "PolyProto", SymbolImpl::s_flagIsPrivate };
+-
+-} // namespace Symbols
+ 
+ #define INITIALIZE_BUILTIN_NAMES_IN_JSC(name) , m_##name(JSC::Identifier::fromString(vm, #name ""_s))
+ #define INITIALIZE_BUILTIN_SYMBOLS_IN_JSC(name) \
+diff --git a/Source/JavaScriptCore/builtins/BuiltinPropertyKeys.cpp b/Source/JavaScriptCore/builtins/BuiltinPropertyKeys.cpp
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/builtins/BuiltinPropertyKeys.cpp
+@@ -0,0 +1,50 @@
++/*
++ * Copyright (C) 2017 Yusuke Suzuki <utatane.tea@gmail.com>.
++ * Copyright (C) 2019-2023 Apple Inc. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE INC. OR
++ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#include "config.h"
++
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
++#include "BuiltinNames.h"
++
++// These property keys have static identity across all framework clients.
++// They do not allocate a JS cell or depend on a VM.
++namespace JSC::Symbols {
++
++#define INITIALIZE_BUILTIN_STATIC_SYMBOLS(name) SymbolImpl::StaticSymbolImpl name##Symbol { "Symbol." #name };
++JSC_COMMON_PRIVATE_IDENTIFIERS_EACH_WELL_KNOWN_SYMBOL(INITIALIZE_BUILTIN_STATIC_SYMBOLS)
++JSC_COMMON_PRIVATE_IDENTIFIERS_EACH_EXPLICIT_RESOURCE_MANAGEMENT_WELL_KNOWN_SYMBOL(INITIALIZE_BUILTIN_STATIC_SYMBOLS)
++#undef INITIALIZE_BUILTIN_STATIC_SYMBOLS
++
++#define INITIALIZE_BUILTIN_PRIVATE_NAMES(name) SymbolImpl::StaticSymbolImpl name##PrivateName { #name, SymbolImpl::s_flagIsPrivate };
++JSC_FOREACH_BUILTIN_FUNCTION_NAME(INITIALIZE_BUILTIN_PRIVATE_NAMES)
++JSC_COMMON_PRIVATE_IDENTIFIERS_EACH_PROPERTY_NAME(INITIALIZE_BUILTIN_PRIVATE_NAMES)
++#undef INITIALIZE_BUILTIN_PRIVATE_NAMES
++
++SymbolImpl::StaticSymbolImpl dollarVMPrivateName { "$vm", SymbolImpl::s_flagIsPrivate };
++SymbolImpl::StaticSymbolImpl polyProtoPrivateName { "PolyProto", SymbolImpl::s_flagIsPrivate };
++
++} // namespace JSC::Symbols
++#endif
+diff --git a/Source/JavaScriptCore/Sources.txt b/Source/JavaScriptCore/Sources.txt
+--- a/Source/JavaScriptCore/Sources.txt
++++ b/Source/JavaScriptCore/Sources.txt
+@@ -206,6 +206,7 @@
+ builtins/BuiltinExecutables.cpp
+ builtins/BuiltinExecutableCreator.cpp
+ builtins/BuiltinNames.cpp
++builtins/BuiltinPropertyKeys.cpp @no-unify
+ 
+ bytecode/AccessCase.cpp
+ bytecode/AccessCaseSnippetParams.cpp
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -98,6 +98,7 @@
+ 		4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A5350560000000000000001 /* SwiftImmediateValues.mm */; };
+ 		4A534C470000000000000002 /* IntlLocaleCanonicalization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */; };
+ 		4A534C470000000000000012 /* SwiftLanguageTag.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A534C470000000000000011 /* SwiftLanguageTag.mm */; };
++		4A534B590000000000000002 /* BuiltinPropertyKeys.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A534B590000000000000001 /* BuiltinPropertyKeys.cpp */; };
+ 		4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53534E0000000000000001 /* SwiftStringNumber.mm */; };
+ 		4A53434C0000000000000001 /* JSClassRef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1440FCE20A51E46B0005F061 /* JSClassRef.cpp */; };
+ 		4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53574D0000000000000001 /* SwiftImportMap.mm */; };
+@@ -2115,6 +2116,7 @@
+ 		E374166E26912BC700C80789 /* ObjectConstructorInlines.h in Headers */ = {isa = PBXBuildFile; fileRef = E374166D26912BC700C80789 /* ObjectConstructorInlines.h */; };
+ 		E3750CC82502E87E006A0AAB /* IntlDateTimeFormatInlines.h in Headers */ = {isa = PBXBuildFile; fileRef = E3750CC72502E87E006A0AAB /* IntlDateTimeFormatInlines.h */; };
+ 		4A534C470000000000000003 /* IntlLocaleCanonicalization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */; };
++		4A534B590000000000000003 /* BuiltinPropertyKeys.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A534B590000000000000001 /* BuiltinPropertyKeys.cpp */; };
+ 		E378DC8D2727629400427B0B /* IntlNumberFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1D792F61B43864B004516F5 /* IntlNumberFormat.cpp */; };
+ 		E379006628F8F4E100206FD8 /* DFGValidateUnlinked.h in Headers */ = {isa = PBXBuildFile; fileRef = E379006428F8F4E100206FD8 /* DFGValidateUnlinked.h */; };
+ 		E3794E761B77EB97005543AE /* ModuleAnalyzer.h in Headers */ = {isa = PBXBuildFile; fileRef = E3794E741B77EB97005543AE /* ModuleAnalyzer.h */; };
+@@ -2920,6 +2922,7 @@
+ 		4A5350560000000000000001 /* SwiftImmediateValues.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = API/SwiftImmediateValues.mm; sourceTree = SOURCE_ROOT; };
+ 		4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = runtime/IntlLocaleCanonicalization.cpp; sourceTree = SOURCE_ROOT; };
+ 		4A534C470000000000000011 /* SwiftLanguageTag.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftLanguageTag.mm; sourceTree = SOURCE_ROOT; };
++		4A534B590000000000000001 /* BuiltinPropertyKeys.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = builtins/BuiltinPropertyKeys.cpp; sourceTree = SOURCE_ROOT; };
+ 		4A53534E0000000000000001 /* SwiftStringNumber.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftStringNumber.mm; sourceTree = SOURCE_ROOT; };
+ 		4A53574D0000000000000001 /* SwiftImportMap.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftImportMap.mm; sourceTree = SOURCE_ROOT; };
+ 		000BEAF0DF604481AF6AB68C /* ModuleScopeData.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ModuleScopeData.h; sourceTree = "<group>"; };
+@@ -6921,6 +6924,7 @@
+ 				4A5350560000000000000001 /* SwiftImmediateValues.mm */,
+ 				4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */,
+ 				4A534C470000000000000011 /* SwiftLanguageTag.mm */,
++				4A534B590000000000000001 /* BuiltinPropertyKeys.cpp */,
+ 				4A53534E0000000000000001 /* SwiftStringNumber.mm */,
+ 				4A53574D0000000000000001 /* SwiftImportMap.mm */,
+ 				4A5350430000000000000003 /* BrowserProcessConfiguration.cpp */,
+@@ -14413,7 +14417,7 @@
+ 				E32E1B3128DA8C7A00FCB571 /* IntlDurationFormat.cpp in Sources */,
+ 				E366441E254409B30001876F /* IntlListFormat.cpp in Sources */,
+ 				4A534C470000000000000003 /* IntlLocaleCanonicalization.cpp in Sources */,
+-				E378DC8D2727629400427B0B /* IntlNumberFormat.cpp in Sources */,
++				4A534B590000000000000003 /* BuiltinPropertyKeys.cpp in Sources */, E378DC8D2727629400427B0B /* IntlNumberFormat.cpp in Sources */,
+ 				E30873E7272559410053B601 /* IntlPluralRules.cpp in Sources */,
+ 				A3EE8543262514B000FC9B8D /* IntlWorkaround.cpp in Sources */,
+ 				DD28467C291AF1B20009A61D /* JSCBuiltins.cpp in Sources */,
+@@ -14691,7 +14695,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */, 4A534C470000000000000002 /* IntlLocaleCanonicalization.cpp in Sources */, 4A534C470000000000000012 /* SwiftLanguageTag.mm in Sources */, 4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
++			files = (4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */, 4A534C470000000000000002 /* IntlLocaleCanonicalization.cpp in Sources */, 4A534C470000000000000012 /* SwiftLanguageTag.mm in Sources */, 4A534B590000000000000002 /* BuiltinPropertyKeys.cpp in Sources */, 4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ 		4A5350430000000000000005 /* Sources */ = {

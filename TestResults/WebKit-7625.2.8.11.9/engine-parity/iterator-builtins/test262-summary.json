@@ -1,0 +1,29 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "scenarios": 1124,
+  "files": 562,
+  "swift_passed": 958,
+  "jsc_passed": 958,
+  "verdict_pairs": {
+    "both_pass": 958,
+    "both_fail": 166
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 958,
+      "both_fail": 166
+    }
+  },
+  "results_sha256": {
+    "swift": "fb9b146a847528642743cf09228a0fcb48746c38e180dbf9bebc20e41d1dd86c",
+    "jsc": "fb24d19ac72f07372b5e147406ec3b7bf9143682f2836984766cf3f00b458c15"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 10000,
+    "jsc": 10000
+  },
+  "test_only": [
+    "test/built-ins/Iterator",
+    "test/built-ins/AsyncGeneratorPrototype"
+  ]
+}

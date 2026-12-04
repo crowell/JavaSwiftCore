@@ -1,0 +1,154 @@
+diff --git a/Source/WebCore/workers/service/InstallEvent.idl b/Source/WebCore/workers/service/InstallEvent.idl
+--- a/Source/WebCore/workers/service/InstallEvent.idl
++++ b/Source/WebCore/workers/service/InstallEvent.idl
+@@ -31,5 +31,5 @@
+ ]
+ interface InstallEvent : ExtendableEvent {
+     constructor([AtomString] DOMString type, optional ExtendableEventInit eventInitDict = {});
+-    [CallWith=CurrentGlobalObject] Promise<undefined> addRoutes((RouterRule or sequence<RouterRule>) rules);
++    [CallWith=CurrentScriptExecutionContext] Promise<undefined> addRoutes((RouterRule or sequence<RouterRule>) rules);
+ };
+diff --git a/Source/WebCore/workers/service/InstallEvent.h b/Source/WebCore/workers/service/InstallEvent.h
+--- a/Source/WebCore/workers/service/InstallEvent.h
++++ b/Source/WebCore/workers/service/InstallEvent.h
+@@ -29,14 +29,11 @@
+ #include "RouterRule.h"
+ #include <wtf/Vector.h>
+ 
+-namespace JSC {
+-class JSGlobalObject;
+-}
+-
+ namespace WebCore {
+ 
+ class DeferredPromise;
+ class ScriptExecutionContext;
++class ServiceWorkerGlobalScope;
+ 
+ class InstallEvent final : public ExtendableEvent {
+     WTF_MAKE_TZONE_ALLOCATED(InstallEvent);
+@@ -47,7 +44,8 @@
+     }
+     ~InstallEvent();
+ 
+-    void addRoutes(JSC::JSGlobalObject&, Variant<RouterRule, Vector<RouterRule>>&&, Ref<DeferredPromise>&&);
++    void addRoutes(ServiceWorkerGlobalScope&, Vector<RouterRule>&&, CompletionHandler<void(ExceptionOr<void>&&)>&&);
++    void addRoutes(ScriptExecutionContext&, Variant<RouterRule, Vector<RouterRule>>&&, Ref<DeferredPromise>&&);
+ 
+ private:
+     WEBCORE_EXPORT InstallEvent(const AtomString&, ExtendableEventInit&&, IsTrusted);
+diff --git a/Source/WebCore/workers/service/InstallEvent.cpp b/Source/WebCore/workers/service/InstallEvent.cpp
+--- a/Source/WebCore/workers/service/InstallEvent.cpp
++++ b/Source/WebCore/workers/service/InstallEvent.cpp
+@@ -27,13 +27,11 @@
+ #include "InstallEvent.h"
+ 
+ #include "HTTPParsers.h"
+-#include "JSDOMPromise.h"
+ #include "JSDOMPromiseDeferred.h"
+ #include "ScriptExecutionContextInlines.h"
+ #include "ServiceWorkerGlobalScope.h"
+ #include "ServiceWorkerRoute.h"
+ #include "WorkerSWClientConnection.h"
+-#include <JavaScriptCore/JSGlobalObjectInlines.h>
+ #include <wtf/TZoneMallocInlines.h>
+ 
+ namespace WebCore {
+@@ -169,29 +167,36 @@
+ }
+ 
+ // https://w3c.github.io/ServiceWorker/#dom-installevent-addroutes
+-void InstallEvent::addRoutes(JSC::JSGlobalObject& globalObject, Variant<RouterRule, Vector<RouterRule>>&& rules, Ref<DeferredPromise>&& promise)
+-{
+-    auto& jsDOMGlobalObject = downcast<JSDOMGlobalObject>(globalObject);
+-    RefPtr serviceWorkerGlobalScope = dynamicDowncast<ServiceWorkerGlobalScope>(jsDOMGlobalObject.scriptExecutionContext());
+-
++void InstallEvent::addRoutes(ScriptExecutionContext& context, Variant<RouterRule, Vector<RouterRule>>&& rules, Ref<DeferredPromise>&& promise)
++{
+     auto rulesVector = switchOn(WTF::move(rules), [](RouterRule&& rule) -> Vector<RouterRule> {
+         return Vector<RouterRule>::from(WTF::move(rule));
+     }, [](Vector<RouterRule>&& rules) -> Vector<RouterRule> {
+         return WTF::move(rules);
+     });
+ 
++    addRoutes(downcast<ServiceWorkerGlobalScope>(context), WTF::move(rulesVector), [promise = WTF::move(promise)](ExceptionOr<void>&& result) {
++        if (result.hasException())
++            promise->reject(result.releaseException());
++        else
++            promise->resolve();
++    });
++}
++
++void InstallEvent::addRoutes(ServiceWorkerGlobalScope& scope, Vector<RouterRule>&& rulesVector, CompletionHandler<void(ExceptionOr<void>&&)>&& completion)
++{
+     Vector<ServiceWorkerRoute> routes;
+     for (auto& rule : rulesVector) {
+-        auto routeOrException = convertServiceWorkerRule(WTF::move(rule), *serviceWorkerGlobalScope);
++        auto routeOrException = convertServiceWorkerRule(WTF::move(rule), scope);
+         if (routeOrException.hasException()) {
+-            promise->reject(routeOrException.releaseException());
++            completion(routeOrException.releaseException());
+             return;
+         }
+ 
+         auto route = routeOrException.releaseReturnValue();
+-        if (!serviceWorkerGlobalScope->hasFetchEventHandler()) {
+-            if (auto* source = std::get_if<RouterSourceEnum>(&route.source); *source == RouterSourceEnum::FetchEvent || *source == RouterSourceEnum::RaceNetworkAndFetchHandler) {
+-                promise->reject(Exception { ExceptionCode::TypeError, "Rule source requires registering a fetch event handler"_s });
++        if (!scope.hasFetchEventHandler()) {
++            if (auto* source = std::get_if<RouterSourceEnum>(&route.source); source && (*source == RouterSourceEnum::FetchEvent || *source == RouterSourceEnum::RaceNetworkAndFetchHandler)) {
++                completion(Exception { ExceptionCode::TypeError, "Rule source requires registering a fetch event handler"_s });
+                 return;
+             }
+         }
+@@ -199,26 +204,22 @@
+     }
+ 
+     if (!isWaiting()) {
+-        promise->reject(Exception { ExceptionCode::TypeError, "Service worker is not installing"_s });
++        completion(Exception { ExceptionCode::TypeError, "Service worker is not installing"_s });
+         return;
+     }
+ 
+-    RefPtr delayPromise = DeferredPromise::create(jsDOMGlobalObject);
+-    if (delayPromise) {
+-        auto& jsPromise = *downcast<JSC::JSPromise>(delayPromise->promise());
+-        waitUntil(DOMPromise::create(jsDOMGlobalObject, jsPromise));
+-    }
+-
+-    Ref<SWClientConnection> connection = serviceWorkerGlobalScope->swClientConnection();
+-    serviceWorkerGlobalScope->enqueueTaskWhenSettled(connection->addRoutes(serviceWorkerGlobalScope->registration().identifier(), WTF::move(routes)), TaskSource::Networking, [promise = WTF::move(promise), delayPromise = WTF::move(delayPromise)](auto&& result) mutable {
+-        if (!result) {
+-            promise->reject(result.error().toException());
+-            delayPromise->resolve();
+-            return;
+-        }
+-        promise->resolve();
+-        delayPromise->resolve();
+-    });
++    // Keep the install event alive until the network process acknowledges the routes.
++    bool extended = !beginNativeLifetimePromise().hasException();
++    Ref<SWClientConnection> connection = scope.swClientConnection();
++    scope.enqueueTaskWhenSettled(connection->addRoutes(scope.registration().identifier(), WTF::move(routes)), TaskSource::Networking,
++        [event = Ref { *this }, scope = WeakPtr { scope }, extended, completion = WTF::move(completion)](auto&& result) mutable {
++            if (!result)
++                completion(result.error().toException());
++            else
++                completion({ });
++            if (extended && scope)
++                event->settleNativeLifetimePromise(*scope, true);
++        });
+ }
+ 
+ } // namespace WebCore
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -141,6 +141,7 @@
+ #import "SharedWorker.h"
+ #import "TextResourceDecoder.h"
+ #import "TrustedScriptURL.h"
++#import "InstallEvent.h"
+ #import "URLPattern.h"
+ #import "URLPatternOptions.h"
+ #import "URLPatternResult.h"

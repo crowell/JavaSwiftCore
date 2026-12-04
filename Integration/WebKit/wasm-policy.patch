@@ -1,0 +1,45 @@
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -86,6 +86,7 @@
+ #import "WorkerModuleScriptLoader.h"
+ #import "WorkerScriptLoader.h"
+ #import "ContentSecurityPolicy.h"
++#import <JavaScriptCore/Options.h>
+ #import "Document.h"
+ #import "DocumentInlines.h"
+ #import "ElementInlines.h"
+@@ -819,6 +820,16 @@
+     [m_javaSwiftCoreRealm configureParserStackCheck:^BOOL {
+         return StackCheck { }.isSafeToRecurse();
+     }];
++    if (JSC::Options::useWasm()) {
++        [m_javaSwiftCoreRealm configureWebAssemblyWithPolicy:^NSString * {
++            RefPtr scope = weakScope.get();
++            if (!scope || !canEnterBackgroundBinding(*scope))
++                return @"WebAssembly is unavailable in this execution context";
++            CheckedRef policy = *scope->contentSecurityPolicy();
++            auto& message = policy->webAssemblyErrorMessage();
++            return message.isNull() ? nil : message.createNSString().autorelease();
++        }];
++    }
+     WeakObjCPtr weakRealm { m_javaSwiftCoreRealm.get() };
+     [m_javaSwiftCoreRealm configureResolver:^NSString *(NSString *specifier, NSString *base) {
+         RefPtr scope = weakScope.get();
+@@ -1048,6 +1059,16 @@
+             return realm.autorelease();
+     }
+     WeakPtr weakDocument { *this };
++    if (JSC::Options::useWasm()) {
++        [realm configureWebAssemblyWithPolicy:^NSString * {
++            RefPtr document = weakDocument.get();
++            if (!document)
++                return @"WebAssembly is unavailable in this execution context";
++            CheckedRef policy = *document->contentSecurityPolicy();
++            auto& message = policy->webAssemblyErrorMessage();
++            return message.isNull() ? nil : message.createNSString().autorelease();
++        }];
++    }
+     WeakObjCPtr weakModuleRealm { realm.get() };
+     [realm configureResolver:^NSString *(NSString *specifier, NSString *origin) {
+         RefPtr document = weakDocument.get();

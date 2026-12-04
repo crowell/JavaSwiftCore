@@ -1,0 +1,109 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "launcher_provenance": {
+    "swift": {
+      "engine": "swift",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/aggregate-runtime/swiftjs-jsc",
+      "binary_sha256": "0e053b2d210c9e0661b5cde73737d313d0485af750096b8ad87c5f74daffd396",
+      "argv": [
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/aggregate-runtime/swiftjs-jsc",
+        "--useJIT=false",
+        "--watchdog=10000",
+        "--useTemporal=1",
+        "--useShadowRealm=1",
+        "--useExplicitResourceManagement=1"
+      ],
+      "features": [
+        "ShadowRealm",
+        "Temporal",
+        "explicit-resource-management"
+      ],
+      "watchdog_ms": 10000,
+      "workers": 6,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": null,
+      "results_sha256": "11c96a79d43afbe92d6468cd5cfb176a71334c6f6376e790ddb35427bed4ec52",
+      "source": "launched"
+    },
+    "jsc": {
+      "engine": "jsc",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/jsc",
+      "binary_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+      "argv": [
+        "/usr/bin/env",
+        "DYLD_FRAMEWORK_PATH=/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle",
+        "DYLD_LIBRARY_PATH=/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle",
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/jsc",
+        "--useJIT=false",
+        "--watchdog=10000",
+        "--useTemporal=1",
+        "--useShadowRealm=1",
+        "--useExplicitResourceManagement=1"
+      ],
+      "features": [
+        "ShadowRealm",
+        "Temporal",
+        "explicit-resource-management"
+      ],
+      "watchdog_ms": 10000,
+      "workers": 6,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": true,
+      "results_sha256": "c2856b8b5ae17cc1d11870aec590a904fe0f3c7942376872991f6452e8075617",
+      "framework": {
+        "path": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/JavaScriptCore.framework/Versions/A/JavaScriptCore",
+        "sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+      },
+      "source": "launched"
+    }
+  },
+  "scenarios": 102362,
+  "files": 53293,
+  "swift_passed": 100210,
+  "jsc_passed": 99866,
+  "verdict_pairs": {
+    "both_pass": 99856,
+    "both_fail": 2142,
+    "swift_only_pass": 354,
+    "jsc_only_pass": 10
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 91224,
+      "both_fail": 2140,
+      "swift_only_pass": 353,
+      "jsc_only_pass": 10
+    },
+    "runtime": {
+      "both_pass": 65,
+      "swift_only_pass": 1
+    },
+    "parse": {
+      "both_pass": 8533,
+      "both_fail": 2
+    },
+    "resolution": {
+      "both_pass": 34
+    }
+  },
+  "results_sha256": {
+    "swift": "11c96a79d43afbe92d6468cd5cfb176a71334c6f6376e790ddb35427bed4ec52",
+    "jsc": "c2856b8b5ae17cc1d11870aec590a904fe0f3c7942376872991f6452e8075617"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 10000,
+    "jsc": 10000
+  },
+  "launcher_features": {
+    "swift": [
+      "Temporal",
+      "ShadowRealm",
+      "explicit-resource-management"
+    ],
+    "jsc": [
+      "Temporal",
+      "ShadowRealm",
+      "explicit-resource-management"
+    ]
+  }
+}

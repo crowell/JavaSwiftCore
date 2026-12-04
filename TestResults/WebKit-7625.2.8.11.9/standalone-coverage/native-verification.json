@@ -1,0 +1,36 @@
+{
+  "binary": "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+  "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+  "probe": "!jscOptions().useJIT",
+  "probe_result": true,
+  "stress": {
+    "plans": 25045,
+    "launcher": [
+      "/usr/bin/timeout",
+      "-k",
+      "2",
+      "10",
+      "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+      "--useJIT=false"
+    ]
+  },
+  "lockdown": {
+    "plans": 4842,
+    "launcher": [
+      "/usr/bin/timeout",
+      "-k",
+      "2",
+      "10",
+      "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+      "--useJIT=false"
+    ]
+  },
+  "test262": {
+    "launcher": [
+      "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+      "--useJIT=false",
+      "--watchdog=10000"
+    ],
+    "scenarios": 102362
+  }
+}

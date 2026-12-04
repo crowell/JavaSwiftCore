@@ -1,0 +1,318 @@
+diff --git a/Source/WebCore/dom/ScriptElement.cpp b/Source/WebCore/dom/ScriptElement.cpp
+--- a/Source/WebCore/dom/ScriptElement.cpp
++++ b/Source/WebCore/dom/ScriptElement.cpp
+@@ -83,6 +83,17 @@
+ 
+ namespace WebCore {
+ 
++#if PLATFORM(MAC)
++static bool usesJavaSwiftCoreForScriptElement(Element& element)
++{
++#if !defined(WK_JAVASWIFTCORE_ONLY)
++    if (element.isInUserAgentShadowTree())
++        return false;
++#endif
++    return element.document().usesJavaSwiftCoreForPageScripts();
++}
++#endif
++
+ static const auto maxUserGesturePropagationTime = 1_s;
+ 
+ ScriptElement::ScriptElement(Element& element, bool parserInserted, bool alreadyStarted)
+@@ -418,7 +429,7 @@
+     return reusesModulePreload ? ParserInserted::No : ParserInserted::Yes;
+ }
+ 
+-bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosition& scriptStartPosition)
++bool ScriptElement::requestModuleScript(const String& sourceText, [[maybe_unused]] const TextPosition& scriptStartPosition)
+ {
+     // https://html.spec.whatwg.org/multipage/urls-and-fetching.html#cors-settings-attributes
+     // Module is always CORS request. If attribute is not given, it should be same-origin credential.
+@@ -457,18 +468,21 @@
+ 
+         m_loadableScript = script.copyRef();
+ #if PLATFORM(MAC)
+-        if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
++        if (usesJavaSwiftCoreForScriptElement(element.get())) {
+             document->loadJavaSwiftCoreModule(script, moduleScriptRootURL);
+-        else
+-#endif
++            return true;
++        }
++#endif
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+         if (RefPtr frame = element->document().frame())
+             protect(frame->script())->loadModuleScript(script, moduleScriptRootURL, script->parameters());
++#endif
++
+         return true;
+     }
+ 
+     Ref script = LoadableModuleScript::create(LoadableModuleScript::IsInline::Yes, nonce, emptyAtom(), referrerPolicy(), fetchPriority(), crossOriginMode, scriptCharset(), element->localName(), element->isInUserAgentShadowTree());
+ 
+-    TextPosition position = document->isInDocumentWrite() ? TextPosition() : scriptStartPosition;
+     ASSERT(document->contentSecurityPolicy());
+     {
+         CheckedRef contentSecurityPolicy = *document->contentSecurityPolicy();
+@@ -480,18 +494,22 @@
+     }
+ 
+ #if PLATFORM(MAC)
+-    if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts()) {
++    if (usesJavaSwiftCoreForScriptElement(element.get())) {
+         script->setJavaSwiftCoreInlineSource(sourceText, document->baseURL());
+         m_loadableScript = script.copyRef();
+         document->loadJavaSwiftCoreModule(script, document->baseURL());
+         return true;
+     }
+ #endif
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     m_loadableScript = script.copyRef();
+     if (RefPtr frame = document->frame()) {
++        TextPosition position = document->isInDocumentWrite() ? TextPosition() : scriptStartPosition;
+         ScriptSourceCode sourceCode(sourceText, m_taintedOrigin, URL(document->url()), position, JSC::SourceProviderSourceType::Module, script.copyRef());
+         protect(frame->script())->loadModuleScript(script, sourceCode);
+     }
++#endif
++
+     return true;
+ }
+ 
+@@ -528,7 +546,7 @@
+     auto& url = inlineSource ? inlineSource->url : cached->response().url();
+     WTFBeginSignpost(this, ExecuteScriptElement, "executing classic script from URL: %" PRIVATE_LOG_STRING " async: %d defer: %d", m_isExternalScript ? url.string().utf8().data() : "inline", hasAsyncAttribute(), hasDeferAttribute());
+ #if PLATFORM(MAC)
+-    if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
++    if (usesJavaSwiftCoreForScriptElement(element.get()))
+         document->evaluateJavaSwiftCoreClassicScript(text, url, inlineSource ? inlineSource->position : TextPosition(), fetcher.get());
+     else
+ #endif
+@@ -595,12 +613,16 @@
+     CurrentScriptIncrementer currentScriptIncrementer(document, *this);
+ 
+     WTFBeginSignpost(this, ExecuteScriptElement, "executing module script");
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    document->evaluateJavaSwiftCoreModule(loadableModuleScript);
++#else
+ #if PLATFORM(MAC)
+-    if (!element().isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
++    if (usesJavaSwiftCoreForScriptElement(element()))
+         document->evaluateJavaSwiftCoreModule(loadableModuleScript);
+     else
+ #endif
+         frame->script().linkAndEvaluateModuleScript(loadableModuleScript);
++#endif
+     WTFEndSignpost(this, ExecuteScriptElement, "executing module script");
+ }
+ 
+@@ -625,7 +647,7 @@
+         // 3. Script error dispatches an error event on window.
+         auto reportModuleError = [&] {
+ #if PLATFORM(MAC)
+-            if (!error->errorValue && error->consoleMessage && !element().isInUserAgentShadowTree() && element().document().usesJavaSwiftCoreForPageScripts())
++            if (!error->errorValue && error->consoleMessage && usesJavaSwiftCoreForScriptElement(element()))
+                 element().document().reportException(error->consoleMessage->message, 0, 0, element().document().url().string(), nullptr, nullptr, nullptr, true);
+             else
+ #endif
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -206,6 +206,7 @@
+     return evaluateInWorldIgnoringException(sourceCode, mainThreadNormalWorldSingleton());
+ }
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ void ScriptController::loadModuleScriptInWorld(LoadableModuleScript& moduleScript, const URL& topLevelModuleURL, Ref<JSC::ScriptFetchParameters>&& topLevelFetchParameters, DOMWrapperWorld& world)
+ {
+     JSLockHolder lock(world.vm());
+@@ -285,6 +286,7 @@
+ {
+     return linkAndEvaluateModuleScriptInWorld(moduleScript, mainThreadNormalWorldSingleton());
+ }
++#endif
+ 
+ JSC::JSValue ScriptController::evaluateModule(const URL& sourceURL, AbstractModuleRecord& moduleRecord, DOMWrapperWorld& world, JSC::JSValue awaitedValue, JSC::JSValue resumeMode)
+ {
+@@ -369,6 +371,7 @@
+ }
+ 
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ static Identifier jsValueToModuleKey(JSGlobalObject* lexicalGlobalObject, JSValue value)
+ {
+     if (value.isSymbol())
+@@ -464,6 +467,7 @@
+ 
+     promise.then(&lexicalGlobalObject, &fulfillHandler, &rejectHandler);
+ }
++#endif
+ 
+ WindowProxy& ScriptController::windowProxy()
+ {
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -129,6 +129,7 @@
+ 
+     static void initializeMainThread();
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     void loadModuleScriptInWorld(LoadableModuleScript&, const URL& topLevelModuleURL, Ref<JSC::ScriptFetchParameters>&&, DOMWrapperWorld&);
+     void loadModuleScript(LoadableModuleScript&, const URL&, Ref<JSC::ScriptFetchParameters>&&);
+     void loadModuleScriptInWorld(LoadableModuleScript&, const ScriptSourceCode&, DOMWrapperWorld&);
+@@ -136,6 +137,7 @@
+ 
+     JSC::JSPromise* linkAndEvaluateModuleScriptInWorld(LoadableModuleScript&, DOMWrapperWorld&);
+     JSC::JSPromise* linkAndEvaluateModuleScript(LoadableModuleScript&);
++#endif
+ 
+     JSC::JSValue evaluateModule(const URL&, JSC::AbstractModuleRecord&, DOMWrapperWorld&, JSC::JSValue awaitedValue, JSC::JSValue resumeMode);
+     JSC::JSValue evaluateModule(const URL&, JSC::AbstractModuleRecord&, JSC::JSValue awaitedValue, JSC::JSValue resumeMode);
+@@ -197,7 +199,9 @@
+     ValueOrException executeScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, String* swiftNavigationResult = nullptr);
+     ValueOrException callInWorld(RunJavaScriptParameters&&, DOMWrapperWorld&);
+     
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     void setupModuleScriptHandlers(LoadableModuleScript&, JSC::JSPromise&, DOMWrapperWorld&);
++#endif
+ 
+     void disconnectPlatformScriptObjects();
+ 
+diff --git a/Source/WebCore/bindings/js/JSExecState.h b/Source/WebCore/bindings/js/JSExecState.h
+--- a/Source/WebCore/bindings/js/JSExecState.h
++++ b/Source/WebCore/bindings/js/JSExecState.h
+@@ -116,6 +116,7 @@
+         return profiledEvaluate(lexicalGlobalObject, reason, source, thisValue, unused);
+     }
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     static JSC::JSPromise* loadModule(JSC::JSGlobalObject& lexicalGlobalObject, const URL& topLevelModuleURL, RefPtr<JSC::ScriptFetchParameters> parameters, RefPtr<JSC::ScriptFetcher> scriptFetcher)
+     {
+         JSExecState currentState(&lexicalGlobalObject);
+@@ -145,6 +146,7 @@
+         scope.assertNoExceptionExceptTermination();
+         return returnValue;
+     }
++#endif
+ 
+     static void instrumentFunction(ScriptExecutionContext*, const JSC::CallData&);
+ 
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.h b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.h
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+@@ -131,8 +131,10 @@
+     void collectJavaSwiftCoreHeap();
+ #endif
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     void linkAndEvaluateModule(WorkerScriptFetcher&, const ScriptSourceCode&, String* returnedExceptionMessage = nullptr);
+     bool loadModuleSynchronously(WorkerScriptFetcher&, const ScriptSourceCode&);
++#endif
+ 
+     void loadAndEvaluateModule(const URL& moduleURL, FetchOptions::Credentials, CompletionHandler<void(std::optional<Exception>&&)>&&);
+ 
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+@@ -358,6 +358,7 @@
+     return ParseResult::Succeeded;
+ }
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ static Identifier jsValueToModuleKey(JSGlobalObject* lexicalGlobalObject, JSValue value)
+ {
+     if (value.isSymbol())
+@@ -365,6 +366,7 @@
+     ASSERT(value.isString());
+     return asString(value)->toIdentifier(lexicalGlobalObject);
+ }
++#endif
+ 
+ JSC::JSValue WorkerOrWorkletScriptController::evaluateModule(const URL& sourceURL, JSC::AbstractModuleRecord& moduleRecord, JSC::JSValue awaitedValue, JSC::JSValue resumeMode)
+ {
+@@ -443,6 +445,7 @@
+ }
+ #endif
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ bool WorkerOrWorkletScriptController::loadModuleSynchronously(WorkerScriptFetcher& scriptFetcher, const ScriptSourceCode& sourceCode)
+ {
+     if (isExecutionForbidden())
+@@ -542,6 +545,7 @@
+ 
+     return waitForModuleLoad(*m_globalScope, scriptFetcher);
+ }
++#endif
+ 
+ #if PLATFORM(MAC)
+ void WorkerOrWorkletScriptController::linkAndEvaluateJavaSwiftCoreWorkerModule(const URL& url, String& returnedExceptionMessage)
+@@ -562,6 +566,7 @@
+ }
+ #endif
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ void WorkerOrWorkletScriptController::linkAndEvaluateModule(WorkerScriptFetcher& scriptFetcher, const ScriptSourceCode& sourceCode, String* returnedExceptionMessage)
+ {
+     if (isExecutionForbidden())
+@@ -614,6 +619,7 @@
+         }
+     }
+ }
++#endif
+ 
+ #if PLATFORM(MAC)
+ // Paint scopes in this WebKit revision live on the document thread. Use its
+@@ -676,6 +682,7 @@
+         return;
+     }
+ #endif
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     initScriptIfNeeded();
+ 
+     auto& globalObject = *m_globalScopeWrapper.get();
+@@ -796,6 +803,7 @@
+         promise->then(&globalObject, &fulfillHandler, &rejectHandler);
+     }
+     globalScope->eventLoop().performMicrotaskCheckpoint(*m_vm);
++#endif
+ }
+ 
+ template<typename JSGlobalScopePrototype, typename JSGlobalScope, typename GlobalScope>
+diff --git a/Source/WebCore/workers/WorkerThread.cpp b/Source/WebCore/workers/WorkerThread.cpp
+--- a/Source/WebCore/workers/WorkerThread.cpp
++++ b/Source/WebCore/workers/WorkerThread.cpp
+@@ -200,6 +200,9 @@
+         auto parameters = ModuleFetchParameters::create(JSC::ScriptFetchParameters::Type::JavaScript, emptyString(), /* isTopLevelModule */ true);
+         auto scriptFetcher = WorkerScriptFetcher::create(WTF::move(parameters), globalScope->credentials(), globalScope->destination(), globalScope->referrerPolicy());
+         auto& url = m_startupData->params.scriptURL;
++#if defined(WK_JAVASWIFTCORE_ONLY)
++        bool success = globalScope->script()->loadJavaSwiftCoreWorkerModuleSynchronously(scriptFetcher.get(), url, m_startupData->sourceCode.toString());
++#else
+         std::optional<ScriptSourceCode> sourceCode;
+         bool success = [&] {
+ #if PLATFORM(MAC)
+@@ -210,6 +213,7 @@
+             sourceProvider = downcast<ScriptBufferSourceProvider>(sourceCode->provider());
+             return globalScope->script()->loadModuleSynchronously(scriptFetcher.get(), *sourceCode);
+         }();
++#endif
+         if (success) {
+             if (auto error = scriptFetcher->error()) {
+                 if (std::optional<LoadableScript::ConsoleMessage> message = error->consoleMessage)
+@@ -218,12 +222,16 @@
+                     exceptionMessage = "Importing a module script failed."_s;
+                 globalScope->reportErrorToWorkerObject(exceptionMessage);
+             } else if (!scriptFetcher->wasCanceled()) {
++#if defined(WK_JAVASWIFTCORE_ONLY)
++                globalScope->script()->linkAndEvaluateJavaSwiftCoreWorkerModule(url, exceptionMessage);
++#else
+ #if PLATFORM(MAC)
+                 if (!sourceCode)
+                     globalScope->script()->linkAndEvaluateJavaSwiftCoreWorkerModule(url, exceptionMessage);
+                 else
+ #endif
+                     globalScope->script()->linkAndEvaluateModule(scriptFetcher.get(), *sourceCode, &exceptionMessage);
++#endif
+                 finishedEvaluatingScript();
+             }
+         }

@@ -1,0 +1,96 @@
+Starting MiniBrowser with DYLD_FRAMEWORK_PATH set to point to built WebKit in /Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/upstream-jsc/WebKit/WebKitBuild/Release.
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /smoke.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /modules/entry.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /smoke.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /modules/counter.js HTTP/1.1" 302 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /redirected/counter.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /redirected/value.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /modules/dynamic.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /modules/data.json HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /result/JavaSwiftCore HTTP/1.1" 200 -
+JavaSwiftCore, first load: JavaSwiftCore — page scripts passed
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /smoke.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /smoke.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /modules/entry.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /modules/counter.js HTTP/1.1" 302 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /redirected/counter.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /redirected/value.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /modules/dynamic.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /modules/data.json HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /result/JavaSwiftCore HTTP/1.1" 200 -
+JavaSwiftCore, reload: JavaSwiftCore — page scripts passed
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /policy.html HTTP/1.1" 200 -
+http://127.0.0.1:58582/policy.html:6:9: CONSOLE SECURITY ERROR Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy.
+http://127.0.0.1:58582/policy.html:6:49: CONSOLE SECURITY ERROR Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy.
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /wrong-mime.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /bad-integrity.js HTTP/1.1" 200 -
+CONSOLE SECURITY ERROR http://127.0.0.1:58582/bad-integrity.js. Failed integrity metadata check. Content length: 10, Expected content length: 10, Expected metadata: sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+http://127.0.0.1:58582/policy.html:3:1: CONSOLE SECURITY ERROR Refused to execute a script for an inline event handler because 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy.
+http://127.0.0.1:58582/policy.html:1:1: CONSOLE SECURITY ERROR Refused to execute a script because its hash or 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy.
+CONSOLE SECURITY ERROR Refused to execute a script because 'unsafe-eval' and 'trusted-types-eval' does not appear in the script-src directive of the Content Security Policy.
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /policy-passed HTTP/1.1" 200 -
+JavaSwiftCore, content security policy: policy passed
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /graph.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /syntax-error.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /cycle-a.js HTTP/1.1" 200 -
+http://127.0.0.1:58582/graph.html: CONSOLE JS ERROR SyntaxError: Unexpected token ';'. Expected a parameter pattern or a ')' in parameter list.
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /cors-denied.js HTTP/1.1" 200 -
+CONSOLE SECURITY ERROR Origin http://127.0.0.1:58582 is not allowed by Access-Control-Allow-Origin. Status code: 200
+CONSOLE JS ERROR Unable to fetch module http://localhost:58582/cors-denied.js
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /cycle-b.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /cors-allowed.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /graph-passed HTTP/1.1" 200 -
+JavaSwiftCore, module graph: module graph passed
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /wasm-allow.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /wasm-allow-passed HTTP/1.1" 200 -
+JavaSwiftCore, WebAssembly compilation allowed: WebAssembly allowed
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /wasm-deny.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:23] "GET /wasm-deny-passed HTTP/1.1" 200 -
+JavaSwiftCore, WebAssembly compilation denied: WebAssembly denied
+Starting MiniBrowser with DYLD_FRAMEWORK_PATH set to point to built WebKit in /Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/upstream-jsc/WebKit/WebKitBuild/Release.
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /smoke.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /smoke.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /modules/entry.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /modules/counter.js HTTP/1.1" 302 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /redirected/counter.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /redirected/value.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /modules/dynamic.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /modules/data.json HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /result/JavaScriptCore HTTP/1.1" 200 -
+JavaScriptCore, first load: JavaScriptCore — page scripts passed
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /smoke.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /smoke.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /modules/entry.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /modules/counter.js HTTP/1.1" 302 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /redirected/counter.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /redirected/value.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /modules/dynamic.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /modules/data.json HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /result/JavaScriptCore HTTP/1.1" 200 -
+JavaScriptCore, reload: JavaScriptCore — page scripts passed
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /policy.html HTTP/1.1" 200 -
+http://127.0.0.1:58621/policy.html:6:9: CONSOLE SECURITY ERROR Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy.
+http://127.0.0.1:58621/policy.html:6:49: CONSOLE SECURITY ERROR Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy.
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /wrong-mime.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /bad-integrity.js HTTP/1.1" 200 -
+CONSOLE SECURITY ERROR Cannot load script http://127.0.0.1:58621/bad-integrity.js. Failed integrity metadata check. Content length: 10, Expected content length: 10, Expected metadata: sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+http://127.0.0.1:58621/policy.html:3:1: CONSOLE SECURITY ERROR Refused to execute a script for an inline event handler because 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy.
+http://127.0.0.1:58621/policy.html:1:1: CONSOLE SECURITY ERROR Refused to execute a script because its hash or 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy.
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /policy-passed HTTP/1.1" 200 -
+JavaScriptCore, content security policy: policy passed
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /graph.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /syntax-error.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /cycle-a.js HTTP/1.1" 200 -
+http://127.0.0.1:58621/syntax-error.js:1: CONSOLE JS ERROR SyntaxError: Unexpected token ';'. Expected a parameter pattern or a ')' in parameter list.
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /cors-denied.js HTTP/1.1" 200 -
+CONSOLE SECURITY ERROR Origin http://127.0.0.1:58621 is not allowed by Access-Control-Allow-Origin. Status code: 200
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /cycle-b.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /cors-allowed.js HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /graph-passed HTTP/1.1" 200 -
+JavaScriptCore, module graph: module graph passed
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /wasm-allow.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /wasm-allow-passed HTTP/1.1" 200 -
+JavaScriptCore, WebAssembly compilation allowed: WebAssembly allowed
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /wasm-deny.html HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 15:01:26] "GET /wasm-deny-passed HTTP/1.1" 200 -
+JavaScriptCore, WebAssembly compilation denied: WebAssembly denied

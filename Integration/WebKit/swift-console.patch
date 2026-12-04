@@ -1,0 +1,52 @@
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -100,7 +100,9 @@
+ #import "JSExecState.h"
+ #import "LoadableModuleScript.h"
+ #import "ModuleFetchParameters.h"
++#import <JavaScriptCore/ConsoleMessage.h>
+ #import <JavaScriptCore/ImportMap.h>
++#import <JavaScriptCore/ScriptCallStack.h>
+ #import <JavaScriptCore/JSNativeStdFunction.h>
+ #import <JavaScriptCore/JSPromise.h>
+ #import "SwiftElementEventNames.h"
+@@ -740,6 +742,38 @@
+     }
+     WeakPtr weakContext { context };
+     WeakObjCPtr weakRealm { realm };
++    [realm configureConsole:^(NSString *method, NSString *message, NSArray<WebJavaSwiftCoreConsoleFrame *> *frames, BOOL truncated) {
++        RefPtr context = weakContext.get();
++        if (!context || !canEnterBackgroundBinding(*context, weakRealm.get().get()))
++            return;
++        auto level = MessageLevel::Log;
++        auto type = MessageType::Log;
++        if ([method isEqualToString:@"error"] || [method isEqualToString:@"assert"])
++            level = MessageLevel::Error;
++        else if ([method isEqualToString:@"warn"])
++            level = MessageLevel::Warning;
++        else if ([method isEqualToString:@"info"])
++            level = MessageLevel::Info;
++        else if ([method isEqualToString:@"debug"])
++            level = MessageLevel::Debug;
++        if ([method isEqualToString:@"trace"])
++            type = MessageType::Trace;
++        else if ([method isEqualToString:@"assert"])
++            type = MessageType::Assert;
++        else if ([method isEqualToString:@"group"])
++            type = MessageType::StartGroup;
++        else if ([method isEqualToString:@"groupCollapsed"])
++            type = MessageType::StartGroupCollapsed;
++        else if ([method isEqualToString:@"groupEnd"])
++            type = MessageType::EndGroup;
++        else if ([method isEqualToString:@"clear"])
++            type = MessageType::Clear;
++        Vector<Inspector::ScriptCallFrame> stack;
++        stack.reserveInitialCapacity(frames.count);
++        for (WebJavaSwiftCoreConsoleFrame *site in frames)
++            stack.append(Inspector::ScriptCallFrame { String(site.functionName), String(site.sourceURL), JSC::noSourceID, { site.line, site.column } });
++        context->addConsoleMessage(makeUnique<Inspector::ConsoleMessage>(MessageSource::ConsoleAPI, type, level, String(message), Inspector::ScriptCallStack::create(WTF::move(stack), truncated)));
++    }];
+     auto bindings = adoptRef(*new SwiftBrowserBindings(context, realm));
+     NSString *diagnostic = [realm installBackgroundBindings:String(backgroundSwiftBindings).createNSString().get() invoke:^NSString *(NSString *op, NSString *payload) {
+         RefPtr context = weakContext.get();

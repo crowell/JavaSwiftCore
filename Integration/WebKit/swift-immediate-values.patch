@@ -1,0 +1,175 @@
+diff --git a/Source/JavaScriptCore/API/JSValueRef.cpp b/Source/JavaScriptCore/API/JSValueRef.cpp
+--- a/Source/JavaScriptCore/API/JSValueRef.cpp
++++ b/Source/JavaScriptCore/API/JSValueRef.cpp
+@@ -49,6 +49,12 @@
+ 
+ using namespace JSC;
+ 
++#if PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS)
++// The Swift C API adapter preserves this 64-bit immediate representation.
++static_assert(JSValue::ValueNull == 2 && JSValue::ValueFalse == 6 && JSValue::ValueTrue == 7 && JSValue::ValueUndefined == 10);
++static_assert(JSValue::NumberTag == static_cast<int64_t>(0xfffe000000000000ULL) && JSValue::DoubleEncodeOffset == 1LL << 49);
++#endif
++
+ ::JSType JSValueGetType(JSContextRef ctx, JSValueRef value)
+ {
+     if (!ctx) {
+@@ -81,6 +87,7 @@
+     return kJSTypeObject;
+ }
+ 
++#if !(PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS))
+ bool JSValueIsUndefined(JSContextRef ctx, JSValueRef value)
+ {
+     if (!ctx) {
+@@ -141,6 +148,7 @@
+     return toJS(value).isNumber();
+ #endif
+ }
++#endif
+ 
+ bool JSValueIsString(JSContextRef ctx, JSValueRef value)
+ {
+@@ -311,6 +319,7 @@
+     return result;
+ }
+ 
++#if !(PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS))
+ JSValueRef JSValueMakeUndefined(JSContextRef ctx)
+ {
+     if (!ctx) {
+@@ -370,6 +379,7 @@
+     return toRefWithoutGlobalObject(jsNumber(purifyNaN(value)));
+ #endif
+ }
++#endif
+ 
+ JSValueRef JSValueMakeSymbol(JSContextRef ctx, JSStringRef description)
+ {
+diff --git a/Source/JavaScriptCore/API/SwiftImmediateValues.mm b/Source/JavaScriptCore/API/SwiftImmediateValues.mm
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/API/SwiftImmediateValues.mm
+@@ -0,0 +1,86 @@
++/*
++ * Copyright (C) 2006-2024 Apple Inc. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE INC. OR
++ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#import "config.h"
++#import "../tools/Integrity.h"
++
++#if PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS)
++#import "JavaSwiftCoreWebKit-Swift.h"
++#import <JavaScriptCore/JSValueRef.h>
++#include <bit>
++
++static JSValueRef makeImmediate(JSContextRef context, uint64_t bits)
++{
++    ASSERT(context);
++    return context ? std::bit_cast<JSValueRef>(bits) : nullptr;
++}
++
++static bool hasImmediateType(JSContextRef context, JSValueRef value, WebJavaSwiftCoreImmediateType type)
++{
++    ASSERT(context);
++    return context && [WebJavaSwiftCoreImmediateValue typeOfValue:std::bit_cast<uint64_t>(value)] == type;
++}
++
++JSValueRef JSValueMakeUndefined(JSContextRef context)
++{
++    return makeImmediate(context, [WebJavaSwiftCoreImmediateValue undefinedValue]);
++}
++
++bool JSValueIsUndefined(JSContextRef context, JSValueRef value)
++{
++    return hasImmediateType(context, value, WebJavaSwiftCoreImmediateTypeUndefined);
++}
++
++JSValueRef JSValueMakeNull(JSContextRef context)
++{
++    return makeImmediate(context, [WebJavaSwiftCoreImmediateValue nullValue]);
++}
++
++bool JSValueIsNull(JSContextRef context, JSValueRef value)
++{
++    return hasImmediateType(context, value, WebJavaSwiftCoreImmediateTypeNull);
++}
++
++JSValueRef JSValueMakeBoolean(JSContextRef context, bool value)
++{
++    return makeImmediate(context, [WebJavaSwiftCoreImmediateValue booleanValue:value]);
++}
++
++bool JSValueIsBoolean(JSContextRef context, JSValueRef value)
++{
++    return hasImmediateType(context, value, WebJavaSwiftCoreImmediateTypeBoolean);
++}
++
++JSValueRef JSValueMakeNumber(JSContextRef context, double value)
++{
++    return makeImmediate(context, [WebJavaSwiftCoreImmediateValue numberValue:value]);
++}
++
++bool JSValueIsNumber(JSContextRef context, JSValueRef value)
++{
++    return hasImmediateType(context, value, WebJavaSwiftCoreImmediateTypeNumber);
++}
++
++#endif
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -95,6 +95,7 @@
+ /* End PBXAggregateTarget section */
+ 
+ /* Begin PBXBuildFile section */
++		4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A5350560000000000000001 /* SwiftImmediateValues.mm */; };
+ 		4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53534E0000000000000001 /* SwiftStringNumber.mm */; };
+ 		4A53434C0000000000000001 /* JSClassRef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1440FCE20A51E46B0005F061 /* JSClassRef.cpp */; };
+ 		4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53574D0000000000000001 /* SwiftImportMap.mm */; };
+@@ -2912,6 +2913,7 @@
+ /* End PBXCopyFilesBuildPhase section */
+ 
+ /* Begin PBXFileReference section */
++		4A5350560000000000000001 /* SwiftImmediateValues.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = API/SwiftImmediateValues.mm; sourceTree = SOURCE_ROOT; };
+ 		4A53534E0000000000000001 /* SwiftStringNumber.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftStringNumber.mm; sourceTree = SOURCE_ROOT; };
+ 		4A53574D0000000000000001 /* SwiftImportMap.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftImportMap.mm; sourceTree = SOURCE_ROOT; };
+ 		000BEAF0DF604481AF6AB68C /* ModuleScopeData.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ModuleScopeData.h; sourceTree = "<group>"; };
+@@ -6910,6 +6912,7 @@
+ 			children = (
+ 				077B972F2FD2BBE10042BC77 /* JavaScriptCore.swift */,
+ 				4A5352490000000000000080 /* JSRemoteInspectorPolicy.cpp */,
++				4A5350560000000000000001 /* SwiftImmediateValues.mm */,
+ 				4A53534E0000000000000001 /* SwiftStringNumber.mm */,
+ 				4A53574D0000000000000001 /* SwiftImportMap.mm */,
+ 				4A5350430000000000000003 /* BrowserProcessConfiguration.cpp */,
+@@ -14677,7 +14680,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
++			files = (4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */, 4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ 		4A5350430000000000000005 /* Sources */ = {

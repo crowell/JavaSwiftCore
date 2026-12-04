@@ -1,0 +1,241 @@
+diff --git a/Source/JavaScriptCore/API/JSValueRef.cpp b/Source/JavaScriptCore/API/JSValueRef.cpp
+--- a/Source/JavaScriptCore/API/JSValueRef.cpp
++++ b/Source/JavaScriptCore/API/JSValueRef.cpp
+@@ -55,6 +55,7 @@
+ static_assert(JSValue::NumberTag == static_cast<int64_t>(0xfffe000000000000ULL) && JSValue::DoubleEncodeOffset == 1LL << 49);
+ #endif
+ 
++#if !(PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS))
+ ::JSType JSValueGetType(JSContextRef ctx, JSValueRef value)
+ {
+     if (!ctx) {
+@@ -87,7 +88,6 @@
+     return kJSTypeObject;
+ }
+ 
+-#if !(PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS))
+ bool JSValueIsUndefined(JSContextRef ctx, JSValueRef value)
+ {
+     if (!ctx) {
+@@ -148,7 +148,6 @@
+     return toJS(value).isNumber();
+ #endif
+ }
+-#endif
+ 
+ bool JSValueIsString(JSContextRef ctx, JSValueRef value)
+ {
+@@ -233,6 +232,7 @@
+ 
+     return toJS(globalObject, value).inherits<DateInstance>();
+ }
++#endif
+ 
+ bool JSValueIsObjectOfClass(JSContextRef ctx, JSValueRef value, JSClassRef jsClass)
+ {
+diff --git a/Source/JavaScriptCore/API/JSContextRef.cpp b/Source/JavaScriptCore/API/JSContextRef.cpp
+--- a/Source/JavaScriptCore/API/JSContextRef.cpp
++++ b/Source/JavaScriptCore/API/JSContextRef.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "config.h"
++#include "../tools/Integrity.h"
+ #include "JSContextRef.h"
+ #include "JSContextRefInternal.h"
+ 
+@@ -208,6 +209,7 @@
+     return toRef(&globalObject->vm());
+ }
+ 
++#if !(PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS))
+ JSGlobalContextRef JSContextGetGlobalContext(JSContextRef ctx)
+ {
+     if (!ctx) {
+@@ -219,6 +221,7 @@
+ 
+     return toGlobalRef(globalObject);
+ }
++#endif
+ 
+ JSStringRef JSGlobalContextCopyName(JSGlobalContextRef ctx)
+ {
+diff --git a/Source/JavaScriptCore/API/JSTypedArray.cpp b/Source/JavaScriptCore/API/JSTypedArray.cpp
+--- a/Source/JavaScriptCore/API/JSTypedArray.cpp
++++ b/Source/JavaScriptCore/API/JSTypedArray.cpp
+@@ -25,6 +25,7 @@
+  */
+ 
+ #include "config.h"
++#include "../tools/Integrity.h"
+ #include "JSTypedArray.h"
+ 
+ #include "APICast.h"
+@@ -46,6 +47,7 @@
+ 
+ // Helper functions.
+ 
++#if !(PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS))
+ inline JSTypedArrayType toJSTypedArrayType(JSC::JSType type)
+ {
+     switch (type) {
+@@ -76,6 +78,7 @@
+     }
+     RELEASE_ASSERT_NOT_REACHED();
+ }
++#endif
+ 
+ inline TypedArrayType toTypedArrayType(JSTypedArrayType type)
+ {
+@@ -135,6 +138,7 @@
+ 
+ // Implementations of the API functions.
+ 
++#if !(PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS))
+ JSTypedArrayType JSValueGetTypedArrayType(JSContextRef ctx, JSValueRef valueRef, JSValueRef*)
+ {
+ 
+@@ -152,6 +156,7 @@
+ 
+     return toJSTypedArrayType(object->type());
+ }
++#endif
+ 
+ JSObjectRef JSObjectMakeTypedArray(JSContextRef ctx, JSTypedArrayType arrayType, size_t length, JSValueRef* exception)
+ {
+diff --git a/Source/JavaScriptCore/API/SwiftImmediateValues.mm b/Source/JavaScriptCore/API/SwiftImmediateValues.mm
+--- a/Source/JavaScriptCore/API/SwiftImmediateValues.mm
++++ b/Source/JavaScriptCore/API/SwiftImmediateValues.mm
+@@ -29,6 +29,8 @@
+ #if PLATFORM(MAC) && USE(JSVALUE64) && !defined(BUILDING_WITH_CMAKE) && !ENABLE(EXTRA_INTEGRITY_CHECKS)
+ #import "JavaSwiftCoreWebKit-Swift.h"
+ #import <JavaScriptCore/JSValueRef.h>
++#import <JavaScriptCore/JSCell.h>
++#import <JavaScriptCore/JSContextRef.h>
+ #include <bit>
+ 
+ static JSValueRef makeImmediate(JSContextRef context, uint64_t bits)
+@@ -83,4 +85,123 @@
+     return hasImmediateType(context, value, WebJavaSwiftCoreImmediateTypeNumber);
+ }
+ 
++
++// A 64-bit JSContextRef already identifies its global execution context. The
++// borrowed handle has the same lifetime as the context supplied by the caller.
++JSGlobalContextRef JSContextGetGlobalContext(JSContextRef context)
++{
++    ASSERT(context);
++    return const_cast<JSGlobalContextRef>(context);
++}
++
++// Heap values crossing the native C API carry an immutable type tag. Reading
++// it needs neither a VM nor a property lookup on the guest object.
++static std::optional<JSC::JSType> cellType(JSValueRef value)
++{
++    auto encoded = std::bit_cast<JSC::EncodedJSValue>(value);
++    auto decoded = JSC::JSValue::decode(encoded);
++    if (!encoded || !decoded.isCell())
++        return std::nullopt;
++    return decoded.asCell()->type();
++}
++
++::JSType JSValueGetType(JSContextRef context, JSValueRef value)
++{
++    ASSERT(context);
++    if (!context)
++        return kJSTypeUndefined;
++    switch ([WebJavaSwiftCoreImmediateValue typeOfValue:std::bit_cast<uint64_t>(value)]) {
++    case WebJavaSwiftCoreImmediateTypeUndefined: return kJSTypeUndefined;
++    case WebJavaSwiftCoreImmediateTypeNull: return kJSTypeNull;
++    case WebJavaSwiftCoreImmediateTypeBoolean: return kJSTypeBoolean;
++    case WebJavaSwiftCoreImmediateTypeNumber: return kJSTypeNumber;
++    case WebJavaSwiftCoreImmediateTypeOther: break;
++    }
++    if (JSC::JSValue::decode(std::bit_cast<JSC::EncodedJSValue>(value)).isBigInt32())
++        return kJSTypeBigInt;
++    auto type = cellType(value);
++    ASSERT(type);
++    if (type == JSC::StringType)
++        return kJSTypeString;
++    if (type == JSC::SymbolType)
++        return kJSTypeSymbol;
++    if (type == JSC::HeapBigIntType)
++        return kJSTypeBigInt;
++    ASSERT(type && JSC::isObjectType(*type));
++    return kJSTypeObject;
++}
++
++bool JSValueIsString(JSContextRef context, JSValueRef value)
++{
++    return JSValueGetType(context, value) == kJSTypeString;
++}
++
++bool JSValueIsObject(JSContextRef context, JSValueRef value)
++{
++    return JSValueGetType(context, value) == kJSTypeObject;
++}
++
++bool JSValueIsSymbol(JSContextRef context, JSValueRef value)
++{
++    return JSValueGetType(context, value) == kJSTypeSymbol;
++}
++
++bool JSValueIsBigInt(JSContextRef context, JSValueRef value)
++{
++    return JSValueGetType(context, value) == kJSTypeBigInt;
++}
++
++bool JSValueIsArray(JSContextRef context, JSValueRef value)
++{
++    ASSERT(context);
++    auto type = context ? cellType(value) : std::nullopt;
++    return type == JSC::ArrayType || type == JSC::DerivedArrayType;
++}
++
++bool JSValueIsDate(JSContextRef context, JSValueRef value)
++{
++    ASSERT(context);
++    return context && cellType(value) == JSC::JSDateType;
++}
++
++static JSTypedArrayType toJSTypedArrayType(JSC::JSType type)
++{
++    switch (type) {
++    case JSC::ArrayBufferType:
++        return kJSTypedArrayTypeArrayBuffer;
++    case JSC::Int8ArrayType:
++        return kJSTypedArrayTypeInt8Array;
++    case JSC::Uint8ArrayType:
++        return kJSTypedArrayTypeUint8Array;
++    case JSC::Uint8ClampedArrayType:
++        return kJSTypedArrayTypeUint8ClampedArray;
++    case JSC::Int16ArrayType:
++        return kJSTypedArrayTypeInt16Array;
++    case JSC::Uint16ArrayType:
++        return kJSTypedArrayTypeUint16Array;
++    case JSC::Int32ArrayType:
++        return kJSTypedArrayTypeInt32Array;
++    case JSC::Uint32ArrayType:
++        return kJSTypedArrayTypeUint32Array;
++    case JSC::Float32ArrayType:
++        return kJSTypedArrayTypeFloat32Array;
++    case JSC::Float64ArrayType:
++        return kJSTypedArrayTypeFloat64Array;
++    case JSC::BigInt64ArrayType:
++        return kJSTypedArrayTypeBigInt64Array;
++    case JSC::BigUint64ArrayType:
++        return kJSTypedArrayTypeBigUint64Array;
++    default:
++        return kJSTypedArrayTypeNone;
++    }
++    RELEASE_ASSERT_NOT_REACHED();
++}
++
++JSTypedArrayType JSValueGetTypedArrayType(JSContextRef context, JSValueRef value, JSValueRef*)
++{
++    ASSERT(context);
++    auto type = context ? cellType(value) : std::nullopt;
++    return type ? toJSTypedArrayType(*type) : kJSTypedArrayTypeNone;
++}
++
+ #endif

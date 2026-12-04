@@ -1,0 +1,88 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "launcher_provenance": {
+    "swift": {
+      "engine": "swift",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/observable-parity/swiftjs-jsc",
+      "binary_sha256": "cfeef638430a84a8e97fa2539cd13c3526c27c1ae38ab1a848a337d6d7b2cc81",
+      "argv": [
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/observable-parity/swiftjs-jsc",
+        "--useJIT=false",
+        "--watchdog=10000"
+      ],
+      "features": [
+
+      ],
+      "watchdog_ms": 10000,
+      "workers": 6,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": null,
+      "results_sha256": "94b59419165bd7c0c21a540abd60fa79672ac5483af536c651d5129aff646304",
+      "source": "launched"
+    },
+    "jsc": {
+      "engine": "jsc",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/jsc",
+      "binary_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+      "argv": [
+        "/usr/bin/env",
+        "DYLD_FRAMEWORK_PATH=/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle",
+        "DYLD_LIBRARY_PATH=/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle",
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/jsc",
+        "--useJIT=false",
+        "--watchdog=10000"
+      ],
+      "features": [
+
+      ],
+      "watchdog_ms": 10000,
+      "workers": 6,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": true,
+      "results_sha256": "cf3dd363f28c7e54b9f5f86e74a9bd91c941ce91d9367848d1bd69fa3437105c",
+      "framework": {
+        "path": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/JavaScriptCore.framework/Versions/A/JavaScriptCore",
+        "sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+      },
+      "source": "launched"
+    }
+  },
+  "scenarios": 102362,
+  "files": 53293,
+  "matching_verdicts": 102360,
+  "all_verdicts_match": false,
+  "all_scenarios_passed": false,
+  "swift_passed": 86966,
+  "jsc_passed": 86964,
+  "verdict_pairs": {
+    "both_pass": 86964,
+    "both_fail": 15396,
+    "swift_only_pass": 2
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 78336,
+      "both_fail": 15389,
+      "swift_only_pass": 2
+    },
+    "runtime": {
+      "both_pass": 61,
+      "both_fail": 5
+    },
+    "parse": {
+      "both_pass": 8533,
+      "both_fail": 2
+    },
+    "resolution": {
+      "both_pass": 34
+    }
+  },
+  "results_sha256": {
+    "swift": "94b59419165bd7c0c21a540abd60fa79672ac5483af536c651d5129aff646304",
+    "jsc": "cf3dd363f28c7e54b9f5f86e74a9bd91c941ce91d9367848d1bd69fa3437105c"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 10000,
+    "jsc": 10000
+  }
+}

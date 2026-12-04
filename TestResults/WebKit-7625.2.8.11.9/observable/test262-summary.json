@@ -1,0 +1,38 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "scenarios": 102362,
+  "files": 53293,
+  "swift_passed": 22932,
+  "jsc_passed": 86990,
+  "verdict_pairs": {
+    "jsc_only_pass": 64060,
+    "both_pass": 22930,
+    "both_fail": 15370,
+    "swift_only_pass": 2
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "jsc_only_pass": 58475,
+      "both_pass": 19887,
+      "both_fail": 15363,
+      "swift_only_pass": 2
+    },
+    "runtime": {
+      "jsc_only_pass": 46,
+      "both_pass": 15,
+      "both_fail": 5
+    },
+    "parse": {
+      "jsc_only_pass": 5505,
+      "both_pass": 3028,
+      "both_fail": 2
+    },
+    "resolution": {
+      "jsc_only_pass": 34
+    }
+  },
+  "results_sha256": {
+    "swift": "9df9e952b0d08ded1e3e5efd1630caba28b70ba1fe7736c3d6cbf2ae50cb8b25",
+    "jsc": "7212d0b3d081725fa74bb20b74f558dfeea40d104ac6ea072cf61cff6c97e467"
+  }
+}

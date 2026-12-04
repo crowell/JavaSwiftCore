@@ -1,0 +1,3 @@
+# RegExp split and WebKit host comparisons
+
+The ordinary RegExp split implementation passed WebKit’s unchanged split-cache test, including end-of-input matches, captures and the legacy RegExp statics. All 101 direct split observations matched JIT-disabled JavaScriptCore. In the focused WebKit run, 9 of 10 configurations passed on both engines with identical output, including typed array builtin names, private destructuring, array push and the Japanese date-range formatter. This build still differed on the shell console and on preferred locale fallbacks. [Upstream and fixture results](focused/upstream.json) · [Split inputs](focused/split.js) · [Locale inputs](focused/preferred.js) · [Executable](binary.sha256) · [Source manifest](sources.sha256)

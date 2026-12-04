@@ -1,0 +1,623 @@
+diff --git a/Source/WebCore/bindings/js/DOMWrapperWorld.cpp b/Source/WebCore/bindings/js/DOMWrapperWorld.cpp
+index 7f86318..cf64035 100644
+--- a/Source/WebCore/bindings/js/DOMWrapperWorld.cpp
++++ b/Source/WebCore/bindings/js/DOMWrapperWorld.cpp
+@@ -40,6 +40,28 @@ DOMWrapperWorld::DOMWrapperWorld(Type type, const String& name)
+ {
+ }
+ 
++static SingleThreadWeakHashSet<DOMWrapperWorld>& unattachedWorlds()
++{
++    static NeverDestroyed<SingleThreadWeakHashSet<DOMWrapperWorld>> worlds;
++    return worlds;
++}
++
++Ref<DOMWrapperWorld> DOMWrapperWorld::createMainThreadWorld(Type type, const String& name)
++{
++    ASSERT(isMainThread());
++    ASSERT(type != Type::Normal);
++    Ref world = adoptRef(*new DOMWrapperWorld(type, name));
++    unattachedWorlds().add(world);
++    return world;
++}
++
++void DOMWrapperWorld::appendUnattachedMainThreadWorlds(Vector<Ref<DOMWrapperWorld>>& result)
++{
++    ASSERT(isMainThread());
++    for (Ref world : unattachedWorlds())
++        result.append(WTF::move(world));
++}
++
+ void DOMWrapperWorld::attachToVM(JSC::VM& vm)
+ {
+     ASSERT(!m_vm);
+@@ -50,15 +72,23 @@ void DOMWrapperWorld::attachToVM(JSC::VM& vm)
+ JSC::VM& DOMWrapperWorld::ensureMainThreadVM() const
+ {
+     ASSERT(isMainThread());
+-    ASSERT(this == &mainThreadNormalWorldSingleton());
+-    return commonVM();
++    auto& vm = commonVM();
++    if (!m_vm) {
++        ASSERT(!isNormal());
++        auto& world = const_cast<DOMWrapperWorld&>(*this);
++        unattachedWorlds().remove(world);
++        world.attachToVM(vm);
++    }
++    return vm;
+ }
+ 
+ DOMWrapperWorld::~DOMWrapperWorld()
+ {
+-    VM::ClientData* clientData = m_vm->clientData;
+-    ASSERT(clientData);
+-    downcast<JSVMClientData>(clientData)->forgetWorld(*this);
++    if (m_vm) {
++        VM::ClientData* clientData = m_vm->clientData;
++        ASSERT(clientData);
++        downcast<JSVMClientData>(clientData)->forgetWorld(*this);
++    }
+ 
+     // These items are created lazily.
+     while (!m_jsWindowProxies.isEmpty())
+diff --git a/Source/WebCore/bindings/js/DOMWrapperWorld.h b/Source/WebCore/bindings/js/DOMWrapperWorld.h
+index 80c1eb6..d40fa05 100644
+--- a/Source/WebCore/bindings/js/DOMWrapperWorld.h
++++ b/Source/WebCore/bindings/js/DOMWrapperWorld.h
+@@ -45,6 +45,8 @@ public:
+         world->attachToVM(vm);
+         return world;
+     }
++    static Ref<DOMWrapperWorld> createMainThreadWorld(Type, const String&);
++    static void appendUnattachedMainThreadWorlds(Vector<Ref<DOMWrapperWorld>>&);
+     WEBCORE_EXPORT ~DOMWrapperWorld();
+ 
+     // Free as much memory held onto by this world as possible.
+diff --git a/Source/WebCore/bindings/js/JSEventListener.cpp b/Source/WebCore/bindings/js/JSEventListener.cpp
+index f25be11..d08efab 100644
+--- a/Source/WebCore/bindings/js/JSEventListener.cpp
++++ b/Source/WebCore/bindings/js/JSEventListener.cpp
+@@ -153,8 +153,8 @@ void JSEventListener::handleEvent(ScriptExecutionContext& scriptExecutionContext
+ 
+ #if PLATFORM(MAC)
+     if (m_swiftHandlerToken) {
+-        if (RefPtr document = m_swiftHandlerDocument.get())
+-            document->handleJavaSwiftCoreEvent(event, { }, false, document->url(), m_swiftHandlerToken, true);
++        if (RefPtr document = m_swiftHandlerDocument.get(); document && m_world)
++            document->handleJavaSwiftCoreEvent(event, { }, false, document->url(), m_swiftHandlerToken, true, m_world.get());
+         return;
+     }
+ #endif
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+index 6c3a171..fefe4f2 100644
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -325,7 +325,12 @@ JSC::JSValue ScriptController::evaluateModule(const URL& sourceURL, AbstractModu
+ 
+ Ref<DOMWrapperWorld> ScriptController::createWorld(const String& name, WorldType type)
+ {
+-    return DOMWrapperWorld::create(commonVM(), type == WorldType::User ? DOMWrapperWorld::Type::User : DOMWrapperWorld::Type::Internal, name);
++    auto worldType = type == WorldType::User ? DOMWrapperWorld::Type::User : DOMWrapperWorld::Type::Internal;
++#if PLATFORM(MAC)
++    return DOMWrapperWorld::createMainThreadWorld(worldType, name);
++#else
++    return DOMWrapperWorld::create(commonVM(), worldType, name);
++#endif
+ }
+ 
+ void ScriptController::getAllWorlds(Vector<Ref<DOMWrapperWorld>>& worlds)
+@@ -334,6 +339,9 @@ void ScriptController::getAllWorlds(Vector<Ref<DOMWrapperWorld>>& worlds)
+         downcast<JSVMClientData>(vm->clientData)->getAllWorlds(worlds);
+     else
+         worlds.append(mainThreadNormalWorldSingleton());
++#if PLATFORM(MAC)
++    DOMWrapperWorld::appendUnattachedMainThreadWorlds(worlds);
++#endif
+ }
+ 
+ void ScriptController::initScriptForWindowProxy(JSWindowProxy& windowProxy)
+@@ -735,7 +743,6 @@ std::optional<ExceptionDetails> ScriptController::checkAppBoundScriptPolicy()
+ #if PLATFORM(MAC)
+ void ScriptController::executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld& world, RunJavaScriptParameters&& parameters, bool wantsResult, const Function<RetainPtr<NSArray>(Document&)>& prepareArguments, ApplicationCompletion&& completion)
+ {
+-    ASSERT(world.isNormal());
+     if (auto error = checkAppBoundScriptPolicy())
+         return completion(makeUnexpected(WTF::move(*error)));
+     ForcedUserGestureScope userGestureScope(m_frame, parameters.forceUserGesture, parameters.removeTransientActivation);
+@@ -746,25 +753,25 @@ void ScriptController::executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld
+ 
+     auto sourceURL = parameters.sourceURL.isValid() ? parameters.sourceURL : document->url();
+     if (parameters.runAsAsyncFunction == RunAsAsyncFunction::No)
+-        return completion(evaluateJavaSwiftCoreScript(*document, parameters.source, sourceURL, wantsResult));
++        return completion(evaluateJavaSwiftCoreScript(*document, world, parameters.source, sourceURL, wantsResult));
+ 
+     auto arguments = prepareArguments(*document);
+     if (!arguments)
+         return completion(makeUnexpected(ExceptionDetails { "Unable to deserialize arguments to the asynchronous JavaScript function"_s }));
+     SetForScope sourceURLScope(m_sourceURL, &sourceURL);
+     InspectorInstrumentation::willEvaluateScript(frame.get(), sourceURL.string(), 1, 1);
+-    callJavaSwiftCoreApplicationFunction(*document, parameters.source, sourceURL, arguments.get(), wantsResult, WTF::move(completion));
++    callJavaSwiftCoreApplicationFunction(*document, world, parameters.source, sourceURL, arguments.get(), wantsResult, WTF::move(completion));
+     InspectorInstrumentation::didEvaluateScript(frame.get());
+ }
+ 
+-Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwiftCoreScript(Document& document, const String& source, const URL& sourceURL, bool wantsResult)
++Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwiftCoreScript(Document& document, DOMWrapperWorld& world, const String& source, const URL& sourceURL, bool wantsResult)
+ {
+     Ref frame = m_frame.get();
+     SetForScope sourceURLScope(m_sourceURL, &sourceURL);
+     if (auto quirk = document.quirks().scriptToEvaluateBeforeRunningScriptFromURL(sourceURL); !quirk.isEmpty())
+-        evaluateJavaSwiftCoreApplicationResult(document, quirk, { }, false);
++        evaluateJavaSwiftCoreApplicationResult(document, world, quirk, { }, false);
+     InspectorInstrumentation::willEvaluateScript(frame.get(), sourceURL.string(), 1, 1);
+-    auto result = evaluateJavaSwiftCoreApplicationResult(document, source, sourceURL, wantsResult);
++    auto result = evaluateJavaSwiftCoreApplicationResult(document, world, source, sourceURL, wantsResult);
+     InspectorInstrumentation::didEvaluateScript(frame.get());
+     if (!result)
+         document.addConsoleMessage(MessageSource::JS, MessageLevel::Error, result.error().message);
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+index aa1e9e5..87ab317 100644
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -109,7 +109,7 @@ public:
+     WEBCORE_EXPORT JSC::JSValue executeUserAgentScriptInWorldIgnoringException(DOMWrapperWorld&, const String& script, bool forceUserGesture);
+     WEBCORE_EXPORT ValueOrException executeUserAgentScriptInWorld(DOMWrapperWorld&, const String& script, bool forceUserGesture);
+ #if PLATFORM(MAC)
+-    Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreScript(Document&, const String&, const URL&, bool wantsResult);
++    Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreScript(Document&, DOMWrapperWorld&, const String&, const URL&, bool wantsResult);
+     using ApplicationCompletion = CompletionHandler<void(Expected<RetainPtr<NSArray>, ExceptionDetails>)>;
+     WEBCORE_EXPORT void executeApplicationScriptWithJavaSwiftCore(DOMWrapperWorld&, RunJavaScriptParameters&&, bool wantsResult, const Function<RetainPtr<NSArray>(Document&)>& prepareArguments, ApplicationCompletion&&);
+ #endif
+@@ -188,8 +188,8 @@ public:
+ private:
+     std::optional<ExceptionDetails> checkAppBoundScriptPolicy();
+ #if PLATFORM(MAC)
+-    static void callJavaSwiftCoreApplicationFunction(Document&, const String&, const URL&, NSArray *, bool wantsResult, ApplicationCompletion&&);
+-    static Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreApplicationResult(Document&, const String&, const URL&, bool);
++    static void callJavaSwiftCoreApplicationFunction(Document&, DOMWrapperWorld&, const String&, const URL&, NSArray *, bool wantsResult, ApplicationCompletion&&);
++    static Expected<RetainPtr<NSArray>, ExceptionDetails> evaluateJavaSwiftCoreApplicationResult(Document&, DOMWrapperWorld&, const String&, const URL&, bool);
+ #endif
+     ValueOrException executeScriptInWorld(DOMWrapperWorld&, RunJavaScriptParameters&&, String* swiftNavigationResult = nullptr);
+     ValueOrException callInWorld(RunJavaScriptParameters&&, DOMWrapperWorld&);
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index 20f4cd3..fa4ff68 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -185,11 +185,11 @@ bool Document::usesJavaSwiftCoreForPageScripts()
+     return *m_usesJavaSwiftCoreForPageScripts;
+ }
+ 
+-static bool canRunPageScript(Document& document)
++static bool canRunPageScript(Document& document, DOMWrapperWorld* world = nullptr)
+ {
+     RefPtr frame = document.frame();
+     return frame && !document.isJSExecutionForbidden() && document.window() && document.window()->isCurrentlyDisplayedInFrame()
+-        && frame->script().canExecuteScripts(ReasonForCallingCanExecuteScripts::AboutToExecuteScript) && !frame->script().isPaused();
++        && frame->script().canExecuteScripts(ReasonForCallingCanExecuteScripts::AboutToExecuteScript, world) && !frame->script().isPaused();
+ }
+ 
+ static int64_t targetIdentifier(Document& document, EventTarget* target)
+@@ -217,11 +217,11 @@ static RefPtr<EventTarget> targetForIdentifier(Document& document, int64_t ident
+     return nullptr;
+ }
+ 
+-static String dispatchSwiftEvent(Document& document, Event& event, const String& source, bool svg, const URL& origin, int64_t token)
++static String dispatchSwiftEvent(Document& document, Event& event, const String& source, bool svg, const URL& origin, int64_t token, DOMWrapperWorld* world)
+ {
+-    if (!canRunPageScript(document))
++    if (!canRunPageScript(document, world))
+         return { };
+-    return [document.ensureJavaSwiftCoreRealm() dispatch:token source:source.isNull() ? nil : source.createNSString().get()
++    return [document.ensureJavaSwiftCoreRealm(world) dispatch:token source:source.isNull() ? nil : source.createNSString().get()
+         parameter:svg ? @"evt" : @"event" origin:origin.string().createNSString().get() type:event.type().string().createNSString().get()
+         target:targetIdentifier(document, event.target()) currentTarget:targetIdentifier(document, event.currentTarget())
+         bubbles:event.bubbles() cancelable:event.cancelable() defaultPrevented:event.defaultPrevented() action:^BOOL(NSString *operation) {
+@@ -235,9 +235,9 @@ static String dispatchSwiftEvent(Document& document, Event& event, const String&
+         }];
+ }
+ 
+-void Document::handleJavaSwiftCoreEvent(Event& event, const String& source, bool svg, const URL& origin, int64_t token, bool attribute)
++void Document::handleJavaSwiftCoreEvent(Event& event, const String& source, bool svg, const URL& origin, int64_t token, bool attribute, DOMWrapperWorld* world)
+ {
+-    auto reply = dispatchSwiftEvent(*this, event, source, svg, origin, token);
++    auto reply = dispatchSwiftEvent(*this, event, source, svg, origin, token, world);
+     if (!attribute || reply.isNull())
+         return;
+     event.preventDefault();
+@@ -247,15 +247,15 @@ void Document::handleJavaSwiftCoreEvent(Event& event, const String& source, bool
+ 
+ // A JSC caller (e.g. Web Inspector) can still explicitly obtain a callable
+ // wrapper. Ordinary DOM dispatch delivers the WebCore Event to Swift directly.
+-JSC::JSObject* Document::javaSwiftCoreEventFunction(JSC::JSGlobalObject& global, const String& name, const String& source, bool svg, const URL& url, int64_t token)
++JSC::JSObject* Document::javaSwiftCoreEventFunction(JSC::JSGlobalObject& global, const String& name, const String& source, bool svg, const URL& url, int64_t token, DOMWrapperWorld* world)
+ {
+     return JSC::JSNativeStdFunction::create(global.vm(), &global, 1, name,
+-        [weakDocument = WeakPtr { *this }, source, svg, url, token](JSC::JSGlobalObject* global, JSC::CallFrame* call) {
++        [weakDocument = WeakPtr { *this }, source, svg, url, token, world = RefPtr { world }](JSC::JSGlobalObject* global, JSC::CallFrame* call) {
+             RefPtr document = weakDocument.get();
+             RefPtr event = JSEvent::toWrapped(global->vm(), call->argument(0));
+             if (!document || !event)
+                 return JSC::encodedJSUndefined();
+-            auto result = dispatchSwiftEvent(*document, *event, source, svg, url, token);
++            auto result = dispatchSwiftEvent(*document, *event, source, svg, url, token, world.get());
+             if (result.isNull())
+                 return JSC::encodedJSUndefined();
+             return JSC::JSValue::encode(event->type() == "beforeunload"_s ? JSC::jsString(global->vm(), result) : JSC::jsBoolean(false));
+@@ -264,8 +264,8 @@ JSC::JSObject* Document::javaSwiftCoreEventFunction(JSC::JSGlobalObject& global,
+ 
+ class SwiftAttributeEventListener final : public JSEventListener {
+ public:
+-    SwiftAttributeEventListener(Document& document, EventTarget& target, const AtomString& type, int64_t token)
+-        : JSEventListener(nullptr, nullptr, true, CreatedFromMarkup::No, mainThreadNormalWorldSingleton())
++    SwiftAttributeEventListener(Document& document, EventTarget& target, const AtomString& type, int64_t token, DOMWrapperWorld& world)
++        : JSEventListener(nullptr, nullptr, true, CreatedFromMarkup::No, world)
+         , m_document(document)
+         , m_target(target)
+         , m_type(type)
+@@ -282,15 +282,16 @@ private:
+         RefPtr target = m_target.get();
+         if (!document || !target)
+             return nullptr;
+-        auto* global = document->globalObject();
++        RefPtr frame = document->frame();
++        auto* global = frame && isolatedWorld() ? frame->script().globalObject(*isolatedWorld()) : nullptr;
+         if (!global)
+             return nullptr;
+         JSC::JSLockHolder lock(global->vm());
+-        auto wrapper = toJS(global, downcast<JSDOMGlobalObject>(global), *target);
++        auto wrapper = toJS(global, global, *target);
+         if (!wrapper.isObject())
+             return nullptr;
+         setWrapperWhenInitializingJSFunction(global->vm(), JSC::asObject(wrapper));
+-        return document->javaSwiftCoreEventFunction(*global, m_type, String(), false, document->url(), m_token);
++        return document->javaSwiftCoreEventFunction(*global, m_type, String(), false, document->url(), m_token, isolatedWorld());
+     }
+ 
+     WeakPtr<Document, WeakPtrImplWithEventTargetData> m_document;
+@@ -301,25 +302,28 @@ private:
+ 
+ class SwiftEventListener final : public EventListener {
+ public:
+-    SwiftEventListener(Document& document, int64_t token)
+-        : EventListener(NativeEventListenerType), m_document(document), m_token(token) { }
++    SwiftEventListener(Document& document, int64_t token, DOMWrapperWorld& world)
++        : EventListener(NativeEventListenerType), m_document(document), m_token(token), m_world(world) { }
+ 
+ private:
+     void handleEvent(ScriptExecutionContext&, Event& event) final
+     {
+         if (RefPtr document = m_document.get())
+-            document->handleJavaSwiftCoreEvent(event, { }, false, document->url(), m_token, false);
++            document->handleJavaSwiftCoreEvent(event, { }, false, document->url(), m_token, false, m_world.ptr());
+     }
+     WeakPtr<Document, WeakPtrImplWithEventTargetData> m_document;
+     int64_t m_token;
++    Ref<DOMWrapperWorld> m_world;
+ };
+ 
+-static bool canEnterBackgroundBinding(ScriptExecutionContext& context)
++static bool canEnterBackgroundBinding(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm = nil)
+ {
+     if (context.activeDOMObjectsAreStopped())
+         return false;
+-    if (auto* document = dynamicDowncast<Document>(context))
+-        return canRunPageScript(*document);
++    if (auto* document = dynamicDowncast<Document>(context)) {
++        auto* world = realm ? document->javaSwiftCoreWorldForRealm(realm) : &mainThreadNormalWorldSingleton();
++        return world && canRunPageScript(*document, world);
++    }
+     auto& scope = downcast<WorkerOrWorkletGlobalScope>(context);
+     return scope.script() && !context.isJSExecutionForbidden() && !scope.script()->isTerminatingExecution();
+ }
+@@ -488,7 +492,7 @@ static void prepareSwiftGraph(ScriptExecutionContext& context, WebJavaSwiftCoreD
+     [realm prepareModuleGraph:source origin:key json:json fetch:^(NSString *request, BOOL isJSON, SwiftResourceReply reply) {
+         RefPtr context = weakContext.get();
+         auto realm = weakRealm.get();
+-        if (!context || !realm || !canEnterBackgroundBinding(*context)) {
++        if (!context || !realm || !canEnterBackgroundBinding(*context, realm.get())) {
+             reply(nil, nil);
+             return;
+         }
+@@ -514,7 +518,7 @@ static void configureSwiftImport(ScriptExecutionContext& context, WebJavaSwiftCo
+     [realm setModuleFetcher:^(NSString *request, BOOL json, void (^done)(NSString *)) {
+         RefPtr context = weak.get();
+         auto realm = weakRealm.get();
+-        if (!context || !realm || !canEnterBackgroundBinding(*context)) {
++        if (!context || !realm || !canEnterBackgroundBinding(*context, realm.get())) {
+             done(@"TypeError");
+             return;
+         }
+@@ -524,7 +528,8 @@ static void configureSwiftImport(ScriptExecutionContext& context, WebJavaSwiftCo
+             descriptor = WorkerScriptFetcher::create(WTF::move(parameters), worker->credentials(), json ? FetchOptions::Destination::Json : FetchOptions::Destination::Script, worker->referrerPolicy());
+         }
+         prepareSwiftGraph(*context, realm.get(), request, nil, json, WTF::move(descriptor), { }, ^(NSString *error, BOOL) {
+-            if (RefPtr context = weak.get(); context && canEnterBackgroundBinding(*context))
++            auto importingRealm = weakRealm.get();
++            if (RefPtr context = weak.get(); context && importingRealm && canEnterBackgroundBinding(*context, importingRealm.get()))
+                 done(!error ? nil : [error isEqualToString:@"SyntaxError"] ? @"SyntaxError" : @"TypeError");
+         });
+     } forOrigin:origin];
+@@ -544,11 +549,11 @@ static void installJavaSwiftCoreTimers(ScriptExecutionContext& context, WebJavaS
+     WeakObjCPtr weakRealm { realm };
+     [realm configureTimers:^int32_t(int32_t delay, BOOL repeating) {
+         RefPtr context = weakContext.get();
+-        if (!context || !canEnterBackgroundBinding(*context))
++        if (!context || !canEnterBackgroundBinding(*context, weakRealm.get().get()))
+             return 0;
+         auto handle = Box<int>::create(0);
+         *handle = DOMTimer::install(*context, [weakRealm, handle](ScriptExecutionContext& context) {
+-            if (canEnterBackgroundBinding(context))
++            if (canEnterBackgroundBinding(context, weakRealm.get().get()))
+                 [weakRealm.get() fireTimer:*handle];
+         }, Seconds::fromMilliseconds(delay), repeating ? DOMTimer::Type::Repeating : DOMTimer::Type::SingleShot);
+         return *handle;
+@@ -680,10 +685,11 @@ static void installBackgroundBindings(ScriptExecutionContext& context, WebJavaSw
+             context.addConsoleMessage(MessageSource::JS, MessageLevel::Error, String(error));
+     }
+     WeakPtr weakContext { context };
++    WeakObjCPtr weakRealm { realm };
+     auto bindings = adoptRef(*new SwiftBrowserBindings(context, realm));
+     NSString *diagnostic = [realm installBackgroundBindings:String(backgroundSwiftBindings).createNSString().get() invoke:^NSString *(NSString *op, NSString *payload) {
+         RefPtr context = weakContext.get();
+-        if (!context || !canEnterBackgroundBinding(*context))
++        if (!context || !canEnterBackgroundBinding(*context, weakRealm.get().get()))
+             return @"{\"error\":\"Execution context has stopped\"}";
+         if (NSString *result = nativeSwiftBinding(*context, op, payload))
+             return result;
+@@ -807,11 +813,11 @@ void queueJavaSwiftCoreDocumentMicrotask(Document& document, EventLoop::TaskFunc
+     }
+ }
+ 
+-Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwiftCoreApplicationResult(Document& document, const String& source, const URL& sourceURL, bool wantsResult)
++Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwiftCoreApplicationResult(Document& document, DOMWrapperWorld& world, const String& source, const URL& sourceURL, bool wantsResult)
+ {
+     __block RetainPtr<NSArray> records;
+     __block std::optional<ExceptionDetails> exception;
+-    [document.ensureJavaSwiftCoreRealm() evaluateForApplication:source.createNSString().get() sourceURL:sourceURL.string().createNSString().get() wantsResult:wantsResult completion:^(NSArray *graph, NSString *diagnostic) {
++    [document.ensureJavaSwiftCoreRealm(&world) evaluateForApplication:source.createNSString().get() sourceURL:sourceURL.string().createNSString().get() wantsResult:wantsResult completion:^(NSArray *graph, NSString *diagnostic) {
+         records = graph;
+         if (diagnostic)
+             exception = ExceptionDetails { String(diagnostic), 0, 0, ExceptionDetails::Type::Script, sourceURL.string() };
+@@ -821,10 +827,10 @@ Expected<RetainPtr<NSArray>, ExceptionDetails> ScriptController::evaluateJavaSwi
+     return records;
+ }
+ 
+-void ScriptController::callJavaSwiftCoreApplicationFunction(Document& document, const String& body, const URL& url, NSArray *arguments, bool wantsResult, ApplicationCompletion&& completion)
++void ScriptController::callJavaSwiftCoreApplicationFunction(Document& document, DOMWrapperWorld& world, const String& body, const URL& url, NSArray *arguments, bool wantsResult, ApplicationCompletion&& completion)
+ {
+     auto send = createSharedTask<void(Expected<RetainPtr<NSArray>, ExceptionDetails>)>(WTF::move(completion));
+-    [document.ensureJavaSwiftCoreRealm() callAsyncForApplication:body.createNSString().get() sourceURL:url.string().createNSString().get() arguments:arguments wantsResult:wantsResult completion:^(NSArray *records, NSString *error) {
++    [document.ensureJavaSwiftCoreRealm(&world) callAsyncForApplication:body.createNSString().get() sourceURL:url.string().createNSString().get() arguments:arguments wantsResult:wantsResult completion:^(NSArray *records, NSString *error) {
+         if (error)
+             send->run(makeUnexpected(ExceptionDetails { String(error) }));
+         else
+@@ -832,36 +838,61 @@ void ScriptController::callJavaSwiftCoreApplicationFunction(Document& document,
+     }];
+ }
+ 
+-WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealmForMicrotasks()
++static RetainPtr<WebJavaSwiftCoreDocumentRealm> createJavaSwiftCoreDocumentRealm(Document& owner)
+ {
+-    if (m_javaSwiftCoreRealm)
+-        return m_javaSwiftCoreRealm.get();
+-
+-    WeakPtr weakDocument { *this };
+-    m_javaSwiftCoreRealm = adoptNS([[WebJavaSwiftCoreDocumentRealm alloc] initWithReadTitle:^NSString * {
++    WeakPtr weakDocument { owner };
++    return adoptNS([[WebJavaSwiftCoreDocumentRealm alloc] initWithReadTitle:^NSString * {
+         RefPtr document = weakDocument.get();
+         return document ? document->title().createNSString().autorelease() : @"";
+     } writeTitle:^(NSString *title) {
+         if (RefPtr document = weakDocument.get())
+             document->setTitle(String(title));
+     }]);
++}
++
++WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealmForMicrotasks()
++{
++    if (!m_javaSwiftCoreRealm)
++        m_javaSwiftCoreRealm = createJavaSwiftCoreDocumentRealm(*this);
+     return m_javaSwiftCoreRealm.get();
+ }
+ 
+-WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
++DOMWrapperWorld* Document::javaSwiftCoreWorldForRealm(WebJavaSwiftCoreDocumentRealm *realm) const
+ {
+-    ensureJavaSwiftCoreRealmForMicrotasks();
+-    if (std::exchange(m_javaSwiftCoreBindingsConfigured, true))
+-        return m_javaSwiftCoreRealm.get();
++    if (realm == m_javaSwiftCoreRealm.get())
++        return &mainThreadNormalWorldSingleton();
++    for (auto& entry : m_isolatedJavaSwiftCoreRealms) {
++        if (entry.value.get() == realm)
++            return entry.key.ptr();
++    }
++    return nullptr;
++}
++
++WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm(DOMWrapperWorld* requestedWorld)
++{
++    Ref world = requestedWorld ? *requestedWorld : mainThreadNormalWorldSingleton();
++    RetainPtr<WebJavaSwiftCoreDocumentRealm> realm;
++    if (world->isNormal()) {
++        realm = ensureJavaSwiftCoreRealmForMicrotasks();
++        if (std::exchange(m_javaSwiftCoreBindingsConfigured, true))
++            return realm.autorelease();
++    } else {
++        auto entry = m_isolatedJavaSwiftCoreRealms.ensure(world, [&] { return createJavaSwiftCoreDocumentRealm(*this); });
++        realm = entry.iterator->value;
++        if (!entry.isNewEntry)
++            return realm.autorelease();
++    }
+     WeakPtr weakDocument { *this };
+-    [m_javaSwiftCoreRealm configureResolver:^NSString *(NSString *specifier, NSString *origin) {
++    WeakObjCPtr weakModuleRealm { realm.get() };
++    [realm configureResolver:^NSString *(NSString *specifier, NSString *origin) {
+         RefPtr document = weakDocument.get();
+-        if (!document)
++        auto moduleRealm = weakModuleRealm.get();
++        if (!document || !moduleRealm)
+             return nil;
+         URL base { String(origin) };
+-        auto url = ScriptModuleLoader::resolveSwiftDocumentImport(*document, String(specifier), document->baseURLForComplete(base));
++        auto url = resolveSwiftImport(moduleRealm.get(), String(specifier), document->baseURLForComplete(base), true);
+         if (url.isNull() && base.isAboutSrcDoc())
+-            url = ScriptModuleLoader::resolveSwiftDocumentImport(*document, String(specifier), document->fallbackBaseURL());
++            url = resolveSwiftImport(moduleRealm.get(), String(specifier), document->fallbackBaseURL(), true);
+         return url.isNull() ? nil : url.string().createNSString().autorelease();
+     } report:^(NSString *diagnostic) {
+         if (RefPtr document = weakDocument.get())
+@@ -874,8 +905,8 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+         return !policy->requireTrustedTypesForSinkGroup("script"_s, IncludeReportOnlyPolicies::No)
+             && policy->allowEval(nullptr, LogToConsole::Yes, String(source));
+     }];
+-    installFetcher(*this, m_javaSwiftCoreRealm.get(), @"", nullptr);
+-    installJavaSwiftCoreTimers(*this, m_javaSwiftCoreRealm.get());
++    installFetcher(*this, realm.get(), @"", nullptr);
++    installJavaSwiftCoreTimers(*this, realm.get());
+     auto handlerNames = [&](auto... appendNames) {
+         Vector<String> names;
+         (appendNames(this, names), ...);
+@@ -884,7 +915,7 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+             [result addObject:name.createNSString().get()];
+         return result;
+     };
+-    [m_javaSwiftCoreRealm configureProperties:^NSString *(int64_t identifier, NSString *name) {
++    [realm configureProperties:^NSString *(int64_t identifier, NSString *name) {
+         RefPtr document = weakDocument.get();
+         RefPtr element = document ? dynamicDowncast<Element>(targetForIdentifier(*document, identifier)) : nullptr;
+         if (!element)
+@@ -897,13 +928,13 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+         }
+     } markup:^NSArray<NSString *> *(int64_t identifier, NSString *name) {
+         RefPtr document = weakDocument.get();
+-        if (!document || !canRunPageScript(*document))
++        if (!document || !world->isNormal() || !canRunPageScript(*document, world.ptr()))
+             return nil;
+         RefPtr target = targetForIdentifier(*document, identifier);
+         AtomString type { String(name) };
+         if (!target || !target->hasActiveEventListeners(type))
+             return nil;
+-        RefPtr listener = target->attributeEventListener(type, mainThreadNormalWorldSingleton());
++        RefPtr listener = target->attributeEventListener(type, world.get());
+         if (!listener || !listener->wasCreatedFromMarkup() || !document->settings().scriptMarkupEnabled())
+             return nil;
+         RefPtr element = dynamicDowncast<Element>(target);
+@@ -916,7 +947,7 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+         documentHandlers:handlerNames(appendSwiftDocumentEventNames)
+         elementHandlers:handlerNames(appendSwiftElementEventNames, appendSwiftHTMLElementEventNames)];
+     using RemoveListener = void (^)(void);
+-    [m_javaSwiftCoreRealm configureElements:^int64_t(NSString *identifier) {
++    [realm configureElements:^int64_t(NSString *identifier) {
+         RefPtr document = weakDocument.get();
+         return document ? targetIdentifier(*document, document->getElementById(String(identifier)).get()) : -2;
+     } click:^(int64_t identifier) {
+@@ -934,21 +965,21 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+         AtomString type { String(name) };
+         if (!token) {
+             if (target->hasActiveEventListeners(type))
+-                target->setAttributeEventListener(type, nullptr, mainThreadNormalWorldSingleton());
++                target->setAttributeEventListener(type, nullptr, world.get());
+             return nil;
+         }
+         RefPtr<EventListener> listener;
+         if (attribute)
+-            listener = adoptRef(*new SwiftAttributeEventListener(*document, *target, type, token));
++            listener = adoptRef(*new SwiftAttributeEventListener(*document, *target, type, token, world));
+         else
+-            listener = adoptRef(*new SwiftEventListener(*document, token));
++            listener = adoptRef(*new SwiftEventListener(*document, token, world));
+         AddEventListenerOptions options;
+         options.capture = capture;
+         options.once = once;
+         if (passive >= 0)
+             options.passive = !!passive;
+         if (attribute)
+-            target->setAttributeEventListener(type, Ref { *listener }, mainThreadNormalWorldSingleton());
++            target->setAttributeEventListener(type, Ref { *listener }, world.get());
+         else
+             target->addEventListener(type, Ref { *listener }, options);
+         WeakPtr weakListener { *listener };
+@@ -961,9 +992,9 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+             }
+         } copy] autorelease];
+     }];
+-    [WebJavaSwiftDOMBindings installIn:m_javaSwiftCoreRealm.get() documentIdentifier:nodeIdentifier().toRawValue()];
+-    installBackgroundBindings(*this, m_javaSwiftCoreRealm.get());
+-    return m_javaSwiftCoreRealm.get();
++    [WebJavaSwiftDOMBindings installIn:realm.get() documentIdentifier:nodeIdentifier().toRawValue()];
++    installBackgroundBindings(*this, realm.get());
++    return realm.autorelease();
+ }
+ 
+ void Document::loadJavaSwiftCoreModule(LoadableModuleScript& script, const URL& url)
+diff --git a/Source/WebCore/dom/Document.cpp b/Source/WebCore/dom/Document.cpp
+index 88597a6..b8f2032 100644
+--- a/Source/WebCore/dom/Document.cpp
++++ b/Source/WebCore/dom/Document.cpp
+@@ -916,6 +916,7 @@ void Document::removedLastRef()
+     m_wasRemovedLastRefCalled = true;
+ #if PLATFORM(MAC)
+     // Swift DOM wrappers can own native nodes that keep this document alive.
++    m_isolatedJavaSwiftCoreRealms.clear();
+     m_javaSwiftCoreBindingsConfigured = false;
+     m_javaSwiftCoreRealm = nullptr;
+ #endif
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+index 669ff3f..3997248 100644
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -1211,12 +1211,13 @@ public:
+ #if PLATFORM(MAC)
+     WEBCORE_EXPORT bool usesJavaSwiftCoreForPageScripts();
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealmForMicrotasks();
+-    WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm();
++    WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm(DOMWrapperWorld* = nullptr);
++    DOMWrapperWorld* javaSwiftCoreWorldForRealm(WebJavaSwiftCoreDocumentRealm *) const;
+     void loadJavaSwiftCoreModule(LoadableModuleScript&, const URL&);
+     void evaluateJavaSwiftCoreModule(LoadableModuleScript&);
+     String evaluateJavaSwiftCoreNavigation(const String&);
+-    void handleJavaSwiftCoreEvent(Event&, const String& source, bool svg, const URL&, int64_t token, bool attribute);
+-    JSC::JSObject* javaSwiftCoreEventFunction(JSC::JSGlobalObject&, const String& name, const String& source, bool svg, const URL&, int64_t token = 0);
++    void handleJavaSwiftCoreEvent(Event&, const String& source, bool svg, const URL&, int64_t token, bool attribute, DOMWrapperWorld* = nullptr);
++    JSC::JSObject* javaSwiftCoreEventFunction(JSC::JSGlobalObject&, const String& name, const String& source, bool svg, const URL&, int64_t token = 0, DOMWrapperWorld* = nullptr);
+     void evaluateJavaSwiftCoreClassicScript(StringView, const URL&, const TextPosition&, CachedScriptFetcher&);
+ #endif
+     const StringWithDirection& titleWithDirection() const LIFETIME_BOUND { return m_title; }
+@@ -2375,6 +2376,7 @@ private:
+     StringWithDirection m_rawTitle;
+ #if PLATFORM(MAC)
+     std::optional<bool> m_usesJavaSwiftCoreForPageScripts;
++    HashMap<Ref<DOMWrapperWorld>, RetainPtr<WebJavaSwiftCoreDocumentRealm>> m_isolatedJavaSwiftCoreRealms;
+     bool m_javaSwiftCoreBindingsConfigured { false };
+     RetainPtr<WebJavaSwiftCoreDocumentRealm> m_javaSwiftCoreRealm;
+ #endif
+diff --git a/Source/WebCore/page/LocalFrame.cpp b/Source/WebCore/page/LocalFrame.cpp
+index 72ea92e..a8e41d2 100644
+--- a/Source/WebCore/page/LocalFrame.cpp
++++ b/Source/WebCore/page/LocalFrame.cpp
+@@ -862,8 +862,8 @@ void LocalFrame::injectUserScriptImmediately(DOMWrapperWorld& world, const UserS
+ 
+     WTFBeginSignpost(this, UserScript, "injectUserScript: %" PRIVATE_LOG_STRING " (%u bytes, top frame only %d, doc start %d)", script.debugDescription().ascii().data(), script.source().length(), script.injectedFrames() == UserContentInjectedFrames::InjectInTopFrameOnly, script.injectionTime() == UserScriptInjectionTime::DocumentStart);
+ #if PLATFORM(MAC)
+-    if (world.isNormal() && document->usesJavaSwiftCoreForPageScripts())
+-        protect(this->script())->evaluateJavaSwiftCoreScript(*document, script.source(), script.url(), false);
++    if (document->usesJavaSwiftCoreForPageScripts())
++        protect(this->script())->evaluateJavaSwiftCoreScript(*document, world, script.source(), script.url(), false);
+     else
+ #endif
+         protect(this->script())->evaluateInWorldIgnoringException(ScriptSourceCode(script.source(), JSC::SourceTaintedOrigin::Untainted, URL(script.url())), world);
+diff --git a/Source/WebKit/WebProcess/WebPage/WebPage.cpp b/Source/WebKit/WebProcess/WebPage/WebPage.cpp
+index f7bb132..c4df4aa 100644
+--- a/Source/WebKit/WebProcess/WebPage/WebPage.cpp
++++ b/Source/WebKit/WebProcess/WebPage/WebPage.cpp
+@@ -4861,8 +4861,7 @@ void WebPage::runJavaScript(WebFrame* frame, RunJavaScriptParameters&& parameter
+     SetForScope userIsInteractingChange { m_userIsInteracting, shouldAllowUserInteraction };
+ #if PLATFORM(MAC)
+     Ref localFrame = *frame->coreLocalFrame();
+-    if (RefPtr document = localFrame->document(); document && document->usesJavaSwiftCoreForPageScripts()
+-        && world->coreWorld().isNormal()) {
++    if (RefPtr document = localFrame->document(); document && document->usesJavaSwiftCoreForPageScripts()) {
+         WebCore::RunJavaScriptParameters coreParameters { WTF::move(*source), parameters.taintedness, WTF::move(parameters.sourceURL),
+             parameters.runAsAsyncFunction, std::nullopt, parameters.forceUserGesture, parameters.removeTransientActivation };
+         Function<RetainPtr<NSArray>(Document&)> arguments = [&](Document& owner) -> RetainPtr<NSArray> {

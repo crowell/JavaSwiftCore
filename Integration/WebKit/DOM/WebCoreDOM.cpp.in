@@ -1,0 +1,234 @@
+// Compiled inside WebCore. Swift sees only the value types in SwiftDOM.h.
+#include "SwiftDOM.h"
+#include "CDATASection.h"
+#include "Comment.h"
+#include "CustomElementReactionQueue.h"
+#include "DOMException.h"
+#include "DocumentFragment.h"
+#include "DocumentInlines.h"
+#include "DocumentType.h"
+#include "ElementCreationOptions.h"
+#include "ExceptionOr.h"
+#include "HTMLScriptElement.h"
+#include "HTMLNames.h"
+#include "ElementInlines.h"
+#include "NodeInlines.h"
+#include "NodeName.h"
+#include "NodeList.h"
+#include <wtf/NeverDestroyed.h>
+#include "TrustedScript.h"
+
+namespace SwiftDOM {
+using namespace WebCore;
+
+static Result stringResult(const String& value)
+{
+    if (value.isNull())
+        return { Result::Kind::nullValue };
+    Result result { Result::Kind::text };
+    for (auto unit : StringView(value).codeUnits())
+        result.text.append(unit);
+    return result;
+}
+
+static Result reflectedStringResult(const String& value)
+{
+    return value.isNull() ? Result { Result::Kind::text } : stringResult(value);
+}
+
+static Result wrap(const String& value) { return stringResult(value); }
+static Result wrap(const AtomString& value) { return stringResult(value.string()); }
+static Result wrap(ASCIILiteral value) { return stringResult(String(value)); }
+static Result wrap(const URL& value) { return stringResult(value.string()); }
+static Result wrap(bool value) { return { Result::Kind::boolean, value }; }
+template<typename T> requires (std::is_integral_v<T> || std::is_enum_v<T>)
+static Result wrap(T value) { return { Result::Kind::number, static_cast<int64_t>(value) }; }
+
+static HTMLInterface htmlInterface(const HTMLElement& element)
+{
+    if (element.isHTMLUnknownElement())
+        return HTMLInterface::HTMLElement;
+    switch (element.elementName()) {
+#include "HTMLInterfaces.inc"
+    default: return HTMLInterface::HTMLElement;
+    }
+}
+
+// A Swift reference to any node keeps its detached tree alive. WebCore updates
+// the shadow-including root on insertion and removal, including native edits
+// that take place outside a Swift binding call.
+class NodeOwner;
+static auto& liveNodeOwners()
+{
+    static MainThreadNeverDestroyed<HashMap<Node*, std::weak_ptr<NodeOwner>>> owners;
+    return owners.get();
+}
+
+class NodeOwner {
+public:
+    explicit NodeOwner(Node& node)
+        : m_node(node)
+    {
+        updateTreeRoot();
+    }
+
+    ~NodeOwner()
+    {
+        ASSERT(isMainThread());
+        liveNodeOwners().remove(m_node.ptr());
+    }
+
+    void updateTreeRoot()
+    {
+        auto& root = m_node->shadowIncludingRoot();
+        m_detachedRoot = root.isDocumentNode() || &root == m_node.ptr() ? nullptr : &root;
+    }
+
+private:
+    Ref<Node> m_node;
+    RefPtr<Node> m_detachedRoot;
+};
+
+static std::shared_ptr<NodeOwner> retainNode(Node& node)
+{
+    auto& weak = liveNodeOwners().ensure(&node, [] { return std::weak_ptr<NodeOwner> { }; }).iterator->value;
+    if (auto owner = weak.lock())
+        return owner;
+    auto owner = std::make_shared<NodeOwner>(node);
+    weak = owner;
+    return owner;
+}
+
+void updateNodeOwner(WebCore::Node& node)
+{
+    if (auto owner = liveNodeOwners().get(&node).lock())
+        owner->updateTreeRoot();
+}
+
+static Result nodeResult(Document& scope, Node* node)
+{
+    if (!node || &node->document() != &scope || node->isInUserAgentShadowTree())
+        return { Result::Kind::nullValue };
+    if (node == &scope)
+        return { Result::Kind::document };
+    auto kind = is<HTMLScriptElement>(*node) ? Result::Kind::scriptElement : Result::Kind::node;
+    Result result { kind, static_cast<int64_t>(node->nodeIdentifier().toRawValue()) };
+    if (auto* htmlElement = dynamicDowncast<HTMLElement>(*node))
+        result.htmlInterface = htmlInterface(*htmlElement);
+    result.nodeType = static_cast<unsigned>(node->nodeType());
+    result.owner = retainNode(*node);
+    return result;
+}
+
+class NodeListOwner {
+public:
+    NodeListOwner(Document& document, Ref<NodeList>&& list, Node* root)
+        : document(document)
+        , nodes(WTF::move(list))
+        , liveRoot(root)
+        , rootOwner(root && !root->isDocumentNode() ? retainNode(*root) : nullptr)
+    {
+    }
+
+    bool isAccessible() const
+    {
+        return document && (!liveRoot || (&liveRoot->document() == document.get() && !liveRoot->isInUserAgentShadowTree()));
+    }
+
+    WeakPtr<Document, WeakPtrImplWithEventTargetData> document;
+    Ref<NodeList> nodes;
+    WeakPtr<Node, WeakPtrImplWithEventTargetData> liveRoot;
+    std::shared_ptr<NodeOwner> rootOwner;
+};
+
+static Result nodeListResult(Document& document, Ref<NodeList>&& nodes, Node* root = nullptr)
+{
+    Result result { Result::Kind::nodeList };
+    result.list = std::make_shared<NodeListOwner>(document, WTF::move(nodes), root);
+    return result;
+}
+
+uint32_t Result::listLength() const
+{
+    ASSERT(isMainThread());
+    return list && list->isAccessible() ? list->nodes->length() : 0;
+}
+
+Result Result::listItem(uint32_t index) const
+{
+    ASSERT(isMainThread());
+    RefPtr document = list && list->isAccessible() ? list->document.get() : nullptr;
+    return document ? nodeResult(*document, list->nodes->item(index)) : Result { Result::Kind::nullValue };
+}
+
+Result lookupNode(uint64_t documentID, int64_t identifier)
+{
+    ASSERT(isMainThread());
+    RefPtr document = dynamicDowncast<Document>(Node::fromIdentifier(NodeIdentifier { documentID }));
+    if (!document || identifier <= 0)
+        return { };
+    return nodeResult(*document, Node::fromIdentifier(NodeIdentifier { static_cast<uint64_t>(identifier) }));
+}
+
+template<class T>
+static Result exceptionOrResult(Document& scope, ExceptionOr<T>&& result)
+{
+    if (result.hasException()) {
+        auto nativeException = result.releaseException();
+        if (nativeException.code() == ExceptionCode::TypeError) {
+            Result error { Result::Kind::typeError };
+            error.text = stringResult(nativeException.message()).text;
+            return error;
+        }
+        auto exception = DOMException::create(WTF::move(nativeException));
+        Result error { Result::Kind::exception };
+        error.exceptionName = stringResult(exception->name()).text;
+        error.text = stringResult(exception->message()).text;
+        return error;
+    }
+    if constexpr (std::is_void_v<T>)
+        return { Result::Kind::undefined };
+    else if constexpr (std::is_same_v<T, bool>)
+        return wrap(result.releaseReturnValue());
+    else if constexpr (std::is_same_v<T, Ref<NodeList>>)
+        return nodeListResult(scope, result.releaseReturnValue());
+    else if constexpr (std::is_pointer_v<T>)
+        return nodeResult(scope, result.releaseReturnValue());
+    else
+        return nodeResult(scope, WTF::getPtr(result.returnValue()));
+}
+
+static RefPtr<Node> scopedNode(Document& document, int64_t identifier)
+{
+    if (identifier == -1)
+        return &document;
+    if (identifier <= 0)
+        return nullptr;
+    RefPtr node = Node::fromIdentifier(NodeIdentifier { static_cast<uint64_t>(identifier) });
+    if (!node || &node->document() != &document || node->isInUserAgentShadowTree())
+        return nullptr;
+    return node;
+}
+
+Result read(uint64_t documentID, int64_t receiverID, Member member, const Arguments& args)
+{
+    ASSERT(isMainThread());
+    RefPtr document = dynamicDowncast<Document>(Node::fromIdentifier(NodeIdentifier { documentID }));
+    if (!document)
+        return { };
+    RefPtr node = scopedNode(*document, receiverID);
+    if (!node)
+        return { };
+    auto argumentString = [&] {
+        StringBuilder builder;
+        builder.reserveCapacity(args.text.size());
+        for (size_t i = 0; i < args.text.size(); ++i)
+            builder.append(static_cast<char16_t>(args.text.unitAt(i)));
+        return builder.toString();
+    };
+    switch (member) {
+#include "DOMCalls.inc"
+    }
+    return { };
+}
+}

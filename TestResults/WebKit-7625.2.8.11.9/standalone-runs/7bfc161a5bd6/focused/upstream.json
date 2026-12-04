@@ -1,0 +1,146 @@
+[
+  {
+    "case": "stress/intl-default-locale.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "stress/intl-datetimeformat-format-range-should-check-practically-equal.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "stress/array-push-intrinsic.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "stress/destructuring-assignment-require-object-coercible-symbol-private.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "stress/is-constructor.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "stress/regexp-split-cache-regexp-statics.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "stress/typed-array-builtin-names.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "stress/string-replaceAll-2.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 3,
+      "output": "Exception: ReferenceError: Can't find variable: console\nglobal code@string-replaceAll-2.js:7:5\n"
+    }
+  },
+  {
+    "case": "stress/intl-datetimeformat-format-range-to-parts-should-check-practically-equal.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "stress/intl-datetimeformat-formatrangetoparts-relevant-extensions-ja.js.lockdown",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  {
+    "case": "split",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": "[[\"abc\"],2,\"abc\",\"\",\"abc\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"abc\",\"\",\"abc\",\"\",\"\"]\n[[\"abc\"],2,\"abc\",\"\",\"abc\",\"\",\"\"]\n[[\"\ud83e\ude90a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90a\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90a\",\"\",\"\"]\n[[\"\ud83e\ude90a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90a\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"a\",\"b\",\"c\"],2,\"abc\",\"\",\"ab\",\"c\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"a\"],2,\"abc\",\"\",\"a\",\"bc\",\"\"]\n[[\"a\",\"b\",\"c\"],2,\"abc\",\"\",\"ab\",\"c\",\"\"]\n[[\"\ud83e\ude90\",\"a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[\"\ud83e\ude90\",\"a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"a\",\"b\",\"c\"],2,\"abc\",\"\",\"ab\",\"c\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"a\"],2,\"abc\",\"\",\"a\",\"bc\",\"\"]\n[[\"a\",\"b\",\"c\"],2,\"abc\",\"\",\"ab\",\"c\",\"\"]\n[[\"\ud83e\ude90\",\"a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[\"\ud83e\ude90\",\"a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"a\",\"b\",null,\"c\"],2,\"abc\",\"b\",\"a\",\"c\",\"b\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"a\"],2,\"abc\",\"b\",\"a\",\"c\",\"b\"]\n[[\"a\",\"b\",null],2,\"abc\",\"b\",\"a\",\"c\",\"b\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"abc\",\"\",\"\",\"abc\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"abc\",\"\",\"\",\"abc\",\"\"]\n[[\"abc\"],2,\"abc\",\"\",\"\",\"abc\",\"\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\",\"bc\"],0,\"abc\",\"a\",\"\",\"bc\",\"\"]\n[[\"b\",\"\",\"c\"],2,\"baac\",\"a\",\"ba\",\"c\",\"\"]\n4\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n1\n"
+    },
+    "swift": {
+      "exit": 0,
+      "output": "[[\"abc\"],2,\"abc\",\"\",\"abc\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"abc\",\"\",\"abc\",\"\",\"\"]\n[[\"abc\"],2,\"abc\",\"\",\"abc\",\"\",\"\"]\n[[\"\ud83e\ude90a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90a\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90a\",\"\",\"\"]\n[[\"\ud83e\ude90a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90a\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"a\",\"b\",\"c\"],2,\"abc\",\"\",\"ab\",\"c\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"a\"],2,\"abc\",\"\",\"a\",\"bc\",\"\"]\n[[\"a\",\"b\",\"c\"],2,\"abc\",\"\",\"ab\",\"c\",\"\"]\n[[\"\ud83e\ude90\",\"a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[\"\ud83e\ude90\",\"a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"a\",\"b\",\"c\"],2,\"abc\",\"\",\"ab\",\"c\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"a\"],2,\"abc\",\"\",\"a\",\"bc\",\"\"]\n[[\"a\",\"b\",\"c\"],2,\"abc\",\"\",\"ab\",\"c\",\"\"]\n[[\"\ud83e\ude90\",\"a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[\"\ud83e\ude90\",\"a\"],2,\"\ud83e\ude90a\",\"\",\"\ud83e\ude90\",\"a\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"a\",\"b\",null,\"c\"],2,\"abc\",\"b\",\"a\",\"c\",\"b\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"a\"],2,\"abc\",\"b\",\"a\",\"c\",\"b\"]\n[[\"a\",\"b\",null],2,\"abc\",\"b\",\"a\",\"c\",\"b\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"abc\",\"\",\"\",\"abc\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"abc\",\"\",\"\",\"abc\",\"\"]\n[[\"abc\"],2,\"abc\",\"\",\"\",\"abc\",\"\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[],2,\"\",\"\",\"\",\"\",\"\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\ud83e\ude90a\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n[[\"\",\"bc\"],0,\"abc\",\"a\",\"\",\"bc\",\"\"]\n[[\"b\",\"\",\"c\"],2,\"baac\",\"a\",\"ba\",\"c\",\"\"]\n4\n[[\"abc\"],2,\"hello seeds\",\"seeds\",\"hello \",\"\",\"s\"]\n1\n"
+    }
+  },
+  {
+    "case": "preferred",
+    "swift_sha256": "7bfc161a5bd68d565ee65db0e6f781a4fefe16e1fd75b7989280c1ae5012bdcd",
+    "jsc": {
+      "exit": 0,
+      "output": "[null,\"en-US\",\"fr-FR\",\"fr-FR\",\"fr-FR\",\"i\",\"de\"]\n[null,\"fr-FR\",\"en\",\"en\",\"en\",\"i\",\"de\"]\n[null,\"en\",\"en\",\"en\",\"en\",\"i\",\"de\"]\n[null,\"en\",\"zh-TW\",\"zh-TW\",\"zh-TW\",\"i\",\"de\"]\n[null,\"zh-TW\",\"en\",\"en\",\"en\",\"i\",\"de\"]\n[\"TypeError: Expected first argument to be an array\",\"en\",\"en\",\"en\",\"en\",\"i\",\"de\"]\n[\"TypeError: Expected first argument to be an array\",\"en\",\"en\",\"en\",\"en\",\"i\",\"de\"]\n[\"stop\",\"en\",\"en\",\"en\",\"en\",\"i\",\"de\"]\n0,1\n"
+    },
+    "swift": {
+      "exit": 0,
+      "output": "[null,\"en-US\",\"fr-FR\",\"fr-FR\",\"fr-FR\",\"i\",\"de\"]\n[null,\"fr-FR\",\"tr\",\"tr\",\"tr\",\"\u0131\",\"de\"]\n[null,\"tr\",\"en-US\",\"en-US\",\"en-US\",\"i\",\"de\"]\n[null,\"en-US\",\"zh-Hant-TW\",\"zh-Hant-TW\",\"zh-Hant-TW\",\"i\",\"de\"]\n[null,\"zh-Hant-TW\",\"en-US\",\"en-US\",\"en-US\",\"i\",\"de\"]\n[\"TypeError: Expected first argument to be an array\",\"en-US\",\"en-US\",\"en-US\",\"en-US\",\"i\",\"de\"]\n[\"TypeError: Expected first argument to be an array\",\"en-US\",\"en-US\",\"en-US\",\"en-US\",\"i\",\"de\"]\n[\"stop\",\"en-US\",\"en-US\",\"en-US\",\"en-US\",\"i\",\"de\"]\n0,1\n"
+    }
+  }
+]

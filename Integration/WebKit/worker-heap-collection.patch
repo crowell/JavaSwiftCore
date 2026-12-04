@@ -1,0 +1,49 @@
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.h b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.h
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+@@ -124,6 +124,7 @@
+ 
+ #if PLATFORM(MAC)
+     bool usesJavaSwiftCore() const;
++    void collectJavaSwiftCoreHeap();
+ #endif
+ 
+     void linkAndEvaluateModule(WorkerScriptFetcher&, const ScriptSourceCode&, String* returnedExceptionMessage = nullptr);
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -789,6 +789,11 @@
+         context.addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore bindings: "_s, String(diagnostic)));
+ }
+ 
++void WorkerOrWorkletScriptController::collectJavaSwiftCoreHeap()
++{
++    [m_javaSwiftCoreRealm collectGarbage];
++}
++
+ bool WorkerOrWorkletScriptController::usesJavaSwiftCore() const
+ {
+     return m_globalScope && m_globalScope->settingsValues().javaSwiftCoreClassicScriptsEnabled;
+diff --git a/Source/WebCore/workers/WorkerGlobalScope.cpp b/Source/WebCore/workers/WorkerGlobalScope.cpp
+--- a/Source/WebCore/workers/WorkerGlobalScope.cpp
++++ b/Source/WebCore/workers/WorkerGlobalScope.cpp
+@@ -27,6 +27,8 @@
+ 
+ #include "config.h"
+ #include "WorkerGlobalScope.h"
++
++#include "WorkerOrWorkletScriptController.h"
+ 
+ #include "CSSFontSelector.h"
+ #include "CSSValueList.h"
+@@ -689,6 +691,10 @@
+ void WorkerGlobalScope::deleteJSCodeAndGC(Synchronous synchronous)
+ {
+     ASSERT(isContextThread());
++#if PLATFORM(MAC)
++    if (auto* controller = script())
++        controller->collectJavaSwiftCoreHeap();
++#endif
+ 
+     if (!vmIfExists()) {
+         if (synchronous == Synchronous::Yes)

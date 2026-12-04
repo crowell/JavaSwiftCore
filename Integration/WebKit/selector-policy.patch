@@ -1,0 +1,109 @@
+diff --git a/Source/WebCore/cssjit/SelectorCompiler.h b/Source/WebCore/cssjit/SelectorCompiler.h
+--- a/Source/WebCore/cssjit/SelectorCompiler.h
++++ b/Source/WebCore/cssjit/SelectorCompiler.h
+@@ -35,6 +35,7 @@
+ namespace WebCore {
+ 
+ class CSSSelector;
++class Document;
+ class Element;
+ 
+ namespace SelectorCompiler {
+@@ -52,6 +53,7 @@
+     HasArgument
+ };
+ 
++bool isEnabledForDocument(const Document&);
+ void compileSelector(CompiledSelector&, const CSSSelector&, SelectorContext, SelectorPurpose = SelectorPurpose::Normal);
+ 
+ inline unsigned ruleCollectorSimpleSelectorChecker(CompiledSelector& compiledSelector, const Element* element, unsigned* value)
+diff --git a/Source/WebCore/cssjit/SelectorCompiler.cpp b/Source/WebCore/cssjit/SelectorCompiler.cpp
+--- a/Source/WebCore/cssjit/SelectorCompiler.cpp
++++ b/Source/WebCore/cssjit/SelectorCompiler.cpp
+@@ -49,6 +49,7 @@
+ #include "RenderElement.h"
+ #include "SVGElement.h"
+ #include "SelectorCheckerTestFunctions.h"
++#include "Settings.h"
+ #include "StackAllocator.h"
+ #include "StyleComputedStyle.h"
+ #include "StyleRelations.h"
+@@ -662,6 +663,15 @@
+ 
+ static void computeBacktrackingInformation(SelectorFragmentList& selectorFragments, unsigned level = 0);
+ 
++bool isEnabledForDocument(const Document& document)
++{
++#if PLATFORM(MAC)
++    if (document.settings().javaSwiftCoreClassicScriptsEnabled())
++        return false;
++#endif
++    return document.settings().cssSelectorJITCompilerEnabled();
++}
++
+ void compileSelector(CompiledSelector& compiledSelector, const CSSSelector& selector, SelectorContext selectorContext, SelectorPurpose purpose)
+ {
+     ASSERT(compiledSelector.status == SelectorCompilationStatus::NotCompiled);
+diff --git a/Source/WebCore/style/ElementRuleCollector.cpp b/Source/WebCore/style/ElementRuleCollector.cpp
+--- a/Source/WebCore/style/ElementRuleCollector.cpp
++++ b/Source/WebCore/style/ElementRuleCollector.cpp
+@@ -582,7 +582,7 @@
+ 
+ #if ENABLE(CSS_SELECTOR_JIT)
+     auto& compiledSelector = ruleData.compiledSelector();
+-    const bool compilerEnabled = element().document().settings().cssSelectorJITCompilerEnabled();
++    const bool compilerEnabled = SelectorCompiler::isEnabledForDocument(element().document());
+ 
+     if (compilerEnabled) {
+         if (compiledSelector.status == SelectorCompilationStatus::NotCompiled)
+diff --git a/Source/WebCore/css/SelectorChecker.cpp b/Source/WebCore/css/SelectorChecker.cpp
+--- a/Source/WebCore/css/SelectorChecker.cpp
++++ b/Source/WebCore/css/SelectorChecker.cpp
+@@ -1509,7 +1509,7 @@
+         return false;
+ 
+ #if ENABLE(CSS_SELECTOR_JIT)
+-    if (element.document().settings().cssSelectorJITCompilerEnabled()) {
++    if (SelectorCompiler::isEnabledForDocument(element.document())) {
+         auto& map = compiledHasArgumentSelectorsMap();
+         if (map.size() >= maximumCompiledHasArgumentSelectorsSize)
+             map.remove(map.random());
+diff --git a/Source/WebCore/dom/SelectorQuery.cpp b/Source/WebCore/dom/SelectorQuery.cpp
+--- a/Source/WebCore/dom/SelectorQuery.cpp
++++ b/Source/WebCore/dom/SelectorQuery.cpp
+@@ -560,6 +560,26 @@
+ ALWAYS_INLINE void SelectorDataList::execute(ContainerNode& rootNode, OutputType& output) const
+ {
+     RefPtr<ContainerNode> searchRootNode = &rootNode;
++#if ENABLE(CSS_SELECTOR_JIT)
++    const bool compilerEnabled = SelectorCompiler::isEnabledForDocument(rootNode.document());
++    // A query may already contain code compiled under a different document policy.
++    // Choose this execution's matching path without modifying that cache.
++    if (!compilerEnabled) {
++        switch (m_matchType) {
++        case CompilableSingle:
++        case CompiledSingle:
++            goto SingleSelectorCase;
++        case CompilableSingleWithRootFilter:
++        case CompiledSingleWithRootFilter:
++            goto SingleSelectorWithRootFilterCase;
++        case CompilableMultipleSelectorMatch:
++        case CompiledMultipleSelectorMatch:
++            goto MultipleSelectorMatch;
++        default:
++            break;
++        }
++    }
++#endif
+     switch (m_matchType) {
+     case RightMostWithIdMatch:
+         {
+@@ -569,7 +589,7 @@
+             break;
+         }
+ #if ENABLE(CSS_SELECTOR_JIT)
+-        if (compileSelector(selectorData))
++        if (compilerEnabled && compileSelector(selectorData))
+             goto CompiledSingleCase;
+ #endif // ENABLE(CSS_SELECTOR_JIT)
+         goto SingleSelectorCase;

@@ -1,0 +1,873 @@
+diff --git a/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgent.h b/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgent.h
+--- a/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgent.h
++++ b/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgent.h
+@@ -25,11 +25,12 @@
+ 
+ #pragma once
+ 
+-#include <JavaScriptCore/InspectorAgentBase.h>
++#include <JavaScriptCore/InspectorProtocolAgent.h>
+ #include <JavaScriptCore/InspectorBackendDispatchers.h>
+ #include <JavaScriptCore/InspectorFrontendDispatchers.h>
+ #include <wtf/CheckedRef.h>
+ #include <wtf/Forward.h>
++#include <wtf/Function.h>
+ #include <wtf/HashMap.h>
+ #include <wtf/MonotonicTime.h>
+ #include <wtf/Noncopyable.h>
+@@ -39,21 +40,33 @@
+ 
+ namespace JSC {
+ class CallFrame;
++class JSGlobalObject;
+ }
+ 
+ namespace Inspector {
+ 
++struct AgentContext;
+ class ConsoleMessage;
+ class InjectedScriptManager;
+ class InspectorHeapAgent;
+ class ScriptArguments;
+ class ScriptCallStack;
+ 
++// Recording and replaying console messages does not require an injected script.
++struct ConsoleAgentContext {
++    FrontendRouter& frontendRouter;
++    BackendDispatcher& backendDispatcher;
++    Function<bool()> developerExtrasEnabled;
++    Function<InjectedScriptManager*()> existingManager;
++    void (*releaseConsoleObjectGroup)(InjectedScriptManager&) { nullptr };
++};
++
+ class JS_EXPORT_PRIVATE InspectorConsoleAgent : public InspectorAgentBase, public ConsoleBackendDispatcherHandler {
+     WTF_MAKE_NONCOPYABLE(InspectorConsoleAgent);
+     WTF_MAKE_TZONE_ALLOCATED(InspectorConsoleAgent);
+ public:
+     InspectorConsoleAgent(AgentContext&);
++    explicit InspectorConsoleAgent(ConsoleAgentContext&&);
+     ~InspectorConsoleAgent() override;
+ 
+     // InspectorAgentBase
+@@ -89,7 +102,10 @@
+     void addConsoleMessage(std::unique_ptr<ConsoleMessage>);
+     void clearMessages(Protocol::Console::ClearReason);
+ 
+-    const CheckedRef<InjectedScriptManager> m_injectedScriptManager;
++    InjectedScriptManager* existingManager() const { return m_context.existingManager ? m_context.existingManager() : nullptr; }
++    void sendToFrontend(ConsoleMessage&, bool generatePreview);
++
++    const ConsoleAgentContext m_context;
+     const UniqueRef<ConsoleFrontendDispatcher> m_frontendDispatcher;
+     const Ref<ConsoleBackendDispatcher> m_backendDispatcher;
+ 
+diff --git a/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgentJavaScript.cpp b/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgentJavaScript.cpp
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgentJavaScript.cpp
+@@ -0,0 +1,136 @@
++/*
++ * Copyright (C) 2014-2023 Apple Inc. All rights reserved.
++ * Copyright (C) 2011 Google Inc. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1.  Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ * 2.  Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in the
++ *     documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. AND ITS CONTRIBUTORS ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
++ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++ * DISCLAIMED. IN NO EVENT SHALL APPLE INC. OR ITS CONTRIBUTORS BE LIABLE FOR ANY
++ * DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
++ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
++ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
++ * ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#include "config.h"
++#include "InspectorConsoleAgent.h"
++
++#include "ConsoleMessage.h"
++#include "InjectedScriptManager.h"
++#include "InspectorAgentBase.h"
++#include "ScriptArguments.h"
++#include "ScriptCallStackFactory.h"
++#include <wtf/text/MakeString.h>
++
++namespace Inspector {
++
++InspectorConsoleAgent::InspectorConsoleAgent(AgentContext& context)
++    : InspectorConsoleAgent(ConsoleAgentContext {
++        context.frontendRouter.get(), context.backendDispatcher,
++        [environment = context.environment] { return environment->developerExtrasEnabled(); },
++        [manager = context.injectedScriptManager] { return manager.ptr(); },
++        [](InjectedScriptManager& manager) { manager.releaseObjectGroup("console"_s); }
++    })
++{
++}
++
++void InspectorConsoleAgent::startTiming(JSC::JSGlobalObject* globalObject, const String& label)
++{
++    ASSERT(!label.isNull());
++    if (label.isNull())
++        return;
++
++    auto result = m_times.add(label, MonotonicTime::now());
++
++    if (!result.isNewEntry) {
++        // FIXME: Send an enum to the frontend for localization?
++        auto warning = makeString("Timer \""_s, ScriptArguments::truncateStringForConsoleMessage(label), "\" already exists"_s);
++        addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Warning, warning, createScriptCallStackForConsole(globalObject, 1)));
++    }
++}
++
++void InspectorConsoleAgent::logTiming(JSC::JSGlobalObject* globalObject, const String& label, Ref<ScriptArguments>&& arguments)
++{
++    ASSERT(!label.isNull());
++    if (label.isNull())
++        return;
++
++    auto callStack = createScriptCallStackForConsole(globalObject, 1);
++
++    auto it = m_times.find(label);
++    if (it == m_times.end()) {
++        // FIXME: Send an enum to the frontend for localization?
++        auto warning = makeString("Timer \""_s, ScriptArguments::truncateStringForConsoleMessage(label), "\" does not exist"_s);
++        addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Warning, warning, WTF::move(callStack)));
++        return;
++    }
++
++    MonotonicTime startTime = it->value;
++    Seconds elapsed = MonotonicTime::now() - startTime;
++    auto message = makeString(ScriptArguments::truncateStringForConsoleMessage(label), ": "_s, FormattedNumber::fixedWidth(elapsed.milliseconds(), 3), "ms"_s);
++    addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Debug, message, WTF::move(arguments), WTF::move(callStack)));
++}
++
++void InspectorConsoleAgent::stopTiming(JSC::JSGlobalObject* globalObject, const String& label)
++{
++    ASSERT(!label.isNull());
++    if (label.isNull())
++        return;
++
++    auto callStack = createScriptCallStackForConsole(globalObject, 1);
++
++    auto it = m_times.find(label);
++    if (it == m_times.end()) {
++        // FIXME: Send an enum to the frontend for localization?
++        auto warning = makeString("Timer \""_s, ScriptArguments::truncateStringForConsoleMessage(label), "\" does not exist"_s);
++        addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Warning, warning, WTF::move(callStack)));
++        return;
++    }
++
++    MonotonicTime startTime = it->value;
++    Seconds elapsed = MonotonicTime::now() - startTime;
++    auto message = makeString(ScriptArguments::truncateStringForConsoleMessage(label), ": "_s, FormattedNumber::fixedWidth(elapsed.milliseconds(), 3), "ms"_s);
++    addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Debug, message, WTF::move(callStack)));
++
++    m_times.remove(it);
++}
++
++void InspectorConsoleAgent::count(JSC::JSGlobalObject* globalObject, const String& label)
++{
++    auto result = m_counts.add(label, 1);
++    if (!result.isNewEntry)
++        result.iterator->value += 1;
++
++    // FIXME: Web Inspector should have a better UI for counters, but for now we just log an updated counter value.
++
++    auto message = makeString(ScriptArguments::truncateStringForConsoleMessage(label), ": "_s, result.iterator->value);
++    addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Log, MessageLevel::Debug, message, createScriptCallStackForConsole(globalObject, 1)));
++}
++
++void InspectorConsoleAgent::countReset(JSC::JSGlobalObject* globalObject, const String& label)
++{
++    auto it = m_counts.find(label);
++    if (it == m_counts.end()) {
++        // FIXME: Send an enum to the frontend for localization?
++        auto warning = makeString("Counter \""_s, ScriptArguments::truncateStringForConsoleMessage(label), "\" does not exist"_s);
++        addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Log, MessageLevel::Warning, warning, createScriptCallStackForConsole(globalObject, 1)));
++        return;
++    }
++
++    it->value = 0;
++
++    // FIXME: Web Inspector should have a better UI for counters, but for now we just log an updated counter value.
++}
++
++} // namespace Inspector
+diff --git a/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgent.cpp b/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgent.cpp
+--- a/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgent.cpp
++++ b/Source/JavaScriptCore/inspector/agents/InspectorConsoleAgent.cpp
+@@ -27,10 +27,7 @@
+ #include "InspectorConsoleAgent.h"
+ 
+ #include "ConsoleMessage.h"
+-#include "InjectedScriptManager.h"
+-#include "InspectorHeapAgent.h"
+-#include "ScriptArguments.h"
+-#include "ScriptCallStackFactory.h"
++#include "InspectorFrontendRouter.h"
+ #include <wtf/SetForScope.h>
+ #include <wtf/TZoneMallocInlines.h>
+ #include <wtf/text/MakeString.h>
+@@ -42,11 +39,11 @@
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(InspectorConsoleAgent);
+ 
+-InspectorConsoleAgent::InspectorConsoleAgent(AgentContext& context)
++InspectorConsoleAgent::InspectorConsoleAgent(ConsoleAgentContext&& context)
+     : InspectorAgentBase("Console"_s)
+-    , m_injectedScriptManager(context.injectedScriptManager)
+-    , m_frontendDispatcher(makeUniqueRef<ConsoleFrontendDispatcher>(context.frontendRouter))
+-    , m_backendDispatcher(ConsoleBackendDispatcher::create(context.backendDispatcher, this))
++    , m_context(WTF::move(context))
++    , m_frontendDispatcher(makeUniqueRef<ConsoleFrontendDispatcher>(m_context.frontendRouter))
++    , m_backendDispatcher(ConsoleBackendDispatcher::create(m_context.backendDispatcher, this))
+ {
+ }
+ 
+@@ -76,11 +73,11 @@
+ 
+     if (m_expiredConsoleMessageCount) {
+         ConsoleMessage expiredMessage(MessageSource::Other, MessageType::Log, MessageLevel::Warning, makeString(m_expiredConsoleMessageCount, " console messages are not shown."_s));
+-        expiredMessage.addToFrontend(m_frontendDispatcher, m_injectedScriptManager, false);
++        sendToFrontend(expiredMessage, false);
+     }
+ 
+     for (auto& message : m_consoleMessages)
+-        message->addToFrontend(m_frontendDispatcher, m_injectedScriptManager, false);
++        sendToFrontend(*message, false);
+ 
+     return { };
+ }
+@@ -109,7 +106,7 @@
+ 
+ bool InspectorConsoleAgent::developerExtrasEnabled() const
+ {
+-    return m_injectedScriptManager->inspectorEnvironment().developerExtrasEnabled();
++    return m_context.developerExtrasEnabled();
+ }
+ 
+ void InspectorConsoleAgent::mainFrameNavigated()
+@@ -128,7 +125,8 @@
+     m_consoleMessages.clear();
+     m_expiredConsoleMessageCount = 0;
+ 
+-    m_injectedScriptManager->releaseObjectGroup("console"_s);
++    if (auto* manager = existingManager())
++        m_context.releaseConsoleObjectGroup(*manager);
+ 
+     if (m_enabled)
+         m_frontendDispatcher->messagesCleared(reason);
+@@ -142,97 +140,17 @@
+     addConsoleMessage(WTF::move(message));
+ }
+ 
+-void InspectorConsoleAgent::startTiming(JSC::JSGlobalObject* globalObject, const String& label)
+-{
+-    ASSERT(!label.isNull());
+-    if (label.isNull())
+-        return;
+-
+-    auto result = m_times.add(label, MonotonicTime::now());
+-
+-    if (!result.isNewEntry) {
+-        // FIXME: Send an enum to the frontend for localization?
+-        auto warning = makeString("Timer \""_s, ScriptArguments::truncateStringForConsoleMessage(label), "\" already exists"_s);
+-        addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Warning, warning, createScriptCallStackForConsole(globalObject, 1)));
+-    }
+-}
+-
+-void InspectorConsoleAgent::logTiming(JSC::JSGlobalObject* globalObject, const String& label, Ref<ScriptArguments>&& arguments)
+-{
+-    ASSERT(!label.isNull());
+-    if (label.isNull())
+-        return;
+-
+-    auto callStack = createScriptCallStackForConsole(globalObject, 1);
+-
+-    auto it = m_times.find(label);
+-    if (it == m_times.end()) {
+-        // FIXME: Send an enum to the frontend for localization?
+-        auto warning = makeString("Timer \""_s, ScriptArguments::truncateStringForConsoleMessage(label), "\" does not exist"_s);
+-        addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Warning, warning, WTF::move(callStack)));
+-        return;
+-    }
+-
+-    MonotonicTime startTime = it->value;
+-    Seconds elapsed = MonotonicTime::now() - startTime;
+-    auto message = makeString(ScriptArguments::truncateStringForConsoleMessage(label), ": "_s, FormattedNumber::fixedWidth(elapsed.milliseconds(), 3), "ms"_s);
+-    addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Debug, message, WTF::move(arguments), WTF::move(callStack)));
+-}
+-
+-void InspectorConsoleAgent::stopTiming(JSC::JSGlobalObject* globalObject, const String& label)
+-{
+-    ASSERT(!label.isNull());
+-    if (label.isNull())
+-        return;
+-
+-    auto callStack = createScriptCallStackForConsole(globalObject, 1);
+-
+-    auto it = m_times.find(label);
+-    if (it == m_times.end()) {
+-        // FIXME: Send an enum to the frontend for localization?
+-        auto warning = makeString("Timer \""_s, ScriptArguments::truncateStringForConsoleMessage(label), "\" does not exist"_s);
+-        addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Warning, warning, WTF::move(callStack)));
+-        return;
+-    }
+-
+-    MonotonicTime startTime = it->value;
+-    Seconds elapsed = MonotonicTime::now() - startTime;
+-    auto message = makeString(ScriptArguments::truncateStringForConsoleMessage(label), ": "_s, FormattedNumber::fixedWidth(elapsed.milliseconds(), 3), "ms"_s);
+-    addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Timing, MessageLevel::Debug, message, WTF::move(callStack)));
+-
+-    m_times.remove(it);
+-}
+-
+ void InspectorConsoleAgent::reportHeapSnapshot(double timestamp, const String& snapshotData, const String& title)
+ {
+     m_frontendDispatcher->heapSnapshot(timestamp, snapshotData, title);
+ }
+ 
+-void InspectorConsoleAgent::count(JSC::JSGlobalObject* globalObject, const String& label)
++void InspectorConsoleAgent::sendToFrontend(ConsoleMessage& message, bool generatePreview)
+ {
+-    auto result = m_counts.add(label, 1);
+-    if (!result.isNewEntry)
+-        result.iterator->value += 1;
+-
+-    // FIXME: Web Inspector should have a better UI for counters, but for now we just log an updated counter value.
+-
+-    auto message = makeString(ScriptArguments::truncateStringForConsoleMessage(label), ": "_s, result.iterator->value);
+-    addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Log, MessageLevel::Debug, message, createScriptCallStackForConsole(globalObject, 1)));
+-}
+-
+-void InspectorConsoleAgent::countReset(JSC::JSGlobalObject* globalObject, const String& label)
+-{
+-    auto it = m_counts.find(label);
+-    if (it == m_counts.end()) {
+-        // FIXME: Send an enum to the frontend for localization?
+-        auto warning = makeString("Counter \""_s, ScriptArguments::truncateStringForConsoleMessage(label), "\" does not exist"_s);
+-        addMessageToConsole(makeUnique<ConsoleMessage>(MessageSource::ConsoleAPI, MessageType::Log, MessageLevel::Warning, warning, createScriptCallStackForConsole(globalObject, 1)));
+-        return;
+-    }
+-
+-    it->value = 0;
+-
+-    // FIXME: Web Inspector should have a better UI for counters, but for now we just log an updated counter value.
++    if (auto* manager = existingManager())
++        message.addToFrontend(m_frontendDispatcher, *manager, generatePreview);
++    else
++        message.addToFrontend(m_frontendDispatcher);
+ }
+ 
+ void InspectorConsoleAgent::addConsoleMessage(std::unique_ptr<ConsoleMessage> consoleMessage)
+@@ -250,7 +168,7 @@
+             auto generatePreview = !m_isAddingMessageToFrontend;
+             SetForScope isAddingMessageToFrontend(m_isAddingMessageToFrontend, true);
+ 
+-            consoleMessage->addToFrontend(m_frontendDispatcher, m_injectedScriptManager, generatePreview);
++            sendToFrontend(*consoleMessage, generatePreview);
+         }
+ 
+         m_consoleMessages.append(WTF::move(consoleMessage));
+diff --git a/Source/WebCore/inspector/agents/WebConsoleAgent.h b/Source/WebCore/inspector/agents/WebConsoleAgent.h
+--- a/Source/WebCore/inspector/agents/WebConsoleAgent.h
++++ b/Source/WebCore/inspector/agents/WebConsoleAgent.h
+@@ -28,19 +28,21 @@
+ #include "ResourceLoaderIdentifier.h"
+ #include <JavaScriptCore/InspectorConsoleAgent.h>
+ 
++namespace Inspector { class InspectorEnvironment; }
++
+ namespace WebCore {
+ 
+ class LocalDOMWindow;
+ class ResourceError;
+ class ResourceResponse;
+ 
+-struct WebAgentContext;
+-
+ class WebConsoleAgent : public Inspector::InspectorConsoleAgent {
+ protected:
+-    explicit WebConsoleAgent(WebAgentContext&);
++    using InspectorConsoleAgent::InspectorConsoleAgent;
+ 
+ public:
++    static Inspector::ConsoleAgentContext context(Inspector::InspectorEnvironment&, Inspector::FrontendRouter&, Inspector::BackendDispatcher&, Function<Inspector::InjectedScriptManager*()>&&);
++
+     // InspectorInstrumentation
+     void frameWindowDiscarded(LocalDOMWindow&);
+     void didReceiveResponse(ResourceLoaderIdentifier, const ResourceResponse&);
+diff --git a/Source/WebCore/inspector/agents/WebConsoleAgent.cpp b/Source/WebCore/inspector/agents/WebConsoleAgent.cpp
+--- a/Source/WebCore/inspector/agents/WebConsoleAgent.cpp
++++ b/Source/WebCore/inspector/agents/WebConsoleAgent.cpp
+@@ -59,9 +59,14 @@
+     return { };
+ }
+ 
+-WebConsoleAgent::WebConsoleAgent(WebAgentContext& context)
+-    : InspectorConsoleAgent(context)
++ConsoleAgentContext WebConsoleAgent::context(InspectorEnvironment& environment, FrontendRouter& frontend, BackendDispatcher& backend, Function<InjectedScriptManager*()>&& existingManager)
+ {
++    return {
++        frontend, backend,
++        [environment = CheckedRef { environment }] { return environment->developerExtrasEnabled(); },
++        WTF::move(existingManager),
++        [](InjectedScriptManager& manager) { manager.releaseObjectGroup("console"_s); }
++    };
+ }
+ 
+ void WebConsoleAgent::frameWindowDiscarded(LocalDOMWindow& window)
+@@ -72,7 +77,8 @@
+                 message->clear();
+         }
+     }
+-    downcast<WebInjectedScriptManager>(m_injectedScriptManager).discardInjectedScriptsFor(window);
++    if (auto* manager = existingManager())
++        downcast<WebInjectedScriptManager>(*manager).discardInjectedScriptsFor(window);
+ }
+ 
+ void WebConsoleAgent::didReceiveResponse(ResourceLoaderIdentifier requestIdentifier, const ResourceResponse& response)
+diff --git a/Source/WebCore/inspector/agents/page/PageConsoleAgent.h b/Source/WebCore/inspector/agents/page/PageConsoleAgent.h
+--- a/Source/WebCore/inspector/agents/page/PageConsoleAgent.h
++++ b/Source/WebCore/inspector/agents/page/PageConsoleAgent.h
+@@ -41,7 +41,7 @@
+     WTF_MAKE_NONCOPYABLE(PageConsoleAgent);
+     WTF_MAKE_TZONE_ALLOCATED(PageConsoleAgent);
+ public:
+-    PageConsoleAgent(PageAgentContext&);
++    PageConsoleAgent(Inspector::ConsoleAgentContext&&, Page&);
+     ~PageConsoleAgent();
+ 
+     // ConsoleBackendDispatcherHandler
+diff --git a/Source/WebCore/inspector/agents/page/PageConsoleAgent.cpp b/Source/WebCore/inspector/agents/page/PageConsoleAgent.cpp
+--- a/Source/WebCore/inspector/agents/page/PageConsoleAgent.cpp
++++ b/Source/WebCore/inspector/agents/page/PageConsoleAgent.cpp
+@@ -49,9 +49,9 @@
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(PageConsoleAgent);
+ 
+-PageConsoleAgent::PageConsoleAgent(PageAgentContext& context)
+-    : WebConsoleAgent(context)
+-    , m_inspectedPage(context.inspectedPage)
++PageConsoleAgent::PageConsoleAgent(Inspector::ConsoleAgentContext&& context, Page& target)
++    : WebConsoleAgent(WTF::move(context))
++    , m_inspectedPage(target)
+ {
+ }
+ 
+diff --git a/Source/WebCore/inspector/PageInspectorController.h b/Source/WebCore/inspector/PageInspectorController.h
+--- a/Source/WebCore/inspector/PageInspectorController.h
++++ b/Source/WebCore/inspector/PageInspectorController.h
+@@ -30,6 +30,8 @@
+  */
+ 
+ #pragma once
++
++#include <wtf/LazyRef.h>
+ 
+ #include <JavaScriptCore/InspectorAgentRegistry.h>
+ #include <JavaScriptCore/InspectorEnvironment.h>
+@@ -134,7 +136,7 @@
+     InstrumentingAgents& instrumentingAgents() const { return m_instrumentingAgents.get(); }
+     Inspector::FrontendRouter& frontendRouter() const { return m_frontendRouter.get(); }
+     Inspector::BackendDispatcher& backendDispatcher() const { return m_backendDispatcher.get(); }
+-    WebInjectedScriptManager& injectedScriptManager() const { return m_injectedScriptManager.get(); }
++    WebInjectedScriptManager& injectedScriptManager() { return m_injectedScriptManager.get(*this); }
+ 
+     Inspector::InspectorAgent& ensureInspectorAgent();
+     InspectorDOMAgent& ensureDOMAgent();
+@@ -161,7 +163,7 @@
+ 
+     WeakRef<Page> m_page;
+     const Ref<InstrumentingAgents> m_instrumentingAgents;
+-    const Ref<WebInjectedScriptManager> m_injectedScriptManager;
++    LazyRef<PageInspectorController, WebInjectedScriptManager> m_injectedScriptManager;
+     const Ref<Inspector::FrontendRouter> m_frontendRouter;
+     const Ref<Inspector::BackendDispatcher> m_backendDispatcher;
+     const UniqueRef<InspectorOverlay> m_overlay;
+diff --git a/Source/WebCore/inspector/PageInspectorController.cpp b/Source/WebCore/inspector/PageInspectorController.cpp
+--- a/Source/WebCore/inspector/PageInspectorController.cpp
++++ b/Source/WebCore/inspector/PageInspectorController.cpp
+@@ -93,7 +93,9 @@
+ PageInspectorController::PageInspectorController(Page& page, std::unique_ptr<InspectorBackendClient>&& inspectorBackendClient)
+     : m_page(page)
+     , m_instrumentingAgents(InstrumentingAgents::create(*this))
+-    , m_injectedScriptManager(WebInjectedScriptManager::create(*this, WebInjectedScriptHost::create()))
++    , m_injectedScriptManager([](auto& owner, auto& ref) {
++        ref.set(WebInjectedScriptManager::create(owner, WebInjectedScriptHost::create()));
++    })
+     , m_frontendRouter(FrontendRouter::create())
+     , m_backendDispatcher(BackendDispatcher::create(m_frontendRouter.copyRef()))
+     , m_overlay(makeUniqueRefWithoutRefCountedCheck<InspectorOverlay>(*this, inspectorBackendClient.get()))
+@@ -103,9 +105,8 @@
+ {
+     ASSERT_ARG(inspectorBackendClient, m_inspectorBackendClient);
+ 
+-    auto pageContext = pageAgentContext();
+-
+-    auto consoleAgent = makeUniqueRef<PageConsoleAgent>(pageContext);
++    auto context = WebConsoleAgent::context(*this, m_frontendRouter, m_backendDispatcher, [this] { return m_injectedScriptManager.getIfExists(); });
++    auto consoleAgent = makeUniqueRef<PageConsoleAgent>(WTF::move(context), page);
+     m_instrumentingAgents->setWebConsoleAgent(consoleAgent.ptr());
+     m_agents.append(WTF::move(consoleAgent));
+ }
+@@ -130,7 +131,7 @@
+ {
+     AgentContext baseContext = {
+         *this,
+-        m_injectedScriptManager.get(),
++        m_injectedScriptManager.get(*this),
+         m_frontendRouter.get(),
+         m_backendDispatcher
+     };
+@@ -240,8 +241,10 @@
+     if (&world != &mainThreadNormalWorldSingleton())
+         return;
+ 
+-    if (frame.isMainFrame())
+-        m_injectedScriptManager->discardInjectedScripts();
++    if (frame.isMainFrame()) {
++        if (auto* manager = m_injectedScriptManager.getIfExists())
++            manager->discardInjectedScripts();
++    }
+ 
+     // If the page is supposed to serve as InspectorFrontend notify inspector frontend
+     // client that it's cleared so that the client can expose inspector bindings.
+@@ -269,7 +272,7 @@
+ 
+     if (connectedFirstFrontend) {
+         InspectorInstrumentation::registerInstrumentingAgents(m_instrumentingAgents.get());
+-        m_injectedScriptManager->addClient();
++        m_injectedScriptManager.get(*this).addClient();
+         m_agents.didCreateFrontendAndBackend();
+     }
+ 
+@@ -291,7 +294,7 @@
+         m_agents.willDestroyFrontendAndBackend(DisconnectReason::InspectorDestroyed);
+ 
+         // Clean up inspector resources.
+-        m_injectedScriptManager->removeClient();
++        m_injectedScriptManager.get(*this).removeClient();
+ 
+         // Unplug all instrumentations since they aren't needed now.
+         InspectorInstrumentation::unregisterInstrumentingAgents(m_instrumentingAgents.get());
+@@ -322,7 +325,7 @@
+     m_agents.willDestroyFrontendAndBackend(DisconnectReason::InspectedTargetDestroyed);
+ 
+     // Clean up inspector resources.
+-    m_injectedScriptManager->removeClient();
++    m_injectedScriptManager.get(*this).removeClient();
+ 
+     // Disconnect any remaining remote frontends.
+     m_frontendRouter->disconnectAllFrontends();
+diff --git a/Source/WebCore/inspector/agents/frame/FrameConsoleAgent.h b/Source/WebCore/inspector/agents/frame/FrameConsoleAgent.h
+--- a/Source/WebCore/inspector/agents/frame/FrameConsoleAgent.h
++++ b/Source/WebCore/inspector/agents/frame/FrameConsoleAgent.h
+@@ -41,7 +41,7 @@
+     WTF_MAKE_NONCOPYABLE(FrameConsoleAgent);
+     WTF_MAKE_TZONE_ALLOCATED(FrameConsoleAgent);
+ public:
+-    FrameConsoleAgent(FrameAgentContext&);
++    FrameConsoleAgent(Inspector::ConsoleAgentContext&&, Frame&);
+     ~FrameConsoleAgent();
+ 
+     // ConsoleBackendDispatcherHandler
+diff --git a/Source/WebCore/inspector/agents/frame/FrameConsoleAgent.cpp b/Source/WebCore/inspector/agents/frame/FrameConsoleAgent.cpp
+--- a/Source/WebCore/inspector/agents/frame/FrameConsoleAgent.cpp
++++ b/Source/WebCore/inspector/agents/frame/FrameConsoleAgent.cpp
+@@ -53,9 +53,9 @@
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(FrameConsoleAgent);
+ 
+-FrameConsoleAgent::FrameConsoleAgent(FrameAgentContext& context)
+-    : WebConsoleAgent(context)
+-    , m_inspectedFrame(context.inspectedFrame)
++FrameConsoleAgent::FrameConsoleAgent(Inspector::ConsoleAgentContext&& context, Frame& target)
++    : WebConsoleAgent(WTF::move(context))
++    , m_inspectedFrame(target)
+ {
+ }
+ 
+diff --git a/Source/WebCore/inspector/FrameInspectorController.h b/Source/WebCore/inspector/FrameInspectorController.h
+--- a/Source/WebCore/inspector/FrameInspectorController.h
++++ b/Source/WebCore/inspector/FrameInspectorController.h
+@@ -29,6 +29,8 @@
+  */
+ 
+ #pragma once
++
++#include <wtf/LazyRef.h>
+ 
+ #include <JavaScriptCore/InspectorAgentRegistry.h>
+ #include <JavaScriptCore/InspectorEnvironment.h>
+@@ -108,7 +110,7 @@
+ 
+     WeakRef<LocalFrame> m_frame;
+     const Ref<InstrumentingAgents> m_instrumentingAgents;
+-    const Ref<WebInjectedScriptManager> m_injectedScriptManager;
++    LazyRef<FrameInspectorController, WebInjectedScriptManager> m_injectedScriptManager;
+     const Ref<Inspector::FrontendRouter> m_frontendRouter;
+     const Ref<Inspector::BackendDispatcher> m_backendDispatcher;
+     const Ref<WTF::Stopwatch> m_executionStopwatch;
+diff --git a/Source/WebCore/inspector/FrameInspectorController.cpp b/Source/WebCore/inspector/FrameInspectorController.cpp
+--- a/Source/WebCore/inspector/FrameInspectorController.cpp
++++ b/Source/WebCore/inspector/FrameInspectorController.cpp
+@@ -71,7 +71,9 @@
+ FrameInspectorController::FrameInspectorController(LocalFrame& frame, PageInspectorController& parentPageController)
+     : m_frame(frame)
+     , m_instrumentingAgents(InstrumentingAgents::create(*this, parentPageController.instrumentingAgents()))
+-    , m_injectedScriptManager(WebInjectedScriptManager::create(*this, WebInjectedScriptHost::create()))
++    , m_injectedScriptManager([](auto& owner, auto& ref) {
++        ref.set(WebInjectedScriptManager::create(owner, WebInjectedScriptHost::create()));
++    })
+     , m_frontendRouter(FrontendRouter::create())
+     , m_backendDispatcher(BackendDispatcher::create(m_frontendRouter.copyRef(), &parentPageController.backendDispatcher()))
+     , m_executionStopwatch(Stopwatch::create())
+@@ -99,7 +101,7 @@
+ {
+     AgentContext baseContext = {
+         *this,
+-        m_injectedScriptManager.get(),
++        m_injectedScriptManager.get(*this),
+         m_frontendRouter.get(),
+         m_backendDispatcher
+     };
+@@ -125,8 +127,8 @@
+     if (m_didCreateConsoleAgent)
+         return;
+ 
+-    auto context = frameAgentContext();
+-    UniqueRef consoleAgent = makeUniqueRef<FrameConsoleAgent>(context);
++    auto context = WebConsoleAgent::context(*this, m_frontendRouter, m_backendDispatcher, [this] { return m_injectedScriptManager.getIfExists(); });
++    auto consoleAgent = makeUniqueRef<FrameConsoleAgent>(WTF::move(context), m_frame.get());
+     m_instrumentingAgents->setWebConsoleAgent(consoleAgent.ptr());
+     m_agents.append(WTF::move(consoleAgent));
+     m_didCreateConsoleAgent = true;
+@@ -174,7 +176,7 @@
+ 
+     if (connectedFirstFrontend) {
+         InspectorInstrumentation::registerInstrumentingAgents(m_instrumentingAgents.get());
+-        m_injectedScriptManager->addClient();
++        m_injectedScriptManager.get(*this).addClient();
+         m_agents.didCreateFrontendAndBackend();
+     }
+ }
+@@ -187,7 +189,7 @@
+     bool disconnectedLastFrontend = !m_frontendRouter->hasFrontends();
+     if (disconnectedLastFrontend) {
+         m_agents.willDestroyFrontendAndBackend(DisconnectReason::InspectorDestroyed);
+-        m_injectedScriptManager->removeClient();
++        m_injectedScriptManager.get(*this).removeClient();
+         InspectorInstrumentation::unregisterInstrumentingAgents(m_instrumentingAgents.get());
+     }
+ }
+@@ -203,7 +205,7 @@
+     InspectorInstrumentation::unregisterInstrumentingAgents(m_instrumentingAgents.get());
+     m_agents.willDestroyFrontendAndBackend(DisconnectReason::InspectedTargetDestroyed);
+ 
+-    m_injectedScriptManager->removeClient();
++    m_injectedScriptManager.get(*this).removeClient();
+     m_frontendRouter->disconnectAllFrontends();
+ 
+     m_agents.discardValues();
+diff --git a/Source/WebCore/inspector/agents/worker/WorkerConsoleAgent.h b/Source/WebCore/inspector/agents/worker/WorkerConsoleAgent.h
+--- a/Source/WebCore/inspector/agents/worker/WorkerConsoleAgent.h
++++ b/Source/WebCore/inspector/agents/worker/WorkerConsoleAgent.h
+@@ -35,7 +35,7 @@
+     WTF_MAKE_NONCOPYABLE(WorkerConsoleAgent);
+     WTF_MAKE_TZONE_ALLOCATED(WorkerConsoleAgent);
+ public:
+-    WorkerConsoleAgent(WorkerAgentContext&);
++    WorkerConsoleAgent(Inspector::ConsoleAgentContext&&);
+     ~WorkerConsoleAgent();
+ };
+ 
+diff --git a/Source/WebCore/inspector/agents/worker/WorkerConsoleAgent.cpp b/Source/WebCore/inspector/agents/worker/WorkerConsoleAgent.cpp
+--- a/Source/WebCore/inspector/agents/worker/WorkerConsoleAgent.cpp
++++ b/Source/WebCore/inspector/agents/worker/WorkerConsoleAgent.cpp
+@@ -35,10 +35,9 @@
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(WorkerConsoleAgent);
+ 
+-WorkerConsoleAgent::WorkerConsoleAgent(WorkerAgentContext& context)
+-    : WebConsoleAgent(context)
++WorkerConsoleAgent::WorkerConsoleAgent(Inspector::ConsoleAgentContext&& context)
++    : WebConsoleAgent(WTF::move(context))
+ {
+-    ASSERT(context.globalScope->isContextThread());
+ }
+ 
+ WorkerConsoleAgent::~WorkerConsoleAgent() = default;
+diff --git a/Source/WebCore/inspector/WorkerInspectorController.h b/Source/WebCore/inspector/WorkerInspectorController.h
+--- a/Source/WebCore/inspector/WorkerInspectorController.h
++++ b/Source/WebCore/inspector/WorkerInspectorController.h
+@@ -24,6 +24,8 @@
+  */
+ 
+ #pragma once
++
++#include <wtf/LazyRef.h>
+ 
+ #include "WorkerDebuggerAgent.h"
+ #include "WorkerOrWorkletGlobalScope.h"
+@@ -91,7 +93,7 @@
+     void updateServiceWorkerPageFrontendCount();
+ 
+     const Ref<InstrumentingAgents> m_instrumentingAgents;
+-    const Ref<WebInjectedScriptManager> m_injectedScriptManager;
++    LazyRef<WorkerInspectorController, WebInjectedScriptManager> m_injectedScriptManager;
+     const Ref<Inspector::FrontendRouter> m_frontendRouter;
+     const Ref<Inspector::BackendDispatcher> m_backendDispatcher;
+     const Ref<WTF::Stopwatch> m_executionStopwatch;
+diff --git a/Source/WebCore/inspector/WorkerInspectorController.cpp b/Source/WebCore/inspector/WorkerInspectorController.cpp
+--- a/Source/WebCore/inspector/WorkerInspectorController.cpp
++++ b/Source/WebCore/inspector/WorkerInspectorController.cpp
+@@ -69,7 +69,9 @@
+ 
+ WorkerInspectorController::WorkerInspectorController(WorkerOrWorkletGlobalScope& globalScope)
+     : m_instrumentingAgents(InstrumentingAgents::create(*this))
+-    , m_injectedScriptManager(WebInjectedScriptManager::create(*this, WebInjectedScriptHost::create()))
++    , m_injectedScriptManager([](auto& owner, auto& ref) {
++        ref.set(WebInjectedScriptManager::create(owner, WebInjectedScriptHost::create()));
++    })
+     , m_frontendRouter(FrontendRouter::create())
+     , m_backendDispatcher(BackendDispatcher::create(m_frontendRouter.copyRef()))
+     , m_executionStopwatch(Stopwatch::create())
+@@ -77,9 +79,8 @@
+ {
+     ASSERT(globalScope.isContextThread());
+ 
+-    auto workerContext = workerAgentContext();
+-
+-    auto consoleAgent = makeUniqueRef<WorkerConsoleAgent>(workerContext);
++    auto context = WebConsoleAgent::context(*this, m_frontendRouter, m_backendDispatcher, [this] { return m_injectedScriptManager.getIfExists(); });
++    auto consoleAgent = makeUniqueRef<WorkerConsoleAgent>(WTF::move(context));
+     m_instrumentingAgents->setWebConsoleAgent(consoleAgent.ptr());
+     m_agents.append(WTF::move(consoleAgent));
+ }
+@@ -137,7 +138,7 @@
+ 
+     m_forwardingChannel = makeUnique<WorkerToPageFrontendChannel>(m_globalScope);
+     m_frontendRouter->connectFrontend(*m_forwardingChannel.get());
+-    m_injectedScriptManager->addClient();
++    m_injectedScriptManager.get(*this).addClient();
+     m_agents.didCreateFrontendAndBackend();
+ 
+     updateServiceWorkerPageFrontendCount();
+@@ -158,7 +159,7 @@
+     });
+ 
+     m_agents.willDestroyFrontendAndBackend(reason);
+-    m_injectedScriptManager->removeClient();
++    m_injectedScriptManager.get(*this).removeClient();
+     m_frontendRouter->disconnectFrontend(*m_forwardingChannel.get());
+     m_forwardingChannel = nullptr;
+ 
+@@ -195,7 +196,7 @@
+ {
+     AgentContext baseContext = {
+         *this,
+-        m_injectedScriptManager.get(),
++        m_injectedScriptManager.get(*this),
+         m_frontendRouter.get(),
+         m_backendDispatcher,
+     };
+diff --git a/Source/JavaScriptCore/Sources.txt b/Source/JavaScriptCore/Sources.txt
+--- a/Source/JavaScriptCore/Sources.txt
++++ b/Source/JavaScriptCore/Sources.txt
+@@ -603,7 +603,7 @@
+ 
+ inspector/agents/InspectorAgent.cpp
+ inspector/agents/InspectorAuditAgent.cpp
+-inspector/agents/InspectorConsoleAgent.cpp
++inspector/agents/InspectorConsoleAgentJavaScript.cpp
+ inspector/agents/InspectorDebuggerAgent.cpp
+ inspector/agents/InspectorHeapAgent.cpp
+ inspector/agents/InspectorRuntimeAgent.cpp
+diff --git a/Source/JavaScriptCore/SourcesInspectorProtocol.txt b/Source/JavaScriptCore/SourcesInspectorProtocol.txt
+--- a/Source/JavaScriptCore/SourcesInspectorProtocol.txt
++++ b/Source/JavaScriptCore/SourcesInspectorProtocol.txt
+@@ -11,3 +11,4 @@
+ inspector/AsyncStackTrace.cpp
+ inspector/ConsoleMessage.cpp
+ inspector/IdentifiersFactory.cpp
++inspector/agents/InspectorConsoleAgent.cpp
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -2423,6 +2423,7 @@
+ 		4A5354460000000000000002 /* AsyncStackTrace.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6A38CFA71E32B58B0060206F /* AsyncStackTrace.cpp */; };
+ 		4A53434D0000000000000000 /* ConsoleMessage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5FD0077189B051000633231 /* ConsoleMessage.cpp */; };
+ 		4A53434D0000000000000001 /* IdentifiersFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5FD0072189B038C00633231 /* IdentifiersFactory.cpp */; };
++		4A5343410000000000000000 /* InspectorConsoleAgent.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5FD007F189B191A00633231 /* InspectorConsoleAgent.cpp */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXBuildRule section */
+@@ -6689,6 +6690,7 @@
+ 		};
+ 		4A5352490000000000000080 /* JSRemoteInspectorPolicy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = API/JSRemoteInspectorPolicy.cpp; sourceTree = SOURCE_ROOT; };
+ 		4A53434D0000000000000010 /* ConsoleMessageJavaScript.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ConsoleMessageJavaScript.cpp; sourceTree = "<group>"; };
++		4A5343410000000000000010 /* InspectorConsoleAgentJavaScript.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = InspectorConsoleAgentJavaScript.cpp; sourceTree = "<group>"; };
+ /* End PBXFileReference section */
+ 
+ /* Begin PBXFrameworksBuildPhase section */
+@@ -10601,6 +10603,7 @@
+ 				91278D5221DEB82400B57184 /* InspectorAuditAgent.cpp */,
+ 				91278D5321DEB82500B57184 /* InspectorAuditAgent.h */,
+ 				A5FD007F189B191A00633231 /* InspectorConsoleAgent.cpp */,
++				4A5343410000000000000010 /* InspectorConsoleAgentJavaScript.cpp */,
+ 				A5FD0080189B191A00633231 /* InspectorConsoleAgent.h */,
+ 				A57D23E31890CEBF0031C7FA /* InspectorDebuggerAgent.cpp */,
+ 				A57D23E41890CEBF0031C7FA /* InspectorDebuggerAgent.h */,
+@@ -14161,6 +14164,7 @@
+ 				"$(SRCROOT)/inspector/ConsoleMessage.h",
+ 				"$(SRCROOT)/inspector/IdentifiersFactory.h",
+ 				"$(SRCROOT)/runtime/ConsoleTypes.h",
++				"$(SRCROOT)/inspector/agents/InspectorConsoleAgent.h",
+ 			);
+ 			outputPaths = (
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/JSExportMacros.h",
+@@ -14194,11 +14198,12 @@
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/ConsoleMessage.h",
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/IdentifiersFactory.h",
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/ConsoleTypes.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorConsoleAgent.h",
+ 			);
+ 			name = "Prepare Protocol Headers";
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/sh;
+-			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\nln -sf \"$SCRIPT_INPUT_FILE_9\" \"$SCRIPT_OUTPUT_FILE_9\"\nln -sf \"$SCRIPT_INPUT_FILE_10\" \"$SCRIPT_OUTPUT_FILE_10\"\nln -sf \"$SCRIPT_INPUT_FILE_11\" \"$SCRIPT_OUTPUT_FILE_11\"\nln -sf \"$SCRIPT_INPUT_FILE_12\" \"$SCRIPT_OUTPUT_FILE_12\"\nln -sf \"$SCRIPT_INPUT_FILE_13\" \"$SCRIPT_OUTPUT_FILE_13\"\nln -sf \"$SCRIPT_INPUT_FILE_14\" \"$SCRIPT_OUTPUT_FILE_14\"\nln -sf \"$SCRIPT_INPUT_FILE_15\" \"$SCRIPT_OUTPUT_FILE_15\"\nln -sf \"$SCRIPT_INPUT_FILE_16\" \"$SCRIPT_OUTPUT_FILE_16\"\nln -sf \"$SCRIPT_INPUT_FILE_17\" \"$SCRIPT_OUTPUT_FILE_17\"\nln -sf \"$SCRIPT_INPUT_FILE_18\" \"$SCRIPT_OUTPUT_FILE_18\"\nln -sf \"$SCRIPT_INPUT_FILE_19\" \"$SCRIPT_OUTPUT_FILE_19\"\nln -sf \"$SCRIPT_INPUT_FILE_20\" \"$SCRIPT_OUTPUT_FILE_20\"\nln -sf \"$SCRIPT_INPUT_FILE_21\" \"$SCRIPT_OUTPUT_FILE_21\"\nln -sf \"$SCRIPT_INPUT_FILE_22\" \"$SCRIPT_OUTPUT_FILE_22\"\nln -sf \"$SCRIPT_INPUT_FILE_23\" \"$SCRIPT_OUTPUT_FILE_23\"\nln -sf \"$SCRIPT_INPUT_FILE_24\" \"$SCRIPT_OUTPUT_FILE_24\"\nln -sf \"$SCRIPT_INPUT_FILE_25\" \"$SCRIPT_OUTPUT_FILE_25\"\nln -sf \"$SCRIPT_INPUT_FILE_26\" \"$SCRIPT_OUTPUT_FILE_26\"\nln -sf \"$SCRIPT_INPUT_FILE_27\" \"$SCRIPT_OUTPUT_FILE_27\"\nln -sf \"$SCRIPT_INPUT_FILE_28\" \"$SCRIPT_OUTPUT_FILE_28\"\nln -sf \"$SCRIPT_INPUT_FILE_29\" \"$SCRIPT_OUTPUT_FILE_29\"\nln -sf \"$SCRIPT_INPUT_FILE_30\" \"$SCRIPT_OUTPUT_FILE_30\"\n";
++			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\nln -sf \"$SCRIPT_INPUT_FILE_9\" \"$SCRIPT_OUTPUT_FILE_9\"\nln -sf \"$SCRIPT_INPUT_FILE_10\" \"$SCRIPT_OUTPUT_FILE_10\"\nln -sf \"$SCRIPT_INPUT_FILE_11\" \"$SCRIPT_OUTPUT_FILE_11\"\nln -sf \"$SCRIPT_INPUT_FILE_12\" \"$SCRIPT_OUTPUT_FILE_12\"\nln -sf \"$SCRIPT_INPUT_FILE_13\" \"$SCRIPT_OUTPUT_FILE_13\"\nln -sf \"$SCRIPT_INPUT_FILE_14\" \"$SCRIPT_OUTPUT_FILE_14\"\nln -sf \"$SCRIPT_INPUT_FILE_15\" \"$SCRIPT_OUTPUT_FILE_15\"\nln -sf \"$SCRIPT_INPUT_FILE_16\" \"$SCRIPT_OUTPUT_FILE_16\"\nln -sf \"$SCRIPT_INPUT_FILE_17\" \"$SCRIPT_OUTPUT_FILE_17\"\nln -sf \"$SCRIPT_INPUT_FILE_18\" \"$SCRIPT_OUTPUT_FILE_18\"\nln -sf \"$SCRIPT_INPUT_FILE_19\" \"$SCRIPT_OUTPUT_FILE_19\"\nln -sf \"$SCRIPT_INPUT_FILE_20\" \"$SCRIPT_OUTPUT_FILE_20\"\nln -sf \"$SCRIPT_INPUT_FILE_21\" \"$SCRIPT_OUTPUT_FILE_21\"\nln -sf \"$SCRIPT_INPUT_FILE_22\" \"$SCRIPT_OUTPUT_FILE_22\"\nln -sf \"$SCRIPT_INPUT_FILE_23\" \"$SCRIPT_OUTPUT_FILE_23\"\nln -sf \"$SCRIPT_INPUT_FILE_24\" \"$SCRIPT_OUTPUT_FILE_24\"\nln -sf \"$SCRIPT_INPUT_FILE_25\" \"$SCRIPT_OUTPUT_FILE_25\"\nln -sf \"$SCRIPT_INPUT_FILE_26\" \"$SCRIPT_OUTPUT_FILE_26\"\nln -sf \"$SCRIPT_INPUT_FILE_27\" \"$SCRIPT_OUTPUT_FILE_27\"\nln -sf \"$SCRIPT_INPUT_FILE_28\" \"$SCRIPT_OUTPUT_FILE_28\"\nln -sf \"$SCRIPT_INPUT_FILE_29\" \"$SCRIPT_OUTPUT_FILE_29\"\nln -sf \"$SCRIPT_INPUT_FILE_30\" \"$SCRIPT_OUTPUT_FILE_30\"\nln -sf \"$SCRIPT_INPUT_FILE_31\" \"$SCRIPT_OUTPUT_FILE_31\"\n";
+ 		};
+ 		4A5353570000000000000006 /* Prepare Runtime Headers */ = {
+ 			isa = PBXShellScriptBuildPhase;
+@@ -14593,7 +14598,7 @@
+ 		4A5349500000000000000003 /* Protocol Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */, 4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */, 4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */, 4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */, 4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */, 4A5352490000000000000000 /* RemoteAutomationTarget.cpp in Sources */, 4A5352490000000000000001 /* RemoteControllableTarget.cpp in Sources */, 4A5352490000000000000002 /* RemoteInspectionTarget.cpp in Sources */, 4A5352490000000000000003 /* RemoteInspector.cpp in Sources */, 4A5352490000000000000004 /* RemoteConnectionToTargetCocoa.mm in Sources */, 4A5352490000000000000005 /* RemoteInspectorCocoa.mm in Sources */, 4A5352490000000000000006 /* RemoteInspectorXPCConnection.mm in Sources */, 4A5352490000000000000007 /* JSRemoteInspectorPolicy.cpp in Sources */, 4A5354410000000000000000 /* InspectorAgentRegistry.cpp in Sources */, 4A5354410000000000000001 /* InspectorTarget.cpp in Sources */, 4A5354410000000000000002 /* InspectorTargetAgent.cpp in Sources */, 4A5354460000000000000000 /* ScriptCallFrame.cpp in Sources */, 4A5354460000000000000001 /* ScriptCallStack.cpp in Sources */, 4A5354460000000000000002 /* AsyncStackTrace.cpp in Sources */, 4A53434D0000000000000000 /* ConsoleMessage.cpp in Sources */, 4A53434D0000000000000001 /* IdentifiersFactory.cpp in Sources */,);
++			files = (4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */, 4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */, 4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */, 4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */, 4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */, 4A5352490000000000000000 /* RemoteAutomationTarget.cpp in Sources */, 4A5352490000000000000001 /* RemoteControllableTarget.cpp in Sources */, 4A5352490000000000000002 /* RemoteInspectionTarget.cpp in Sources */, 4A5352490000000000000003 /* RemoteInspector.cpp in Sources */, 4A5352490000000000000004 /* RemoteConnectionToTargetCocoa.mm in Sources */, 4A5352490000000000000005 /* RemoteInspectorCocoa.mm in Sources */, 4A5352490000000000000006 /* RemoteInspectorXPCConnection.mm in Sources */, 4A5352490000000000000007 /* JSRemoteInspectorPolicy.cpp in Sources */, 4A5354410000000000000000 /* InspectorAgentRegistry.cpp in Sources */, 4A5354410000000000000001 /* InspectorTarget.cpp in Sources */, 4A5354410000000000000002 /* InspectorTargetAgent.cpp in Sources */, 4A5354460000000000000000 /* ScriptCallFrame.cpp in Sources */, 4A5354460000000000000001 /* ScriptCallStack.cpp in Sources */, 4A5354460000000000000002 /* AsyncStackTrace.cpp in Sources */, 4A53434D0000000000000000 /* ConsoleMessage.cpp in Sources */, 4A53434D0000000000000001 /* IdentifiersFactory.cpp in Sources */, 4A5343410000000000000000 /* InspectorConsoleAgent.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ 		4A5353570000000000000005 /* Sources */ = {
+diff --git a/Source/JavaScriptCore/inspector/InjectedScriptManager.h b/Source/JavaScriptCore/inspector/InjectedScriptManager.h
+--- a/Source/JavaScriptCore/inspector/InjectedScriptManager.h
++++ b/Source/JavaScriptCore/inspector/InjectedScriptManager.h
+@@ -67,7 +67,7 @@
+     JS_EXPORT_PRIVATE InjectedScript injectedScriptForId(int);
+     JS_EXPORT_PRIVATE int injectedScriptIdFor(JSC::JSGlobalObject*);
+     JS_EXPORT_PRIVATE InjectedScript injectedScriptForObjectId(const String& objectId);
+-    void releaseObjectGroup(const String& objectGroup);
++    JS_EXPORT_PRIVATE void releaseObjectGroup(const String& objectGroup);
+     void clearEventValue();
+     void clearExceptionValue();
+ 

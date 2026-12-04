@@ -1,0 +1,765 @@
+diff --git a/Source/JavaScriptCore/yarr/RegularExpression.h b/Source/JavaScriptCore/yarr/RegularExpression.h
+--- a/Source/JavaScriptCore/yarr/RegularExpression.h
++++ b/Source/JavaScriptCore/yarr/RegularExpression.h
+@@ -28,6 +28,7 @@
+ #include <JavaScriptCore/YarrFlags.h>
+ #include <wtf/OptionSet.h>
+ #include <wtf/TZoneMalloc.h>
++#include <wtf/Vector.h>
+ #include <wtf/text/WTFString.h>
+ 
+ namespace JSC { namespace Yarr {
+@@ -49,6 +50,8 @@
+     RegularExpression& operator=(RegularExpression&&);
+ 
+     int match(StringView, unsigned startFrom = 0, int* matchLength = nullptr) const;
++    // Includes the whole match. A null string denotes a nonparticipating group.
++    std::optional<Vector<String>> matchWithCaptures(StringView) const;
+     int searchRev(StringView) const;
+ 
+     int NODELETE matchedLength() const;
+diff --git a/Source/JavaScriptCore/yarr/RegularExpression.cpp b/Source/JavaScriptCore/yarr/RegularExpression.cpp
+--- a/Source/JavaScriptCore/yarr/RegularExpression.cpp
++++ b/Source/JavaScriptCore/yarr/RegularExpression.cpp
+@@ -86,6 +86,7 @@
+     BumpPointerAllocator m_regexAllocator;
+ 
+ public:
++    int match(StringView, unsigned startFrom, int* matchLength, Vector<String>* captures);
+     int lastMatchLength { -1 };
+     unsigned m_numSubpatterns;
+     std::unique_ptr<BytecodePattern> m_regExpByteCode;
+@@ -104,13 +105,26 @@
+ 
+ int RegularExpression::match(StringView str, unsigned startFrom, int* matchLength) const
+ {
+-    if (!d->m_regExpByteCode)
++    return d->match(str, startFrom, matchLength, nullptr);
++}
++
++std::optional<Vector<String>> RegularExpression::matchWithCaptures(StringView str) const
++{
++    Vector<String> captures;
++    if (d->match(str, 0, nullptr, &captures) < 0)
++        return std::nullopt;
++    return captures;
++}
++
++int RegularExpression::Private::match(StringView str, unsigned startFrom, int* matchLength, Vector<String>* captures)
++{
++    if (!m_regExpByteCode)
+         return -1;
+ 
+     if (str.isNull())
+         return -1;
+ 
+-    int offsetVectorSize = d->m_regExpByteCode->m_offsetsSize;
++    int offsetVectorSize = m_regExpByteCode->m_offsetsSize;
+     unsigned* offsetVector;
+     Vector<unsigned, 32> nonReturnedOvector;
+ 
+@@ -118,12 +132,12 @@
+     offsetVector = nonReturnedOvector.mutableSpan().data();
+ 
+     ASSERT(offsetVector);
+-    for (unsigned j = 0, i = 0; i < d->m_numSubpatterns + 1; j += 2, i++)
++    for (unsigned j = 0, i = 0; i < m_numSubpatterns + 1; j += 2, i++)
+         offsetVector[j] = offsetNoMatch;
+ 
+     unsigned result;
+     if (str.length() <= INT_MAX)
+-        result = interpret(d->m_regExpByteCode.get(), str, startFrom, offsetVector);
++        result = interpret(m_regExpByteCode.get(), str, startFrom, offsetVector);
+     else {
+         // This code can't handle unsigned offsets. Limit our processing to strings with offsets that
+         // can be represented as ints.
+@@ -131,14 +145,21 @@
+     }
+ 
+     if (result == offsetNoMatch) {
+-        d->lastMatchLength = -1;
++        lastMatchLength = -1;
+         return -1;
+     }
+ 
+     // 1 means 1 match; 0 means more than one match. First match is recorded in offsetVector.
+-    d->lastMatchLength = offsetVector[1] - offsetVector[0];
++    lastMatchLength = offsetVector[1] - offsetVector[0];
+     if (matchLength)
+-        *matchLength = d->lastMatchLength;
++        *matchLength = lastMatchLength;
++    if (captures) {
++        captures->reserveInitialCapacity(m_numSubpatterns + 1);
++        for (unsigned i = 0; i <= m_numSubpatterns; ++i) {
++            unsigned start = offsetVector[2 * i];
++            captures->append(start == offsetNoMatch ? String() : str.substring(start, offsetVector[2 * i + 1] - start).toString());
++        }
++    }
+     return offsetVector[0];
+ }
+ 
+diff --git a/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm b/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm
+--- a/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm
++++ b/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm
+@@ -85,6 +85,24 @@
+     return range.location;
+ }
+ 
++std::optional<Vector<String>> RegularExpression::matchWithCaptures(StringView input) const
++{
++    d->lastMatchLength = -1;
++    if (!d->expression || input.isNull() || input.length() > INT_MAX)
++        return std::nullopt;
++    RetainPtr ranges = [d->expression captureRangesInString:input.toString().createNSString().get() fromOffset:0];
++    if (![ranges count])
++        return std::nullopt;
++    d->lastMatchLength = [[ranges firstObject] rangeValue].length;
++    Vector<String> captures;
++    captures.reserveInitialCapacity([ranges count]);
++    for (NSValue *value in ranges.get()) {
++        NSRange range = value.rangeValue;
++        captures.append(range.location == NSNotFound ? String() : input.substring(range.location, range.length).toString());
++    }
++    return captures;
++}
++
+ int RegularExpression::searchRev(StringView input) const
+ {
+     d->lastMatchLength = -1;
+diff --git a/Source/WebCore/Modules/url-pattern/URLPatternComponent.h b/Source/WebCore/Modules/url-pattern/URLPatternComponent.h
+--- a/Source/WebCore/Modules/url-pattern/URLPatternComponent.h
++++ b/Source/WebCore/Modules/url-pattern/URLPatternComponent.h
+@@ -25,17 +25,10 @@
+ 
+ #pragma once
+ 
+-#include <JavaScriptCore/Strong.h>
+-
+-namespace JSC {
+-class RegExp;
+-class VM;
+-class JSValue;
+-}
++#include <JavaScriptCore/RegularExpression.h>
+ 
+ namespace WebCore {
+ 
+-class ScriptExecutionContext;
+ struct URLPatternComponentResult;
+ enum class EncodingCallbackType : uint8_t;
+ template<typename> class ExceptionOr;
+@@ -45,19 +38,18 @@
+ 
+ class URLPatternComponent {
+ public:
+-    static ExceptionOr<URLPatternComponent> compile(Ref<JSC::VM>, StringView, EncodingCallbackType, const URLPatternStringOptions&);
++    static ExceptionOr<URLPatternComponent> compile(StringView, EncodingCallbackType, const URLPatternStringOptions&);
+     const String& patternString() const LIFETIME_BOUND { return m_patternString; }
+     bool hasRegexGroupsFromPartList() const { return m_hasRegexGroupsFromPartList; }
+-    bool matchSpecialSchemeProtocol(ScriptExecutionContext&) const;
+-    JSC::JSValue componentExec(ScriptExecutionContext&, StringView) const;
+-    URLPatternComponentResult createComponentMatchResult(JSC::JSGlobalObject*, String&& input, const JSC::JSValue& execResult) const;
++    bool matchSpecialSchemeProtocol() const;
++    bool match(String&& input, URLPatternComponentResult&) const;
+     URLPatternComponent();
+ 
+ private:
+-    URLPatternComponent(String&&, JSC::Strong<JSC::RegExp>&&, Vector<String>&&, bool);
++    URLPatternComponent(String&&, JSC::Yarr::RegularExpression&&, Vector<String>&&, bool);
+ 
+     String m_patternString;
+-    JSC::Strong<JSC::RegExp> m_regularExpression;
++    std::optional<JSC::Yarr::RegularExpression> m_regularExpression;
+     Vector<String> m_groupNameList;
+     bool m_hasRegexGroupsFromPartList { false };
+ };
+diff --git a/Source/WebCore/Modules/url-pattern/URLPatternComponent.cpp b/Source/WebCore/Modules/url-pattern/URLPatternComponent.cpp
+--- a/Source/WebCore/Modules/url-pattern/URLPatternComponent.cpp
++++ b/Source/WebCore/Modules/url-pattern/URLPatternComponent.cpp
+@@ -27,26 +27,17 @@
+ #include "URLPatternComponent.h"
+ 
+ #include "ExceptionOr.h"
+-#include "ScriptExecutionContext.h"
+ #include "URLPatternCanonical.h"
+ #include "URLPatternParser.h"
+ #include "URLPatternResult.h"
+-#include <JavaScriptCore/JSCJSValueInlines.h>
+-#include <JavaScriptCore/JSGlobalObject.h>
+-#include <JavaScriptCore/JSObjectInlines.h>
+-#include <JavaScriptCore/JSString.h>
+-#include <JavaScriptCore/RegExpObject.h>
+-#include <JavaScriptCore/StrongInlines.h>
+-#include <JavaScriptCore/StructureInlines.h>
+ #include <ranges>
+ 
+ namespace WebCore {
+-using namespace JSC;
+ namespace URLPatternUtilities {
+ 
+ URLPatternComponent::URLPatternComponent() = default;
+ 
+-URLPatternComponent::URLPatternComponent(String&& patternString, JSC::Strong<JSC::RegExp>&& regex, Vector<String>&& groupNameList, bool hasRegexpGroupsFromPartsList)
++URLPatternComponent::URLPatternComponent(String&& patternString, JSC::Yarr::RegularExpression&& regex, Vector<String>&& groupNameList, bool hasRegexpGroupsFromPartsList)
+     : m_patternString(WTF::move(patternString))
+     , m_regularExpression(WTF::move(regex))
+     , m_groupNameList(WTF::move(groupNameList))
+@@ -55,7 +46,7 @@
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#compile-a-component
+-ExceptionOr<URLPatternComponent> URLPatternComponent::compile(Ref<JSC::VM> vm, StringView input, EncodingCallbackType type, const URLPatternStringOptions& options)
++ExceptionOr<URLPatternComponent> URLPatternComponent::compile(StringView input, EncodingCallbackType type, const URLPatternStringOptions& options)
+ {
+     auto maybePartList = URLPatternParser::parse(input, options, type);
+     if (maybePartList.hasException())
+@@ -68,8 +59,8 @@
+     if (options.ignoreCase)
+         flags.add(JSC::Yarr::Flags::IgnoreCase);
+ 
+-    JSC::RegExp* regularExpression = JSC::RegExp::create(vm, regularExpressionString, flags);
+-    if (!regularExpression->isValid())
++    JSC::Yarr::RegularExpression regularExpression(regularExpressionString, flags);
++    if (!regularExpression.isValid())
+         return Exception { ExceptionCode::TypeError, "Unable to create RegExp object regular expression from provided URLPattern string."_s };
+ 
+     String patternString = generatePatternString(partList, options);
+@@ -78,61 +69,36 @@
+         return part.type == PartType::Regexp;
+     });
+ 
+-    return URLPatternComponent { WTF::move(patternString), JSC::Strong<JSC::RegExp> { vm, regularExpression }, WTF::move(nameList), hasRegexGroups };
++    return URLPatternComponent { WTF::move(patternString), WTF::move(regularExpression), WTF::move(nameList), hasRegexGroups };
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#protocol-component-matches-a-special-scheme
+-bool URLPatternComponent::matchSpecialSchemeProtocol(ScriptExecutionContext& context) const
++bool URLPatternComponent::matchSpecialSchemeProtocol() const
+ {
+-    Ref vm = context.vm();
+-    JSC::JSLockHolder lock(vm);
+-
+     static constexpr std::array specialSchemeList { "ftp"_s, "file"_s, "http"_s, "https"_s, "ws"_s, "wss"_s };
+-    auto contextObject = context.globalObject();
+-    if (!contextObject)
+-        return false;
+-    auto protocolRegex = JSC::RegExpObject::create(vm, contextObject->regExpStructure(), m_regularExpression.get(), true);
+-
+-    auto isSchemeMatch = std::ranges::find_if(specialSchemeList, [context = protect(context), &vm, &protocolRegex](const String& scheme) {
+-        auto maybeMatch = protocolRegex->exec(context->globalObject(), JSC::jsString(vm, scheme));
+-        return !maybeMatch.isNull();
++    return std::ranges::any_of(specialSchemeList, [&](auto scheme) {
++        return m_regularExpression->match(scheme) >= 0;
+     });
+-
+-    return isSchemeMatch != specialSchemeList.end();
+-}
+-
+-JSC::JSValue URLPatternComponent::componentExec(ScriptExecutionContext& context, StringView comparedString) const
+-{
+-    Ref vm = context.vm();
+-    JSC::JSLockHolder lock(vm);
+-
+-    auto contextObject = context.globalObject();
+-    if (!contextObject)
+-        return JSC::JSValue::JSFalse;
+-    auto regex = JSC::RegExpObject::create(vm, contextObject->regExpStructure(), m_regularExpression.get(), true);
+-    return regex->exec(contextObject, JSC::jsString(vm, comparedString));
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#create-a-component-match-result
+-URLPatternComponentResult URLPatternComponent::createComponentMatchResult(JSC::JSGlobalObject* globalObject, String&& input, const JSC::JSValue& execResult) const
++bool URLPatternComponent::match(String&& input, URLPatternComponentResult& result) const
+ {
+-    URLPatternComponentResult::GroupsRecord groups;
+-
+-    Ref vm = globalObject->vm();
+-
+-    auto length = std::min<unsigned>(execResult.get(globalObject, vm->propertyNames->length).toIntegerOrInfinity(globalObject), m_groupNameList.size() + 1);
+-
+-    for (unsigned index = 1; index < length; ++index) {
+-        auto match = execResult.get(globalObject, index);
+-
++    if (input.isNull())
++        input = emptyString();
++    auto captures = m_regularExpression->matchWithCaptures(input);
++    if (!captures)
++        return false;
++    auto count = std::min(captures->size() - 1, m_groupNameList.size());
++    result.input = WTF::move(input);
++    result.groups.reserveInitialCapacity(count);
++    for (size_t i = 0; i < count; ++i) {
+         Variant<std::monostate, String> value;
+-        if (!match.isNull() && !match.isUndefined())
+-            value = match.toWTFString(globalObject);
+-
+-        groups.append(URLPatternComponentResult::NameMatchPair { m_groupNameList[index - 1], WTF::move(value) });
++        if (!(*captures)[i + 1].isNull())
++            value = WTF::move((*captures)[i + 1]);
++        result.groups.append(URLPatternComponentResult::NameMatchPair { m_groupNameList[i], WTF::move(value) });
+     }
+-
+-    return URLPatternComponentResult { !input.isEmpty() ? WTF::move(input) : emptyString(), WTF::move(groups) };
++    return true;
+ }
+ 
+ }
+diff --git a/Source/WebCore/Modules/url-pattern/URLPattern.cpp b/Source/WebCore/Modules/url-pattern/URLPattern.cpp
+--- a/Source/WebCore/Modules/url-pattern/URLPattern.cpp
++++ b/Source/WebCore/Modules/url-pattern/URLPattern.cpp
+@@ -27,15 +27,12 @@
+ #include "URLPattern.h"
+ 
+ #include "ExceptionOr.h"
+-#include "ScriptExecutionContext.h"
+ #include "URLPatternCanonical.h"
+ #include "URLPatternConstructorStringParser.h"
+ #include "URLPatternInit.h"
+ #include "URLPatternOptions.h"
+ #include "URLPatternParser.h"
+ #include "URLPatternResult.h"
+-#include <JavaScriptCore/JSGlobalObjectInlines.h>
+-#include <JavaScriptCore/RegExp.h>
+ #include <wtf/RefCounted.h>
+ #include <wtf/TZoneMallocInlines.h>
+ #include <wtf/URL.h>
+@@ -44,7 +41,6 @@
+ #include <wtf/text/StringToIntegerConversion.h>
+ 
+ namespace WebCore {
+-using namespace JSC;
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(URLPattern);
+ 
+@@ -212,12 +208,12 @@
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#url-pattern-create
+-ExceptionOr<Ref<URLPattern>> URLPattern::create(ScriptExecutionContext& context, URLPatternInput&& input, String&& baseURL, URLPatternOptions&& options)
++ExceptionOr<Ref<URLPattern>> URLPattern::create(URLPatternInput&& input, String&& baseURL, URLPatternOptions&& options)
+ {
+     URLPatternInit init;
+ 
+     if (std::holds_alternative<String>(input) && !std::get<String>(input).isNull()) {
+-        auto maybeInit = URLPatternConstructorStringParser(std::get<String>(input)).parse(context);
++        auto maybeInit = URLPatternConstructorStringParser(std::get<String>(input)).parse();
+         if (maybeInit.hasException())
+             return maybeInit.releaseException();
+         init = maybeInit.releaseReturnValue();
+@@ -261,7 +257,7 @@
+ 
+     Ref result = adoptRef(*new URLPattern(options.ignoreCase));
+ 
+-    auto maybeCompileException = result->compileAllComponents(context, WTF::move(processedInit));
++    auto maybeCompileException = result->compileAllComponents(WTF::move(processedInit));
+     if (maybeCompileException.hasException())
+         return maybeCompileException.releaseException();
+ 
+@@ -269,13 +265,13 @@
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#urlpattern-initialize
+-ExceptionOr<Ref<URLPattern>> URLPattern::create(ScriptExecutionContext& context, URLPatternInput&& input, URLPatternOptions&& options)
+-{
+-    return create(context, WTF::move(input), String { }, WTF::move(options));
++ExceptionOr<Ref<URLPattern>> URLPattern::create(URLPatternInput&& input, URLPatternOptions&& options)
++{
++    return create(WTF::move(input), String { }, WTF::move(options));
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#build-a-url-pattern-from-a-web-idl-value
+-ExceptionOr<Ref<URLPattern>> URLPattern::create(ScriptExecutionContext& context, Compatible&& value, const String& baseURL)
++ExceptionOr<Ref<URLPattern>> URLPattern::create(Compatible&& value, const String& baseURL)
+ {
+     return switchOn(WTF::move(value),
+         [&](Ref<URLPattern>&& pattern) -> ExceptionOr<Ref<URLPattern>> {
+@@ -284,10 +280,10 @@
+         [&](URLPatternInit&& init) -> ExceptionOr<Ref<URLPattern>> {
+             if (init.baseURL.isNull())
+                 init.baseURL = baseURL;
+-            return URLPattern::create(context, WTF::move(init), { }, { });
++            return URLPattern::create(WTF::move(init), { }, { });
+         },
+         [&](String&& string) -> ExceptionOr<Ref<URLPattern>> {
+-            return URLPattern::create(context, WTF::move(string), String { baseURL }, { });
++            return URLPattern::create(WTF::move(string), String { baseURL }, { });
+         }
+     );
+ }
+@@ -295,9 +291,9 @@
+ URLPattern::~URLPattern() = default;
+ 
+ // https://urlpattern.spec.whatwg.org/#dom-urlpattern-test
+-ExceptionOr<bool> URLPattern::test(ScriptExecutionContext& context, URLPatternInput&& input, String&& baseURL) const
+-{
+-    auto maybeResult = match(context, WTF::move(input), WTF::move(baseURL));
++ExceptionOr<bool> URLPattern::test(URLPatternInput&& input, String&& baseURL) const
++{
++    auto maybeResult = match(WTF::move(input), WTF::move(baseURL));
+     if (maybeResult.hasException())
+         return maybeResult.releaseException();
+ 
+@@ -305,57 +301,54 @@
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#dom-urlpattern-exec
+-ExceptionOr<std::optional<URLPatternResult>> URLPattern::exec(ScriptExecutionContext& context, URLPatternInput&& input, String&& baseURL) const
+-{
+-    return match(context, WTF::move(input), WTF::move(baseURL));
+-}
+-
+-ExceptionOr<void> URLPattern::compileAllComponents(ScriptExecutionContext& context, URLPatternInit&& processedInit)
+-{
+-    Ref vm = context.vm();
+-    JSC::JSLockHolder lock(vm);
+-
+-    auto maybeProtocolComponent = URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.protocol, EncodingCallbackType::Protocol, URLPatternUtilities::URLPatternStringOptions { });
++ExceptionOr<std::optional<URLPatternResult>> URLPattern::exec(URLPatternInput&& input, String&& baseURL) const
++{
++    return match(WTF::move(input), WTF::move(baseURL));
++}
++
++ExceptionOr<void> URLPattern::compileAllComponents(URLPatternInit&& processedInit)
++{
++    auto maybeProtocolComponent = URLPatternUtilities::URLPatternComponent::compile(processedInit.protocol, EncodingCallbackType::Protocol, URLPatternUtilities::URLPatternStringOptions { });
+     if (maybeProtocolComponent.hasException())
+         return maybeProtocolComponent.releaseException();
+     m_protocolComponent = maybeProtocolComponent.releaseReturnValue();
+ 
+-    auto maybeUsernameComponent = URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.username, EncodingCallbackType::Username, URLPatternUtilities::URLPatternStringOptions { });
++    auto maybeUsernameComponent = URLPatternUtilities::URLPatternComponent::compile(processedInit.username, EncodingCallbackType::Username, URLPatternUtilities::URLPatternStringOptions { });
+     if (maybeUsernameComponent.hasException())
+         return maybeUsernameComponent.releaseException();
+     m_usernameComponent = maybeUsernameComponent.releaseReturnValue();
+ 
+-    auto maybePasswordComponent = URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.password, EncodingCallbackType::Password, URLPatternUtilities::URLPatternStringOptions { });
++    auto maybePasswordComponent = URLPatternUtilities::URLPatternComponent::compile(processedInit.password, EncodingCallbackType::Password, URLPatternUtilities::URLPatternStringOptions { });
+     if (maybePasswordComponent.hasException())
+         return maybePasswordComponent.releaseException();
+     m_passwordComponent = maybePasswordComponent.releaseReturnValue();
+ 
+     auto hostnameEncodingCallbackType = isHostnamePatternIPv6(processedInit.hostname) ? EncodingCallbackType::IPv6Host : EncodingCallbackType::Host;
+-    auto maybeHostnameComponent = URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.hostname, hostnameEncodingCallbackType, URLPatternUtilities::URLPatternStringOptions { .delimiterCodepoint = "."_s });
++    auto maybeHostnameComponent = URLPatternUtilities::URLPatternComponent::compile(processedInit.hostname, hostnameEncodingCallbackType, URLPatternUtilities::URLPatternStringOptions { .delimiterCodepoint = "."_s });
+     if (maybeHostnameComponent.hasException())
+         return maybeHostnameComponent.releaseException();
+     m_hostnameComponent = maybeHostnameComponent.releaseReturnValue();
+ 
+-    auto maybePortComponent = URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.port, EncodingCallbackType::Port, URLPatternUtilities::URLPatternStringOptions { });
++    auto maybePortComponent = URLPatternUtilities::URLPatternComponent::compile(processedInit.port, EncodingCallbackType::Port, URLPatternUtilities::URLPatternStringOptions { });
+     if (maybePortComponent.hasException())
+         return maybePortComponent.releaseException();
+     m_portComponent = maybePortComponent.releaseReturnValue();
+ 
+     URLPatternUtilities::URLPatternStringOptions compileOptions { .ignoreCase = m_shouldIgnoreCase };
+ 
+-    auto maybePathnameComponent = m_protocolComponent.matchSpecialSchemeProtocol(context)
+-    ? URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.pathname, EncodingCallbackType::Path, URLPatternUtilities::URLPatternStringOptions  { "/"_s, "/"_s, m_shouldIgnoreCase })
+-    : URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.pathname, EncodingCallbackType::OpaquePath, compileOptions);
++    auto maybePathnameComponent = m_protocolComponent.matchSpecialSchemeProtocol()
++    ? URLPatternUtilities::URLPatternComponent::compile(processedInit.pathname, EncodingCallbackType::Path, URLPatternUtilities::URLPatternStringOptions  { "/"_s, "/"_s, m_shouldIgnoreCase })
++    : URLPatternUtilities::URLPatternComponent::compile(processedInit.pathname, EncodingCallbackType::OpaquePath, compileOptions);
+     if (maybePathnameComponent.hasException())
+         return maybePathnameComponent.releaseException();
+     m_pathnameComponent = maybePathnameComponent.releaseReturnValue();
+ 
+-    auto maybeSearchComponent = URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.search, EncodingCallbackType::Search, compileOptions);
++    auto maybeSearchComponent = URLPatternUtilities::URLPatternComponent::compile(processedInit.search, EncodingCallbackType::Search, compileOptions);
+     if (maybeSearchComponent.hasException())
+         return maybeSearchComponent.releaseException();
+     m_searchComponent = maybeSearchComponent.releaseReturnValue();
+ 
+-    auto maybeHashComponent = URLPatternUtilities::URLPatternComponent::compile(vm, processedInit.hash, EncodingCallbackType::Hash, compileOptions);
++    auto maybeHashComponent = URLPatternUtilities::URLPatternComponent::compile(processedInit.hash, EncodingCallbackType::Hash, compileOptions);
+     if (maybeHashComponent.hasException())
+         return maybeHashComponent.releaseException();
+     m_hashComponent = maybeHashComponent.releaseReturnValue();
+@@ -388,7 +381,7 @@
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#url-pattern-match
+-ExceptionOr<std::optional<URLPatternResult>> URLPattern::match(ScriptExecutionContext& context, Variant<URL, URLPatternInput>&& input, String&& baseURLString) const
++ExceptionOr<std::optional<URLPatternResult>> URLPattern::match(Variant<URL, URLPatternInput>&& input, String&& baseURLString) const
+ {
+     URLPatternResult result;
+     String protocol, username, password, hostname, port, pathname, search, hash;
+@@ -434,49 +427,15 @@
+             return { std::nullopt };
+     }
+ 
+-    auto protocolExecResult = m_protocolComponent.componentExec(context, protocol);
+-    if (protocolExecResult.isNull() || protocolExecResult.isUndefined())
++    if (!m_protocolComponent.match(WTF::move(protocol), result.protocol)
++        || !m_usernameComponent.match(WTF::move(username), result.username)
++        || !m_passwordComponent.match(WTF::move(password), result.password)
++        || !m_hostnameComponent.match(WTF::move(hostname), result.hostname)
++        || !m_pathnameComponent.match(WTF::move(pathname), result.pathname)
++        || !m_portComponent.match(WTF::move(port), result.port)
++        || !m_searchComponent.match(WTF::move(search), result.search)
++        || !m_hashComponent.match(WTF::move(hash), result.hash))
+         return { std::nullopt };
+-
+-    auto* globalObject = context.globalObject();
+-    if (!globalObject)
+-        return  { std::nullopt };
+-    result.protocol = m_protocolComponent.createComponentMatchResult(globalObject, WTF::move(protocol), protocolExecResult);
+-
+-    auto usernameExecResult = m_usernameComponent.componentExec(context, username);
+-    if (usernameExecResult.isNull() || usernameExecResult.isUndefined())
+-        return { std::nullopt };
+-    result.username = m_usernameComponent.createComponentMatchResult(globalObject, WTF::move(username), usernameExecResult);
+-
+-    auto passwordExecResult = m_passwordComponent.componentExec(context, password);
+-    if (passwordExecResult.isNull() || passwordExecResult.isUndefined())
+-        return { std::nullopt };
+-    result.password = m_passwordComponent.createComponentMatchResult(globalObject, WTF::move(password), passwordExecResult);
+-
+-    auto hostnameExecResult = m_hostnameComponent.componentExec(context, hostname);
+-    if (hostnameExecResult.isNull() || hostnameExecResult.isUndefined())
+-        return { std::nullopt };
+-    result.hostname = m_hostnameComponent.createComponentMatchResult(globalObject, WTF::move(hostname), hostnameExecResult);
+-
+-    auto pathnameExecResult = m_pathnameComponent.componentExec(context, pathname);
+-    if (pathnameExecResult.isNull() || pathnameExecResult.isUndefined())
+-        return { std::nullopt };
+-    result.pathname = m_pathnameComponent.createComponentMatchResult(globalObject, WTF::move(pathname), pathnameExecResult);
+-
+-    auto portExecResult = m_portComponent.componentExec(context, port);
+-    if (portExecResult.isNull() || portExecResult.isUndefined())
+-        return { std::nullopt };
+-    result.port = m_portComponent.createComponentMatchResult(globalObject, WTF::move(port), portExecResult);
+-
+-    auto searchExecResult = m_searchComponent.componentExec(context, search);
+-    if (searchExecResult.isNull() || searchExecResult.isUndefined())
+-        return { std::nullopt };
+-    result.search = m_searchComponent.createComponentMatchResult(globalObject, WTF::move(search), searchExecResult);
+-
+-    auto hashExecResult = m_hashComponent.componentExec(context, hash);
+-    if (hashExecResult.isNull() || hashExecResult.isUndefined())
+-        return { std::nullopt };
+-    result.hash = m_hashComponent.createComponentMatchResult(globalObject, WTF::move(hash), hashExecResult);
+ 
+     return { result };
+ }
+diff --git a/Source/WebCore/Modules/url-pattern/URLPattern.h b/Source/WebCore/Modules/url-pattern/URLPattern.h
+--- a/Source/WebCore/Modules/url-pattern/URLPattern.h
++++ b/Source/WebCore/Modules/url-pattern/URLPattern.h
+@@ -35,7 +35,6 @@
+ 
+ namespace WebCore {
+ 
+-class ScriptExecutionContext;
+ struct URLPatternOptions;
+ struct URLPatternResult;
+ template<typename> class ExceptionOr;
+@@ -51,17 +50,17 @@
+ public:
+     using URLPatternInput = Variant<String, URLPatternInit>;
+ 
+-    static ExceptionOr<Ref<URLPattern>> create(ScriptExecutionContext&, URLPatternInput&&, String&& baseURL, URLPatternOptions&&);
+-    static ExceptionOr<Ref<URLPattern>> create(ScriptExecutionContext&, URLPatternInput&&, URLPatternOptions&&);
++    static ExceptionOr<Ref<URLPattern>> create(URLPatternInput&&, String&& baseURL, URLPatternOptions&&);
++    static ExceptionOr<Ref<URLPattern>> create(URLPatternInput&&, URLPatternOptions&&);
+ 
+     using Compatible = Variant<String, URLPatternInit, Ref<URLPattern>>;
+-    static ExceptionOr<Ref<URLPattern>> create(ScriptExecutionContext&, Compatible&&, const String&);
++    static ExceptionOr<Ref<URLPattern>> create(Compatible&&, const String&);
+ 
+     ~URLPattern();
+ 
+-    ExceptionOr<bool> test(ScriptExecutionContext&, URLPatternInput&&, String&& baseURL) const;
++    ExceptionOr<bool> test(URLPatternInput&&, String&& baseURL) const;
+ 
+-    ExceptionOr<std::optional<URLPatternResult>> exec(ScriptExecutionContext&, URLPatternInput&&, String&& baseURL) const;
++    ExceptionOr<std::optional<URLPatternResult>> exec(URLPatternInput&&, String&& baseURL) const;
+ 
+     const String& protocol() const LIFETIME_BOUND { return m_protocolComponent.patternString(); }
+     const String& username() const LIFETIME_BOUND { return m_usernameComponent.patternString(); }
+@@ -81,8 +80,8 @@
+     {
+     }
+ 
+-    ExceptionOr<void> compileAllComponents(ScriptExecutionContext&, URLPatternInit&&);
+-    ExceptionOr<std::optional<URLPatternResult>> match(ScriptExecutionContext&, Variant<URL, URLPatternInput>&&, String&& baseURLString) const;
++    ExceptionOr<void> compileAllComponents(URLPatternInit&&);
++    ExceptionOr<std::optional<URLPatternResult>> match(Variant<URL, URLPatternInput>&&, String&& baseURLString) const;
+ 
+     const bool m_shouldIgnoreCase;
+     URLPatternUtilities::URLPatternComponent m_protocolComponent;
+diff --git a/Source/WebCore/Modules/url-pattern/URLPatternConstructorStringParser.h b/Source/WebCore/Modules/url-pattern/URLPatternConstructorStringParser.h
+--- a/Source/WebCore/Modules/url-pattern/URLPatternConstructorStringParser.h
++++ b/Source/WebCore/Modules/url-pattern/URLPatternConstructorStringParser.h
+@@ -25,8 +25,8 @@
+ 
+ #pragma once
+ 
+-#include "ScriptExecutionContext.h"
+ #include "URLPatternInit.h"
++#include <wtf/text/StringView.h>
+ 
+ namespace WebCore {
+ 
+@@ -46,10 +46,10 @@
+ class URLPatternConstructorStringParser {
+ public:
+     explicit URLPatternConstructorStringParser(StringView input);
+-    ExceptionOr<URLPatternInit> parse(ScriptExecutionContext&);
++    ExceptionOr<URLPatternInit> parse();
+ 
+ private:
+-    void performParse(ScriptExecutionContext&);
++    void performParse();
+     void NODELETE rewind();
+     const URLPatternUtilities::Token& NODELETE getSafeToken(size_t index) const;
+     bool NODELETE isNonSpecialPatternChararacter(size_t index, char value) const;
+@@ -57,8 +57,8 @@
+     bool NODELETE isAuthoritySlashesNext() const;
+     String makeComponentString() const;
+     void changeState(URLPatternConstructorStringParserState, size_t skip);
+-    void updateState(ScriptExecutionContext&);
+-    ExceptionOr<void> computeProtocolMatchSpecialSchemeFlag(ScriptExecutionContext&);
++    void updateState();
++    ExceptionOr<void> computeProtocolMatchSpecialSchemeFlag();
+ 
+     StringView m_input;
+     Vector<URLPatternUtilities::Token> m_tokenList;
+diff --git a/Source/WebCore/Modules/url-pattern/URLPatternConstructorStringParser.cpp b/Source/WebCore/Modules/url-pattern/URLPatternConstructorStringParser.cpp
+--- a/Source/WebCore/Modules/url-pattern/URLPatternConstructorStringParser.cpp
++++ b/Source/WebCore/Modules/url-pattern/URLPatternConstructorStringParser.cpp
+@@ -32,11 +32,8 @@
+ #include "URLPatternInit.h"
+ #include "URLPatternParser.h"
+ #include "URLPatternTokenizer.h"
+-#include <JavaScriptCore/RegExp.h>
+-#include <JavaScriptCore/StrongInlines.h>
+ 
+ namespace WebCore {
+-using namespace JSC;
+ 
+ URLPatternConstructorStringParser::URLPatternConstructorStringParser(StringView input)
+     : m_input(input)
+@@ -147,17 +144,14 @@
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#compute-protocol-matches-a-special-scheme-flag
+-ExceptionOr<void> URLPatternConstructorStringParser::computeProtocolMatchSpecialSchemeFlag(ScriptExecutionContext& context)
+-{
+-    Ref vm = context.vm();
+-    JSC::JSLockHolder lock(vm);
+-
+-    auto maybeProtocolComponent = URLPatternUtilities::URLPatternComponent::compile(vm, makeComponentString(), EncodingCallbackType::Protocol, URLPatternUtilities::URLPatternStringOptions { });
++ExceptionOr<void> URLPatternConstructorStringParser::computeProtocolMatchSpecialSchemeFlag()
++{
++    auto maybeProtocolComponent = URLPatternUtilities::URLPatternComponent::compile(makeComponentString(), EncodingCallbackType::Protocol, URLPatternUtilities::URLPatternStringOptions { });
+     if (maybeProtocolComponent.hasException())
+         return maybeProtocolComponent.releaseException();
+ 
+     auto protocolComponent = maybeProtocolComponent.releaseReturnValue();
+-    m_protocolMatchesSpecialSchemeFlag = protocolComponent.matchSpecialSchemeProtocol(context);
++    m_protocolMatchesSpecialSchemeFlag = protocolComponent.matchSpecialSchemeProtocol();
+ 
+     return { };
+ }
+@@ -202,7 +196,7 @@
+     m_tokenIncrement = 0;
+ }
+ 
+-void URLPatternConstructorStringParser::updateState(ScriptExecutionContext& context)
++void URLPatternConstructorStringParser::updateState()
+ {
+     switch (m_state) {
+     case URLPatternConstructorStringParserState::Init:
+@@ -215,7 +209,7 @@
+     case URLPatternConstructorStringParserState::Protocol:
+         // Look for protocol prefix.
+         if (isNonSpecialPatternChararacter(m_tokenIndex, ':')) {
+-            auto maybeMatchesSpecialSchemeProtocol = computeProtocolMatchSpecialSchemeFlag(context);
++            auto maybeMatchesSpecialSchemeProtocol = computeProtocolMatchSpecialSchemeFlag();
+             if (maybeMatchesSpecialSchemeProtocol.hasException())
+                 break; // FIXME: Return exceptions.
+             auto nextState = URLPatternConstructorStringParserState::Pathname;
+@@ -303,7 +297,7 @@
+     }
+ }
+ 
+-void URLPatternConstructorStringParser::performParse(ScriptExecutionContext& context)
++void URLPatternConstructorStringParser::performParse()
+ {
+     while (m_tokenIndex < m_tokenList.size()) {
+         m_tokenIncrement = 1;
+@@ -347,7 +341,7 @@
+             }
+         }
+ 
+-        updateState(context);
++        updateState();
+         m_tokenIndex += m_tokenIncrement;
+     }
+     if (!m_result.hostname.isNull() && m_result.port.isNull())
+@@ -355,14 +349,14 @@
+ }
+ 
+ // https://urlpattern.spec.whatwg.org/#parse-a-constructor-string
+-ExceptionOr<URLPatternInit> URLPatternConstructorStringParser::parse(ScriptExecutionContext& context)
++ExceptionOr<URLPatternInit> URLPatternConstructorStringParser::parse()
+ {
+     auto maybeTokenList = URLPatternUtilities::Tokenizer(m_input, URLPatternUtilities::TokenizePolicy::Lenient).tokenize();
+     if (maybeTokenList.hasException())
+         return maybeTokenList.releaseException();
+     m_tokenList = maybeTokenList.releaseReturnValue();
+ 
+-    performParse(context);
++    performParse();
+ 
+     return WTF::move(m_result);
+ }
+diff --git a/Source/WebCore/Modules/url-pattern/URLPattern.idl b/Source/WebCore/Modules/url-pattern/URLPattern.idl
+--- a/Source/WebCore/Modules/url-pattern/URLPattern.idl
++++ b/Source/WebCore/Modules/url-pattern/URLPattern.idl
+@@ -33,12 +33,12 @@
+ [
+     Exposed=(Window,Worker)
+ ] interface URLPattern {
+-    [CallWith=CurrentScriptExecutionContext] constructor(URLPatternInput input, USVString baseURL, optional URLPatternOptions options = {});
+-    [CallWith=CurrentScriptExecutionContext] constructor(optional URLPatternInput input = {}, optional URLPatternOptions options = {});
++    constructor(URLPatternInput input, USVString baseURL, optional URLPatternOptions options = {});
++    constructor(optional URLPatternInput input = {}, optional URLPatternOptions options = {});
+ 
+-    [CallWith=CurrentScriptExecutionContext] boolean test(optional URLPatternInput input = {}, optional USVString baseURL);
++    boolean test(optional URLPatternInput input = {}, optional USVString baseURL);
+ 
+-    [CallWith=CurrentScriptExecutionContext] URLPatternResult? exec(optional URLPatternInput input = {}, optional USVString baseURL);
++    URLPatternResult? exec(optional URLPatternInput input = {}, optional USVString baseURL);
+ 
+     readonly attribute USVString protocol;
+     readonly attribute USVString username;
+diff --git a/Source/WebCore/workers/service/InstallEvent.cpp b/Source/WebCore/workers/service/InstallEvent.cpp
+--- a/Source/WebCore/workers/service/InstallEvent.cpp
++++ b/Source/WebCore/workers/service/InstallEvent.cpp
+@@ -122,7 +122,7 @@
+ {
+     bool hasCondition = false;
+     if (condition.urlPattern) {
+-        auto urlPatternOrException = URLPattern::create(scope, std::exchange(*condition.urlPattern, { }), scope.contextData().scriptURL.string());
++        auto urlPatternOrException = URLPattern::create(std::exchange(*condition.urlPattern, { }), scope.contextData().scriptURL.string());
+         if (urlPatternOrException.hasException())
+             return urlPatternOrException.releaseException();
+         condition.urlPattern = urlPatternOrException.releaseReturnValue();
+diff --git a/Source/WebCore/dom/SpeculationRulesMatcher.cpp b/Source/WebCore/dom/SpeculationRulesMatcher.cpp
+--- a/Source/WebCore/dom/SpeculationRulesMatcher.cpp
++++ b/Source/WebCore/dom/SpeculationRulesMatcher.cpp
+@@ -68,12 +68,12 @@
+ static bool matches(const SpeculationRules::URLPatternPredicate& predicate, HTMLAnchorElement& anchor)
+ {
+     for (const auto& patternString : predicate.patterns) {
+-        ExceptionOr<Ref<URLPattern>> exceptionOrPattern = URLPattern::create(protect(anchor.document()), patternString, String(anchor.document().baseURL().string()), URLPatternOptions());
++        ExceptionOr<Ref<URLPattern>> exceptionOrPattern = URLPattern::create(patternString, String(anchor.document().baseURL().string()), URLPatternOptions());
+         if (exceptionOrPattern.hasException())
+             continue;
+ 
+         Ref<URLPattern> pattern = exceptionOrPattern.returnValue();
+-        auto result = pattern->test(protect(anchor.document()), anchor.href().string(), String(anchor.document().baseURL().string()));
++        auto result = pattern->test(anchor.href().string(), String(anchor.document().baseURL().string()));
+         if (!result.hasException() && result.returnValue())
+             return true;
+     }

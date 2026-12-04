@@ -1,0 +1,330 @@
+diff --git a/Configurations/WebKitProjectPaths.xcconfig b/Configurations/WebKitProjectPaths.xcconfig
+--- a/Configurations/WebKitProjectPaths.xcconfig
++++ b/Configurations/WebKitProjectPaths.xcconfig
+@@ -132,6 +132,23 @@
+ JAVASCRIPTCORE_PRIVATE_HEADERS_DIR_Production = $(SDK_DIR)$(PRODUCTION_PUBLIC_FRAMEWORKS_DIR)/JavaScriptCore.framework/$(WK_FRAMEWORK_VERSION_PREFIX)PrivateHeaders;
+ JAVASCRIPTCORE_PRIVATE_HEADERS_DIR_engineering = $(BUILT_PRODUCTS_DIR)/JavaScriptCore.framework/$(WK_FRAMEWORK_VERSION_PREFIX)PrivateHeaders;
+ 
++// The generators consume scripts and protocol descriptions before the browser links.
++WK_GENERATOR_PRODUCT = JavaScriptCore.framework;
++WK_GENERATOR_PRODUCT[sdk=macosx*] = $(WK_GENERATOR_PRODUCT_$(WK_LINK_JAVASCRIPTCORE));
++WK_GENERATOR_PRODUCT_ = JavaScriptCore.framework;
++WK_GENERATOR_PRODUCT_YES = JavaScriptCore.framework;
++WK_GENERATOR_PRODUCT_NO = libWebInspectorProtocol.dylib;
++WK_GENERATOR_SCRIPTS_DIR = $(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR);
++WK_GENERATOR_SCRIPTS_DIR[sdk=macosx*] = $(WK_GENERATOR_SCRIPTS_DIR_$(WK_LINK_JAVASCRIPTCORE));
++WK_GENERATOR_SCRIPTS_DIR_ = $(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR);
++WK_GENERATOR_SCRIPTS_DIR_YES = $(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR);
++WK_GENERATOR_SCRIPTS_DIR_NO = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore/EngineHeaders/JavaScriptCore;
++WK_INSPECTOR_BACKEND_COMMANDS = $(WK_GENERATOR_SCRIPTS_DIR)/InspectorBackendCommands.js;
++WK_INSPECTOR_BACKEND_COMMANDS[sdk=macosx*] = $(WK_INSPECTOR_BACKEND_COMMANDS_$(WK_LINK_JAVASCRIPTCORE));
++WK_INSPECTOR_BACKEND_COMMANDS_ = $(WK_GENERATOR_SCRIPTS_DIR)/InspectorBackendCommands.js;
++WK_INSPECTOR_BACKEND_COMMANDS_YES = $(WK_GENERATOR_SCRIPTS_DIR)/InspectorBackendCommands.js;
++WK_INSPECTOR_BACKEND_COMMANDS_NO = $(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector/InspectorBackendCommands.js;
++
+ WEBCORE_PRIVATE_HEADERS_DIR = $(WEBCORE_PRIVATE_HEADERS_DIR_$(CONFIGURATION));
+ WEBCORE_PRIVATE_HEADERS_DIR_Release = $(WEBCORE_PRIVATE_HEADERS_DIR_engineering);
+ WEBCORE_PRIVATE_HEADERS_DIR_Debug = $(WEBCORE_PRIVATE_HEADERS_DIR_engineering);
+diff --git a/Source/WebKit/WebKit.xcodeproj/project.pbxproj b/Source/WebKit/WebKit.xcodeproj/project.pbxproj
+--- a/Source/WebKit/WebKit.xcodeproj/project.pbxproj
++++ b/Source/WebKit/WebKit.xcodeproj/project.pbxproj
+@@ -3990,7 +3990,7 @@
+ 		1A9F28101958F478008CAC72 /* WKBackForwardListPrivate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WKBackForwardListPrivate.h; sourceTree = "<group>"; };
+ 		1AA13211191D5924009C1489 /* WKNavigationResponsePrivate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WKNavigationResponsePrivate.h; sourceTree = "<group>"; };
+ 		1AA1C79A100E7FC50078DEBC /* WebCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = WebCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+-		1AA1C7DE100E846E0078DEBC /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = JavaScriptCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
++		1AA1C7DE100E846E0078DEBC /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = "$(WK_GENERATOR_PRODUCT)"; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		1AA1CC5C100FA1A10078DEBC /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = /System/Library/Frameworks/QuartzCore.framework; sourceTree = "<absolute>"; };
+ 		1AA1CD06100FA1BA0078DEBC /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = /System/Library/Frameworks/Carbon.framework; sourceTree = "<absolute>"; };
+ 		1AA20D5018AD50E0005D1ED4 /* WKNavigationDelegatePrivate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WKNavigationDelegatePrivate.h; sourceTree = "<group>"; };
+diff --git a/Source/WebInspectorUI/WebInspectorUI.xcodeproj/project.pbxproj b/Source/WebInspectorUI/WebInspectorUI.xcodeproj/project.pbxproj
+--- a/Source/WebInspectorUI/WebInspectorUI.xcodeproj/project.pbxproj
++++ b/Source/WebInspectorUI/WebInspectorUI.xcodeproj/project.pbxproj
+@@ -44,7 +44,7 @@
+ 		BF0A00042E18A0A10063278B /* WebInspectorUI.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WebInspectorUI.h; sourceTree = "<group>"; };
+ 		A54C2257148B23DF00373FA3 /* WebInspectorUI.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = WebInspectorUI.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		DDE992FB278D078100F60D26 /* libWebKitAdditions.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libWebKitAdditions.a; sourceTree = BUILT_PRODUCTS_DIR; };
+-		DDE9931C278D0D9900F60D26 /* JavaScriptCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = JavaScriptCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
++		DDE9931C278D0D9900F60D26 /* JavaScriptCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = "$(WK_GENERATOR_PRODUCT)"; sourceTree = BUILT_PRODUCTS_DIR; };
+ /* End PBXFileReference section */
+ 
+ /* Begin PBXGroup section */
+@@ -193,7 +193,7 @@
+ 				"$(SRCROOT)/UserInterface",
+ 				"$(SRCROOT)/Scripts/generate-userinterface-depfile.sh",
+ 				"$(SRCROOT)/Scripts/copy-user-interface-resources.pl",
+-				"$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/InspectorBackendCommands.js",
++				"$(WK_INSPECTOR_BACKEND_COMMANDS)",
+ 			);
+ 			name = "Copy User Interface Resources";
+ 			outputPaths = (
+diff --git a/Source/WebKit/DerivedSources-input.xcfilelist b/Source/WebKit/DerivedSources-input.xcfilelist
+--- a/Source/WebKit/DerivedSources-input.xcfilelist
++++ b/Source/WebKit/DerivedSources-input.xcfilelist
+@@ -30,22 +30,22 @@
+ $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/Scripts/Preferences/WebPreferencesDebug.yaml
+ $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/Scripts/Preferences/WebPreferencesExperimental.yaml
+ $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/Scripts/Preferences/WebPreferencesInternal.yaml
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/UpdateContents.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/cpp_generator.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/cpp_generator_templates.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate-combined-inspector-json.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate-inspector-protocol-bindings.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate_cpp_backend_dispatcher_header.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate_cpp_backend_dispatcher_implementation.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate_cpp_frontend_dispatcher_header.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate_cpp_frontend_dispatcher_implementation.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate_cpp_protocol_types_header.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate_cpp_protocol_types_implementation.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generator.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generator_templates.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/jsmin.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/models.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/xxd.pl
++$(WK_GENERATOR_SCRIPTS_DIR)/UpdateContents.py
++$(WK_GENERATOR_SCRIPTS_DIR)/cpp_generator.py
++$(WK_GENERATOR_SCRIPTS_DIR)/cpp_generator_templates.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate-combined-inspector-json.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate-inspector-protocol-bindings.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate_cpp_backend_dispatcher_header.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate_cpp_backend_dispatcher_implementation.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate_cpp_frontend_dispatcher_header.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate_cpp_frontend_dispatcher_implementation.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate_cpp_protocol_types_header.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate_cpp_protocol_types_implementation.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generator.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generator_templates.py
++$(WK_GENERATOR_SCRIPTS_DIR)/jsmin.py
++$(WK_GENERATOR_SCRIPTS_DIR)/models.py
++$(WK_GENERATOR_SCRIPTS_DIR)/xxd.pl
+ $(PROJECT_DIR)/DerivedSources.make
+ $(PROJECT_DIR)/GPUProcess/GPUConnectionToWebProcess.messages.in
+ $(PROJECT_DIR)/GPUProcess/GPUProcess.messages.in
+diff --git a/Source/WebKit/Scripts/generate-derived-sources.sh b/Source/WebKit/Scripts/generate-derived-sources.sh
+--- a/Source/WebKit/Scripts/generate-derived-sources.sh
++++ b/Source/WebKit/Scripts/generate-derived-sources.sh
+@@ -10,8 +10,9 @@
+ export WebKit2="${SRCROOT}"
+ 
+ if [ -z $1 ] || [ $1 != "sandbox-profiles-ios" ]; then
+-    /bin/ln -sfh "${JAVASCRIPTCORE_PRIVATE_HEADERS_DIR}" JavaScriptCorePrivateHeaders
++    /bin/ln -sfh "${WK_GENERATOR_SCRIPTS_DIR}" JavaScriptCorePrivateHeaders
+     export JavaScriptCore_SCRIPTS_DIR="JavaScriptCorePrivateHeaders"
++    export PYTHONPATH="${WK_GENERATOR_SCRIPTS_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
+ 
+     /bin/ln -sfh "${WEBCORE_PRIVATE_HEADERS_DIR}" WebCorePrivateHeaders
+     export WebCorePrivateHeaders="WebCorePrivateHeaders"
+diff --git a/Source/WebCore/DerivedSources-input.xcfilelist b/Source/WebCore/DerivedSources-input.xcfilelist
+--- a/Source/WebCore/DerivedSources-input.xcfilelist
++++ b/Source/WebCore/DerivedSources-input.xcfilelist
+@@ -18,25 +18,25 @@
+ $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/PlatformOS.h
+ $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/PlatformUse.h
+ $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/Scripts/Preferences/UnifiedWebPreferences.yaml
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/UpdateContents.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generate_combined_header.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generate_combined_implementation.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generate_internals_wrapper_header.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generate_internals_wrapper_implementation.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generate_separate_header.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generate_separate_implementation.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generate_wrapper_header.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generate_wrapper_implementation.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_generator.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_model.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/builtins_templates.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/cssmin.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/generate-js-builtins.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/jsmin.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/lazywriter.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/make-js-file-arrays.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/wkbuiltins.py
+-$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/xxd.pl
++$(WK_GENERATOR_SCRIPTS_DIR)/UpdateContents.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generate_combined_header.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generate_combined_implementation.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generate_internals_wrapper_header.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generate_internals_wrapper_implementation.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generate_separate_header.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generate_separate_implementation.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generate_wrapper_header.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generate_wrapper_implementation.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_generator.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_model.py
++$(WK_GENERATOR_SCRIPTS_DIR)/builtins_templates.py
++$(WK_GENERATOR_SCRIPTS_DIR)/cssmin.py
++$(WK_GENERATOR_SCRIPTS_DIR)/generate-js-builtins.py
++$(WK_GENERATOR_SCRIPTS_DIR)/jsmin.py
++$(WK_GENERATOR_SCRIPTS_DIR)/lazywriter.py
++$(WK_GENERATOR_SCRIPTS_DIR)/make-js-file-arrays.py
++$(WK_GENERATOR_SCRIPTS_DIR)/wkbuiltins.py
++$(WK_GENERATOR_SCRIPTS_DIR)/xxd.pl
+ $(PROJECT_DIR)/DerivedSources.make
+ $(PROJECT_DIR)/Modules/ShapeDetection/BarcodeDetector.idl
+ $(PROJECT_DIR)/Modules/ShapeDetection/BarcodeDetectorOptions.idl
+diff --git a/Source/WebCore/Scripts/generate-derived-sources.sh b/Source/WebCore/Scripts/generate-derived-sources.sh
+--- a/Source/WebCore/Scripts/generate-derived-sources.sh
++++ b/Source/WebCore/Scripts/generate-derived-sources.sh
+@@ -9,8 +9,9 @@
+ 
+ /bin/ln -sfh "${SRCROOT}" WebCore
+ export WebCore="WebCore"
+-/bin/ln -sfh "${JAVASCRIPTCORE_PRIVATE_HEADERS_DIR}" JavaScriptCorePrivateHeaders
++/bin/ln -sfh "${WK_GENERATOR_SCRIPTS_DIR}" JavaScriptCorePrivateHeaders
+ export JavaScriptCore_SCRIPTS_DIR="JavaScriptCorePrivateHeaders"
++export PYTHONPATH="${WK_GENERATOR_SCRIPTS_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
+ 
+ if [ ! "$CC" ]; then
+     export CC="`xcrun -find clang`"
+diff --git a/Source/WebInspectorUI/Scripts/copy-user-interface-resources.pl b/Source/WebInspectorUI/Scripts/copy-user-interface-resources.pl
+--- a/Source/WebInspectorUI/Scripts/copy-user-interface-resources.pl
++++ b/Source/WebInspectorUI/Scripts/copy-user-interface-resources.pl
+@@ -159,7 +159,7 @@
+ my $python = ($OSNAME =~ /cygwin/) ? "/usr/bin/python3" : "python3";
+ my $derivedSourcesDir = $ENV{'DERIVED_SOURCES_DIR'};
+ my $scriptsRoot = File::Spec->catdir($ENV{'SRCROOT'}, 'Scripts');
+-my $sharedScriptsRoot = File::Spec->catdir($ENV{'JAVASCRIPTCORE_PRIVATE_HEADERS_DIR'});
++my $sharedScriptsRoot = File::Spec->catdir($ENV{'WK_GENERATOR_SCRIPTS_DIR'} || $ENV{'JAVASCRIPTCORE_PRIVATE_HEADERS_DIR'});
+ my $uiRoot = File::Spec->catdir($ENV{'SRCROOT'}, 'UserInterface');
+ my $targetResourcePath = File::Spec->catdir($ENV{'TARGET_BUILD_DIR'}, $ENV{'UNLOCALIZED_RESOURCES_FOLDER_PATH'});
+ my $protocolDir = File::Spec->catdir($targetResourcePath, 'Protocol');
+@@ -180,7 +180,8 @@
+ $python = $ENV{"PYTHON"} if defined($ENV{"PYTHON"});
+ 
+ # Copy over dynamically loaded files from other frameworks, even if we aren't combining resources.
+-copy(File::Spec->catfile($ENV{'JAVASCRIPTCORE_PRIVATE_HEADERS_DIR'}, 'InspectorBackendCommands.js'), File::Spec->catfile($protocolDir, 'InspectorBackendCommands.js')) or die "Copy of InspectorBackendCommands.js failed: $!";
++my $backendCommands = $ENV{'WK_INSPECTOR_BACKEND_COMMANDS'} || File::Spec->catfile($sharedScriptsRoot, 'InspectorBackendCommands.js');
++copy($backendCommands, File::Spec->catfile($protocolDir, 'InspectorBackendCommands.js')) or die "Copy of InspectorBackendCommands.js failed: $!";
+ 
+ my $forceToolInstall = defined $ENV{'FORCE_TOOL_INSTALL'} && ($ENV{'FORCE_TOOL_INSTALL'} eq 'YES');
+ my $shouldCombineMain = defined $ENV{'COMBINE_INSPECTOR_RESOURCES'} && ($ENV{'COMBINE_INSPECTOR_RESOURCES'} eq 'YES');
+diff --git a/Tools/Scripts/webkitpy/generate_xcfilelists_lib/generators.py b/Tools/Scripts/webkitpy/generate_xcfilelists_lib/generators.py
+--- a/Tools/Scripts/webkitpy/generate_xcfilelists_lib/generators.py
++++ b/Tools/Scripts/webkitpy/generate_xcfilelists_lib/generators.py
+@@ -277,14 +277,14 @@
+             output_lines = self._get_file_lines(output.name)
+ 
+             input_lines = self._replacePrefix(input_lines, "JavaScriptCore/",               "$(PROJECT_DIR)/")
+-            input_lines = self._replacePrefix(input_lines, "JavaScriptCorePrivateHeaders/", "$(JAVASCRIPTCORE_PRIVATE_HEADERS_DIR)/")
++            input_lines = self._replacePrefix(input_lines, "JavaScriptCorePrivateHeaders/", "$(WK_GENERATOR_SCRIPTS_DIR)/")
+             input_lines = self._replacePrefix(input_lines, "WebCore/",                      "$(PROJECT_DIR)/")
+             input_lines = self._replacePrefix(input_lines, "WebCorePrivateHeaders/",        "$(WEBCORE_PRIVATE_HEADERS_DIR)/")
+             input_lines = self._replacePrefix(input_lines, "WebKit2PrivateHeaders/",        "$(WEBKIT2_PRIVATE_HEADERS_DIR)/")
+             # Any other line that's not an absolute path should be treated as a derived sources member, relative to BUILT_PRODUCTS_DIR.
+             input_lines = [line if line.startswith('$') else os.path.join(self._get_derived_sources_dir(), line) for line in input_lines]
+ 
+-            input_lines = self._unexpand(input_lines, "JAVASCRIPTCORE_PRIVATE_HEADERS_DIR")
++            input_lines = self._unexpand(input_lines, "WK_GENERATOR_SCRIPTS_DIR")
+             input_lines = self._unexpand(input_lines, "PROJECT_DIR")
+             input_lines = self._unexpand(input_lines, "WEBCORE_PRIVATE_HEADERS_DIR")
+             input_lines = self._unexpand(input_lines, "WEBKIT2_PRIVATE_HEADERS_DIR")
+diff --git a/Source/WebInspectorUI/Scripts/copy-user-interface-resources-dryrun.rb b/Source/WebInspectorUI/Scripts/copy-user-interface-resources-dryrun.rb
+--- a/Source/WebInspectorUI/Scripts/copy-user-interface-resources-dryrun.rb
++++ b/Source/WebInspectorUI/Scripts/copy-user-interface-resources-dryrun.rb
+@@ -53,7 +53,8 @@
+   # Setup the environment and run.
+   ENV["DERIVED_SOURCES_DIR"] = tmpdir
+   # Stage some scripts expected to be in various framework PrivateHeaders.
+-  ENV["JAVASCRIPTCORE_PRIVATE_HEADERS_DIR"] = tmpdir
++  ENV["WK_GENERATOR_SCRIPTS_DIR"] = tmpdir
++  ENV["WK_INSPECTOR_BACKEND_COMMANDS"] = File.join(tmpdir, "InspectorBackendCommands.js")
+   FileUtils.cp(File.join(JAVASCRIPTCORE_PATH, "Scripts", "cssmin.py"), tmpdir)
+   FileUtils.cp(File.join(JAVASCRIPTCORE_PATH, "Scripts", "jsmin.py"), tmpdir)
+   ENV["SRCROOT"] = WEB_INSPECTOR_PATH
+diff --git a/WebKit.xcworkspace/xcshareddata/xcschemes/MiniBrowserWithWebKitServices.xcscheme b/WebKit.xcworkspace/xcshareddata/xcschemes/MiniBrowserWithWebKitServices.xcscheme
+new file mode 100644
+--- /dev/null
++++ b/WebKit.xcworkspace/xcshareddata/xcschemes/MiniBrowserWithWebKitServices.xcscheme
+@@ -0,0 +1,92 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<Scheme
++   LastUpgradeVersion = "2700"
++   version = "1.3">
++   <BuildAction
++      parallelizeBuildables = "YES"
++      buildImplicitDependencies = "YES">
++      <BuildActionEntries>
++         <BuildActionEntry
++            buildForTesting = "YES"
++            buildForRunning = "YES"
++            buildForProfiling = "YES"
++            buildForArchiving = "YES"
++            buildForAnalyzing = "YES">
++            <BuildableReference
++               BuildableIdentifier = "primary"
++               BlueprintIdentifier = "1A50DB38110A3C13000D3FE5"
++               BuildableName = "Framework, XPC Services, Extensions, and daemons"
++               BlueprintName = "Framework, XPC Services, Extensions, and daemons"
++               ReferencedContainer = "container:Source/WebKit/WebKit.xcodeproj">
++            </BuildableReference>
++         </BuildActionEntry>
++         <BuildActionEntry
++            buildForTesting = "YES"
++            buildForRunning = "YES"
++            buildForProfiling = "YES"
++            buildForArchiving = "YES"
++            buildForAnalyzing = "YES">
++            <BuildableReference
++               BuildableIdentifier = "primary"
++               BlueprintIdentifier = "8D1107260486CEB800E47090"
++               BuildableName = "MiniBrowser.app"
++               BlueprintName = "MiniBrowser"
++               ReferencedContainer = "container:Tools/MiniBrowser/MiniBrowser.xcodeproj">
++            </BuildableReference>
++         </BuildActionEntry>
++      </BuildActionEntries>
++   </BuildAction>
++   <TestAction
++      buildConfiguration = "Debug"
++      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
++      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
++      shouldUseLaunchSchemeArgsEnv = "YES">
++      <Testables>
++      </Testables>
++   </TestAction>
++   <LaunchAction
++      buildConfiguration = "Debug"
++      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
++      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
++      launchStyle = "0"
++      useCustomWorkingDirectory = "NO"
++      ignoresPersistentStateOnLaunch = "NO"
++      debugDocumentVersioning = "YES"
++      debugServiceExtension = "internal"
++      allowLocationSimulation = "YES">
++      <BuildableProductRunnable
++         runnableDebuggingMode = "0">
++         <BuildableReference
++            BuildableIdentifier = "primary"
++            BlueprintIdentifier = "8D1107260486CEB800E47090"
++            BuildableName = "MiniBrowser.app"
++            BlueprintName = "MiniBrowser"
++            ReferencedContainer = "container:Tools/MiniBrowser/MiniBrowser.xcodeproj">
++         </BuildableReference>
++      </BuildableProductRunnable>
++   </LaunchAction>
++   <ProfileAction
++      buildConfiguration = "Release"
++      shouldUseLaunchSchemeArgsEnv = "YES"
++      savedToolIdentifier = ""
++      useCustomWorkingDirectory = "NO"
++      debugDocumentVersioning = "YES">
++      <BuildableProductRunnable
++         runnableDebuggingMode = "0">
++         <BuildableReference
++            BuildableIdentifier = "primary"
++            BlueprintIdentifier = "8D1107260486CEB800E47090"
++            BuildableName = "MiniBrowser.app"
++            BlueprintName = "MiniBrowser"
++            ReferencedContainer = "container:Tools/MiniBrowser/MiniBrowser.xcodeproj">
++         </BuildableReference>
++      </BuildableProductRunnable>
++   </ProfileAction>
++   <AnalyzeAction
++      buildConfiguration = "Debug">
++   </AnalyzeAction>
++   <ArchiveAction
++      buildConfiguration = "Release"
++      revealArchiveInOrganizer = "YES">
++   </ArchiveAction>
++</Scheme>

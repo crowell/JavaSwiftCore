@@ -1,0 +1,130 @@
+diff --git a/Source/JavaScriptCore/inspector/agents/InspectorHeapAgent.h b/Source/JavaScriptCore/inspector/agents/InspectorHeapAgent.h
+--- a/Source/JavaScriptCore/inspector/agents/InspectorHeapAgent.h
++++ b/Source/JavaScriptCore/inspector/agents/InspectorHeapAgent.h
+@@ -59,7 +59,7 @@
+     // HeapBackendDispatcherHandler
+     Protocol::ErrorStringOr<void> enable() override;
+     Protocol::ErrorStringOr<void> disable() override;
+-    Protocol::ErrorStringOr<void> gc() final;
++    Protocol::ErrorStringOr<void> gc() override;
+     Protocol::ErrorStringOr<std::tuple<double, Protocol::Heap::HeapSnapshotData>> snapshot() final;
+     Protocol::ErrorStringOr<void> startTracking() final;
+     Protocol::ErrorStringOr<void> stopTracking() final;
+diff --git a/Source/WebCore/inspector/agents/WebHeapAgent.h b/Source/WebCore/inspector/agents/WebHeapAgent.h
+--- a/Source/WebCore/inspector/agents/WebHeapAgent.h
++++ b/Source/WebCore/inspector/agents/WebHeapAgent.h
+@@ -28,6 +28,9 @@
+ #include "InspectorWebAgentBase.h"
+ #include <JavaScriptCore/InspectorHeapAgent.h>
+ #include <wtf/Forward.h>
++#if PLATFORM(MAC)
++#include <wtf/Function.h>
++#endif
+ #include <wtf/TZoneMalloc.h>
+ #include <wtf/WeakRef.h>
+ 
+@@ -42,7 +45,12 @@
+     WTF_OVERRIDE_DELETE_FOR_CHECKED_PTR(WebHeapAgent);
+     friend class SendGarbageCollectionEventsTask;
+ public:
++#if PLATFORM(MAC)
++    WebHeapAgent(PageAgentContext&);
++    WebHeapAgent(WorkerAgentContext&);
++#else
+     WebHeapAgent(WebAgentContext&);
++#endif
+     ~WebHeapAgent() override;
+ 
+     // InspectorAgentBase
+@@ -51,6 +59,9 @@
+ 
+     // HeapBackendDispatcherHandler
+     Inspector::Protocol::ErrorStringOr<void> disable() override;
++#if PLATFORM(MAC)
++    Inspector::Protocol::ErrorStringOr<void> gc() final;
++#endif
+ 
+ protected:
+     void dispatchGarbageCollectedEvent(Inspector::Protocol::Heap::GarbageCollection::Type, Seconds startTime, Seconds endTime) final;
+@@ -59,6 +70,11 @@
+     WeakRef<InstrumentingAgents> m_instrumentingAgents;
+ 
+     const UniqueRef<SendGarbageCollectionEventsTask> m_sendGarbageCollectionEventsTask;
++#if PLATFORM(MAC)
++private:
++    WebHeapAgent(WebAgentContext&, Function<bool()>&&);
++    const Function<bool()> m_collectJavaSwiftCoreHeap;
++#endif
+ };
+ 
+ } // namespace WebCore
+diff --git a/Source/WebCore/inspector/agents/WebHeapAgent.cpp b/Source/WebCore/inspector/agents/WebHeapAgent.cpp
+--- a/Source/WebCore/inspector/agents/WebHeapAgent.cpp
++++ b/Source/WebCore/inspector/agents/WebHeapAgent.cpp
+@@ -26,6 +26,14 @@
+ #include "config.h"
+ #include "WebHeapAgent.h"
+ 
++#if PLATFORM(MAC)
++#include "Document.h"
++#include "LocalFrameInlines.h"
++#include "Page.h"
++#include "WorkerOrWorkletGlobalScope.h"
++#include "WorkerOrWorkletScriptController.h"
++#endif
++
+ #include "InstrumentingAgents.h"
+ #include "WebConsoleAgent.h"
+ #include <JavaScriptCore/InspectorProtocolTypes.h>
+@@ -102,10 +110,51 @@
+     m_agent.dispatchGarbageCollectionEventsAfterDelay(WTF::move(collectionsToSend));
+ }
+ 
++#if PLATFORM(MAC)
++WebHeapAgent::WebHeapAgent(PageAgentContext& context)
++    : WebHeapAgent(context, [page = context.inspectedPage] {
++        RefPtr frame = page->localMainFrame();
++        RefPtr document = frame ? frame->document() : nullptr;
++        if (!document || !document->usesJavaSwiftCoreForPageScripts())
++            return false;
++        Document::collectJavaSwiftCoreDocumentHeaps();
++        return true;
++    })
++{
++}
++
++WebHeapAgent::WebHeapAgent(WorkerAgentContext& context)
++    : WebHeapAgent(context, [worker = context.globalScope] {
++        CheckedPtr controller = worker->script();
++        if (!controller || !controller->usesJavaSwiftCore())
++            return false;
++        controller->collectJavaSwiftCoreHeap();
++        return true;
++    })
++{
++}
++
++Inspector::Protocol::ErrorStringOr<void> WebHeapAgent::gc()
++{
++    if (m_collectJavaSwiftCoreHeap())
++        return { };
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    return makeUnexpected("The inspected execution context is no longer available"_s);
++#else
++    return InspectorHeapAgent::gc();
++#endif
++}
++
++WebHeapAgent::WebHeapAgent(WebAgentContext& context, Function<bool()>&& collectJavaSwiftCoreHeap)
++#else
+ WebHeapAgent::WebHeapAgent(WebAgentContext& context)
++#endif
+     : InspectorHeapAgent(context)
+     , m_instrumentingAgents(context.instrumentingAgents)
+     , m_sendGarbageCollectionEventsTask(makeUniqueRef<SendGarbageCollectionEventsTask>(*this))
++#if PLATFORM(MAC)
++    , m_collectJavaSwiftCoreHeap(WTF::move(collectJavaSwiftCoreHeap))
++#endif
+ {
+ }
+ 

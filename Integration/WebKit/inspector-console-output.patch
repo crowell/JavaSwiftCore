@@ -1,0 +1,462 @@
+diff --git a/Source/JavaScriptCore/inspector/ConsoleMessage.cpp b/Source/JavaScriptCore/inspector/ConsoleMessage.cpp
+--- a/Source/JavaScriptCore/inspector/ConsoleMessage.cpp
++++ b/Source/JavaScriptCore/inspector/ConsoleMessage.cpp
+@@ -31,6 +31,8 @@
+ #include "config.h"
+ #include "ConsoleMessage.h"
+ 
++#include "ConsoleClient.h"
++
+ #include "IdentifiersFactory.h"
+ #include "InspectorFrontendDispatchers.h"
+ #include "ScriptCallStack.h"
+@@ -40,6 +42,186 @@
+ namespace Inspector {
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(ConsoleMessage);
++
++static void appendURLAndPosition(StringBuilder& builder, const String& url, unsigned lineNumber, unsigned columnNumber)
++{
++    if (url.isEmpty())
++        return;
++
++    builder.append(url);
++
++    if (lineNumber > 0)
++        builder.append(':', lineNumber);
++
++    if (columnNumber > 0)
++        builder.append(':', columnNumber);
++}
++
++static void appendMessagePrefix(StringBuilder& builder, MessageSource source, MessageType type, MessageLevel level)
++{
++    String sourceString;
++    switch (source) {
++    case MessageSource::ConsoleAPI:
++        // Default, no need to be more specific.
++        break;
++    case MessageSource::XML:
++        sourceString = "XML"_s;
++        break;
++    case MessageSource::JS:
++        sourceString = "JS"_s;
++        break;
++    case MessageSource::Network:
++        sourceString = "NETWORK"_s;
++        break;
++    case MessageSource::Storage:
++        sourceString = "STORAGE"_s;
++        break;
++    case MessageSource::Rendering:
++        sourceString = "RENDERING"_s;
++        break;
++    case MessageSource::CSS:
++        sourceString = "CSS"_s;
++        break;
++    case MessageSource::Accessibility:
++        sourceString = "Accessibility"_s;
++        break;
++    case MessageSource::Security:
++        sourceString = "SECURITY"_s;
++        break;
++    case MessageSource::ContentBlocker:
++        sourceString = "CONTENTBLOCKER"_s;
++        break;
++    case MessageSource::Media:
++        sourceString = "MEDIA"_s;
++        break;
++    case MessageSource::MediaSource:
++        sourceString = "MEDIASOURCE"_s;
++        break;
++    case MessageSource::WebRTC:
++        sourceString = "WEBRTC"_s;
++        break;
++    case MessageSource::ITPDebug:
++        sourceString = "ITPDEBUG"_s;
++        break;
++    case MessageSource::PrivateClickMeasurement:
++        sourceString = "PRIVATECLICKMEASUREMENT"_s;
++        break;
++    case MessageSource::PaymentRequest:
++        sourceString = "PAYMENTREQUEST"_s;
++        break;
++    case MessageSource::Other:
++        sourceString = "OTHER"_s;
++        break;
++    }
++
++    String typeString;
++    switch (type) {
++    case MessageType::Log:
++        // Default, no need to be more specific.
++        break;
++    case MessageType::Clear:
++        typeString = "CLEAR"_s;
++        break;
++    case MessageType::Dir:
++        typeString = "DIR"_s;
++        break;
++    case MessageType::DirXML:
++        typeString = "DIRXML"_s;
++        break;
++    case MessageType::Table:
++        typeString = "TABLE"_s;
++        break;
++    case MessageType::Trace:
++        typeString = "TRACE"_s;
++        break;
++    case MessageType::StartGroup:
++        typeString = "STARTGROUP"_s;
++        break;
++    case MessageType::StartGroupCollapsed:
++        typeString = "STARTGROUPCOLLAPSED"_s;
++        break;
++    case MessageType::EndGroup:
++        typeString = "ENDGROUP"_s;
++        break;
++    case MessageType::Assert:
++        typeString = "ASSERT"_s;
++        break;
++    case MessageType::Timing:
++        typeString = "TIMING"_s;
++        break;
++    case MessageType::Profile:
++        typeString = "PROFILE"_s;
++        break;
++    case MessageType::ProfileEnd:
++        typeString = "PROFILEEND"_s;
++        break;
++    case MessageType::Image:
++        typeString = "IMAGE"_s;
++        break;
++    }
++
++    String levelString;
++    switch (level) {
++    case MessageLevel::Log:
++        // Default, no need to be more specific.
++        if (type == MessageType::Log)
++            levelString = "LOG"_s;
++        break;
++    case MessageLevel::Debug:
++        levelString = "DEBUG"_s;
++        break;
++    case MessageLevel::Info:
++        levelString = "INFO"_s;
++        break;
++    case MessageLevel::Warning:
++        levelString = "WARN"_s;
++        break;
++    case MessageLevel::Error:
++        levelString = "ERROR"_s;
++        break;
++    }
++
++    builder.append("CONSOLE"_s);
++    if (!sourceString.isEmpty())
++        builder.append(' ', sourceString);
++    if (!typeString.isEmpty())
++        builder.append(' ', typeString);
++    if (!levelString.isEmpty())
++        builder.append(' ', levelString);
++}
++
++void ConsoleMessage::appendSystemConsolePrefix(StringBuilder& builder, MessageSource source, MessageType type, MessageLevel level, const String& url, unsigned lineNumber, unsigned columnNumber)
++{
++    if (!url.isEmpty()) {
++        appendURLAndPosition(builder, url, lineNumber, columnNumber);
++        builder.append(": "_s);
++    }
++    appendMessagePrefix(builder, source, type, level);
++}
++
++void ConsoleMessage::printSystemConsoleStack(const ScriptCallStack& stack)
++{
++    for (size_t i = 0; i < stack.size(); ++i) {
++        const ScriptCallFrame& callFrame = stack.at(i);
++        String functionName = callFrame.functionName();
++        if (functionName.isEmpty())
++            functionName = "(unknown)"_s;
++
++        StringBuilder callFrameBuilder;
++        callFrameBuilder.append(i, ": "_s, functionName, '(');
++        appendURLAndPosition(callFrameBuilder, callFrame.sourceURL(), callFrame.lineNumber(), callFrame.columnNumber());
++        callFrameBuilder.append(')');
++
++        WTFLogAlways("%s", callFrameBuilder.toString().utf8().data());
++    }
++}
++
++void ConsoleMessage::printToSystemConsole() const
++{
++    JSC::ConsoleClient::printConsoleMessage(m_source, m_type, m_level, toString(), m_url, m_line, m_column);
++    if (m_type == MessageType::Trace && m_callStack)
++        printSystemConsoleStack(*m_callStack);
++}
+ 
+ ConsoleMessage::ConsoleMessage(MessageSource source, MessageType type, MessageLevel level, const String& message, unsigned long requestIdentifier, WallTime timestamp)
+     : m_source(source)
+@@ -262,3 +444,18 @@
+ }
+ 
+ } // namespace Inspector
++
++namespace JSC {
++
++void ConsoleClient::printConsoleMessage(MessageSource source, MessageType type, MessageLevel level, const String& message, const String& url, unsigned lineNumber, unsigned columnNumber)
++{
++    StringBuilder builder(OverflowPolicy::RecordOverflow);
++    Inspector::ConsoleMessage::appendSystemConsolePrefix(builder, source, type, level, url, lineNumber, columnNumber);
++    builder.append(' ', message);
++    if (builder.hasOverflowed())
++        WTFLogAlways("Console message exceeded maximum length.");
++    else
++        WTFLogAlways("%s", builder.toString().utf8().data());
++}
++
++} // namespace JSC
+diff --git a/Source/JavaScriptCore/inspector/ConsoleMessage.h b/Source/JavaScriptCore/inspector/ConsoleMessage.h
+--- a/Source/JavaScriptCore/inspector/ConsoleMessage.h
++++ b/Source/JavaScriptCore/inspector/ConsoleMessage.h
+@@ -95,6 +95,9 @@
+     JS_EXPORT_PRIVATE void clear();
+ 
+     JS_EXPORT_PRIVATE String toString() const;
++    JS_EXPORT_PRIVATE void printToSystemConsole() const;
++    JS_EXPORT_PRIVATE static void appendSystemConsolePrefix(StringBuilder&, MessageSource, MessageType, MessageLevel, const String& url, unsigned line, unsigned column);
++    JS_EXPORT_PRIVATE static void printSystemConsoleStack(const ScriptCallStack&);
+ 
+ private:
+     class ScriptValues {
+diff --git a/Source/JavaScriptCore/runtime/ConsoleClient.cpp b/Source/JavaScriptCore/runtime/ConsoleClient.cpp
+--- a/Source/JavaScriptCore/runtime/ConsoleClient.cpp
++++ b/Source/JavaScriptCore/runtime/ConsoleClient.cpp
+@@ -26,6 +26,8 @@
+ #include "config.h"
+ #include "ConsoleClient.h"
+ 
++#include "ConsoleMessage.h"
++
+ #include "JSCJSValueInlines.h"
+ #include "JSGlobalObject.h"
+ #include "ScriptArguments.h"
+@@ -44,168 +46,6 @@
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(ConsoleClient);
+ 
+-static void appendURLAndPosition(StringBuilder& builder, const String& url, unsigned lineNumber, unsigned columnNumber)
+-{
+-    if (url.isEmpty())
+-        return;
+-
+-    builder.append(url);
+-
+-    if (lineNumber > 0)
+-        builder.append(':', lineNumber);
+-
+-    if (columnNumber > 0)
+-        builder.append(':', columnNumber);
+-}
+-
+-static void appendMessagePrefix(StringBuilder& builder, MessageSource source, MessageType type, MessageLevel level)
+-{
+-    String sourceString;
+-    switch (source) {
+-    case MessageSource::ConsoleAPI:
+-        // Default, no need to be more specific.
+-        break;
+-    case MessageSource::XML:
+-        sourceString = "XML"_s;
+-        break;
+-    case MessageSource::JS:
+-        sourceString = "JS"_s;
+-        break;
+-    case MessageSource::Network:
+-        sourceString = "NETWORK"_s;
+-        break;
+-    case MessageSource::Storage:
+-        sourceString = "STORAGE"_s;
+-        break;
+-    case MessageSource::Rendering:
+-        sourceString = "RENDERING"_s;
+-        break;
+-    case MessageSource::CSS:
+-        sourceString = "CSS"_s;
+-        break;
+-    case MessageSource::Accessibility:
+-        sourceString = "Accessibility"_s;
+-        break;
+-    case MessageSource::Security:
+-        sourceString = "SECURITY"_s;
+-        break;
+-    case MessageSource::ContentBlocker:
+-        sourceString = "CONTENTBLOCKER"_s;
+-        break;
+-    case MessageSource::Media:
+-        sourceString = "MEDIA"_s;
+-        break;
+-    case MessageSource::MediaSource:
+-        sourceString = "MEDIASOURCE"_s;
+-        break;
+-    case MessageSource::WebRTC:
+-        sourceString = "WEBRTC"_s;
+-        break;
+-    case MessageSource::ITPDebug:
+-        sourceString = "ITPDEBUG"_s;
+-        break;
+-    case MessageSource::PrivateClickMeasurement:
+-        sourceString = "PRIVATECLICKMEASUREMENT"_s;
+-        break;
+-    case MessageSource::PaymentRequest:
+-        sourceString = "PAYMENTREQUEST"_s;
+-        break;
+-    case MessageSource::Other:
+-        sourceString = "OTHER"_s;
+-        break;
+-    }
+-
+-    String typeString;
+-    switch (type) {
+-    case MessageType::Log:
+-        // Default, no need to be more specific.
+-        break;
+-    case MessageType::Clear:
+-        typeString = "CLEAR"_s;
+-        break;
+-    case MessageType::Dir:
+-        typeString = "DIR"_s;
+-        break;
+-    case MessageType::DirXML:
+-        typeString = "DIRXML"_s;
+-        break;
+-    case MessageType::Table:
+-        typeString = "TABLE"_s;
+-        break;
+-    case MessageType::Trace:
+-        typeString = "TRACE"_s;
+-        break;
+-    case MessageType::StartGroup:
+-        typeString = "STARTGROUP"_s;
+-        break;
+-    case MessageType::StartGroupCollapsed:
+-        typeString = "STARTGROUPCOLLAPSED"_s;
+-        break;
+-    case MessageType::EndGroup:
+-        typeString = "ENDGROUP"_s;
+-        break;
+-    case MessageType::Assert:
+-        typeString = "ASSERT"_s;
+-        break;
+-    case MessageType::Timing:
+-        typeString = "TIMING"_s;
+-        break;
+-    case MessageType::Profile:
+-        typeString = "PROFILE"_s;
+-        break;
+-    case MessageType::ProfileEnd:
+-        typeString = "PROFILEEND"_s;
+-        break;
+-    case MessageType::Image:
+-        typeString = "IMAGE"_s;
+-        break;
+-    }
+-
+-    String levelString;
+-    switch (level) {
+-    case MessageLevel::Log:
+-        // Default, no need to be more specific.
+-        if (type == MessageType::Log)
+-            levelString = "LOG"_s;
+-        break;
+-    case MessageLevel::Debug:
+-        levelString = "DEBUG"_s;
+-        break;
+-    case MessageLevel::Info:
+-        levelString = "INFO"_s;
+-        break;
+-    case MessageLevel::Warning:
+-        levelString = "WARN"_s;
+-        break;
+-    case MessageLevel::Error:
+-        levelString = "ERROR"_s;
+-        break;
+-    }
+-
+-    builder.append("CONSOLE"_s);
+-    if (!sourceString.isEmpty())
+-        builder.append(' ', sourceString);
+-    if (!typeString.isEmpty())
+-        builder.append(' ', typeString);
+-    if (!levelString.isEmpty())
+-        builder.append(' ', levelString);
+-}
+-
+-void ConsoleClient::printConsoleMessage(MessageSource source, MessageType type, MessageLevel level, const String& message, const String& url, unsigned lineNumber, unsigned columnNumber)
+-{
+-    StringBuilder builder;
+-
+-    if (!url.isEmpty()) {
+-        appendURLAndPosition(builder, url, lineNumber, columnNumber);
+-        builder.append(": "_s);
+-    }
+-
+-    appendMessagePrefix(builder, source, type, level);
+-    builder.append(' ', message);
+-
+-    WTFLogAlways("%s", builder.toString().utf8().data());
+-}
+-
+ void ConsoleClient::printConsoleMessageWithArguments(MessageSource source, MessageType type, MessageLevel level, JSC::JSGlobalObject* globalObject, Ref<ScriptArguments>&& arguments)
+ {
+     bool isTraceMessage = type == MessageType::Trace;
+@@ -215,12 +55,7 @@
+ 
+     StringBuilder builder(OverflowPolicy::RecordOverflow);
+ 
+-    if (!lastCaller.sourceURL().isEmpty()) {
+-        appendURLAndPosition(builder, lastCaller.sourceURL(), lastCaller.lineNumber(), lastCaller.columnNumber());
+-        builder.append(": "_s);
+-    }
+-
+-    appendMessagePrefix(builder, source, type, level);
++    ConsoleMessage::appendSystemConsolePrefix(builder, source, type, level, lastCaller.sourceURL(), lastCaller.lineNumber(), lastCaller.columnNumber());
+     for (size_t i = 0; i < arguments->argumentCount(); ++i) {
+         builder.append(' ');
+         auto* globalObject = arguments->globalObject();
+@@ -234,21 +69,8 @@
+     else
+         WTFLogAlways("%s", builder.toString().utf8().data());
+ 
+-    if (isTraceMessage) {
+-        for (size_t i = 0; i < callStack->size(); ++i) {
+-            const ScriptCallFrame& callFrame = callStack->at(i);
+-            String functionName = callFrame.functionName();
+-            if (functionName.isEmpty())
+-                functionName = "(unknown)"_s;
+-
+-            StringBuilder callFrameBuilder;
+-            callFrameBuilder.append(i, ": "_s, functionName, '(');
+-            appendURLAndPosition(callFrameBuilder, callFrame.sourceURL(), callFrame.lineNumber(), callFrame.columnNumber());
+-            callFrameBuilder.append(')');
+-
+-            WTFLogAlways("%s", callFrameBuilder.toString().utf8().data());
+-        }
+-    }
++    if (isTraceMessage)
++        ConsoleMessage::printSystemConsoleStack(callStack.get());
+ }
+ 
+ void ConsoleClient::internalMessageWithTypeAndLevel(MessageType type, MessageLevel level, JSC::JSGlobalObject* globalObject, Ref<ScriptArguments>&& arguments, ArgumentRequirement argumentRequirement)
+diff --git a/Source/WebCore/page/FrameConsoleClient.cpp b/Source/WebCore/page/FrameConsoleClient.cpp
+--- a/Source/WebCore/page/FrameConsoleClient.cpp
++++ b/Source/WebCore/page/FrameConsoleClient.cpp
+@@ -139,7 +139,7 @@
+         ConsoleClient::printConsoleMessageWithArguments(consoleMessage.source(), consoleMessage.type(), consoleMessage.level(), arguments->globalObject(), *arguments);
+         return;
+     }
+-    ConsoleClient::printConsoleMessage(consoleMessage.source(), consoleMessage.type(), consoleMessage.level(), consoleMessage.toString(), consoleMessage.url(), consoleMessage.line(), consoleMessage.column());
++    consoleMessage.printToSystemConsole();
+ }
+ 
+ void FrameConsoleClient::addMessage(std::unique_ptr<Inspector::ConsoleMessage>&& consoleMessage)

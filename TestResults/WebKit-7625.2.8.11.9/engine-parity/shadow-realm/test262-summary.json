@@ -1,0 +1,34 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "scenarios": 124,
+  "files": 64,
+  "swift_passed": 124,
+  "jsc_passed": 124,
+  "verdict_pairs": {
+    "both_pass": 124
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 124
+    }
+  },
+  "results_sha256": {
+    "swift": "32dab1db08c8a99c6d0b3bb2d41493ca2e17e01f4b48e70102adf177b8736ad5",
+    "jsc": "73422e87f1ab3b528167d7d451886c91e56c448c342e0e79be23cb5060a3d62f"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 10000,
+    "jsc": 10000
+  },
+  "launcher_features": {
+    "swift": [
+      "ShadowRealm"
+    ],
+    "jsc": [
+      "ShadowRealm"
+    ]
+  },
+  "test_only": [
+    "test/built-ins/ShadowRealm"
+  ]
+}

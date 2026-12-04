@@ -1,0 +1,18 @@
+{
+  "reference_executable": "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+  "stress_launcher_arguments": [
+    "/usr/bin/timeout",
+    "-k",
+    "2",
+    "10",
+    "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+    "--useJIT=false"
+  ],
+  "jsc_probe_expression": "!jscOptions().useJIT",
+  "jsc_probe_result": "true",
+  "native_stress": {
+    "plans_verified": 25045,
+    "plans_with_explicit_master_jit_switch": 4854
+  },
+  "test262_reference_launcher": "exec /System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc --useJIT\\=false --watchdog\\=10000 \"$@\""
+}

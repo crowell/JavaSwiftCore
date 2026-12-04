@@ -1,0 +1,120 @@
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -40,7 +40,6 @@
+ #if PLATFORM(COCOA)
+ #include <wtf/RetainPtr.h>
+ OBJC_CLASS NSArray;
+-OBJC_CLASS JSContext;
+ OBJC_CLASS WebScriptObject;
+ #endif
+ 
+@@ -176,7 +175,6 @@
+ 
+ #if PLATFORM(COCOA)
+     WEBCORE_EXPORT WebScriptObject* windowScriptObject();
+-    WEBCORE_EXPORT JSContext *javaScriptContext();
+ #endif
+ 
+     WEBCORE_EXPORT JSC::JSObject* jsObjectForPluginElement(HTMLPlugInElement*);
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -40,7 +40,6 @@
+ #import "objc_instance.h"
+ #import "runtime_root.h"
+ #import <JavaScriptCore/APICast.h>
+-#import <JavaScriptCore/JSContextInternal.h>
+ #import <JavaScriptCore/JSLock.h>
+ 
+ #if PLATFORM(MAC)
+@@ -1301,18 +1300,6 @@
+     return m_windowScriptObject.get();
+ }
+ 
+-JSContext *ScriptController::javaScriptContext()
+-{
+-#if JSC_OBJC_API_ENABLED
+-    if (!canExecuteScripts(ReasonForCallingCanExecuteScripts::NotAboutToExecuteScript))
+-        return 0;
+-    JSContext *context = [JSContext contextWithJSGlobalContextRef:toGlobalRef(bindingRootObject()->globalObject())];
+-    return context;
+-#else
+-    return 0;
+-#endif
+-}
+-
+ void ScriptController::updatePlatformScriptObjects()
+ {
+     if (m_windowScriptObject) {
+diff --git a/Source/WebKitLegacy/mac/WebView/WebFrameInternal.h b/Source/WebKitLegacy/mac/WebView/WebFrameInternal.h
+--- a/Source/WebKitLegacy/mac/WebView/WebFrameInternal.h
++++ b/Source/WebKitLegacy/mac/WebView/WebFrameInternal.h
+@@ -61,6 +61,7 @@
+     class Node;
+     class Page;
+     class Range;
++    class ScriptController;
+ }
+ 
+ typedef WebCore::HistoryItem WebCoreHistoryItem;
+@@ -69,6 +70,10 @@
+     EditableRoot,
+     Paragraph,
+ };
++
++#if JSC_OBJC_API_ENABLED
++JSContext *javaScriptContextForLegacyFrame(WebCore::ScriptController&);
++#endif
+ 
+ WebCore::LocalFrame* core(WebFrame *);
+ WebFrame *kit(WebCore::LocalFrame *);
+diff --git a/Source/WebKitLegacy/mac/WebView/WebFrame.mm b/Source/WebKitLegacy/mac/WebView/WebFrame.mm
+--- a/Source/WebKitLegacy/mac/WebView/WebFrame.mm
++++ b/Source/WebKitLegacy/mac/WebView/WebFrame.mm
+@@ -123,6 +123,7 @@
+ #import <WebCore/RenderedDocumentMarker.h>
+ #import <WebCore/ReportingScope.h>
+ #import <WebCore/ScriptController.h>
++#import <WebCore/runtime_root.h>
+ #import <WebCore/SecurityOrigin.h>
+ #import <WebCore/SimpleRange.h>
+ #import <WebCore/SmartReplace.h>
+@@ -207,6 +208,16 @@
+ 
+ // FIXME: Remove when this key becomes publicly defined
+ NSString *NSAccessibilityEnhancedUserInterfaceAttribute = @"AXEnhancedUserInterface";
++
++#if JSC_OBJC_API_ENABLED
++JSContext *javaScriptContextForLegacyFrame(WebCore::ScriptController& script)
++{
++    if (!script.canExecuteScripts(WebCore::ReasonForCallingCanExecuteScripts::NotAboutToExecuteScript))
++        return nil;
++    RefPtr root = script.bindingRootObject();
++    return root ? [JSContext contextWithJSGlobalContextRef:toGlobalRef(root->globalObject())] : nil;
++}
++#endif
+ 
+ @implementation WebFramePrivate
+ 
+@@ -2642,7 +2653,7 @@
+     auto coreFrame = _private->coreFrame;
+     if (!coreFrame)
+         return 0;
+-    return coreFrame->script().javaScriptContext();
++    return javaScriptContextForLegacyFrame(coreFrame->script());
+ }
+ #endif
+ 
+diff --git a/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.mm b/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.mm
+--- a/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.mm
++++ b/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.mm
+@@ -1859,7 +1859,7 @@
+ #if JSC_OBJC_API_ENABLED
+     if (implementations->didCreateJavaScriptContextForFrameFunc) {
+         CallFrameLoadDelegate(implementations->didCreateJavaScriptContextForFrameFunc, webView.get(), @selector(webView:didCreateJavaScriptContext:forFrame:),
+-            script.javaScriptContext(), m_webFrame.get());
++            javaScriptContextForLegacyFrame(script), m_webFrame.get());
+     } else
+ #endif
+     if (implementations->didClearWindowObjectForFrameFunc) {

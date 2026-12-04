@@ -1,0 +1,40 @@
+{
+  "merged_sources": [
+    "Sources/Interpreter/BinaryStorage.swift",
+    "Sources/Interpreter/Bindings.swift",
+    "Sources/Interpreter/Classes.swift",
+    "Sources/Interpreter/DateHost.swift",
+    "Sources/Interpreter/Interpreter.swift",
+    "Sources/Interpreter/IntlDateTime.swift",
+    "Sources/Interpreter/IntlDuration.swift",
+    "Sources/Interpreter/IntlNumber.swift",
+    "Sources/Interpreter/IntlServices.swift",
+    "Sources/Interpreter/Intrinsics.swift",
+    "Sources/Interpreter/Iteration.swift",
+    "Sources/Interpreter/JSON.swift",
+    "Sources/Interpreter/Lexer.swift",
+    "Sources/Interpreter/PagedBytes.swift",
+    "Sources/Interpreter/Parser.swift",
+    "Sources/Interpreter/RegexIntrinsics.swift",
+    "Sources/Interpreter/RegexString.swift",
+    "Sources/Interpreter/SharedMemory.swift",
+    "Sources/Interpreter/TemporalISO.swift",
+    "Sources/Interpreter/TextOperations.swift",
+    "Sources/Interpreter/UTF16Storage.swift",
+    "Sources/Interpreter/Value.swift",
+    "Sources/Interpreter/WasmAtomics.swift",
+    "Sources/Interpreter/WasmCode.swift",
+    "Sources/Interpreter/WasmExecution.swift",
+    "Sources/Interpreter/WasmStorage.swift",
+    "Sources/Interpreter/WebKitDocumentRealm.swift",
+    "Tests/InterpreterTests/InterpreterTests.swift",
+    "Tests/InterpreterTests/StringStorageTests.swift"
+  ],
+  "workspace_source_differences_at_promotion": [
+    "Sources/Interpreter/Lexer.swift",
+    "Sources/Interpreter/RegexIntrinsics.swift",
+    "Sources/Interpreter/WebKitDocumentRealm.swift",
+    "Sources/Interpreter/Parser.swift"
+  ],
+  "actually_tested_executable_sha256": "796e1b394247c3c935b991bc03d5514bc3efc190f32c5943a1b5fac675f19b4c"
+}

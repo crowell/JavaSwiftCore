@@ -1,0 +1,123 @@
+diff --git a/Source/WebCore/bindings/js/GarbageCollectionController.h b/Source/WebCore/bindings/js/GarbageCollectionController.h
+--- a/Source/WebCore/bindings/js/GarbageCollectionController.h
++++ b/Source/WebCore/bindings/js/GarbageCollectionController.h
+@@ -56,6 +56,7 @@
+     void garbageCollectOnNextRunLoop();
+ 
+     WEBCORE_EXPORT void setJavaScriptGarbageCollectorTimerEnabled(bool);
++    static void applyTimerPolicyToNewVM(JSC::VM&);
+     WEBCORE_EXPORT void deleteAllCode(JSC::DeleteAllCodeEffort);
+     WEBCORE_EXPORT void deleteAllLinkedCode(JSC::DeleteAllCodeEffort);
+ 
+diff --git a/Source/WebCore/bindings/js/GarbageCollectionController.cpp b/Source/WebCore/bindings/js/GarbageCollectionController.cpp
+--- a/Source/WebCore/bindings/js/GarbageCollectionController.cpp
++++ b/Source/WebCore/bindings/js/GarbageCollectionController.cpp
+@@ -49,6 +49,8 @@
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(GarbageCollectionController);
+ 
++static std::optional<bool> garbageCollectorTimerEnabled;
++
+ GarbageCollectionController& GarbageCollectionController::singleton()
+ {
+     static NeverDestroyed<GarbageCollectionController> controller;
+@@ -72,7 +74,7 @@
+ void GarbageCollectionController::garbageCollectSoon()
+ {
+ #if PLATFORM(MAC)
+-    if (!m_javaSwiftCoreGCTimer.isActive() && Document::javaSwiftCoreObjectCount())
++    if (garbageCollectorTimerEnabled.value_or(true) && !m_javaSwiftCoreGCTimer.isActive() && Document::javaSwiftCoreObjectCount())
+         m_javaSwiftCoreGCTimer.startOneShot(0_s);
+ #endif
+     if (auto* vm = commonVMOrNull()) {
+@@ -117,7 +119,7 @@
+ void GarbageCollectionController::garbageCollectNowIfNotDoneRecently()
+ {
+ #if PLATFORM(MAC)
+-    if (!m_javaSwiftCoreGCTimer.isActive() && Document::javaSwiftCoreObjectCount())
++    if (garbageCollectorTimerEnabled.value_or(true) && !m_javaSwiftCoreGCTimer.isActive() && Document::javaSwiftCoreObjectCount())
+         m_javaSwiftCoreGCTimer.startOneShot(0_s);
+ #endif
+     if (auto* vm = commonVMOrNull()) {
+@@ -129,7 +131,21 @@
+ 
+ void GarbageCollectionController::setJavaScriptGarbageCollectorTimerEnabled(bool enable)
+ {
+-    commonVM().heap.setGarbageCollectionTimerEnabled(enable);
++    ASSERT(isMainThread());
++    garbageCollectorTimerEnabled = enable;
++#if PLATFORM(MAC)
++    if (!enable)
++        m_javaSwiftCoreGCTimer.stop();
++#endif
++    if (auto* vm = commonVMOrNull())
++        vm->heap.setGarbageCollectionTimerEnabled(enable);
++}
++
++void GarbageCollectionController::applyTimerPolicyToNewVM(VM& vm)
++{
++    ASSERT(isMainThread());
++    if (garbageCollectorTimerEnabled)
++        vm.heap.setGarbageCollectionTimerEnabled(*garbageCollectorTimerEnabled);
+ }
+ 
+ void GarbageCollectionController::deleteAllCode(DeleteAllCodeEffort effort)
+diff --git a/Source/WebCore/bindings/js/CommonVM.cpp b/Source/WebCore/bindings/js/CommonVM.cpp
+--- a/Source/WebCore/bindings/js/CommonVM.cpp
++++ b/Source/WebCore/bindings/js/CommonVM.cpp
+@@ -25,6 +25,7 @@
+ 
+ #include "config.h"
+ #include "CommonVM.h"
++#include "GarbageCollectionController.h"
+ 
+ #include "JSDOMWindow.h"
+ #include "LocalDOMWindow.h"
+@@ -90,6 +91,7 @@
+     vm.heap.setEdenActivityCallback(OpportunisticTaskScheduler::EdenGCActivityCallback::create(vm.heap));
+     vm.heap.disableStopIfNecessaryTimer(); // Because opportunistic task scheduler and GC timer exists, we do not need StopIfNecessaryTimer.
+ 
++    GarbageCollectionController::applyTimerPolicyToNewVM(vm);
+     g_commonVMOrNull = &vm;
+     vm.setCrossTaskToken(WTF::move(userGestureTokenBeforeVMCreation()));
+ 
+diff --git a/Source/WebKit/Shared/mac/WebMemorySampler.mac.mm b/Source/WebKit/Shared/mac/WebMemorySampler.mac.mm
+--- a/Source/WebKit/Shared/mac/WebMemorySampler.mac.mm
++++ b/Source/WebKit/Shared/mac/WebMemorySampler.mac.mm
+@@ -32,6 +32,7 @@
+ #import <JavaScriptCore/MemoryStatistics.h>
+ #import <JavaScriptCore/VM.h>
+ #import <WebCore/CommonVM.h>
++#import <WebCore/Document.h>
+ #import <mach/mach.h>
+ #import <mach/mach_types.h>
+ #import <mach/task.h>
+@@ -114,9 +115,13 @@
+     totalBytesInUse += fastMallocBytesInUse;
+     totalBytesCommitted += fastMallocBytesCommitted;
+     
+-    JSC::JSLockHolder lock(WebCore::commonVM());
+-    size_t jscHeapBytesInUse = WebCore::commonVM().heap.size();
+-    size_t jscHeapBytesCommitted = WebCore::commonVM().heap.capacity();
++    size_t jscHeapBytesInUse = 0;
++    size_t jscHeapBytesCommitted = 0;
++    if (auto* vm = WebCore::commonVMOrNull()) {
++        JSC::JSLockHolder lock(*vm);
++        jscHeapBytesInUse = vm->heap.size();
++        jscHeapBytesCommitted = vm->heap.capacity();
++    }
+     totalBytesInUse += jscHeapBytesInUse;
+     totalBytesCommitted += jscHeapBytesCommitted;
+     
+@@ -165,6 +170,11 @@
+     webKitMemoryStats.values.append(purgeableMallocZoneBytesCommitted);
+     webKitMemoryStats.keys.append("JavaScript Heap Bytes"_s);
+     webKitMemoryStats.values.append(jscHeapBytesCommitted);
++#if PLATFORM(MAC)
++    // Swift heap allocations already contribute to the process malloc statistics.
++    webKitMemoryStats.keys.append("JavaSwiftCore Heap Objects"_s);
++    webKitMemoryStats.values.append(WebCore::Document::javaSwiftCoreObjectCount());
++#endif
+     webKitMemoryStats.keys.append("JavaScript Stack Bytes"_s);
+     webKitMemoryStats.values.append(globalMemoryStats.stackBytes);
+     webKitMemoryStats.keys.append("JavaScript JIT Bytes"_s);

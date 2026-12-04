@@ -1,0 +1,38 @@
+diff --git a/Tools/Scripts/run-jsc-stress-tests b/Tools/Scripts/run-jsc-stress-tests
+index d525d0530..195e7c564 100755
+--- a/Tools/Scripts/run-jsc-stress-tests
++++ b/Tools/Scripts/run-jsc-stress-tests
+@@ -669,7 +669,19 @@ $isSIMDPlatform = $isWasmPlatform && ($architecture == "arm64" || $architecture
+ # Tests gate on this flag with `//@ skip if $secAccel3Removed`. Probed here because
+ # prepareBundle rewrites $jscPath to the staged copy before it walks any collection, so a
+ # later probe would inspect a different file.
+-$secAccel3Removed = determineSecAccel3Removed
++$secAccel3Removed = if ENV["SWIFT_TEST_SHELL"] == "1"
++    case ENV.fetch("SWIFT_TEST_SEC_ACCEL_3", "undetermined")
++    when "enabled" then false
++    when "disabled" then true
++    when "undetermined"
++        $stderr.puts "Standalone comparison: native build marker unavailable; conditional tests skipped."
++        true
++    else
++        raise "Unrecognized standalone native build marker"
++    end
++else
++    determineSecAccel3Removed
++end
+ # END support for '#ifndef RC_REMOVE_SEC_ACCEL_3'
+ 
+ $skipLockdown = false
+diff --git a/Tools/Scripts/webkitruby/jsc-stress-test-writer-default.rb b/Tools/Scripts/webkitruby/jsc-stress-test-writer-default.rb
+index 74a30ba04..8bd8c61a1 100644
+--- a/Tools/Scripts/webkitruby/jsc-stress-test-writer-default.rb
++++ b/Tools/Scripts/webkitruby/jsc-stress-test-writer-default.rb
+@@ -22,7 +22,7 @@
+ # THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ 
+ def prefixCommand(prefix)
+-    "awk " + Shellwords.shellescape("{ printf #{(prefix + ': ').inspect}; print }")
++    "awk " + Shellwords.shellescape("{ printf #{(prefix.gsub('%', '%%') + ': ').inspect}; print }")
+ end
+ 
+ def redirectAndPrefixCommand(prefix)

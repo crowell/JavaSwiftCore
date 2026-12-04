@@ -1,0 +1,618 @@
+diff --git a/Source/JavaScriptCore/runtime/IntlObject.cpp b/Source/JavaScriptCore/runtime/IntlObject.cpp
+--- a/Source/JavaScriptCore/runtime/IntlObject.cpp
++++ b/Source/JavaScriptCore/runtime/IntlObject.cpp
+@@ -270,149 +270,6 @@
+     return Structure::create(vm, globalObject, prototype, TypeInfo(ObjectType, StructureFlags), info());
+ }
+ 
+-static Vector<StringView> unicodeExtensionComponents(StringView extension)
+-{
+-    // UnicodeExtensionSubtags (extension)
+-    // https://tc39.github.io/ecma402/#sec-unicodeextensionsubtags
+-
+-    auto extensionLength = extension.length();
+-    if (extensionLength < 3)
+-        return { };
+-
+-    Vector<StringView> subtags;
+-    size_t subtagStart = 3; // Skip initial -u-.
+-    size_t valueStart = 3;
+-    bool isLeading = true;
+-    for (size_t index = subtagStart; index < extensionLength; ++index) {
+-        if (extension[index] == '-') {
+-            if (index - subtagStart == 2) {
+-                // Tag is a key, first append prior key's value if there is one.
+-                if (subtagStart - valueStart > 1)
+-                    subtags.append(extension.substring(valueStart, subtagStart - valueStart - 1));
+-                subtags.append(extension.substring(subtagStart, index - subtagStart));
+-                valueStart = index + 1;
+-                isLeading = false;
+-            } else if (isLeading) {
+-                // Leading subtags before first key.
+-                subtags.append(extension.substring(subtagStart, index - subtagStart));
+-                valueStart = index + 1;
+-            }
+-            subtagStart = index + 1;
+-        }
+-    }
+-    if (extensionLength - subtagStart == 2) {
+-        // Trailing an extension key, first append prior key's value if there is one.
+-        if (subtagStart - valueStart > 1)
+-            subtags.append(extension.substring(valueStart, subtagStart - valueStart - 1));
+-        valueStart = subtagStart;
+-    }
+-    // Append final key's value.
+-    subtags.append(extension.substring(valueStart, extensionLength - valueStart));
+-    return subtags;
+-}
+-
+-Vector<char, 32> localeIDBufferForLanguageTagWithNullTerminator(const CString& tag)
+-{
+-    if (!tag.length())
+-        return { };
+-
+-    UErrorCode status = U_ZERO_ERROR;
+-    Vector<char, 32> buffer(32);
+-    int32_t parsedLength;
+-    auto bufferLength = uloc_forLanguageTag(tag.data(), buffer.mutableSpan().data(), buffer.size(), &parsedLength, &status);
+-    if (needsToGrowToProduceCString(status)) {
+-        // Before ICU 64, there's a chance uloc_forLanguageTag will "buffer overflow" while requesting a *smaller* size.
+-        buffer.resize(bufferLength + 1);
+-        status = U_ZERO_ERROR;
+-        uloc_forLanguageTag(tag.data(), buffer.mutableSpan().data(), bufferLength + 1, &parsedLength, &status);
+-    }
+-    if (U_FAILURE(status) || parsedLength != static_cast<int32_t>(tag.length()))
+-        return { };
+-
+-    ASSERT(buffer.contains('\0'));
+-    return buffer;
+-}
+-
+-Vector<char, 32> canonicalizeUnicodeExtensionsAfterICULocaleCanonicalization(Vector<char, 32>&& buffer)
+-{
+-    StringView locale(buffer.span());
+-    ASSERT(locale.is8Bit());
+-    size_t extensionIndex = locale.find("-u-"_s);
+-    if (extensionIndex == notFound)
+-        return WTF::move(buffer);
+-
+-    // Since ICU's canonicalization is incomplete, we need to perform some of canonicalization here.
+-    size_t extensionLength = locale.length() - extensionIndex;
+-    size_t end = extensionIndex + 3;
+-    while (end < locale.length()) {
+-        end = locale.find('-', end);
+-        if (end == notFound)
+-            break;
+-        // Found another singleton.
+-        if (end + 2 < locale.length() && locale[end + 2] == '-') {
+-            extensionLength = end - extensionIndex;
+-            break;
+-        }
+-        end++;
+-    }
+-
+-    Vector<char, 32> result(buffer.span().first(extensionIndex + 2)); // "-u" is included.
+-    StringView extension = locale.substring(extensionIndex, extensionLength);
+-    ASSERT(extension.is8Bit());
+-    auto subtags = unicodeExtensionComponents(extension);
+-    for (unsigned index = 0; index < subtags.size();) {
+-        auto subtag = subtags[index];
+-        ASSERT(subtag.is8Bit());
+-        result.append('-');
+-        result.append(subtag.span8());
+-
+-        if (subtag.length() != 2) {
+-            ++index;
+-            continue;
+-        }
+-        ASSERT(subtag.length() == 2);
+-
+-        // This is unicode extension key.
+-        unsigned valueIndexStart = index + 1;
+-        unsigned valueIndexEnd = valueIndexStart;
+-        for (; valueIndexEnd < subtags.size(); ++valueIndexEnd) {
+-            if (subtags[valueIndexEnd].length() == 2)
+-                break;
+-        }
+-        // [valueIndexStart, valueIndexEnd) is value of this unicode extension. If there is no value, valueIndexStart == valueIndexEnd.
+-
+-        for (unsigned valueIndex = valueIndexStart; valueIndex < valueIndexEnd; ++valueIndex) {
+-            auto value = subtags[valueIndex];
+-            if (value != "true"_s) {
+-                result.append('-');
+-                result.append(value.span8());
+-            }
+-        }
+-        index = valueIndexEnd;
+-    }
+-
+-    result.append(buffer.subspan(extensionIndex + extensionLength));
+-    return result;
+-}
+-
+-String languageTagForLocaleID(const char* localeID, bool isImmortal)
+-{
+-    Vector<char, 32> buffer;
+-    auto status = callBufferProducingFunction(uloc_toLanguageTag, localeID, buffer, false);
+-    if (U_FAILURE(status))
+-        return String();
+-
+-    auto createResult = [&](Vector<char, 32>&& buffer) -> String {
+-        // This is used to store into static variables that may be shared across JSC execution threads.
+-        // This must be immortal to make concurrent ref/deref safe.
+-        if (isImmortal)
+-            return StringImpl::createStaticStringImpl(buffer.span());
+-        return buffer.span();
+-    };
+-
+-    return createResult(canonicalizeUnicodeExtensionsAfterICULocaleCanonicalization(WTF::move(buffer)));
+-}
+-
+ // Ensure we have xx-ZZ whenever we have xx-Yyyy-ZZ.
+ static void addScriptlessLocaleIfNeeded(LocaleSet& availableLocales, StringView locale)
+ {
+@@ -722,26 +579,6 @@
+     });
+ }
+ 
+-// https://tc39.es/ecma402/#sec-canonicalizeunicodelocaleid
+-String canonicalizeUnicodeLocaleID(const CString& tag)
+-{
+-    auto buffer = localeIDBufferForLanguageTagWithNullTerminator(tag);
+-    if (buffer.isEmpty())
+-        return String();
+-    auto canonicalized = canonicalizeLocaleIDWithoutNullTerminator(buffer.span().data());
+-    if (!canonicalized)
+-        return String();
+-    canonicalized->append('\0');
+-    ASSERT(canonicalized->contains('\0'));
+-    return languageTagForLocaleID(canonicalized->span().data());
+-}
+-
+-String canonicalizeUnicodeLocaleID(const StringView tag)
+-{
+-    ASSERT(tag.containsOnlyASCII());
+-    return canonicalizeUnicodeLocaleID(tag.utf8());
+-}
+-
+ Vector<String> canonicalizeLocaleList(JSGlobalObject* globalObject, JSValue locales)
+ {
+     // CanonicalizeLocaleList (locales)
+@@ -1602,6 +1439,7 @@
+     }
+ }
+ 
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE)
+ // https://tc39.es/ecma402/#sec-isstructurallyvalidlanguagetag
+ bool isStructurallyValidLanguageTag(StringView string)
+ {
+@@ -1612,6 +1450,7 @@
+         return false;
+     return true;
+ }
++#endif
+ 
+ // unicode_language_id, but intersection of BCP47 and UTS35.
+ // unicode_language_id =
+@@ -1630,26 +1469,6 @@
+ bool isWellFormedCurrencyCode(StringView currency)
+ {
+     return currency.length() == 3 && currency.containsOnly<isASCIIAlpha>();
+-}
+-
+-std::optional<Vector<char, 32>> canonicalizeLocaleIDWithoutNullTerminator(const char* localeID)
+-{
+-    ASSERT(localeID);
+-    Vector<char, 32> buffer;
+-#if U_ICU_VERSION_MAJOR_NUM >= 68 && USE(APPLE_INTERNAL_SDK)
+-    // Use ualoc_canonicalForm AppleICU SPI, which can perform mapping of aliases.
+-    // ICU-21506 is a bug upstreaming this SPI to ICU.
+-    // https://unicode-org.atlassian.net/browse/ICU-21506
+-    auto status = callBufferProducingFunction(ualoc_canonicalForm, localeID, buffer);
+-    if (U_FAILURE(status))
+-        return std::nullopt;
+-    return buffer;
+-#else
+-    auto status = callBufferProducingFunction(uloc_canonicalize, localeID, buffer);
+-    if (U_FAILURE(status))
+-        return std::nullopt;
+-    return buffer;
+-#endif
+ }
+ 
+ std::optional<String> mapICUCalendarKeywordToBCP47(const String& calendar)
+diff --git a/Source/JavaScriptCore/runtime/IntlLocaleCanonicalization.cpp b/Source/JavaScriptCore/runtime/IntlLocaleCanonicalization.cpp
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/runtime/IntlLocaleCanonicalization.cpp
+@@ -0,0 +1,230 @@
++/*
++ * Copyright (C) 2015 Andy VanWagoner (andy@vanwagoner.family)
++ * Copyright (C) 2015 Sukolsak Sakshuwong (sukolsak@gmail.com)
++ * Copyright (C) 2016-2023 Apple Inc. All rights reserved.
++ * Copyright (C) 2020 Sony Interactive Entertainment Inc.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. AND ITS CONTRIBUTORS ``AS IS''
++ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
++ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL APPLE INC. OR ITS CONTRIBUTORS
++ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
++ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
++ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
++ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
++ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
++ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
++ * THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#include "config.h"
++
++// The macOS Xcode build shares this ICU implementation between WebCore and
++// both JavaScript engines through libJavaSwiftCore.
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
++#include "IntlObject.h"
++#include <unicode/uloc.h>
++#include <wtf/text/CString.h>
++#include <wtf/text/WTFString.h>
++#include <wtf/unicode/icu/ICUHelpers.h>
++
++WTF_ALLOW_UNSAFE_BUFFER_USAGE_BEGIN
++
++namespace JSC {
++
++Vector<StringView> unicodeExtensionComponents(StringView extension)
++{
++    // UnicodeExtensionSubtags (extension)
++    // https://tc39.github.io/ecma402/#sec-unicodeextensionsubtags
++
++    auto extensionLength = extension.length();
++    if (extensionLength < 3)
++        return { };
++
++    Vector<StringView> subtags;
++    size_t subtagStart = 3; // Skip initial -u-.
++    size_t valueStart = 3;
++    bool isLeading = true;
++    for (size_t index = subtagStart; index < extensionLength; ++index) {
++        if (extension[index] == '-') {
++            if (index - subtagStart == 2) {
++                // Tag is a key, first append prior key's value if there is one.
++                if (subtagStart - valueStart > 1)
++                    subtags.append(extension.substring(valueStart, subtagStart - valueStart - 1));
++                subtags.append(extension.substring(subtagStart, index - subtagStart));
++                valueStart = index + 1;
++                isLeading = false;
++            } else if (isLeading) {
++                // Leading subtags before first key.
++                subtags.append(extension.substring(subtagStart, index - subtagStart));
++                valueStart = index + 1;
++            }
++            subtagStart = index + 1;
++        }
++    }
++    if (extensionLength - subtagStart == 2) {
++        // Trailing an extension key, first append prior key's value if there is one.
++        if (subtagStart - valueStart > 1)
++            subtags.append(extension.substring(valueStart, subtagStart - valueStart - 1));
++        valueStart = subtagStart;
++    }
++    // Append final key's value.
++    subtags.append(extension.substring(valueStart, extensionLength - valueStart));
++    return subtags;
++}
++
++Vector<char, 32> localeIDBufferForLanguageTagWithNullTerminator(const CString& tag)
++{
++    if (!tag.length())
++        return { };
++
++    UErrorCode status = U_ZERO_ERROR;
++    Vector<char, 32> buffer(32);
++    int32_t parsedLength;
++    auto bufferLength = uloc_forLanguageTag(tag.data(), buffer.mutableSpan().data(), buffer.size(), &parsedLength, &status);
++    if (needsToGrowToProduceCString(status)) {
++        // Before ICU 64, there's a chance uloc_forLanguageTag will "buffer overflow" while requesting a *smaller* size.
++        buffer.resize(bufferLength + 1);
++        status = U_ZERO_ERROR;
++        uloc_forLanguageTag(tag.data(), buffer.mutableSpan().data(), bufferLength + 1, &parsedLength, &status);
++    }
++    if (U_FAILURE(status) || parsedLength != static_cast<int32_t>(tag.length()))
++        return { };
++
++    ASSERT(buffer.contains('\0'));
++    return buffer;
++}
++
++Vector<char, 32> canonicalizeUnicodeExtensionsAfterICULocaleCanonicalization(Vector<char, 32>&& buffer)
++{
++    StringView locale(buffer.span());
++    ASSERT(locale.is8Bit());
++    size_t extensionIndex = locale.find("-u-"_s);
++    if (extensionIndex == notFound)
++        return WTF::move(buffer);
++
++    // Since ICU's canonicalization is incomplete, we need to perform some of canonicalization here.
++    size_t extensionLength = locale.length() - extensionIndex;
++    size_t end = extensionIndex + 3;
++    while (end < locale.length()) {
++        end = locale.find('-', end);
++        if (end == notFound)
++            break;
++        // Found another singleton.
++        if (end + 2 < locale.length() && locale[end + 2] == '-') {
++            extensionLength = end - extensionIndex;
++            break;
++        }
++        end++;
++    }
++
++    Vector<char, 32> result(buffer.span().first(extensionIndex + 2)); // "-u" is included.
++    StringView extension = locale.substring(extensionIndex, extensionLength);
++    ASSERT(extension.is8Bit());
++    auto subtags = unicodeExtensionComponents(extension);
++    for (unsigned index = 0; index < subtags.size();) {
++        auto subtag = subtags[index];
++        ASSERT(subtag.is8Bit());
++        result.append('-');
++        result.append(subtag.span8());
++
++        if (subtag.length() != 2) {
++            ++index;
++            continue;
++        }
++        ASSERT(subtag.length() == 2);
++
++        // This is unicode extension key.
++        unsigned valueIndexStart = index + 1;
++        unsigned valueIndexEnd = valueIndexStart;
++        for (; valueIndexEnd < subtags.size(); ++valueIndexEnd) {
++            if (subtags[valueIndexEnd].length() == 2)
++                break;
++        }
++        // [valueIndexStart, valueIndexEnd) is value of this unicode extension. If there is no value, valueIndexStart == valueIndexEnd.
++
++        for (unsigned valueIndex = valueIndexStart; valueIndex < valueIndexEnd; ++valueIndex) {
++            auto value = subtags[valueIndex];
++            if (value != "true"_s) {
++                result.append('-');
++                result.append(value.span8());
++            }
++        }
++        index = valueIndexEnd;
++    }
++
++    result.append(buffer.subspan(extensionIndex + extensionLength));
++    return result;
++}
++
++String languageTagForLocaleID(const char* localeID, bool isImmortal)
++{
++    Vector<char, 32> buffer;
++    auto status = callBufferProducingFunction(uloc_toLanguageTag, localeID, buffer, false);
++    if (U_FAILURE(status))
++        return String();
++
++    auto createResult = [&](Vector<char, 32>&& buffer) -> String {
++        // This is used to store into static variables that may be shared across JSC execution threads.
++        // This must be immortal to make concurrent ref/deref safe.
++        if (isImmortal)
++            return StringImpl::createStaticStringImpl(buffer.span());
++        return buffer.span();
++    };
++
++    return createResult(canonicalizeUnicodeExtensionsAfterICULocaleCanonicalization(WTF::move(buffer)));
++}
++
++// https://tc39.es/ecma402/#sec-canonicalizeunicodelocaleid
++String canonicalizeUnicodeLocaleID(const CString& tag)
++{
++    auto buffer = localeIDBufferForLanguageTagWithNullTerminator(tag);
++    if (buffer.isEmpty())
++        return String();
++    auto canonicalized = canonicalizeLocaleIDWithoutNullTerminator(buffer.span().data());
++    if (!canonicalized)
++        return String();
++    canonicalized->append('\0');
++    ASSERT(canonicalized->contains('\0'));
++    return languageTagForLocaleID(canonicalized->span().data());
++}
++
++String canonicalizeUnicodeLocaleID(const StringView tag)
++{
++    ASSERT(tag.containsOnlyASCII());
++    return canonicalizeUnicodeLocaleID(tag.utf8());
++}
++
++std::optional<Vector<char, 32>> canonicalizeLocaleIDWithoutNullTerminator(const char* localeID)
++{
++    ASSERT(localeID);
++    Vector<char, 32> buffer;
++#if U_ICU_VERSION_MAJOR_NUM >= 68 && USE(APPLE_INTERNAL_SDK)
++    // Use ualoc_canonicalForm AppleICU SPI, which can perform mapping of aliases.
++    // ICU-21506 is a bug upstreaming this SPI to ICU.
++    // https://unicode-org.atlassian.net/browse/ICU-21506
++    auto status = callBufferProducingFunction(ualoc_canonicalForm, localeID, buffer);
++    if (U_FAILURE(status))
++        return std::nullopt;
++    return buffer;
++#else
++    auto status = callBufferProducingFunction(uloc_canonicalize, localeID, buffer);
++    if (U_FAILURE(status))
++        return std::nullopt;
++    return buffer;
++#endif
++}
++
++} // namespace JSC
++
++WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
++#endif
+diff --git a/Source/JavaScriptCore/runtime/SwiftLanguageTag.mm b/Source/JavaScriptCore/runtime/SwiftLanguageTag.mm
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/runtime/SwiftLanguageTag.mm
+@@ -0,0 +1,41 @@
++/*
++ * Copyright (C) 2015 Andy VanWagoner (andy@vanwagoner.family)
++ * Copyright (C) 2015 Sukolsak Sakshuwong (sukolsak@gmail.com)
++ * Copyright (C) 2016-2023 Apple Inc. All rights reserved.
++ * Copyright (C) 2020 Sony Interactive Entertainment Inc.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. AND ITS CONTRIBUTORS ``AS IS''
++ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
++ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL APPLE INC. OR ITS CONTRIBUTORS
++ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
++ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
++ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
++ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
++ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
++ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
++ * THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#import "config.h"
++#import "IntlObject.h"
++#import "JavaSwiftCoreWebKit-Swift.h"
++#import <wtf/RetainPtr.h>
++
++namespace JSC {
++
++bool isStructurallyValidLanguageTag(StringView tag)
++{
++    return !tag.isEmpty() && [WebJavaSwiftCoreLanguageTag isStructurallyValid:tag.toString().createNSString().get()];
++}
++
++} // namespace JSC
+diff --git a/Source/JavaScriptCore/runtime/IntlObject.h b/Source/JavaScriptCore/runtime/IntlObject.h
+--- a/Source/JavaScriptCore/runtime/IntlObject.h
++++ b/Source/JavaScriptCore/runtime/IntlObject.h
+@@ -179,8 +179,9 @@
+ String intlStringOption(JSGlobalObject*, JSObject* options, PropertyName, std::initializer_list<ASCIILiteral> values, ASCIILiteral notFound, ASCIILiteral fallback);
+ unsigned intlNumberOption(JSGlobalObject*, JSObject* options, PropertyName, unsigned minimum, unsigned maximum, unsigned fallback);
+ unsigned intlDefaultNumberOption(JSGlobalObject*, JSValue, PropertyName, unsigned minimum, unsigned maximum, unsigned fallback);
+-Vector<char, 32> localeIDBufferForLanguageTagWithNullTerminator(const CString&);
+-String languageTagForLocaleID(const char*, bool isImmortal = false);
++JS_EXPORT_PRIVATE Vector<StringView> unicodeExtensionComponents(StringView);
++JS_EXPORT_PRIVATE Vector<char, 32> localeIDBufferForLanguageTagWithNullTerminator(const CString&);
++JS_EXPORT_PRIVATE String languageTagForLocaleID(const char*, bool isImmortal = false);
+ Vector<String> canonicalizeLocaleList(JSGlobalObject*, JSValue locales);
+ 
+ using ResolveLocaleOptions = std::array<std::optional<String>, numberOfRelevantExtensionKeys>;
+@@ -201,7 +202,7 @@
+ String defaultNumberingSystemForLocale(const String& dataLocale);
+ String defaultCalendarForLocale(const String& dataLocale);
+ 
+-Vector<char, 32> canonicalizeUnicodeExtensionsAfterICULocaleCanonicalization(Vector<char, 32>&&);
++JS_EXPORT_PRIVATE Vector<char, 32> canonicalizeUnicodeExtensionsAfterICULocaleCanonicalization(Vector<char, 32>&&);
+ 
+ bool isUnicodeLocaleIdentifierType(StringView);
+ 
+@@ -211,12 +212,12 @@
+ bool NODELETE isUnicodeVariantSubtag(StringView);
+ bool isUnicodeLanguageId(StringView);
+ JS_EXPORT_PRIVATE bool isStructurallyValidLanguageTag(StringView);
+-String canonicalizeUnicodeLocaleID(const CString& languageTag);
++JS_EXPORT_PRIVATE String canonicalizeUnicodeLocaleID(const CString& languageTag);
+ JS_EXPORT_PRIVATE String canonicalizeUnicodeLocaleID(const StringView);
+ 
+ bool NODELETE isWellFormedCurrencyCode(StringView);
+ 
+-std::optional<Vector<char, 32>> canonicalizeLocaleIDWithoutNullTerminator(const char* localeID);
++JS_EXPORT_PRIVATE std::optional<Vector<char, 32>> canonicalizeLocaleIDWithoutNullTerminator(const char* localeID);
+ 
+ struct UFieldPositionIteratorDeleter {
+     void operator()(UFieldPositionIterator*) const;
+diff --git a/Source/JavaScriptCore/Sources.txt b/Source/JavaScriptCore/Sources.txt
+--- a/Source/JavaScriptCore/Sources.txt
++++ b/Source/JavaScriptCore/Sources.txt
+@@ -856,6 +856,7 @@
+ runtime/IntlListFormatConstructor.cpp
+ runtime/IntlListFormatPrototype.cpp
+ runtime/IntlLocale.cpp
++runtime/IntlLocaleCanonicalization.cpp @no-unify
+ runtime/IntlLocaleConstructor.cpp
+ runtime/IntlLocalePrototype.cpp
+ runtime/IntlNumberFormat.cpp @no-unify // Confine U_HIDE_DRAFT_API's effect in this file.
+diff --git a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+--- a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
++++ b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+@@ -13,4 +13,4 @@
+ GCC_PREPROCESSOR_DEFINITIONS = $(inherited) BUILDING_JavaScriptCore=1 BUILDING_JAVASWIFTCORE_RUNTIME=1;
+ JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
+ HEADER_SEARCH_PATHS = "$(JAVASWIFTCORE_BUILD_DIR)" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore" "$(SRCROOT)/yarr" "$(SRCROOT)/inspector" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector" "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol" $(inherited);
+-OTHER_LDFLAGS = $(inherited) -force_load "$(JAVASWIFTCORE_BUILD_DIR)/libJavaSwiftCoreRuntime.a" -lWebKitSupport -framework Foundation -lc++ -L"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx" -L/usr/lib/swift;
++OTHER_LDFLAGS = $(inherited) -force_load "$(JAVASWIFTCORE_BUILD_DIR)/libJavaSwiftCoreRuntime.a" -lWebKitSupport -licucore -framework Foundation -lc++ -L"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx" -L/usr/lib/swift;
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -96,6 +96,8 @@
+ 
+ /* Begin PBXBuildFile section */
+ 		4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A5350560000000000000001 /* SwiftImmediateValues.mm */; };
++		4A534C470000000000000002 /* IntlLocaleCanonicalization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */; };
++		4A534C470000000000000012 /* SwiftLanguageTag.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A534C470000000000000011 /* SwiftLanguageTag.mm */; };
+ 		4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53534E0000000000000001 /* SwiftStringNumber.mm */; };
+ 		4A53434C0000000000000001 /* JSClassRef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1440FCE20A51E46B0005F061 /* JSClassRef.cpp */; };
+ 		4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53574D0000000000000001 /* SwiftImportMap.mm */; };
+@@ -2112,6 +2114,7 @@
+ 		E3711992253FA87F00BA69A0 /* Gate.h in Headers */ = {isa = PBXBuildFile; fileRef = E3711991253FA87E00BA69A0 /* Gate.h */; settings = {ATTRIBUTES = (Private, ); }; };
+ 		E374166E26912BC700C80789 /* ObjectConstructorInlines.h in Headers */ = {isa = PBXBuildFile; fileRef = E374166D26912BC700C80789 /* ObjectConstructorInlines.h */; };
+ 		E3750CC82502E87E006A0AAB /* IntlDateTimeFormatInlines.h in Headers */ = {isa = PBXBuildFile; fileRef = E3750CC72502E87E006A0AAB /* IntlDateTimeFormatInlines.h */; };
++		4A534C470000000000000003 /* IntlLocaleCanonicalization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */; };
+ 		E378DC8D2727629400427B0B /* IntlNumberFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1D792F61B43864B004516F5 /* IntlNumberFormat.cpp */; };
+ 		E379006628F8F4E100206FD8 /* DFGValidateUnlinked.h in Headers */ = {isa = PBXBuildFile; fileRef = E379006428F8F4E100206FD8 /* DFGValidateUnlinked.h */; };
+ 		E3794E761B77EB97005543AE /* ModuleAnalyzer.h in Headers */ = {isa = PBXBuildFile; fileRef = E3794E741B77EB97005543AE /* ModuleAnalyzer.h */; };
+@@ -2915,6 +2918,8 @@
+ 
+ /* Begin PBXFileReference section */
+ 		4A5350560000000000000001 /* SwiftImmediateValues.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = API/SwiftImmediateValues.mm; sourceTree = SOURCE_ROOT; };
++		4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = runtime/IntlLocaleCanonicalization.cpp; sourceTree = SOURCE_ROOT; };
++		4A534C470000000000000011 /* SwiftLanguageTag.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftLanguageTag.mm; sourceTree = SOURCE_ROOT; };
+ 		4A53534E0000000000000001 /* SwiftStringNumber.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftStringNumber.mm; sourceTree = SOURCE_ROOT; };
+ 		4A53574D0000000000000001 /* SwiftImportMap.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftImportMap.mm; sourceTree = SOURCE_ROOT; };
+ 		000BEAF0DF604481AF6AB68C /* ModuleScopeData.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ModuleScopeData.h; sourceTree = "<group>"; };
+@@ -6914,6 +6919,8 @@
+ 				077B972F2FD2BBE10042BC77 /* JavaScriptCore.swift */,
+ 				4A5352490000000000000080 /* JSRemoteInspectorPolicy.cpp */,
+ 				4A5350560000000000000001 /* SwiftImmediateValues.mm */,
++				4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */,
++				4A534C470000000000000011 /* SwiftLanguageTag.mm */,
+ 				4A53534E0000000000000001 /* SwiftStringNumber.mm */,
+ 				4A53574D0000000000000001 /* SwiftImportMap.mm */,
+ 				4A5350430000000000000003 /* BrowserProcessConfiguration.cpp */,
+@@ -14405,6 +14412,7 @@
+ 				E399AEC32559457F00B78485 /* IntlDateTimeFormat.cpp in Sources */,
+ 				E32E1B3128DA8C7A00FCB571 /* IntlDurationFormat.cpp in Sources */,
+ 				E366441E254409B30001876F /* IntlListFormat.cpp in Sources */,
++				4A534C470000000000000003 /* IntlLocaleCanonicalization.cpp in Sources */,
+ 				E378DC8D2727629400427B0B /* IntlNumberFormat.cpp in Sources */,
+ 				E30873E7272559410053B601 /* IntlPluralRules.cpp in Sources */,
+ 				A3EE8543262514B000FC9B8D /* IntlWorkaround.cpp in Sources */,
+@@ -14683,7 +14691,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */, 4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
++			files = (4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */, 4A534C470000000000000002 /* IntlLocaleCanonicalization.cpp in Sources */, 4A534C470000000000000012 /* SwiftLanguageTag.mm in Sources */, 4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ 		4A5350430000000000000005 /* Sources */ = {

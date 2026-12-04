@@ -1,0 +1,16 @@
+{
+  "previous_complete_language_stage": "validated",
+  "preceding_candidate": "integrated",
+  "merged_sources": [
+    "Sources/Interpreter/BinaryIntrinsics.swift",
+    "Sources/Interpreter/BinaryStorage.swift",
+    "Sources/Interpreter/Interpreter.swift",
+    "Sources/Interpreter/Parser.swift",
+    "Sources/Interpreter/WebKitDocumentRealm.swift",
+    "Tests/Runner/test_jsc_shell.py"
+  ],
+  "workspace_source_differences_at_promotion": [
+    "Sources/Interpreter/WebKitDocumentRealm.swift"
+  ],
+  "actually_tested_executable_sha256": "85aff254c610f95299a927ab6acb1f9221384a0d8941c0401f3a2bb32b46ff8e"
+}

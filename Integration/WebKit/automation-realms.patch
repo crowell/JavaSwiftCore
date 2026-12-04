@@ -1,0 +1,183 @@
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.h
+@@ -39,6 +39,7 @@
+ 
+ #if ENABLE(WEBDRIVER_BIDI)
+ #include "IdentifierTypes.h"
++#include <WebCore/NodeIdentifier.h>
+ #include <JavaScriptCore/ConsoleMessage.h>
+ #include <WebCore/AutomationInstrumentation.h>
+ #endif
+@@ -72,6 +73,9 @@
+     String sessionIdentifier() const { return m_sessionIdentifier; }
+ 
+     void didClearWindowObjectForFrame(WebFrame&);
++#if PLATFORM(MAC) && ENABLE(WEBDRIVER_BIDI)
++    bool ensureJavaSwiftCoreRealmForFrame(WebFrame&);
++#endif
+     void willDestroyGlobalObjectForFrame(WebCore::FrameIdentifier);
+ 
+     struct JSCallbackIdentifierType { };
+@@ -123,6 +127,11 @@
+     HashMap<WebCore::FrameIdentifier, HashMap<JSCallbackIdentifier, CompletionHandler<void(String&&, String&&)>>> m_webFramePendingEvaluateJavaScriptCallbacksMap;
+     HashMap<WebCore::FrameIdentifier, Ref<WebAutomationDOMWindowObserver>> m_frameObservers;
+ #if ENABLE(WEBDRIVER_BIDI)
++    void sendRealmCreated(WebCore::FrameIdentifier, const WebCore::SecurityOriginData&);
++    void sendRealmDestroyed(WebCore::FrameIdentifier);
++#if PLATFORM(MAC)
++    HashMap<WebCore::FrameIdentifier, WebCore::NodeIdentifier> m_swiftRealmDocuments;
++#endif
+     HashMap<WebCore::FrameIdentifier, RealmIdentifier> m_frameToRealmIdentifier;
+ #endif
+ };
+diff --git a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
+--- a/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
++++ b/Source/WebKit/WebProcess/Automation/WebAutomationSessionProxy.cpp
+@@ -405,18 +405,28 @@
+         return;
+ 
+     auto frameID = frame.frameID();
+-    m_frameObservers.set(frameID, WebAutomationDOMWindowObserver::create(*window, [this, protectedThis = Ref { *this }, frameID] (WebAutomationDOMWindowObserver&) {
+-        willDestroyGlobalObjectForFrame(frameID);
++    m_frameObservers.set(frameID, WebAutomationDOMWindowObserver::create(*window, [frameID] (WebAutomationDOMWindowObserver& observer) {
++        if (RefPtr session = WebProcess::singleton().automationSessionProxy(); session && session->m_frameObservers.get(frameID) == &observer)
++            session->willDestroyGlobalObjectForFrame(frameID);
+     }));
+ }
+ 
+ void WebAutomationSessionProxy::didClearWindowObjectForFrame(WebFrame& frame)
+ {
++#if PLATFORM(MAC) && ENABLE(WEBDRIVER_BIDI)
++    // An embedder can request a native window wrapper for a live Swift document.
++    if (m_swiftRealmDocuments.contains(frame.frameID()))
++        return;
++#endif
+     willDestroyGlobalObjectForFrame(frame.frameID());
+ }
+ 
+ void WebAutomationSessionProxy::willDestroyGlobalObjectForFrame(WebCore::FrameIdentifier frameID)
+ {
++#if PLATFORM(MAC) && ENABLE(WEBDRIVER_BIDI)
++    if (m_swiftRealmDocuments.remove(frameID))
++        sendRealmDestroyed(frameID);
++#endif
+     // The observer is no longer needed, let it become GC'd and unregister itself from LocalDOMWindow.
+     if (m_frameObservers.contains(frameID))
+         m_frameObservers.remove(frameID);
+@@ -512,17 +522,19 @@
+     if (!window || !window->frame())
+         return completionHandler({ }, Inspector::Protocol::AutomationHelpers::getEnumConstantValue(Inspector::Protocol::Automation::ErrorMessage::FrameNotFound));
+ 
++#if PLATFORM(MAC) && ENABLE(WEBDRIVER_BIDI)
++    bool useSwift = ensureJavaSwiftCoreRealmForFrame(*frame);
++#endif
+     auto frameID = frame->frameID();
+     auto callbackID = JSCallbackIdentifier::generate();
+     auto result = m_webFramePendingEvaluateJavaScriptCallbacksMap.ensure(frameID, [] { return HashMap<JSCallbackIdentifier, CompletionHandler<void(String&&, String&&)>> { }; });
+     result.iterator->value.set(callbackID, WTF::move(completionHandler));
+ 
+-#if PLATFORM(MAC)
+-    if (RefPtr document = coreLocalFrame->document(); document && document->usesJavaSwiftCoreForPageScripts()) {
+-        // Swift documents can navigate without creating or clearing a JSC window object.
+-        ensureObserverForFrame(*frame);
+-        WebCore::UserGestureIndicator gestureIndicator { std::nullopt, document.get() };
+-        WebCore::ScriptController::evaluateWebDriverBiDiWithJavaSwiftCore(*document, StringImpl::createWithoutCopying(WebAutomationSessionProxyScriptSource), expression, awaitPromise, maxObjectDepth, callbackTimeout.value_or(-1), [frameID, callbackID](const String& result, const String& errorName) {
++#if PLATFORM(MAC) && ENABLE(WEBDRIVER_BIDI)
++    if (useSwift) {
++        Ref document = *coreLocalFrame->document();
++        WebCore::UserGestureIndicator gestureIndicator { std::nullopt, document.ptr() };
++        WebCore::ScriptController::evaluateWebDriverBiDiWithJavaSwiftCore(document.get(), StringImpl::createWithoutCopying(WebAutomationSessionProxyScriptSource), expression, awaitPromise, maxObjectDepth, callbackTimeout.value_or(-1), [frameID, callbackID](const String& result, const String& errorName) {
+             if (RefPtr session = WebProcess::singleton().automationSessionProxy()) {
+                 String errorType;
+                 if (!errorName.isNull())
+@@ -1183,6 +1195,15 @@
+     if (!frame)
+         return;
+ 
++#if PLATFORM(MAC)
++    if (ensureJavaSwiftCoreRealmForFrame(*frame))
++        return;
++#endif
++    sendRealmCreated(frameID, origin);
++}
++
++void WebAutomationSessionProxy::sendRealmCreated(WebCore::FrameIdentifier frameID, const WebCore::SecurityOriginData& origin)
++{
+     auto realmIdentifier = RealmIdentifier::generate();
+     m_frameToRealmIdentifier.set(frameID, realmIdentifier);
+ 
+@@ -1195,6 +1216,15 @@
+     if (!frame)
+         return;
+ 
++#if PLATFORM(MAC)
++    if (m_swiftRealmDocuments.contains(frameID))
++        return;
++#endif
++    sendRealmDestroyed(frameID);
++}
++
++void WebAutomationSessionProxy::sendRealmDestroyed(WebCore::FrameIdentifier frameID)
++{
+     auto it = m_frameToRealmIdentifier.find(frameID);
+     if (it == m_frameToRealmIdentifier.end())
+         return;
+@@ -1204,6 +1234,30 @@
+ 
+     protect(WebProcess::singleton().parentProcessConnection())->send(Messages::WebAutomationSession::ScriptRealmDestroyed(frameID, realmIdentifier), 0);
+ }
++
++#if PLATFORM(MAC)
++bool WebAutomationSessionProxy::ensureJavaSwiftCoreRealmForFrame(WebFrame& frame)
++{
++    RefPtr coreFrame = frame.coreLocalFrame();
++    RefPtr document = coreFrame ? coreFrame->document() : nullptr;
++    if (!document || !document->usesJavaSwiftCoreForPageScripts())
++        return false;
++
++    auto frameID = frame.frameID();
++    auto identifier = document->nodeIdentifier();
++    auto existing = m_swiftRealmDocuments.find(frameID);
++    if (existing != m_swiftRealmDocuments.end()) {
++        if (existing->value == identifier)
++            return true;
++        willDestroyGlobalObjectForFrame(frameID);
++    }
++
++    m_swiftRealmDocuments.add(frameID, identifier);
++    ensureObserverForFrame(frame);
++    sendRealmCreated(frameID, document->securityOrigin().data());
++    return true;
++}
++#endif
+ 
+ void WebAutomationSessionProxy::ensureRealmForInitialEmptyDocument(WebCore::PageIdentifier pageID)
+ {
+@@ -1215,6 +1269,11 @@
+     RefPtr coreFrame = frame->coreLocalFrame();
+     if (!coreFrame)
+         return;
++
++#if PLATFORM(MAC)
++    if (ensureJavaSwiftCoreRealmForFrame(*frame))
++        return;
++#endif
+ 
+     // FIXME: Eager JSWindowProxy creation for BiDi compliance makes automation tooling invasive by
+     // forcing JSGlobalObject materialization earlier than WebKit's lazy architecture would naturally.
+diff --git a/Source/WebKit/WebProcess/WebCoreSupport/WebLocalFrameLoaderClient.cpp b/Source/WebKit/WebProcess/WebCoreSupport/WebLocalFrameLoaderClient.cpp
+--- a/Source/WebKit/WebProcess/WebCoreSupport/WebLocalFrameLoaderClient.cpp
++++ b/Source/WebKit/WebProcess/WebCoreSupport/WebLocalFrameLoaderClient.cpp
+@@ -652,6 +652,11 @@
+ 
+     frame->commitProvisionalFrame();
+ 
++#if PLATFORM(MAC) && ENABLE(WEBDRIVER_BIDI)
++    if (RefPtr automation = WebProcess::singleton().automationSessionProxy())
++        automation->ensureJavaSwiftCoreRealmForFrame(frame);
++#endif
++
+     // Notify the bundle client.
+     webPage->injectedBundleLoaderClient().didCommitLoadForFrame(*webPage, m_frame, userData);
+ 

@@ -1,0 +1,187 @@
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -1210,6 +1210,8 @@
+     WEBCORE_EXPORT void setTitle(String&&);
+ #if PLATFORM(MAC)
+     WEBCORE_EXPORT bool usesJavaSwiftCoreForPageScripts();
++    WEBCORE_EXPORT static size_t javaSwiftCoreObjectCount();
++    static void collectJavaSwiftCoreDocumentHeaps();
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealmForMicrotasks();
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm(DOMWrapperWorld* = nullptr);
+     DOMWrapperWorld* javaSwiftCoreWorldForRealm(WebJavaSwiftCoreDocumentRealm *) const;
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -970,6 +970,33 @@
+     }]);
+ }
+ 
++size_t Document::javaSwiftCoreObjectCount()
++{
++    ASSERT(isMainThread());
++    size_t count = 0;
++    for (auto& document : allDocuments()) {
++        count += [document->m_javaSwiftCoreRealm liveObjectCount];
++        for (auto& realm : document->m_isolatedJavaSwiftCoreRealms.values())
++            count += [realm liveObjectCount];
++    }
++    return count;
++}
++
++void Document::collectJavaSwiftCoreDocumentHeaps()
++{
++    ASSERT(isMainThread());
++    // Sweeping a DOM wrapper can release a Document and change the document map.
++    Vector<RetainPtr<WebJavaSwiftCoreDocumentRealm>> realms;
++    for (auto& document : allDocuments()) {
++        if (document->m_javaSwiftCoreRealm)
++            realms.append(document->m_javaSwiftCoreRealm);
++        for (auto& realm : document->m_isolatedJavaSwiftCoreRealms.values())
++            realms.append(realm);
++    }
++    for (auto& realm : realms)
++        [realm collectGarbage];
++}
++
+ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealmForMicrotasks()
+ {
+     if (!m_javaSwiftCoreRealm)
+diff --git a/Source/WebCore/bindings/js/GarbageCollectionController.h b/Source/WebCore/bindings/js/GarbageCollectionController.h
+--- a/Source/WebCore/bindings/js/GarbageCollectionController.h
++++ b/Source/WebCore/bindings/js/GarbageCollectionController.h
+@@ -66,6 +66,9 @@
+ 
+     void gcTimerFired();
+     Timer m_GCTimer;
++#if PLATFORM(MAC)
++    Timer m_javaSwiftCoreGCTimer;
++#endif
+ };
+ 
+ } // namespace WebCore
+diff --git a/Source/WebCore/bindings/js/GarbageCollectionController.cpp b/Source/WebCore/bindings/js/GarbageCollectionController.cpp
+--- a/Source/WebCore/bindings/js/GarbageCollectionController.cpp
++++ b/Source/WebCore/bindings/js/GarbageCollectionController.cpp
+@@ -27,6 +27,7 @@
+ #include "GarbageCollectionController.h"
+ 
+ #include "CommonVM.h"
++#include "Document.h"
+ #include "JSHTMLDocument.h"
+ #include "Location.h"
+ #include "WorkerGlobalScope.h"
+@@ -56,6 +57,9 @@
+ 
+ GarbageCollectionController::GarbageCollectionController()
+     : m_GCTimer(*this, &GarbageCollectionController::gcTimerFired)
++#if PLATFORM(MAC)
++    , m_javaSwiftCoreGCTimer([] { Document::collectJavaSwiftCoreDocumentHeaps(); })
++#endif
+ {
+     static std::once_flag onceFlag;
+     std::call_once(onceFlag, [] {
+@@ -67,6 +71,10 @@
+ 
+ void GarbageCollectionController::garbageCollectSoon()
+ {
++#if PLATFORM(MAC)
++    if (!m_javaSwiftCoreGCTimer.isActive() && Document::javaSwiftCoreObjectCount())
++        m_javaSwiftCoreGCTimer.startOneShot(0_s);
++#endif
+     if (auto* vm = commonVMOrNull()) {
+         JSLockHolder lock(*vm);
+         vm->heap.reportAbandonedObjectGraph();
+@@ -81,6 +89,10 @@
+ 
+ void GarbageCollectionController::gcTimerFired()
+ {
++#if PLATFORM(MAC)
++    m_javaSwiftCoreGCTimer.stop();
++    Document::collectJavaSwiftCoreDocumentHeaps();
++#endif
+     if (auto* vm = commonVMOrNull()) {
+         JSLockHolder lock(*vm);
+         vm->heap.collectNow(Async, CollectionScope::Full);
+@@ -89,18 +101,30 @@
+ 
+ void GarbageCollectionController::garbageCollectNow()
+ {
+-    JSLockHolder lock(commonVM());
+-    if (!commonVM().heap.currentThreadIsDoingGCWork()) {
+-        commonVM().heap.collectNow(Sync, CollectionScope::Full);
+-        WTF::releaseFastMallocFreeMemory();
++#if PLATFORM(MAC)
++    m_javaSwiftCoreGCTimer.stop();
++    Document::collectJavaSwiftCoreDocumentHeaps();
++#endif
++    if (auto* vm = commonVMOrNull()) {
++        JSLockHolder lock(*vm);
++        if (vm->heap.currentThreadIsDoingGCWork())
++            return;
++        vm->heap.collectNow(Sync, CollectionScope::Full);
+     }
++    WTF::releaseFastMallocFreeMemory();
+ }
+ 
+ void GarbageCollectionController::garbageCollectNowIfNotDoneRecently()
+ {
+-    JSLockHolder lock(commonVM());
+-    if (!commonVM().heap.currentThreadIsDoingGCWork())
+-        commonVM().heap.collectNowFullIfNotDoneRecently(Async);
++#if PLATFORM(MAC)
++    if (!m_javaSwiftCoreGCTimer.isActive() && Document::javaSwiftCoreObjectCount())
++        m_javaSwiftCoreGCTimer.startOneShot(0_s);
++#endif
++    if (auto* vm = commonVMOrNull()) {
++        JSLockHolder lock(*vm);
++        if (!vm->heap.currentThreadIsDoingGCWork())
++            vm->heap.collectNowFullIfNotDoneRecently(Async);
++    }
+ }
+ 
+ void GarbageCollectionController::setJavaScriptGarbageCollectorTimerEnabled(bool enable)
+@@ -110,14 +134,18 @@
+ 
+ void GarbageCollectionController::deleteAllCode(DeleteAllCodeEffort effort)
+ {
+-    JSLockHolder lock(commonVM());
+-    commonVM().deleteAllCode(effort);
++    if (auto* vm = commonVMOrNull()) {
++        JSLockHolder lock(*vm);
++        vm->deleteAllCode(effort);
++    }
+ }
+ 
+ void GarbageCollectionController::deleteAllLinkedCode(DeleteAllCodeEffort effort)
+ {
+-    JSLockHolder lock(commonVM());
+-    commonVM().deleteAllLinkedCode(effort);
++    if (auto* vm = commonVMOrNull()) {
++        JSLockHolder lock(*vm);
++        vm->deleteAllLinkedCode(effort);
++    }
+ }
+ 
+ void GarbageCollectionController::dumpHeapForVM(VM& vm)
+diff --git a/Source/WebKit/WebProcess/InjectedBundle/InjectedBundle.cpp b/Source/WebKit/WebProcess/InjectedBundle/InjectedBundle.cpp
+--- a/Source/WebKit/WebProcess/InjectedBundle/InjectedBundle.cpp
++++ b/Source/WebKit/WebProcess/InjectedBundle/InjectedBundle.cpp
+@@ -222,8 +222,15 @@
+ 
+ size_t InjectedBundle::javaScriptObjectsCount()
+ {
+-    JSC::JSLockHolder lock(commonVM());
+-    return commonVM().heap.objectCount();
++    size_t count = 0;
++#if PLATFORM(MAC)
++    count = Document::javaSwiftCoreObjectCount();
++#endif
++    if (auto* vm = commonVMOrNull()) {
++        JSC::JSLockHolder lock(*vm);
++        count += vm->heap.objectCount();
++    }
++    return count;
+ }
+ 
+ void InjectedBundle::reportException(JSContextRef context, JSValueRef exception)

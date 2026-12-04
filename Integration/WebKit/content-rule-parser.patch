@@ -1,0 +1,137 @@
+diff --git a/Source/WebCore/contentextensions/ContentRuleRegex.h b/Source/WebCore/contentextensions/ContentRuleRegex.h
+--- a/Source/WebCore/contentextensions/ContentRuleRegex.h
++++ b/Source/WebCore/contentextensions/ContentRuleRegex.h
+@@ -1,10 +1,18 @@
+ #pragma once
+ 
++#include <wtf/Function.h>
+ #include <wtf/Vector.h>
+ #include <wtf/text/WTFString.h>
+ 
+ namespace WebCore::ContentExtensions {
+ 
++enum class ContentRuleToken : uint8_t {
++    Character, Dot, BeginClass, ClassRange, BeginGroup, EndGroup, Start, End,
++    Optional, Star, Plus, UnsupportedClass, UnsupportedClassMember, UnsupportedGroup,
++    BackReference, WordBoundary, Disjunction, InvalidQuantifier, NonASCII
++};
++bool parseContentRulePattern(StringView, NOESCAPE const Function<void(ContentRuleToken, uint32_t, uint32_t)>&);
++
+ std::optional<Vector<String>> contentRuleRegexCaptures(const String& pattern, const String& subject);
+ 
+ }
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -449,6 +449,33 @@
+ #if ENABLE(CONTENT_EXTENSIONS)
+ namespace ContentExtensions {
+ 
++bool parseContentRulePattern(StringView pattern, NOESCAPE const Function<void(ContentRuleToken, uint32_t, uint32_t)>& emit)
++{
++    return [WebJavaSwiftCoreRegularExpression parseContentRule:pattern.toString().createNSString().get() emit:^(WebJavaSwiftCoreFilterToken token, uint32_t first, uint32_t last) {
++        switch (token) {
++        case WebJavaSwiftCoreFilterTokenCharacter: return emit(ContentRuleToken::Character, first, last);
++        case WebJavaSwiftCoreFilterTokenDot: return emit(ContentRuleToken::Dot, first, last);
++        case WebJavaSwiftCoreFilterTokenBeginClass: return emit(ContentRuleToken::BeginClass, first, last);
++        case WebJavaSwiftCoreFilterTokenClassRange: return emit(ContentRuleToken::ClassRange, first, last);
++        case WebJavaSwiftCoreFilterTokenBeginGroup: return emit(ContentRuleToken::BeginGroup, first, last);
++        case WebJavaSwiftCoreFilterTokenEndGroup: return emit(ContentRuleToken::EndGroup, first, last);
++        case WebJavaSwiftCoreFilterTokenStart: return emit(ContentRuleToken::Start, first, last);
++        case WebJavaSwiftCoreFilterTokenEnd: return emit(ContentRuleToken::End, first, last);
++        case WebJavaSwiftCoreFilterTokenOptional: return emit(ContentRuleToken::Optional, first, last);
++        case WebJavaSwiftCoreFilterTokenStar: return emit(ContentRuleToken::Star, first, last);
++        case WebJavaSwiftCoreFilterTokenPlus: return emit(ContentRuleToken::Plus, first, last);
++        case WebJavaSwiftCoreFilterTokenUnsupportedClass: return emit(ContentRuleToken::UnsupportedClass, first, last);
++        case WebJavaSwiftCoreFilterTokenUnsupportedClassMember: return emit(ContentRuleToken::UnsupportedClassMember, first, last);
++        case WebJavaSwiftCoreFilterTokenUnsupportedGroup: return emit(ContentRuleToken::UnsupportedGroup, first, last);
++        case WebJavaSwiftCoreFilterTokenBackReference: return emit(ContentRuleToken::BackReference, first, last);
++        case WebJavaSwiftCoreFilterTokenWordBoundary: return emit(ContentRuleToken::WordBoundary, first, last);
++        case WebJavaSwiftCoreFilterTokenDisjunction: return emit(ContentRuleToken::Disjunction, first, last);
++        case WebJavaSwiftCoreFilterTokenInvalidQuantifier: return emit(ContentRuleToken::InvalidQuantifier, first, last);
++        case WebJavaSwiftCoreFilterTokenNonASCII: return emit(ContentRuleToken::NonASCII, first, last);
++        }
++    }];
++}
++
+ std::optional<Vector<String>> contentRuleRegexCaptures(const String& pattern, const String& subject)
+ {
+     RetainPtr expression = adoptNS([[WebJavaSwiftCoreRegularExpression alloc] initWithPattern:pattern.createNSString().get() flags:@"" entireInput:NO]);
+diff --git a/Source/WebCore/contentextensions/URLFilterParser.cpp b/Source/WebCore/contentextensions/URLFilterParser.cpp
+--- a/Source/WebCore/contentextensions/URLFilterParser.cpp
++++ b/Source/WebCore/contentextensions/URLFilterParser.cpp
+@@ -25,6 +25,9 @@
+ 
+ #include "config.h"
+ #include "URLFilterParser.h"
++#if PLATFORM(MAC)
++#include "ContentRuleRegex.h"
++#endif
+ 
+ #if ENABLE(CONTENT_EXTENSIONS)
+ 
+@@ -45,6 +48,37 @@
+         , m_parseStatus(URLFilterParser::Ok)
+     {
+     }
++
++#if PLATFORM(MAC)
++    void consume(ContentRuleToken token, uint32_t first, uint32_t last)
++    {
++        switch (token) {
++        case ContentRuleToken::Character: return atomPatternCharacter(first, false);
++        case ContentRuleToken::Dot: return atomBuiltInCharacterClass(JSC::Yarr::BuiltInCharacterClassID::DotClassID, false);
++        case ContentRuleToken::BeginClass: return atomCharacterClassBegin(first);
++        case ContentRuleToken::ClassRange:
++            ASSERT(last < 128);
++            for (auto character = first; character <= last; ++character)
++                atomCharacterClassAtom(character);
++            return;
++        case ContentRuleToken::BeginGroup: return atomParenthesesSubpatternBegin();
++        case ContentRuleToken::EndGroup: return atomParenthesesEnd();
++        case ContentRuleToken::Start: return assertionBOL();
++        case ContentRuleToken::End: return assertionEOL();
++        case ContentRuleToken::Optional: return quantifyAtom(0, 1, true);
++        case ContentRuleToken::Star: return quantifyAtom(0, JSC::Yarr::quantifyInfinite, true);
++        case ContentRuleToken::Plus: return quantifyAtom(1, JSC::Yarr::quantifyInfinite, true);
++        case ContentRuleToken::UnsupportedClass: return atomBuiltInCharacterClass(JSC::Yarr::BuiltInCharacterClassID::DigitClassID, false);
++        case ContentRuleToken::UnsupportedClassMember: return fail(URLFilterParser::AtomCharacter);
++        case ContentRuleToken::UnsupportedGroup: return fail(URLFilterParser::Group);
++        case ContentRuleToken::BackReference: return fail(URLFilterParser::BackReference);
++        case ContentRuleToken::WordBoundary: return fail(URLFilterParser::WordBoundary);
++        case ContentRuleToken::Disjunction: return fail(URLFilterParser::Disjunction);
++        case ContentRuleToken::InvalidQuantifier: return fail(URLFilterParser::InvalidQuantifier);
++        case ContentRuleToken::NonASCII: return fail(URLFilterParser::NonASCII);
++        }
++    }
++#endif
+ 
+     void finalize(uint64_t patternId, CombinedURLFilters& combinedURLFilters)
+     {
+@@ -387,17 +421,16 @@
+     if (pattern.isEmpty())
+         return EmptyPattern;
+ 
+-    ParseStatus status = Ok;
+     PatternParser patternParser(patternIsCaseSensitive);
+-    if (!JSC::Yarr::hasError(JSC::Yarr::parse(patternParser, pattern, JSC::Yarr::CompileMode::Legacy, 0, false)))
+-        patternParser.finalize(patternId, m_combinedURLFilters);
+-    else
+-        status = YarrError;
+-    
+-    if (status == Ok)
+-        status = patternParser.parseStatus();
+-
+-    return status;
++#if PLATFORM(MAC)
++    if (!parseContentRulePattern(pattern, [&](auto token, uint32_t first, uint32_t last) { patternParser.consume(token, first, last); }))
++        return YarrError;
++#else
++    if (JSC::Yarr::hasError(JSC::Yarr::parse(patternParser, pattern, JSC::Yarr::CompileMode::Legacy, 0, false)))
++        return YarrError;
++#endif
++    patternParser.finalize(patternId, m_combinedURLFilters);
++    return patternParser.parseStatus();
+ }
+ 
+ ASCIILiteral URLFilterParser::statusString(ParseStatus status)

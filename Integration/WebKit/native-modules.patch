@@ -1,0 +1,2936 @@
+diff --git a/Source/WebCore/animation/AnimationTimelinesController.cpp b/Source/WebCore/animation/AnimationTimelinesController.cpp
+index 167b22837..edc344619 100644
+--- a/Source/WebCore/animation/AnimationTimelinesController.cpp
++++ b/Source/WebCore/animation/AnimationTimelinesController.cpp
+@@ -214,7 +214,7 @@ void AnimationTimelinesController::updateAnimationsAndSendEvents(ReducedResoluti
+ 
+     // 3. Perform a microtask checkpoint.
+     Ref document = this->document();
+-    protect(document->eventLoop())->performMicrotaskCheckpoint(document->vm());
++    performDocumentMicrotaskCheckpoint(document.get());
+ 
+     if (RefPtr documentTimeline = m_document->existingTimeline()) {
+         // FIXME: pending animation events should be owned by this controller rather
+diff --git a/Source/WebCore/bindings/js/CachedModuleScriptLoader.cpp b/Source/WebCore/bindings/js/CachedModuleScriptLoader.cpp
+index 614a78201..5a360c9ae 100644
+--- a/Source/WebCore/bindings/js/CachedModuleScriptLoader.cpp
++++ b/Source/WebCore/bindings/js/CachedModuleScriptLoader.cpp
+@@ -40,13 +40,13 @@
+ 
+ namespace WebCore {
+ 
+-Ref<CachedModuleScriptLoader> CachedModuleScriptLoader::create(ModuleScriptLoaderClient& client, DeferredPromise& promise, CachedScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
++Ref<CachedModuleScriptLoader> CachedModuleScriptLoader::create(ModuleScriptLoaderClient& client, CachedScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
+ {
+-    return adoptRef(*new CachedModuleScriptLoader(client, promise, scriptFetcher, WTF::move(parameters)));
++    return adoptRef(*new CachedModuleScriptLoader(client, scriptFetcher, WTF::move(parameters)));
+ }
+ 
+-CachedModuleScriptLoader::CachedModuleScriptLoader(ModuleScriptLoaderClient& client, DeferredPromise& promise, CachedScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
+-    : ModuleScriptLoader(client, promise, scriptFetcher, WTF::move(parameters))
++CachedModuleScriptLoader::CachedModuleScriptLoader(ModuleScriptLoaderClient& client, CachedScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
++    : ModuleScriptLoader(client, scriptFetcher, WTF::move(parameters))
+ {
+ }
+ 
+@@ -60,7 +60,6 @@ CachedModuleScriptLoader::~CachedModuleScriptLoader()
+ 
+ bool CachedModuleScriptLoader::load(Document& document, URL&& sourceURL, std::optional<ServiceWorkersMode> serviceWorkersMode)
+ {
+-    ASSERT(m_promise);
+     ASSERT(!m_cachedScript);
+     String integrity = m_parameters ? m_parameters->integrity() : String { };
+     auto destination = m_parameters && m_parameters->type() == JSC::ScriptFetchParameters::Type::JSON ? FetchOptionsDestination::Json : FetchOptionsDestination::Script;
+@@ -78,11 +77,10 @@ void CachedModuleScriptLoader::notifyFinished(CachedResource& resource, const Ne
+ {
+     ASSERT_UNUSED(resource, &resource == m_cachedScript);
+     ASSERT(m_cachedScript);
+-    ASSERT(m_promise);
+ 
+     Ref<CachedModuleScriptLoader> protectedThis(*this);
+     if (m_client)
+-        m_client->notifyFinished(*this, WTF::move(m_sourceURL), m_promise.releaseNonNull());
++        m_client->notifyFinished(*this, WTF::move(m_sourceURL));
+ 
+     // Remove the client after calling notifyFinished to keep the data buffer in
+     // CachedResource alive while notifyFinished processes the resource.
+diff --git a/Source/WebCore/bindings/js/CachedModuleScriptLoader.h b/Source/WebCore/bindings/js/CachedModuleScriptLoader.h
+index b6faea518..1d3ad6113 100644
+--- a/Source/WebCore/bindings/js/CachedModuleScriptLoader.h
++++ b/Source/WebCore/bindings/js/CachedModuleScriptLoader.h
+@@ -47,7 +47,7 @@ class JSDOMGlobalObject;
+ 
+ class CachedModuleScriptLoader final : public ModuleScriptLoader, private CachedResourceClient {
+ public:
+-    static Ref<CachedModuleScriptLoader> create(ModuleScriptLoaderClient&, DeferredPromise&, CachedScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
++    static Ref<CachedModuleScriptLoader> create(ModuleScriptLoaderClient&, CachedScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
+ 
+     virtual ~CachedModuleScriptLoader();
+ 
+@@ -61,7 +61,7 @@ public:
+     CachedScriptFetcher& scriptFetcher() { return static_cast<CachedScriptFetcher&>(ModuleScriptLoader::scriptFetcher()); }
+ 
+ private:
+-    CachedModuleScriptLoader(ModuleScriptLoaderClient&, DeferredPromise&, CachedScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
++    CachedModuleScriptLoader(ModuleScriptLoaderClient&, CachedScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
+ 
+     bool isCachedModuleScriptLoader() const final { return true; }
+ 
+diff --git a/Source/WebCore/bindings/js/CommonVM.cpp b/Source/WebCore/bindings/js/CommonVM.cpp
+index 2673a0665..b122f1694 100644
+--- a/Source/WebCore/bindings/js/CommonVM.cpp
++++ b/Source/WebCore/bindings/js/CommonVM.cpp
+@@ -31,6 +31,7 @@
+ #include "LocalFrame.h"
+ #include "OpportunisticTaskScheduler.h"
+ #include "ScriptController.h"
++#include "UserGestureIndicator.h"
+ #include "WebCoreJSClientData.h"
+ #include <JavaScriptCore/EdenGCActivityCallback.h>
+ #include <JavaScriptCore/FullGCActivityCallback.h>
+@@ -50,6 +51,22 @@
+ namespace WebCore {
+ 
+ JSC::VM* g_commonVMOrNull;
++static bool globalConstRedeclarationShouldThrow = true;
++
++void setCommonVMGlobalConstRedeclarationShouldThrow(bool value)
++{
++    ASSERT(isMainThread());
++    globalConstRedeclarationShouldThrow = value;
++    if (auto* vm = commonVMOrNull())
++        vm->setGlobalConstRedeclarationShouldThrow(value);
++}
++
++RefPtr<UserGestureToken>& userGestureTokenBeforeVMCreation()
++{
++    ASSERT(isMainThread());
++    static NeverDestroyed<RefPtr<UserGestureToken>> token;
++    return token.get();
++}
+ 
+ JSC::VM& commonVMSlow()
+ {
+@@ -68,11 +85,13 @@ JSC::VM& commonVMSlow()
+ #endif
+ 
+     auto& vm = JSC::VM::create(JSC::HeapType::Large, runLoop).leakRef();
++    vm.setGlobalConstRedeclarationShouldThrow(globalConstRedeclarationShouldThrow);
+     vm.heap.setFullActivityCallback(OpportunisticTaskScheduler::FullGCActivityCallback::create(vm.heap));
+     vm.heap.setEdenActivityCallback(OpportunisticTaskScheduler::EdenGCActivityCallback::create(vm.heap));
+     vm.heap.disableStopIfNecessaryTimer(); // Because opportunistic task scheduler and GC timer exists, we do not need StopIfNecessaryTimer.
+ 
+     g_commonVMOrNull = &vm;
++    vm.setCrossTaskToken(WTF::move(userGestureTokenBeforeVMCreation()));
+ 
+     vm.heap.acquireAccess(); // At any time, we may do things that affect the GC.
+ 
+@@ -89,9 +108,11 @@ JSC::VM& commonVMSlow()
+ 
+ LocalFrame* lexicalFrameFromCommonVM()
+ {
+-    JSC::VM& vm = commonVM();
+-    if (auto* topCallFrame = vm.topCallFrame) {
+-        if (auto* globalObject = downcast<JSDOMGlobalObject>(topCallFrame->lexicalGlobalObject(vm))) {
++    auto* vm = commonVMOrNull();
++    if (!vm)
++        return nullptr;
++    if (auto* topCallFrame = vm->topCallFrame) {
++        if (auto* globalObject = downcast<JSDOMGlobalObject>(topCallFrame->lexicalGlobalObject(*vm))) {
+             if (auto* window = dynamicDowncast<JSDOMWindow>(globalObject)) {
+                 if (auto* frame = window->wrapped().frame())
+                     return dynamicDowncast<LocalFrame>(frame);
+@@ -103,7 +124,8 @@ LocalFrame* lexicalFrameFromCommonVM()
+ 
+ void addImpureProperty(const AtomString& propertyName)
+ {
+-    commonVM().addImpureProperty(propertyName.impl());
++    if (auto* vm = commonVMOrNull())
++        vm->addImpureProperty(propertyName.impl());
+ }
+ 
+ } // namespace WebCore
+diff --git a/Source/WebCore/bindings/js/CommonVM.h b/Source/WebCore/bindings/js/CommonVM.h
+index d8c24dcd3..d5ad98fc8 100644
+--- a/Source/WebCore/bindings/js/CommonVM.h
++++ b/Source/WebCore/bindings/js/CommonVM.h
+@@ -34,11 +34,14 @@ class VM;
+ namespace WebCore {
+ 
+ class LocalFrame;
++class UserGestureToken;
++RefPtr<UserGestureToken>& userGestureTokenBeforeVMCreation();
+ LocalFrame* lexicalFrameFromCommonVM();
+ 
+ WEBCORE_EXPORT extern JSC::VM* g_commonVMOrNull;
+ 
+ WEBCORE_EXPORT JSC::VM& commonVMSlow();
++WEBCORE_EXPORT void setCommonVMGlobalConstRedeclarationShouldThrow(bool);
+ 
+ inline JSC::VM* commonVMOrNull()
+ {
+diff --git a/Source/WebCore/bindings/js/DOMWrapperWorld.cpp b/Source/WebCore/bindings/js/DOMWrapperWorld.cpp
+index cf5450670..7f863180d 100644
+--- a/Source/WebCore/bindings/js/DOMWrapperWorld.cpp
++++ b/Source/WebCore/bindings/js/DOMWrapperWorld.cpp
+@@ -34,19 +34,29 @@
+ namespace WebCore {
+ using namespace JSC;
+ 
+-DOMWrapperWorld::DOMWrapperWorld(JSC::VM& vm, Type type, const String& name)
+-    : m_vm(vm)
+-    , m_name(name)
++DOMWrapperWorld::DOMWrapperWorld(Type type, const String& name)
++    : m_name(name)
+     , m_type(type)
+ {
+-    VM::ClientData* clientData = m_vm.clientData;
+-    ASSERT(clientData);
+-    downcast<JSVMClientData>(clientData)->rememberWorld(*this);
++}
++
++void DOMWrapperWorld::attachToVM(JSC::VM& vm)
++{
++    ASSERT(!m_vm);
++    m_vm = &vm;
++    downcast<JSVMClientData>(vm.clientData)->rememberWorld(*this);
++}
++
++JSC::VM& DOMWrapperWorld::ensureMainThreadVM() const
++{
++    ASSERT(isMainThread());
++    ASSERT(this == &mainThreadNormalWorldSingleton());
++    return commonVM();
+ }
+ 
+ DOMWrapperWorld::~DOMWrapperWorld()
+ {
+-    VM::ClientData* clientData = m_vm.clientData;
++    VM::ClientData* clientData = m_vm->clientData;
+     ASSERT(clientData);
+     downcast<JSVMClientData>(clientData)->forgetWorld(*this);
+ 
+@@ -91,7 +101,8 @@ DOMWrapperWorld& normalWorld(JSC::VM& vm)
+ DOMWrapperWorld& mainThreadNormalWorldSingleton()
+ {
+     ASSERT(isMainThread());
+-    static NeverDestroyed<Ref<DOMWrapperWorld>> cachedNormalWorld = normalWorld(commonVM());
++    // Frame lifecycle notifications need a world identity even before JavaScript runs.
++    static NeverDestroyed<Ref<DOMWrapperWorld>> cachedNormalWorld = adoptRef(*new DOMWrapperWorld(DOMWrapperWorld::Type::Normal, { }));
+     return cachedNormalWorld->get();
+ }
+ 
+diff --git a/Source/WebCore/bindings/js/DOMWrapperWorld.h b/Source/WebCore/bindings/js/DOMWrapperWorld.h
+index 58e58c48f..80c1eb6a0 100644
+--- a/Source/WebCore/bindings/js/DOMWrapperWorld.h
++++ b/Source/WebCore/bindings/js/DOMWrapperWorld.h
+@@ -41,7 +41,9 @@ public:
+ 
+     static Ref<DOMWrapperWorld> create(JSC::VM& vm, Type type = Type::Internal, const String& name = { })
+     {
+-        return adoptRef(*new DOMWrapperWorld(vm, type, name));
++        auto world = adoptRef(*new DOMWrapperWorld(type, name));
++        world->attachToVM(vm);
++        return world;
+     }
+     WEBCORE_EXPORT ~DOMWrapperWorld();
+ 
+@@ -89,16 +91,19 @@ public:
+ 
+     const String& name() const LIFETIME_BOUND { return m_name; }
+ 
+-    JSC::VM& vm() const { return m_vm; }
++    JSC::VM& vm() const { return m_vm ? *m_vm : ensureMainThreadVM(); }
+ 
+     void addEventListener(JSEventListener&);
+     void removeEventListener(JSEventListener&);
+ 
+-protected:
+-    DOMWrapperWorld(JSC::VM&, Type, const String& name);
+-
+ private:
+-    JSC::VM& m_vm;
++    friend class JSVMClientData;
++    friend DOMWrapperWorld& mainThreadNormalWorldSingleton();
++    DOMWrapperWorld(Type, const String& name);
++    WEBCORE_EXPORT void attachToVM(JSC::VM&);
++    WEBCORE_EXPORT JSC::VM& ensureMainThreadVM() const;
++
++    JSC::VM* m_vm { nullptr };
+     HashSet<WindowProxy*> m_jsWindowProxies;
+     DOMObjectWrapperMap m_wrappers;
+ 
+diff --git a/Source/WebCore/bindings/js/GarbageCollectionController.cpp b/Source/WebCore/bindings/js/GarbageCollectionController.cpp
+index 21886362c..1d96f2924 100644
+--- a/Source/WebCore/bindings/js/GarbageCollectionController.cpp
++++ b/Source/WebCore/bindings/js/GarbageCollectionController.cpp
+@@ -67,8 +67,10 @@ GarbageCollectionController::GarbageCollectionController()
+ 
+ void GarbageCollectionController::garbageCollectSoon()
+ {
+-    JSLockHolder lock(commonVM());
+-    commonVM().heap.reportAbandonedObjectGraph();
++    if (auto* vm = commonVMOrNull()) {
++        JSLockHolder lock(*vm);
++        vm->heap.reportAbandonedObjectGraph();
++    }
+ }
+ 
+ void GarbageCollectionController::garbageCollectOnNextRunLoop()
+@@ -79,8 +81,10 @@ void GarbageCollectionController::garbageCollectOnNextRunLoop()
+ 
+ void GarbageCollectionController::gcTimerFired()
+ {
+-    JSLockHolder lock(commonVM());
+-    commonVM().heap.collectNow(Async, CollectionScope::Full);
++    if (auto* vm = commonVMOrNull()) {
++        JSLockHolder lock(*vm);
++        vm->heap.collectNow(Async, CollectionScope::Full);
++    }
+ }
+ 
+ void GarbageCollectionController::garbageCollectNow()
+diff --git a/Source/WebCore/bindings/js/JSDOMWindowBase.cpp b/Source/WebCore/bindings/js/JSDOMWindowBase.cpp
+index feaac85b3..24f027335 100644
+--- a/Source/WebCore/bindings/js/JSDOMWindowBase.cpp
++++ b/Source/WebCore/bindings/js/JSDOMWindowBase.cpp
+@@ -348,8 +348,10 @@ LocalDOMWindow& legacyActiveDOMWindowForAccessor(JSGlobalObject& fallbackGlobalO
+ 
+ void JSDOMWindowBase::fireFrameClearedWatchpointsForWindow(LocalDOMWindow* window)
+ {
+-    JSC::VM& vm = commonVM();
+-    JSVMClientData* clientData = downcast<JSVMClientData>(vm.clientData);
++    auto* vm = commonVMOrNull();
++    if (!vm)
++        return;
++    JSVMClientData* clientData = downcast<JSVMClientData>(vm->clientData);
+     Vector<Ref<DOMWrapperWorld>> wrapperWorlds;
+     clientData->getAllWorlds(wrapperWorlds);
+     for (unsigned i = 0; i < wrapperWorlds.size(); ++i) {
+@@ -361,7 +363,7 @@ void JSDOMWindowBase::fireFrameClearedWatchpointsForWindow(LocalDOMWindow* windo
+         if (!wrapper)
+             continue;
+         JSDOMWindowBase* jsWindow = uncheckedDowncast<JSDOMWindowBase>(wrapper);
+-        jsWindow->m_windowCloseWatchpoints->fireAll(vm, "Frame cleared");
++        jsWindow->m_windowCloseWatchpoints->fireAll(*vm, "Frame cleared");
+     }
+ }
+ 
+diff --git a/Source/WebCore/bindings/js/JSEventListener.cpp b/Source/WebCore/bindings/js/JSEventListener.cpp
+index 4dc8e6a36..f25be1133 100644
+--- a/Source/WebCore/bindings/js/JSEventListener.cpp
++++ b/Source/WebCore/bindings/js/JSEventListener.cpp
+@@ -64,7 +64,7 @@ JSEventListener::JSEventListener(JSObject* function, JSObject* wrapper, bool isA
+         m_jsFunction = JSC::Weak<JSC::JSObject>(function);
+         m_isInitialized = true;
+     }
+-    if (&world.vm() != commonVMOrNull())
++    if (!isMainThread() || (&world != &mainThreadNormalWorldSingleton() && &world.vm() != commonVMOrNull()))
+         downcast<JSVMClientData>(world.vm().clientData)->addClient(*this);
+ 
+     if (!world.isNormal())
+@@ -89,6 +89,10 @@ void JSEventListener::replaceJSFunctionForAttributeListener(JSObject* function,
+     ASSERT(function);
+     ASSERT(wrapper);
+ 
++#if PLATFORM(MAC)
++    m_swiftHandlerToken = 0;
++    m_swiftHandlerDocument = nullptr;
++#endif
+     m_wasCreatedFromMarkup = false;
+     m_jsFunction = Weak { function };
+     if (m_isInitialized)
+@@ -134,11 +138,26 @@ static void handleBeforeUnloadEventReturnValue(BeforeUnloadEvent& event, const S
+         event.setReturnValue(returnValue);
+ }
+ 
++#if PLATFORM(MAC)
++void JSEventListener::setJavaSwiftCoreHandler(Document& document, int64_t token)
++{
++    m_swiftHandlerDocument = document;
++    m_swiftHandlerToken = token;
++}
++#endif
++
+ void JSEventListener::handleEvent(ScriptExecutionContext& scriptExecutionContext, Event& event)
+ {
+     if (scriptExecutionContext.isJSExecutionForbidden())
+         return;
+ 
++#if PLATFORM(MAC)
++    if (m_swiftHandlerToken) {
++        if (RefPtr document = m_swiftHandlerDocument.get())
++            document->handleJavaSwiftCoreEvent(event, { }, false, document->url(), m_swiftHandlerToken, true);
++        return;
++    }
++#endif
+     VM& vm = scriptExecutionContext.vm();
+     JSLockHolder lock(vm);
+     auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+@@ -289,6 +308,10 @@ void JSEventListener::handleEvent(ScriptExecutionContext& scriptExecutionContext
+ bool JSEventListener::operator==(const EventListener& listener) const
+ {
+     auto* other = dynamicDowncast<JSEventListener>(listener);
++#if PLATFORM(MAC)
++    if (m_swiftHandlerToken || (other && other->m_swiftHandlerToken))
++        return this == other;
++#endif
+     return other && m_jsFunction == other->m_jsFunction && m_isAttribute == other->m_isAttribute;
+ }
+ 
+diff --git a/Source/WebCore/bindings/js/JSEventListener.h b/Source/WebCore/bindings/js/JSEventListener.h
+index a2f9da88c..e2b535a2d 100644
+--- a/Source/WebCore/bindings/js/JSEventListener.h
++++ b/Source/WebCore/bindings/js/JSEventListener.h
+@@ -40,6 +40,9 @@ public:
+     WEBCORE_EXPORT static Ref<JSEventListener> create(JSC::JSObject& listener, JSC::JSObject& wrapper, bool isAttribute, DOMWrapperWorld&);
+ 
+     virtual ~JSEventListener();
++#if PLATFORM(MAC)
++    void setJavaSwiftCoreHandler(Document&, int64_t);
++#endif
+ 
+     USING_CAN_MAKE_WEAKPTR(EventListener);
+ 
+@@ -92,6 +95,10 @@ protected:
+     void setWrapperWhenInitializingJSFunction(JSC::VM&, JSC::JSObject* wrapper) const { m_wrapper = JSC::Weak<JSC::JSObject>(wrapper); }
+ 
+ private:
++#if PLATFORM(MAC)
++    WeakPtr<Document, WeakPtrImplWithEventTargetData> m_swiftHandlerDocument;
++    int64_t m_swiftHandlerToken { 0 };
++#endif
+     bool m_isAttribute : 1;
+     bool m_wasCreatedFromMarkup : 1;
+ 
+diff --git a/Source/WebCore/bindings/js/JSLazyEventListener.cpp b/Source/WebCore/bindings/js/JSLazyEventListener.cpp
+index 8775e60e5..4a74f0195 100644
+--- a/Source/WebCore/bindings/js/JSLazyEventListener.cpp
++++ b/Source/WebCore/bindings/js/JSLazyEventListener.cpp
+@@ -50,7 +50,6 @@ struct JSLazyEventListener::CreationArguments {
+     const AtomString& attributeValue;
+     Document& document;
+     WeakPtr<ContainerNode, WeakPtrImplWithEventTargetData> node;
+-    JSObject* wrapper;
+     bool shouldUseSVGEventName;
+ };
+ 
+@@ -71,14 +70,14 @@ static TextPosition NODELETE convertZeroToOne(const TextPosition& position)
+ }
+ 
+ JSLazyEventListener::JSLazyEventListener(CreationArguments&& arguments, const URL& sourceURL, const TextPosition& sourcePosition)
+-    : JSEventListener(nullptr, arguments.wrapper, true, CreatedFromMarkup::Yes, mainThreadNormalWorldSingleton())
++    : JSEventListener(nullptr, nullptr, true, CreatedFromMarkup::Yes, mainThreadNormalWorldSingleton())
+     , m_functionName(arguments.attributeName.localName().string())
+     , m_functionParameters(functionParameters(arguments.shouldUseSVGEventName))
+     , m_code(arguments.attributeValue)
+     , m_sourceURL(sourceURL)
+     , m_sourcePosition(convertZeroToOne(sourcePosition))
+     , m_originalNode(WTF::move(arguments.node))
+-    , m_sourceTaintedOrigin(JSC::computeNewSourceTaintedOriginFromStack(protect(arguments.document)->vm(), protect(arguments.document)->vm().topCallFrame))
++    , m_sourceTaintedOrigin(arguments.document.vmIfExists() ? JSC::computeNewSourceTaintedOriginFromStack(arguments.document.vm(), arguments.document.vm().topCallFrame) : JSC::SourceTaintedOrigin::Untainted)
+ {
+ }
+ 
+@@ -106,6 +105,28 @@ void JSLazyEventListener::checkValidityForEventTarget(EventTarget& eventTarget)
+ 
+ JSLazyEventListener::~JSLazyEventListener() = default;
+ 
++#if PLATFORM(MAC)
++void JSLazyEventListener::handleEvent(ScriptExecutionContext& context, Event& event)
++{
++    auto& executionDocument = downcast<Document>(context);
++    Ref document = m_originalNode ? m_originalNode->document() : executionDocument;
++    RefPtr element = dynamicDowncast<Element>(m_originalNode.get());
++    if (!wasCreatedFromMarkup() || !document->usesJavaSwiftCoreForPageScripts() || (element && element->isInUserAgentShadowTree())) {
++        JSEventListener::handleEvent(context, event);
++        return;
++    }
++    if (!document->settings().scriptMarkupEnabled() || context.isJSExecutionForbidden() || !executionDocument.frame()
++        || !executionDocument.window() || !executionDocument.window()->isCurrentlyDisplayedInFrame()
++        || !executionDocument.frame()->script().canExecuteScripts(ReasonForCallingCanExecuteScripts::AboutToExecuteScript)
++        || executionDocument.frame()->script().isPaused())
++        return;
++    if (!protect(document->contentSecurityPolicy())->allowInlineEventHandlers(m_sourceURL.string(), m_sourcePosition.m_line, m_code, element.get())
++        || !protect(executionDocument.contentSecurityPolicy())->allowInlineEventHandlers(m_sourceURL.string(), m_sourcePosition.m_line, m_code, dynamicDowncast<Element>(event.target())))
++        return;
++    document->handleJavaSwiftCoreEvent(event, m_code, m_functionParameters == "(evt)"_s, m_sourceURL, 0, true);
++}
++#endif
++
+ JSObject* JSLazyEventListener::initializeJSFunction(ScriptExecutionContext& executionContext) const
+ {
+     Ref executionContextDocument = downcast<Document>(executionContext);
+@@ -146,6 +167,8 @@ JSObject* JSLazyEventListener::initializeJSFunction(ScriptExecutionContext& exec
+     JSLockHolder lock(vm);
+     auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+     JSGlobalObject* lexicalGlobalObject = globalObject;
++    if (!m_originalNode && !wrapper())
++        setWrapperWhenInitializingJSFunction(vm, globalObject);
+ 
+ #if PLATFORM(MAC)
+     if (document->usesJavaSwiftCoreForPageScripts() && !(element && element->isInUserAgentShadowTree())) {
+@@ -207,20 +230,22 @@ RefPtr<JSLazyEventListener> JSLazyEventListener::create(CreationArguments&& argu
+         sourceURL = arguments.document.url();
+     }
+ 
+-    JSLockHolder locker(protect(arguments.document)->vm());
++    std::optional<JSLockHolder> locker;
++    if (auto* vm = arguments.document.vmIfExists())
++        locker.emplace(*vm);
+     return adoptRef(*new JSLazyEventListener(WTF::move(arguments), sourceURL, position));
+ }
+ 
+ RefPtr<JSLazyEventListener> JSLazyEventListener::create(Element& element, const QualifiedName& attributeName, const AtomString& attributeValue)
+ {
+-    return create({ attributeName, attributeValue, element.document(), element, nullptr, element.isSVGElement() });
++    return create({ attributeName, attributeValue, element.document(), element, element.isSVGElement() });
+ }
+ 
+ RefPtr<JSLazyEventListener> JSLazyEventListener::create(Document& document, const QualifiedName& attributeName, const AtomString& attributeValue)
+ {
+     // FIXME: This always passes false for "shouldUseSVGEventName". Is that correct for events dispatched to SVG documents?
+     // This has been this way for a long time, but became more obvious when refactoring to separate the Element and Document code paths.
+-    return create({ attributeName, attributeValue, document, document, nullptr, false });
++    return create({ attributeName, attributeValue, document, document, false });
+ }
+ 
+ RefPtr<JSLazyEventListener> JSLazyEventListener::create(LocalDOMWindow& window, const QualifiedName& attributeName, const AtomString& attributeValue)
+@@ -228,7 +253,7 @@ RefPtr<JSLazyEventListener> JSLazyEventListener::create(LocalDOMWindow& window,
+     ASSERT(window.document());
+     CheckedRef document = *window.document();
+     ASSERT(document->frame());
+-    return create({ attributeName, attributeValue, document, nullptr, toJSDOMWindow(protect(document->frame()), mainThreadNormalWorldSingleton()), document->isSVGDocument() });
++    return create({ attributeName, attributeValue, document, nullptr, document->isSVGDocument() });
+ }
+ 
+ } // namespace WebCore
+diff --git a/Source/WebCore/bindings/js/JSLazyEventListener.h b/Source/WebCore/bindings/js/JSLazyEventListener.h
+index 8500a7050..4c165c565 100644
+--- a/Source/WebCore/bindings/js/JSLazyEventListener.h
++++ b/Source/WebCore/bindings/js/JSLazyEventListener.h
+@@ -52,6 +52,9 @@ private:
+     void checkValidityForEventTarget(EventTarget&) final;
+ #endif
+ 
++#if PLATFORM(MAC)
++    void handleEvent(ScriptExecutionContext&, Event&) final;
++#endif
+     JSC::JSObject* initializeJSFunction(ScriptExecutionContext&) const final;
+ 
+     String m_functionName;
+diff --git a/Source/WebCore/bindings/js/ModuleScriptLoader.cpp b/Source/WebCore/bindings/js/ModuleScriptLoader.cpp
+index 40ad779a9..384474769 100644
+--- a/Source/WebCore/bindings/js/ModuleScriptLoader.cpp
++++ b/Source/WebCore/bindings/js/ModuleScriptLoader.cpp
+@@ -30,9 +30,8 @@
+ 
+ namespace WebCore {
+ 
+-ModuleScriptLoader::ModuleScriptLoader(ModuleScriptLoaderClient& client, DeferredPromise& promise, JSC::ScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
++ModuleScriptLoader::ModuleScriptLoader(ModuleScriptLoaderClient& client, JSC::ScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
+     : m_client(&client)
+-    , m_promise(&promise)
+     , m_scriptFetcher(scriptFetcher)
+     , m_parameters(WTF::move(parameters))
+ {
+diff --git a/Source/WebCore/bindings/js/ModuleScriptLoader.h b/Source/WebCore/bindings/js/ModuleScriptLoader.h
+index 70011cefc..553577f9a 100644
+--- a/Source/WebCore/bindings/js/ModuleScriptLoader.h
++++ b/Source/WebCore/bindings/js/ModuleScriptLoader.h
+@@ -51,10 +51,9 @@ public:
+     virtual bool isWorkerModuleScriptLoader() const { return false; }
+ 
+ protected:
+-    ModuleScriptLoader(ModuleScriptLoaderClient&, DeferredPromise&, JSC::ScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
++    ModuleScriptLoader(ModuleScriptLoaderClient&, JSC::ScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
+ 
+     ModuleScriptLoaderClient* m_client;
+-    RefPtr<DeferredPromise> m_promise;
+     const Ref<JSC::ScriptFetcher> m_scriptFetcher;
+     const RefPtr<JSC::ScriptFetchParameters> m_parameters;
+ };
+diff --git a/Source/WebCore/bindings/js/ModuleScriptLoaderClient.h b/Source/WebCore/bindings/js/ModuleScriptLoaderClient.h
+index eda572068..b2fae22ea 100644
+--- a/Source/WebCore/bindings/js/ModuleScriptLoaderClient.h
++++ b/Source/WebCore/bindings/js/ModuleScriptLoaderClient.h
+@@ -34,7 +34,7 @@ class ModuleScriptLoaderClient {
+ public:
+     virtual ~ModuleScriptLoaderClient() = default;
+ 
+-    virtual void notifyFinished(ModuleScriptLoader&, URL&&, Ref<DeferredPromise>) = 0;
++    virtual void notifyFinished(ModuleScriptLoader&, URL&&) = 0;
+ };
+ 
+ }
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+index f8994f23a..1088f35b5 100644
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -27,6 +27,7 @@
+ #include "ContentSecurityPolicy.h"
+ #include "DOMWrapperWorld.h"
+ #include "DocumentInlines.h"
++#include "ScriptModuleLoader.h"
+ #include "DocumentLoader.h"
+ #include "DocumentPage.h"
+ #include "DocumentQuirks.h"
+@@ -329,7 +330,10 @@ Ref<DOMWrapperWorld> ScriptController::createWorld(const String& name, WorldType
+ 
+ void ScriptController::getAllWorlds(Vector<Ref<DOMWrapperWorld>>& worlds)
+ {
+-    downcast<JSVMClientData>(commonVM().clientData)->getAllWorlds(worlds);
++    if (auto* vm = commonVMOrNull())
++        downcast<JSVMClientData>(vm->clientData)->getAllWorlds(worlds);
++    else
++        worlds.append(mainThreadNormalWorldSingleton());
+ }
+ 
+ void ScriptController::initScriptForWindowProxy(JSWindowProxy& windowProxy)
+@@ -618,6 +622,8 @@ void ScriptController::cleanupScriptObjectsForPlugin(void* nativeHandle)
+ 
+ void ScriptController::clearScriptObjects()
+ {
++    if (m_rootObjects.isEmpty() && !m_bindingRootObject)
++        return;
+     JSLockHolder lock(commonVM());
+ 
+     for (auto& rootObject : m_rootObjects.values())
+@@ -1044,36 +1050,44 @@ void ScriptController::reportExceptionFromScriptError(LoadableScript::Error erro
+ class ImportMapLogReporter final : public JSC::ImportMap::Reporter {
+     WTF_FORBID_HEAP_ALLOCATION;
+ public:
+-    ImportMapLogReporter(JSDOMGlobalObject* globalObject)
+-        : m_globalObject(globalObject)
++    explicit ImportMapLogReporter(ScriptExecutionContext& context)
++        : m_context(context)
+     {
+     }
+ 
+     void reportWarning(const String& message) const final
+     {
+-        protect(m_globalObject->scriptExecutionContext())->addConsoleMessage(MessageSource::JS, MessageLevel::Warning, message);
++        m_context->addConsoleMessage(MessageSource::JS, MessageLevel::Warning, message);
+     }
+ 
+     void reportError(const String& message) const final
+     {
+-        protect(m_globalObject->scriptExecutionContext())->addConsoleMessage(MessageSource::JS, MessageLevel::Error, message);
++        m_context->addConsoleMessage(MessageSource::JS, MessageLevel::Error, message);
+     }
+ 
+ private:
+-    JSDOMGlobalObject* m_globalObject;
++    const Ref<ScriptExecutionContext> m_context;
+ };
+ 
+ void ScriptController::registerImportMap(const ScriptSourceCode& sourceCode, const URL& baseURL)
+ {
++    RefPtr document = m_frame->document();
++    if (!document)
++        return;
++    ImportMapLogReporter reporter(*document);
++    auto merge = [&](JSC::ImportMap& map) {
++        if (auto parsed = ImportMap::parseImportMapString(sourceCode.jsSourceCode(), baseURL, reporter))
++            map.mergeExistingAndNewImportMaps(WTF::move(parsed.value()), reporter);
++    };
++#if PLATFORM(MAC)
++    if (document->usesJavaSwiftCoreForPageScripts()) {
++        merge(ScriptModuleLoader::mainWorldImportMap(*document));
++        return;
++    }
++#endif
+     auto& world = mainThreadNormalWorldSingleton();
+-    JSC::VM& vm = world.vm();
+-    JSLockHolder lock(vm);
+-    JSDOMGlobalObject* globalObject = jsWindowProxy(world).window();
+-    ImportMapLogReporter reporter(globalObject);
+-    auto newImportMap = ImportMap::parseImportMapString(sourceCode.jsSourceCode(), baseURL, reporter);
+-
+-    if (newImportMap)
+-        globalObject->importMap().mergeExistingAndNewImportMaps(WTF::move(newImportMap.value()), reporter);
++    JSLockHolder lock(world.vm());
++    merge(jsWindowProxy(world).window()->importMap());
+ }
+ 
+ bool ScriptController::registerSpeculationRules(Node& sourceNode, const ScriptSourceCode& sourceCode, const URL& baseURL)
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index 2157e44f3..6dd53d839 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -45,7 +45,25 @@
+ 
+ #if PLATFORM(MAC)
+ #import "AbortSignal.h"
++#import "CachedModuleScriptLoader.h"
++#import "CachedScript.h"
+ #import "CachedScriptFetcher.h"
++#import "ContextDestructionObserverInlines.h"
++#import "DOMTimer.h"
++#import "DOMURL.h"
++#import "DedicatedWorkerGlobalScope.h"
++#import "SharedWorkerGlobalScope.h"
++#import "AudioWorkletGlobalScope.h"
++#import <wtf/JSONValues.h>
++#import "BeforeUnloadEvent.h"
++#import "EventLoop.h"
++#import "MIMETypeRegistry.h"
++#import "ModuleScriptLoaderClient.h"
++#import "ScriptModuleLoader.h"
++#import "PaintWorkletGlobalScope.h"
++#import "SubresourceIntegrity.h"
++#import "WorkerModuleScriptLoader.h"
++#import "WorkerScriptLoader.h"
+ #import "ContentSecurityPolicy.h"
+ #import "Document.h"
+ #import "DocumentInlines.h"
+@@ -64,7 +82,7 @@
+ #import <JavaScriptCore/ImportMap.h>
+ #import <JavaScriptCore/JSNativeStdFunction.h>
+ #import <JavaScriptCore/JSPromise.h>
+-#import <JavaScriptCore/PropertyNameArray.h>
++#import "JSElement.h"
+ #import <wtf/BlockPtr.h>
+ #import <wtf/Box.h>
+ #import "JavaSwiftCoreWebKit-Swift.h"
+@@ -131,69 +149,285 @@ static RefPtr<EventTarget> targetForIdentifier(Document& document, int64_t ident
+     return nullptr;
+ }
+ 
++static String dispatchSwiftEvent(Document& document, Event& event, const String& source, bool svg, const URL& origin, int64_t token)
++{
++    if (!canRunPageScript(document))
++        return { };
++    return [document.ensureJavaSwiftCoreRealm() dispatch:token source:source.isNull() ? nil : source.createNSString().get()
++        parameter:svg ? @"evt" : @"event" origin:origin.string().createNSString().get() type:event.type().string().createNSString().get()
++        target:targetIdentifier(document, event.target()) currentTarget:targetIdentifier(document, event.currentTarget())
++        bubbles:event.bubbles() cancelable:event.cancelable() defaultPrevented:event.defaultPrevented() action:^BOOL(NSString *operation) {
++            if ([operation isEqualToString:@"preventDefault"])
++                event.preventDefault();
++            else if ([operation isEqualToString:@"stopPropagation"])
++                event.stopPropagation();
++            else if ([operation isEqualToString:@"stopImmediatePropagation"])
++                event.stopImmediatePropagation();
++            return event.defaultPrevented();
++        }];
++}
++
++void Document::handleJavaSwiftCoreEvent(Event& event, const String& source, bool svg, const URL& origin, int64_t token, bool attribute)
++{
++    auto reply = dispatchSwiftEvent(*this, event, source, svg, origin, token);
++    if (!attribute || reply.isNull())
++        return;
++    event.preventDefault();
++    if (auto* beforeUnload = dynamicDowncast<BeforeUnloadEvent>(event); beforeUnload && beforeUnload->returnValue().isEmpty())
++        beforeUnload->setReturnValue(reply);
++}
++
++// A JSC caller (e.g. Web Inspector) can still explicitly obtain a callable
++// wrapper. Ordinary DOM dispatch delivers the WebCore Event to Swift directly.
+ JSC::JSObject* Document::javaSwiftCoreEventFunction(JSC::JSGlobalObject& global, const String& name, const String& source, bool svg, const URL& url, int64_t token)
+ {
+     return JSC::JSNativeStdFunction::create(global.vm(), &global, 1, name,
+         [weakDocument = WeakPtr { *this }, source, svg, url, token](JSC::JSGlobalObject* global, JSC::CallFrame* call) {
+             RefPtr document = weakDocument.get();
+             RefPtr event = JSEvent::toWrapped(global->vm(), call->argument(0));
+-            if (!document || !event || !canRunPageScript(*document))
+-                return JSC::JSValue::encode(JSC::jsUndefined());
+-            auto reply = [document->ensureJavaSwiftCoreRealm() dispatch:token source:source.isNull() ? nil : source.createNSString().get()
+-                parameter:svg ? @"evt" : @"event" origin:url.string().createNSString().get() type:event->type().string().createNSString().get()
+-                target:targetIdentifier(*document, event->target()) currentTarget:targetIdentifier(*document, event->currentTarget())
+-                bubbles:event->bubbles() cancelable:event->cancelable() defaultPrevented:event->defaultPrevented() action:^BOOL(NSString *operation) {
+-                    if ([operation isEqualToString:@"preventDefault"])
+-                        event->preventDefault();
+-                    else if ([operation isEqualToString:@"stopPropagation"])
+-                        event->stopPropagation();
+-                    else if ([operation isEqualToString:@"stopImmediatePropagation"])
+-                        event->stopImmediatePropagation();
+-                    return event->defaultPrevented();
+-                }];
+-            if (reply && event->type() == "beforeunload"_s)
+-                return JSC::JSValue::encode(JSC::jsString(global->vm(), String(reply)));
+-            return JSC::JSValue::encode(reply ? JSC::jsBoolean(false) : JSC::jsUndefined());
++            if (!document || !event)
++                return JSC::encodedJSUndefined();
++            auto result = dispatchSwiftEvent(*document, *event, source, svg, url, token);
++            if (result.isNull())
++                return JSC::encodedJSUndefined();
++            return JSC::JSValue::encode(event->type() == "beforeunload"_s ? JSC::jsString(global->vm(), result) : JSC::jsBoolean(false));
+         });
+ }
+ 
+-static void installFetcher(Document& document, WebJavaSwiftCoreDocumentRealm *realm, NSString *origin, RefPtr<JSC::ScriptFetcher> fetcher)
+-{
+-    WeakPtr weakDocument { document };
+-    [realm setFetcher:^(NSString *urlString, BOOL json, void (^done)(BOOL)) {
+-        RefPtr document = weakDocument.get();
+-        if (!document || !canRunPageScript(*document)) {
+-            done(NO);
+-            return;
+-        }
++class SwiftAttributeEventListener final : public JSEventListener {
++public:
++    SwiftAttributeEventListener(Document& document, EventTarget& target, const AtomString& type, int64_t token)
++        : JSEventListener(nullptr, nullptr, true, CreatedFromMarkup::No, mainThreadNormalWorldSingleton())
++        , m_document(document)
++        , m_target(target)
++        , m_type(type)
++        , m_token(token)
++    {
++        setJavaSwiftCoreHandler(document, token);
++    }
++
++private:
++    // Only a caller in the JavaScriptCore world needs a callable wrapper.
++    JSC::JSObject* initializeJSFunction(ScriptExecutionContext&) const final
++    {
++        RefPtr document = m_document.get();
++        RefPtr target = m_target.get();
++        if (!document || !target)
++            return nullptr;
+         auto* global = document->globalObject();
++        if (!global)
++            return nullptr;
+         JSC::JSLockHolder lock(global->vm());
+-        URL url { String(urlString) };
+-        Ref parameters = ModuleFetchParameters::create(json ? JSC::ScriptFetchParameters::JSON : JSC::ScriptFetchParameters::JavaScript, global->importMap().integrityForURL(url), true);
+-        auto* promise = JSExecState::loadModule(*global, url, WTF::move(parameters), fetcher ? fetcher : RefPtr<JSC::ScriptFetcher> { CachedScriptFetcher::create(document->charset()) });
+-        if (!promise) {
+-            done(NO);
+-            return;
+-        }
+-        auto handler = [&](bool success) {
+-            return JSC::JSNativeStdFunction::create(global->vm(), global, 1, String(), [weakDocument, complete = makeBlockPtr(done), success](JSC::JSGlobalObject*, JSC::CallFrame*) {
+-                if (RefPtr document = weakDocument.get(); document && canRunPageScript(*document))
+-                    complete(success);
+-                return JSC::JSValue::encode(JSC::jsUndefined());
+-            });
+-        };
+-        promise->then(global, handler(true), handler(false));
+-    } forOrigin:origin];
+-}
++        auto wrapper = toJS(global, downcast<JSDOMGlobalObject>(global), *target);
++        if (!wrapper.isObject())
++            return nullptr;
++        setWrapperWhenInitializingJSFunction(global->vm(), JSC::asObject(wrapper));
++        return document->javaSwiftCoreEventFunction(*global, m_type, String(), false, document->url(), m_token);
++    }
++
++    WeakPtr<Document, WeakPtrImplWithEventTargetData> m_document;
++    WeakPtr<EventTarget, EventTarget::WeakPtrImplType> m_target;
++    AtomString m_type;
++    int64_t m_token;
++};
++
++class SwiftEventListener final : public EventListener {
++public:
++    SwiftEventListener(Document& document, int64_t token)
++        : EventListener(NativeEventListenerType), m_document(document), m_token(token) { }
++
++private:
++    void handleEvent(ScriptExecutionContext&, Event& event) final
++    {
++        if (RefPtr document = m_document.get())
++            document->handleJavaSwiftCoreEvent(event, { }, false, document->url(), m_token, false);
++    }
++    WeakPtr<Document, WeakPtrImplWithEventTargetData> m_document;
++    int64_t m_token;
++};
+ 
+ static bool canEnterBackgroundBinding(ScriptExecutionContext& context)
+ {
++    if (context.activeDOMObjectsAreStopped())
++        return false;
+     if (auto* document = dynamicDowncast<Document>(context))
+         return canRunPageScript(*document);
+     auto& scope = downcast<WorkerOrWorkletGlobalScope>(context);
+     return scope.script() && !context.isJSExecutionForbidden() && !scope.script()->isTerminatingExecution();
+ }
+ 
++using SwiftResourceReply = void (^)(NSString *, NSString *);
++
++// Resource clients can finish synchronously on a cache hit. Own the loader until
++// completion or context teardown, and queue delivery on the owning event loop.
++class SwiftModuleResource final : public ModuleScriptLoaderClient, public ContextDestructionObserver, public RefCounted<SwiftModuleResource> {
++public:
++    void ref() const final { RefCounted::ref(); }
++    void deref() const final { RefCounted::deref(); }
++
++    static void fetch(ScriptExecutionContext& context, Ref<JSC::ScriptFetcher>&& fetcher, const URL& url, bool json, bool topLevel, String integrity, SwiftResourceReply reply)
++    {
++        Ref self = adoptRef(*new SwiftModuleResource(context, json, WTF::move(integrity), reply));
++        self->m_loading = self.ptr();
++        Ref parameters = ModuleFetchParameters::create(json ? JSC::ScriptFetchParameters::JSON : JSC::ScriptFetchParameters::JavaScript, self->m_integrity, topLevel);
++        if (auto* cached = dynamicDowncast<CachedScriptFetcher>(fetcher.get())) {
++            RefPtr document = dynamicDowncast<Document>(context);
++            if (!document) {
++                if (auto* paint = dynamicDowncast<PaintWorkletGlobalScope>(context))
++                    document = paint->responsibleDocument();
++            }
++            Ref loader = CachedModuleScriptLoader::create(self, *cached, WTF::move(parameters));
++            self->m_loader = loader.ptr();
++            if (!document || !loader->load(*document, URL { url }, ServiceWorkersMode::All))
++                self->finish({ }, { });
++        } else {
++            Ref loader = WorkerModuleScriptLoader::create(self, downcast<WorkerScriptFetcher>(fetcher.get()), WTF::move(parameters));
++            self->m_loader = loader.ptr();
++            loader->load(context, URL { url });
++        }
++    }
++
++private:
++    SwiftModuleResource(ScriptExecutionContext& context, bool json, String&& integrity, SwiftResourceReply reply)
++        : ContextDestructionObserver(&context), m_json(json), m_integrity(WTF::move(integrity)), m_reply(reply) { }
++
++    void contextDestroyed() final
++    {
++        ContextDestructionObserver::contextDestroyed();
++        clearLoader();
++        deliver({ }, { });
++    }
++
++    void clearLoader()
++    {
++        if (m_loader) {
++            m_loader->clearClient();
++            m_loader = nullptr;
++        }
++    }
++
++    void deliver(const String& source, const URL& response)
++    {
++        auto protectedThis = std::exchange(m_loading, nullptr);
++        if (auto reply = std::exchange(m_reply, nullptr))
++            reply(source.isNull() ? nil : source.createNSString().get(), response.isValid() ? response.string().createNSString().get() : nil);
++    }
++
++    void finish(String source, URL response)
++    {
++        clearLoader();
++        if (RefPtr context = scriptExecutionContext()) {
++            context->eventLoop().queueTask(TaskSource::Networking, [self = Ref { *this }, source = WTF::move(source), response = WTF::move(response)] {
++                self->deliver(source, response);
++            });
++        } else
++            deliver({ }, { });
++    }
++
++    void notifyFinished(ModuleScriptLoader& loader, URL&& request) final
++    {
++        RefPtr context = scriptExecutionContext();
++        String source;
++        URL response;
++        auto validMIME = [&](const String& mime) {
++            return m_json ? MIMETypeRegistry::isSupportedJSONMIMEType(mime) : MIMETypeRegistry::isSupportedJavaScriptMIMEType(mime);
++        };
++        if (auto* cached = dynamicDowncast<CachedModuleScriptLoader>(loader)) {
++            Ref script = *cached->cachedScript();
++            if (!script->errorOccurred() && !script->wasCanceled() && !script->resourceError().isAccessControl() && validMIME(script->response().mimeType())) {
++                if (m_integrity.isEmpty() || matchIntegrityMetadata(script, m_integrity)) {
++                    source = script->script(CachedScript::ShouldDecodeAsUTF8Only::Yes).toString();
++                    response = script->response().url();
++                    if (!script->hasRedirections() && script->response().source() != ResourceResponse::Source::ServiceWorker && request.hasFragmentIdentifier())
++                        response.setFragmentIdentifier(request.fragmentIdentifier());
++                } else if (context)
++                    context->addConsoleMessage(MessageSource::Security, MessageLevel::Error, integrityMismatchDescription(script, m_integrity));
++            }
++        } else {
++            auto& worker = downcast<WorkerModuleScriptLoader>(loader);
++            if (!worker.failed() && validMIME(worker.responseMIMEType())) {
++                response = worker.responseURL();
++                source = worker.script().toString();
++                if (!worker.retrievedFromServiceWorkerCache()) {
++                    auto& network = worker.scriptLoader();
++                    if (!network.isRedirected() && network.responseSource() != ResourceResponse::Source::ServiceWorker && request.hasFragmentIdentifier())
++                        response.setFragmentIdentifier(request.fragmentIdentifier());
++                    if (worker.parameters()->isTopLevelModule())
++                        downcast<WorkerScriptFetcher>(worker.scriptFetcher()).setReferrerPolicy(worker.referrerPolicy());
++                    if (auto* service = dynamicDowncast<ServiceWorkerGlobalScope>(context.get()))
++                        service->setScriptResource(request, { worker.script(), response, worker.responseMIMEType() });
++                }
++            }
++        }
++        finish(WTF::move(source), WTF::move(response));
++    }
++
++    bool m_json;
++    String m_integrity;
++    BlockPtr<void(NSString *, NSString *)> m_reply;
++    RefPtr<ModuleScriptLoader> m_loader;
++    RefPtr<SwiftModuleResource> m_loading;
++};
++
++static void configureSwiftImport(ScriptExecutionContext&, WebJavaSwiftCoreDocumentRealm *, NSString *, Ref<JSC::ScriptFetcher>);
++
++static void prepareSwiftGraph(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm, NSString *key, NSString *source, bool json, Ref<JSC::ScriptFetcher> fetcher, String rootIntegrity, void (^complete)(NSString *, BOOL))
++{
++    WeakPtr weakContext { context };
++    WeakObjCPtr weakRealm { realm };
++    [realm prepareModuleGraph:source origin:key json:json fetch:^(NSString *request, BOOL isJSON, SwiftResourceReply reply) {
++        RefPtr context = weakContext.get();
++        auto realm = weakRealm.get();
++        if (!context || !realm || !canEnterBackgroundBinding(*context)) {
++            reply(nil, nil);
++            return;
++        }
++        bool topLevel = !source && [request isEqualToString:key];
++        URL url { String(request) };
++        auto integrity = topLevel && !rootIntegrity.isEmpty() ? rootIntegrity : ScriptModuleLoader::mainWorldImportMap(*context).integrityForURL(url);
++        Ref resourceFetcher = fetcher.copyRef();
++        if (auto* worker = dynamicDowncast<WorkerScriptFetcher>(fetcher.get()); worker && !topLevel && !is<WorkletGlobalScope>(*context)) {
++            Ref parameters = ModuleFetchParameters::create(isJSON ? JSC::ScriptFetchParameters::JSON : JSC::ScriptFetchParameters::JavaScript, integrity, false);
++            resourceFetcher = WorkerScriptFetcher::create(WTF::move(parameters), worker->credentials(), isJSON ? FetchOptions::Destination::Json : FetchOptions::Destination::Script, worker->referrerPolicy());
++        }
++        configureSwiftImport(*context, realm.get(), request, resourceFetcher.copyRef());
++        SwiftModuleResource::fetch(*context, WTF::move(resourceFetcher), url, isJSON, topLevel, WTF::move(integrity), reply);
++    } completion:complete];
++}
++
++static void configureSwiftImport(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm, NSString *origin, Ref<JSC::ScriptFetcher> fetcher)
++{
++    if (is<WorkletGlobalScope>(context) || is<ServiceWorkerGlobalScope>(context))
++        return;
++    WeakPtr weak { context };
++    WeakObjCPtr weakRealm { realm };
++    [realm setModuleFetcher:^(NSString *request, BOOL json, void (^done)(NSString *)) {
++        RefPtr context = weak.get();
++        auto realm = weakRealm.get();
++        if (!context || !realm || !canEnterBackgroundBinding(*context)) {
++            done(@"TypeError");
++            return;
++        }
++        Ref descriptor = fetcher.copyRef();
++        if (auto* worker = dynamicDowncast<WorkerScriptFetcher>(fetcher.get())) {
++            Ref parameters = ModuleFetchParameters::create(json ? JSC::ScriptFetchParameters::JSON : JSC::ScriptFetchParameters::JavaScript, emptyString(), true);
++            descriptor = WorkerScriptFetcher::create(WTF::move(parameters), worker->credentials(), json ? FetchOptions::Destination::Json : FetchOptions::Destination::Script, worker->referrerPolicy());
++        }
++        prepareSwiftGraph(*context, realm.get(), request, nil, json, WTF::move(descriptor), { }, ^(NSString *error, BOOL) {
++            if (RefPtr context = weak.get(); context && canEnterBackgroundBinding(*context))
++                done(!error ? nil : [error isEqualToString:@"SyntaxError"] ? @"SyntaxError" : @"TypeError");
++        });
++    } forOrigin:origin];
++}
++
++static void installFetcher(Document& document, WebJavaSwiftCoreDocumentRealm *realm, NSString *origin, RefPtr<JSC::ScriptFetcher> fetcher)
++{
++    if (!fetcher)
++        fetcher = LoadableModuleScript::create(LoadableModuleScript::IsInline::Yes, nullAtom(), nullAtom(), document.referrerPolicy(), RequestPriority::Auto,
++            ScriptElementCachedScriptFetcher::defaultCrossOriginModeForModule, document.charset(), "script"_s, false);
++    configureSwiftImport(document, realm, origin, fetcher.releaseNonNull());
++}
++
+ static void installJavaSwiftCoreTimers(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm)
+ {
+     WeakPtr weakContext { context };
+@@ -202,41 +436,111 @@ static void installJavaSwiftCoreTimers(ScriptExecutionContext& context, WebJavaS
+         RefPtr context = weakContext.get();
+         if (!context || !canEnterBackgroundBinding(*context))
+             return 0;
+-        auto* global = context->globalObject();
+-        JSC::JSLockHolder lock(global->vm());
+         auto handle = Box<int>::create(0);
+-        auto* trampoline = JSC::JSNativeStdFunction::create(global->vm(), global, 0, String(), [weakContext, weakRealm, handle](JSC::JSGlobalObject*, JSC::CallFrame*) {
+-            if (RefPtr context = weakContext.get(); context && canEnterBackgroundBinding(*context))
++        *handle = DOMTimer::install(*context, [weakRealm, handle](ScriptExecutionContext& context) {
++            if (canEnterBackgroundBinding(context))
+                 [weakRealm.get() fireTimer:*handle];
+-            return JSC::encodedJSUndefined();
+-        });
+-        auto schedule = [&](auto& target) {
+-            auto action = ScheduledAction::create(currentWorld(*global), JSC::Strong<JSC::JSObject> { global->vm(), trampoline });
+-            auto result = repeating ? target.setInterval(WTF::move(action), delay, { }) : target.setTimeout(WTF::move(action), delay, { });
+-            if (!result.hasException())
+-                *handle = result.releaseReturnValue();
+-        };
+-        if (auto* document = dynamicDowncast<Document>(*context); document && document->window())
+-            schedule(*document->window());
+-        else if (auto* worker = dynamicDowncast<WorkerGlobalScope>(*context))
+-            schedule(*worker);
++        }, Seconds::fromMilliseconds(delay), repeating ? DOMTimer::Type::Repeating : DOMTimer::Type::SingleShot);
+         return *handle;
+     } cancel:^(int32_t handle) {
+-        RefPtr context = weakContext.get();
+-        if (auto* document = dynamicDowncast<Document>(context.get()); document && document->window())
+-            document->window()->clearTimeout(handle);
+-        else if (auto* worker = dynamicDowncast<WorkerGlobalScope>(context.get()))
+-            worker->clearTimeout(handle);
++        if (RefPtr context = weakContext.get())
++            DOMTimer::removeById(*context, handle);
+     }];
+ }
+ 
+-static void installBackgroundBindings(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm)
++static NSString *swiftBindingValue(Ref<JSON::Value>&& value)
++{
++    auto result = JSON::Object::create();
++    result->setValue("value"_s, WTF::move(value));
++    return result->toJSONString().createNSString().autorelease();
++}
++
++static NSString *swiftBindingFeatures(ScriptExecutionContext& context)
++{
++    const auto& settings = context.settingsValues();
++    auto* dedicated = dynamicDowncast<DedicatedWorkerGlobalScope>(context);
++    auto* shared = dynamicDowncast<SharedWorkerGlobalScope>(context);
++    bool document = is<Document>(context);
++    bool worker = is<WorkerGlobalScope>(context);
++    bool windowOrWorker = document || worker;
++    auto features = JSON::Object::create();
++    features->setBoolean("worker"_s, document || dedicated || (shared && settings.workerInSharedWorkerEnabled));
++    features->setBoolean("shared"_s, document && settings.sharedWorkerEnabled);
++    features->setBoolean("channel"_s, windowOrWorker);
++    features->setBoolean("dedicated"_s, !!dedicated);
++    features->setBoolean("sharedScope"_s, !!shared);
++    features->setBoolean("serviceScope"_s, is<ServiceWorkerGlobalScope>(context));
++    features->setBoolean("service"_s, windowOrWorker && settings.serviceWorkersEnabled && context.isSecureContext());
++    features->setBoolean("paint"_s, document && settings.cssPaintingAPIEnabled);
++    features->setBoolean("painter"_s, is<PaintWorkletGlobalScope>(context));
++#if ENABLE(WEB_AUDIO)
++    features->setBoolean("audio"_s, document && settings.webAudioEnabled);
++    features->setBoolean("offline"_s, document && settings.webAudioEnabled);
++    features->setBoolean("audioNode"_s, document && settings.webAudioEnabled && context.isSecureContext());
++    features->setBoolean("processor"_s, is<AudioWorkletGlobalScope>(context));
++#endif
++    features->setBoolean("url"_s, true);
++    features->setBoolean("blob"_s, windowOrWorker);
++    features->setBoolean("objectURL"_s, document || dedicated || shared);
++    features->setBoolean("fetch"_s, windowOrWorker);
++    features->setString("name"_s, dedicated ? dedicated->name() : shared ? shared->name() : emptyString());
++    features->setString("href"_s, worker ? context.url().string() : emptyString());
++    return swiftBindingValue(WTF::move(features));
++}
++
++static NSString *nativeSwiftBinding(ScriptExecutionContext& context, NSString *operation, NSString *payload)
++{
++    if ([operation isEqualToString:@"features"])
++        return swiftBindingFeatures(context);
++    if ([operation isEqualToString:@"closeWorker"]) {
++        if (auto* worker = dynamicDowncast<WorkerGlobalScope>(context); worker && !is<ServiceWorkerGlobalScope>(*worker)) {
++            worker->close();
++            return @"{}";
++        }
++        return @"{\"name\":\"TypeError\",\"error\":\"Expected a dedicated or shared worker\"}";
++    }
++#if ENABLE(WEB_AUDIO)
++    if ([operation isEqualToString:@"clock"]) {
++        auto* audio = dynamicDowncast<AudioWorkletGlobalScope>(context);
++        if (!audio)
++            return @"{\"name\":\"TypeError\",\"error\":\"Expected an audio worklet\"}";
++        auto result = JSON::Array::create();
++        result->pushDouble(audio->sampleRate());
++        result->pushDouble(audio->currentFrame());
++        result->pushDouble(audio->currentTime());
++        return swiftBindingValue(WTF::move(result));
++    }
++#endif
++    if ([operation isEqualToString:@"url"] || [operation isEqualToString:@"revokeURL"]) {
++        auto value = JSON::Value::parseJSON(String(payload));
++        auto args = value ? value->asArray() : nullptr;
++        if (!args || !args->length() || args->length() > 2 || args->get(0)->type() != JSON::Value::Type::String
++            || (args->length() == 2 && args->get(1)->type() != JSON::Value::Type::String))
++            return @"{\"name\":\"TypeError\",\"error\":\"Invalid URL arguments\"}";
++        auto text = args->get(0)->asString();
++        if ([operation isEqualToString:@"revokeURL"]) {
++            if (!is<Document>(context) && !is<DedicatedWorkerGlobalScope>(context) && !is<SharedWorkerGlobalScope>(context))
++                return @"{\"name\":\"TypeError\",\"error\":\"Object URLs are unavailable here\"}";
++            DOMURL::revokeObjectURL(context, text);
++            return @"{}";
++        }
++        auto url = DOMURL::parse(text, args->length() == 2 ? args->get(1)->asString() : String());
++        if (!url)
++            return @"{\"name\":\"TypeError\",\"error\":\"Invalid URL\"}";
++        auto result = JSON::Array::create();
++        for (auto& field : { url->href().string(), url->origin(), url->protocol(), url->host(), url->hostname(), url->port(), url->pathname(), url->search(), url->hash() })
++            result->pushString(field);
++        return swiftBindingValue(WTF::move(result));
++    }
++    return nil;
++}
++
++static JSC::JSValue ensureBackgroundAdapter(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm, const JSC::PrivateName& key)
+ {
+     auto* global = context.globalObject();
+-    if (!global)
+-        return;
+     auto& vm = global->vm();
+-    JSC::JSLockHolder lock(vm);
++    if (auto adapter = global->getDirect(vm, JSC::Identifier::fromUid(key)))
++        return adapter;
+     WeakPtr weakContext { context };
+     WeakObjCPtr weakRealm { realm };
+     auto* dispatch = JSC::JSNativeStdFunction::create(vm, global, 2, String(), [weakContext, weakRealm](JSC::JSGlobalObject* global, JSC::CallFrame* frame) {
+@@ -260,17 +564,37 @@ static void installBackgroundBindings(ScriptExecutionContext& context, WebJavaSw
+     if (error || !adapter.isCallable()) {
+         if (error)
+             reportException(global, error);
+-        return;
++        return { };
+     }
+-    JSC::PrivateName key { JSC::PrivateName::PrivateSymbol, "JavaSwiftCore background host"_s };
+     global->putDirect(vm, JSC::Identifier::fromUid(key), adapter);
++    return adapter;
++}
++
++static void installBackgroundBindings(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm)
++{
++    // The loopback integration tests need a positive per-realm engine identity
++    // that stays valid as the Swift engine implements more ECMAScript features.
++    if (auto* test = getenv("JAVASWIFTCORE_TEST_ENGINE_MARKER"); test && equalLettersIgnoringASCIICase(String::fromUTF8(test), "yes"_s)) {
++        if (NSString *error = [realm evaluateClassicScript:@"Object.defineProperty(globalThis, '__javaSwiftCoreTestRealm', { value: true });" sourceURL:@"webkit:engine-test"])
++            context.addConsoleMessage(MessageSource::JS, MessageLevel::Error, String(error));
++    }
++    WeakPtr weakContext { context };
++    WeakObjCPtr weakRealm { realm };
++    JSC::PrivateName key { JSC::PrivateName::PrivateSymbol, "JavaSwiftCore background host"_s };
+     NSString *diagnostic = [realm installBackgroundBindings:String(backgroundSwiftBindings).createNSString().get() invoke:^NSString *(NSString *op, NSString *payload) {
+         RefPtr context = weakContext.get();
+         if (!context || !canEnterBackgroundBinding(*context))
+             return @"{\"error\":\"Execution context has stopped\"}";
++        if (NSString *result = nativeSwiftBinding(*context, op, payload))
++            return result;
++        auto realm = weakRealm.get();
++        if (!realm)
++            return @"{\"error\":\"Execution context has stopped\"}";
+         auto* global = context->globalObject();
++        if (!global)
++            return @"{\"error\":\"Execution context has stopped\"}";
+         JSC::JSLockHolder lock(global->vm());
+-        auto adapter = global->getDirect(global->vm(), JSC::Identifier::fromUid(key));
++        auto adapter = ensureBackgroundAdapter(*context, realm.get(), key);
+         if (!adapter || !adapter.isCallable())
+             return @"{\"error\":\"Execution context has changed\"}";
+         JSC::MarkedArgumentBuffer args;
+@@ -291,39 +615,6 @@ bool WorkerOrWorkletScriptController::usesJavaSwiftCore() const
+     return m_globalScope && m_globalScope->settingsValues().javaSwiftCoreClassicScriptsEnabled;
+ }
+ 
+-static void installWorkerFetcher(WorkerOrWorkletGlobalScope& scope, WebJavaSwiftCoreDocumentRealm *realm, NSString *origin, FetchOptions::Credentials credentials, ReferrerPolicy referrer)
+-{
+-    // WebKit forbids dynamic imports in worklets and service workers.
+-    if (!is<WorkerGlobalScope>(scope) || is<ServiceWorkerGlobalScope>(scope))
+-        return;
+-    WeakPtr weakScope { scope };
+-    [realm setFetcher:^(NSString *urlString, BOOL json, void (^complete)(BOOL)) {
+-        RefPtr scope = weakScope.get();
+-        if (!scope || !canEnterBackgroundBinding(*scope)) {
+-            complete(NO);
+-            return;
+-        }
+-        auto* global = scope->globalObject();
+-        JSC::JSLockHolder lock(global->vm());
+-        URL url { String(urlString) };
+-        Ref params = ModuleFetchParameters::create(json ? JSC::ScriptFetchParameters::JSON : JSC::ScriptFetchParameters::JavaScript, global->importMap().integrityForURL(url), true);
+-        Ref fetcher = WorkerScriptFetcher::create(params.copyRef(), credentials, json ? FetchOptions::Destination::Json : FetchOptions::Destination::Script, referrer);
+-        auto* promise = JSExecState::loadModule(*global, url, WTF::move(params), WTF::move(fetcher));
+-        if (!promise) {
+-            complete(NO);
+-            return;
+-        }
+-        auto handler = [&](bool ok) {
+-            return JSC::JSNativeStdFunction::create(global->vm(), global, 1, String(), [weakScope, done = makeBlockPtr(complete), ok](JSC::JSGlobalObject*, JSC::CallFrame*) {
+-                if (RefPtr scope = weakScope.get(); scope && canEnterBackgroundBinding(*scope))
+-                    done(ok);
+-                return JSC::encodedJSUndefined();
+-            });
+-        };
+-        promise->then(global, handler(true), handler(false));
+-    } forOrigin:origin];
+-}
+-
+ WebJavaSwiftCoreDocumentRealm *WorkerOrWorkletScriptController::ensureJavaSwiftCoreRealm()
+ {
+     ASSERT(m_globalScope->isContextThread());
+@@ -339,7 +630,7 @@ WebJavaSwiftCoreDocumentRealm *WorkerOrWorkletScriptController::ensureJavaSwiftC
+         RefPtr scope = weakScope.get();
+         if (!scope || !scope->script())
+             return nil;
+-        auto url = scope->globalObject()->importMap().resolve(String(specifier), URL { String(base) });
++        auto url = ScriptModuleLoader::mainWorldImportMap(*scope).resolve(String(specifier), URL { String(base) });
+         return url.isValid() ? url.string().createNSString().autorelease() : nil;
+     } report:^(NSString *message) {
+         if (RefPtr scope = weakScope.get())
+@@ -350,11 +641,12 @@ WebJavaSwiftCoreDocumentRealm *WorkerOrWorkletScriptController::ensureJavaSwiftC
+             return NO;
+         CheckedRef policy = *scope->contentSecurityPolicy();
+         return !policy->requireTrustedTypesForSinkGroup("script"_s, IncludeReportOnlyPolicies::No)
+-            && policy->allowEval(scope->globalObject(), LogToConsole::Yes, String(source));
++            && policy->allowEval(nullptr, LogToConsole::Yes, String(source));
+     }];
+     if (RefPtr worker = dynamicDowncast<WorkerGlobalScope>(scope.get())) {
+         installJavaSwiftCoreTimers(scope, m_javaSwiftCoreRealm.get());
+-        installWorkerFetcher(scope, m_javaSwiftCoreRealm.get(), @"", worker->credentials(), scope->referrerPolicy());
++        auto params = ModuleFetchParameters::create(JSC::ScriptFetchParameters::JavaScript, emptyString(), true);
++        configureSwiftImport(scope, m_javaSwiftCoreRealm.get(), @"", WorkerScriptFetcher::create(WTF::move(params), worker->credentials(), FetchOptions::Destination::Script, scope->referrerPolicy()));
+     }
+     installBackgroundBindings(scope, m_javaSwiftCoreRealm.get());
+     return m_javaSwiftCoreRealm.get();
+@@ -374,13 +666,16 @@ String WorkerOrWorkletScriptController::evaluateJavaSwiftCoreModule(const String
+     return diagnostic ? String(diagnostic) : String();
+ }
+ 
+-void WorkerOrWorkletScriptController::recordJavaSwiftCoreModule(const JSC::SourceCode& code, const URL& request, const URL& response, bool json)
++void WorkerOrWorkletScriptController::prepareJavaSwiftCoreModule(const URL& url, const ScriptSourceCode* source, JSC::ScriptFetcher& fetcher, CompletionHandler<void(String, bool)>&& complete)
+ {
++    Ref scope = *m_globalScope;
+     auto* realm = ensureJavaSwiftCoreRealm();
+-    auto key = request.string().createNSString();
+-    [realm recordModule:code.view().createNSString().get() requestURL:key.get() responseURL:response.string().createNSString().get() json:json];
+-    if (auto* fetcher = dynamicDowncast<WorkerScriptFetcher>(code.provider()->sourceOrigin().fetcher()))
+-        installWorkerFetcher(*m_globalScope, realm, key.get(), fetcher->credentials(), fetcher->referrerPolicy());
++    auto key = url.string().createNSString();
++    configureSwiftImport(scope, realm, key.get(), Ref { fetcher });
++    auto task = createSharedTask<void(String, bool)>(WTF::move(complete));
++    prepareSwiftGraph(scope, realm, key.get(), source ? source->source().createNSString().get() : nil, false, Ref { fetcher }, { }, ^(NSString *error, BOOL fetchError) {
++        task->run(String(error), fetchError);
++    });
+ }
+ 
+ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+@@ -398,10 +693,10 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+     }]);
+     [m_javaSwiftCoreRealm configureResolver:^NSString *(NSString *specifier, NSString *origin) {
+         RefPtr document = weakDocument.get();
+-        if (!document || !document->globalObject())
++        if (!document)
+             return nil;
+         URL base { String(origin) };
+-        auto& map = document->globalObject()->importMap();
++        auto& map = ScriptModuleLoader::mainWorldImportMap(*document);
+         auto url = map.resolve(String(specifier), document->baseURLForComplete(base));
+         if (url.isNull() && base.isAboutSrcDoc())
+             url = map.resolve(String(specifier), document->fallbackBaseURL());
+@@ -415,53 +710,49 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+             return NO;
+         CheckedRef policy = *document->contentSecurityPolicy();
+         return !policy->requireTrustedTypesForSinkGroup("script"_s, IncludeReportOnlyPolicies::No)
+-            && policy->allowEval(document->globalObject(), LogToConsole::Yes, String(source));
++            && policy->allowEval(nullptr, LogToConsole::Yes, String(source));
+     }];
+     installFetcher(*this, m_javaSwiftCoreRealm.get(), @"", nullptr);
+     installJavaSwiftCoreTimers(*this, m_javaSwiftCoreRealm.get());
+-    if (auto* global = downcast<JSDOMGlobalObject>(globalObject())) {
+-        JSC::JSLockHolder lock(global->vm());
+-        // Discover the generated Web IDL handler names without invoking getters.
+-        auto handlerNames = [&](JSC::JSObject& object) {
+-            JSC::PropertyNameArrayBuilder names(global->vm(), JSC::PropertyNameMode::Strings, JSC::PrivateSymbolMode::Exclude);
+-            object.getPropertyNames(global, names, JSC::DontEnumPropertiesMode::Include);
+-            NSMutableArray<NSString *> *events = [NSMutableArray array];
+-            for (auto& name : names) {
+-                if (name.string().startsWith("on"_s))
+-                    [events addObject:StringView(name.string()).substring(2).createNSString().get()];
+-            }
+-            return events;
+-        };
+-        [m_javaSwiftCoreRealm configureProperties:^NSString *(int64_t identifier, NSString *name) {
+-            RefPtr document = weakDocument.get();
+-            RefPtr element = document ? dynamicDowncast<Element>(targetForIdentifier(*document, identifier)) : nullptr;
+-            if (!element)
+-                return nil;
+-            return ([name isEqualToString:@"id"] ? element->getIdAttribute().string() : element->tagName()).createNSString().autorelease();
+-        } writeID:^(int64_t identifier, NSString *value) {
+-            if (RefPtr document = weakDocument.get()) {
+-                if (RefPtr element = dynamicDowncast<Element>(targetForIdentifier(*document, identifier)))
+-                    element->setIdAttribute(AtomString { String(value) });
+-            }
+-        } markup:^NSArray<NSString *> *(int64_t identifier, NSString *name) {
+-            RefPtr document = weakDocument.get();
+-            if (!document || !canRunPageScript(*document))
+-                return nil;
+-            RefPtr target = targetForIdentifier(*document, identifier);
+-            if (!target)
+-                return nil;
+-            RefPtr listener = target->attributeEventListener(AtomString { String(name) }, mainThreadNormalWorldSingleton());
+-            if (!listener || !listener->wasCreatedFromMarkup() || !listener->ensureJSFunction(*document))
+-                return nil;
+-            RefPtr element = dynamicDowncast<Element>(target);
+-            auto source = listener->code();
+-            auto url = listener->sourceURL().string();
+-            if (!protect(document->contentSecurityPolicy())->allowInlineEventHandlers(url, listener->sourcePosition().m_line, source, element.get()))
+-                return nil;
+-            return @[source.createNSString().get(), element && element->isSVGElement() ? @"evt" : @"event", url.createNSString().get()];
+-        } windowHandlers:handlerNames(*global) documentHandlers:handlerNames(*JSDocument::prototype(global->vm(), *global))
+-            elementHandlers:handlerNames(*JSHTMLElement::prototype(global->vm(), *global))];
+-    }
++    auto handlerNames = [&](auto... appendNames) {
++        Vector<String> names;
++        (appendNames(this, names), ...);
++        NSMutableArray<NSString *> *result = [NSMutableArray arrayWithCapacity:names.size()];
++        for (auto& name : names)
++            [result addObject:name.createNSString().get()];
++        return result;
++    };
++    [m_javaSwiftCoreRealm configureProperties:^NSString *(int64_t identifier, NSString *name) {
++        RefPtr document = weakDocument.get();
++        RefPtr element = document ? dynamicDowncast<Element>(targetForIdentifier(*document, identifier)) : nullptr;
++        if (!element)
++            return nil;
++        return ([name isEqualToString:@"id"] ? element->getIdAttribute().string() : element->tagName()).createNSString().autorelease();
++    } writeID:^(int64_t identifier, NSString *value) {
++        if (RefPtr document = weakDocument.get()) {
++            if (RefPtr element = dynamicDowncast<Element>(targetForIdentifier(*document, identifier)))
++                element->setIdAttribute(AtomString { String(value) });
++        }
++    } markup:^NSArray<NSString *> *(int64_t identifier, NSString *name) {
++        RefPtr document = weakDocument.get();
++        if (!document || !canRunPageScript(*document))
++            return nil;
++        RefPtr target = targetForIdentifier(*document, identifier);
++        AtomString type { String(name) };
++        if (!target || !target->hasActiveEventListeners(type))
++            return nil;
++        RefPtr listener = target->attributeEventListener(type, mainThreadNormalWorldSingleton());
++        if (!listener || !listener->wasCreatedFromMarkup() || !document->settings().scriptMarkupEnabled())
++            return nil;
++        RefPtr element = dynamicDowncast<Element>(target);
++        auto source = listener->code();
++        auto url = listener->sourceURL().string();
++        if (!protect(document->contentSecurityPolicy())->allowInlineEventHandlers(url, listener->sourcePosition().m_line, source, element.get()))
++            return nil;
++        return @[source.createNSString().get(), element && element->isSVGElement() ? @"evt" : @"event", url.createNSString().get()];
++    } windowHandlers:handlerNames(JSDOMWindow::appendJavaSwiftCoreEventHandlerNames)
++        documentHandlers:handlerNames(JSDocument::appendJavaSwiftCoreEventHandlerNames)
++        elementHandlers:handlerNames(JSElement::appendJavaSwiftCoreEventHandlerNames, JSHTMLElement::appendJavaSwiftCoreEventHandlerNames)];
+     using RemoveListener = void (^)(void);
+     [m_javaSwiftCoreRealm configureElements:^int64_t(NSString *identifier) {
+         RefPtr document = weakDocument.get();
+@@ -473,34 +764,32 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+         }
+     } listen:^RemoveListener(int64_t identifier, NSString *name, NSInteger token, BOOL capture, BOOL once, NSInteger passive, BOOL attribute) {
+         RefPtr document = weakDocument.get();
+-        if (!document || !document->globalObject())
++        if (!document)
+             return nil;
+         RefPtr target = targetForIdentifier(*document, identifier);
+         if (!target)
+             return nil;
+         AtomString type { String(name) };
+-        auto& world = mainThreadNormalWorldSingleton();
+         if (!token) {
+-            target->setAttributeEventListener(type, nullptr, world);
++            if (target->hasActiveEventListeners(type))
++                target->setAttributeEventListener(type, nullptr, mainThreadNormalWorldSingleton());
+             return nil;
+         }
+-        auto* global = document->globalObject();
+-        JSC::JSLockHolder lock(global->vm());
+-        auto wrapper = toJS(global, downcast<JSDOMGlobalObject>(global), *target);
+-        if (!wrapper.isObject())
+-            return nil;
+-        auto* trampoline = document->javaSwiftCoreEventFunction(*global, type, String(), false, document->url(), token);
+-        Ref listener = JSEventListener::create(*trampoline, *JSC::asObject(wrapper), attribute, world);
++        RefPtr<EventListener> listener;
++        if (attribute)
++            listener = adoptRef(*new SwiftAttributeEventListener(*document, *target, type, token));
++        else
++            listener = adoptRef(*new SwiftEventListener(*document, token));
+         AddEventListenerOptions options;
+         options.capture = capture;
+         options.once = once;
+         if (passive >= 0)
+             options.passive = !!passive;
+         if (attribute)
+-            target->setAttributeEventListener(type, listener.copyRef(), world);
++            target->setAttributeEventListener(type, Ref { *listener }, mainThreadNormalWorldSingleton());
+         else
+-            target->addEventListener(type, listener.copyRef(), options);
+-        WeakPtr weakListener { listener.get() };
++            target->addEventListener(type, Ref { *listener }, options);
++        WeakPtr weakListener { *listener };
+         return [[^{
+             RefPtr document = weakDocument.get();
+             RefPtr callback = weakListener.get();
+@@ -514,28 +803,36 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+     return m_javaSwiftCoreRealm.get();
+ }
+ 
+-void Document::recordJavaSwiftCoreModule(const JSC::SourceCode& code, const URL& request, const URL& response, bool json)
++void Document::loadJavaSwiftCoreModule(LoadableModuleScript& script, const URL& url)
+ {
+     auto* realm = ensureJavaSwiftCoreRealm();
+-    auto key = request.string().createNSString();
+-    [realm recordModule:code.view().createNSString().get() requestURL:key.get() responseURL:response.string().createNSString().get() json:json];
+-    installFetcher(*this, realm, key.get(), code.provider()->sourceOrigin().fetcher());
++    auto key = url.string().createNSString();
++    if (script.isInlineModule())
++        key = adoptNS([realm newScriptOrigin:key.get()]);
++    installFetcher(*this, realm, key.get(), &script);
++    // An inline or cached graph may be ready before the script element has
++    // registered its pending-script client. Deliver readiness as a networking task.
++    WeakPtr weak { *this };
++    Ref protectedScript { script };
++    prepareSwiftGraph(*this, realm, key.get(), script.isInlineModule() ? script.inlineSource().createNSString().get() : nil, false, Ref { script }, script.parameters().integrity(), ^(NSString *error, BOOL fetchError) {
++        if (RefPtr document = weak.get()) {
++            document->eventLoop().queueTask(TaskSource::Networking, [protectedScript, key, message = String(error), fetchError] {
++                if (message.isNull())
++                    protectedScript->notifyLoadCompleted(*AtomString { String(key.get()) }.impl());
++                else
++                    protectedScript->notifyLoadFailed({ fetchError ? LoadableScript::ErrorType::Fetch
++                        : message == "TypeError"_s ? LoadableScript::ErrorType::Resolve : LoadableScript::ErrorType::Script,
++                        LoadableScript::ConsoleMessage { MessageSource::JS, MessageLevel::Error, message }, { } });
++            });
++        }
++    });
+ }
+ 
+ void Document::evaluateJavaSwiftCoreModule(LoadableModuleScript& script)
+ {
+     if (!canRunPageScript(*this))
+         return;
+-    auto* realm = ensureJavaSwiftCoreRealm();
+-    RetainPtr<NSString> origin;
+-    RetainPtr<NSString> text;
+-    if (script.isInlineModule()) {
+-        origin = adoptNS([realm newScriptOrigin:script.inlineBase().string().createNSString().get()]);
+-        text = script.inlineSource().createNSString();
+-        installFetcher(*this, realm, origin.get(), &script);
+-    } else
+-        origin = String(script.moduleKey()).createNSString();
+-    if (NSString *message = [realm evaluateModule:text.get() origin:origin.get()])
++    if (NSString *message = [ensureJavaSwiftCoreRealm() evaluateModule:nil origin:String(script.moduleKey()).createNSString().get()])
+         addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore: "_s, String(message)));
+ }
+ 
+diff --git a/Source/WebCore/bindings/js/ScriptModuleLoader.cpp b/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
+index 981c60adf..65a6ec58e 100644
+--- a/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
++++ b/Source/WebCore/bindings/js/ScriptModuleLoader.cpp
+@@ -39,7 +39,6 @@
+ #include "MIMETypeRegistry.h"
+ #include "ModuleFetchFailureKind.h"
+ #include "ModuleFetchParameters.h"
+-#include "PaintWorkletGlobalScope.h"
+ #include "ScriptController.h"
+ #include "ScriptExecutionContextInlines.h"
+ #include "ScriptSourceCode.h"
+@@ -81,9 +80,38 @@ ScriptModuleLoader::ScriptModuleLoader(ScriptExecutionContext* context, OwnerTyp
+ 
+ ScriptExecutionContext* ScriptModuleLoader::context() { return m_context.get(); }
+ 
++// The Swift realm has no JSGlobalObject. Keep its import map with the WebCore
++// loader for the lifetime of the document or worker, including Inspector access
++// to that same world. Isolated worlds retain their own maps.
++JSC::ImportMap& ScriptModuleLoader::mainWorldImportMap(ScriptExecutionContext& context)
++{
++#if PLATFORM(MAC)
++    ScriptModuleLoader* loader = nullptr;
++    if (auto* document = dynamicDowncast<Document>(context); document && document->usesJavaSwiftCoreForPageScripts())
++        loader = &document->moduleLoader();
++    else if (auto* scope = dynamicDowncast<WorkerOrWorkletGlobalScope>(context); scope && scope->script() && scope->script()->usesJavaSwiftCore())
++        loader = &scope->moduleLoader();
++    if (loader) {
++        if (!loader->m_javaSwiftCoreImportMap)
++            loader->m_javaSwiftCoreImportMap = JSC::ImportMap::create();
++        return *loader->m_javaSwiftCoreImportMap;
++    }
++#endif
++    return context.globalObject()->importMap();
++}
++
++static JSC::ImportMap& importMapForGlobal(ScriptExecutionContext& context, JSC::JSGlobalObject& global)
++{
++#if PLATFORM(MAC)
++    if (auto* domGlobal = dynamicDowncast<JSDOMGlobalObject>(global); domGlobal && domGlobal->worldIsNormal() && context.globalObject() == domGlobal)
++        return ScriptModuleLoader::mainWorldImportMap(context);
++#endif
++    return global.importMap();
++}
++
+ ScriptModuleLoader::~ScriptModuleLoader()
+ {
+-    for (auto& loader : m_loaders)
++    for (auto& loader : m_loaders.keys())
+         loader->clearClient();
+ }
+ 
+@@ -159,7 +187,7 @@ JSC::Identifier ScriptModuleLoader::resolve(JSC::JSGlobalObject* jsGlobalObject,
+             return JSC::Identifier::fromString(vm, asURL.string());
+     }
+ 
+-    auto result = resolveModuleSpecifier(*protect(m_context), m_ownerType, jsGlobalObject->importMap(), specifier, baseURL);
++    auto result = resolveModuleSpecifier(*protect(m_context), m_ownerType, importMapForGlobal(*m_context, *jsGlobalObject), specifier, baseURL);
+     if (!result) {
+         auto* error = JSC::createTypeError(jsGlobalObject, result.error());
+         ASSERT(error);
+@@ -230,34 +258,22 @@ JSC::JSPromise* ScriptModuleLoader::fetch(JSC::JSGlobalObject* jsGlobalObject, J
+         return jsPromise;
+     }
+ 
+-    RefPtr<Document> fetchingDocument;
+-    if (m_ownerType == OwnerType::Document)
+-        fetchingDocument = &downcast<Document>(*m_context);
+-#if PLATFORM(MAC)
+-    else if (auto* paint = dynamicDowncast<PaintWorkletGlobalScope>(*m_context); paint && is<CachedScriptFetcher>(scriptFetcher.get())) {
+-        fetchingDocument = paint->responsibleDocument();
+-        if (!fetchingDocument) {
+-            rejectWithFetchError(*protect(m_context), WTF::move(deferred), ExceptionCode::AbortError, "Paint worklet document was detached"_s);
+-            return jsPromise;
+-        }
+-    }
+-#endif
+-    if (fetchingDocument) {
+-        Ref loader = CachedModuleScriptLoader::create(*this, deferred.get(), *downcast<CachedScriptFetcher>(scriptFetcher.get()), WTF::move(parameters));
+-        m_loaders.add(loader.copyRef());
++    if (m_ownerType == OwnerType::Document) {
++        Ref loader = CachedModuleScriptLoader::create(*this, *downcast<CachedScriptFetcher>(scriptFetcher.get()), WTF::move(parameters));
++        m_loaders.add(loader.copyRef(), deferred.ptr());
+ 
+         // Prevent non-normal worlds from loading with a service worker.
+         auto serviceWorkersMode = currentWorld(*jsGlobalObject).isNormal() ? ServiceWorkersMode::All : ServiceWorkersMode::None;
+ 
+-        if (!loader->load(*fetchingDocument, WTF::move(completedURL), serviceWorkersMode)) {
++        if (!loader->load(protect(downcast<Document>(*m_context)), WTF::move(completedURL), serviceWorkersMode)) {
+             loader->clearClient();
+             m_loaders.remove(WTF::move(loader));
+             rejectToPropagateNetworkError(*protect(m_context), WTF::move(deferred), ModuleFetchFailureKind::WasPropagatedError, "Importing a module script failed."_s);
+             return jsPromise;
+         }
+     } else {
+-        Ref loader = WorkerModuleScriptLoader::create(*this, deferred.get(), *downcast<WorkerScriptFetcher>(scriptFetcher.get()), WTF::move(parameters));
+-        m_loaders.add(loader.copyRef());
++        Ref loader = WorkerModuleScriptLoader::create(*this, *downcast<WorkerScriptFetcher>(scriptFetcher.get()), WTF::move(parameters));
++        m_loaders.add(loader.copyRef(), deferred.ptr());
+         loader->load(*protect(m_context), WTF::move(completedURL));
+     }
+ 
+@@ -393,8 +409,9 @@ JSC::JSPromise* ScriptModuleLoader::importModule(JSC::JSGlobalObject* jsGlobalOb
+             return rejectPromise(*protect(m_context), globalObject, ExceptionCode::TypeError, "Importer module key is not a Symbol or a String."_s);
+         }
+ 
+-        URL moduleURL = globalObject.importMap().resolve(specifier, baseURL);
+-        parameters = ModuleFetchParameters::create(type, globalObject.importMap().integrityForURL(moduleURL), /* isTopLevelModule */ true);
++        auto& importMap = importMapForGlobal(*m_context, globalObject);
++        URL moduleURL = importMap.resolve(specifier, baseURL);
++        parameters = ModuleFetchParameters::create(type, importMap.integrityForURL(moduleURL), /* isTopLevelModule */ true);
+         auto destination = type == JSC::ScriptFetchParameters::JSON ? FetchOptions::Destination::Json : FetchOptions::Destination::Script;
+ 
+         if (sourceOrigin.fetcher()) {
+@@ -460,7 +477,7 @@ JSC::JSObject* ScriptModuleLoader::createImportMetaProperties(JSC::JSGlobalObjec
+         if (!context) [[unlikely]]
+             return JSC::throwVMTypeError(globalObject, scope);
+ 
+-        auto result = resolveModuleSpecifier(*context, ownerType, domGlobalObject->importMap(), specifier, responseURL);
++        auto result = resolveModuleSpecifier(*context, ownerType, importMapForGlobal(*context, *domGlobalObject), specifier, responseURL);
+         if (!result) [[unlikely]]
+             return JSC::throwVMTypeError(globalObject, scope, result.error());
+ 
+@@ -471,12 +488,14 @@ JSC::JSObject* ScriptModuleLoader::createImportMetaProperties(JSC::JSGlobalObjec
+     return metaProperties;
+ }
+ 
+-void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader, URL&& sourceURL, Ref<DeferredPromise> promise)
++void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader, URL&& sourceURL)
+ {
+     // https://html.spec.whatwg.org/multipage/webappapis.html#fetch-a-single-module-script
+ 
+-    if (!m_loaders.remove(&moduleScriptLoader))
++    auto pending = m_loaders.take(&moduleScriptLoader);
++    if (!pending)
+         return;
++    auto promise = pending.releaseNonNull();
+     moduleScriptLoader.clearClient();
+ 
+     RefPtr context = m_context.get();
+@@ -553,7 +572,7 @@ void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader,
+         }
+ 
+         auto* globalObject = context->globalObject();
+-        String integrity = globalObject ? globalObject->importMap().integrityForURL(sourceURL) : String();
++        String integrity = globalObject ? importMapForGlobal(*context, *globalObject).integrityForURL(sourceURL) : String();
+ 
+         if (auto* parameters = loader.parameters())
+             integrity = parameters->integrity();
+@@ -583,14 +602,6 @@ void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader,
+         default:
+             RELEASE_ASSERT_NOT_REACHED();
+         }
+-#if PLATFORM(MAC)
+-        if (promise->globalObject() == globalObject && (type == ModuleType::JavaScript || type == ModuleType::JSON)) {
+-            if (auto* document = dynamicDowncast<Document>(*context); document && document->usesJavaSwiftCoreForPageScripts())
+-                document->recordJavaSwiftCoreModule(sourceCode, sourceURL, responseURL, type == ModuleType::JSON);
+-            else if (auto* paint = dynamicDowncast<PaintWorkletGlobalScope>(*context); paint && paint->script() && paint->script()->usesJavaSwiftCore())
+-                paint->script()->recordJavaSwiftCoreModule(sourceCode, sourceURL, responseURL, type == ModuleType::JSON);
+-        }
+-#endif
+     } else {
+         auto& loader = downcast<WorkerModuleScriptLoader>(moduleScriptLoader);
+ 
+@@ -661,10 +672,6 @@ void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader,
+                 globalScope->setScriptResource(sourceURL, ServiceWorkerContextData::ImportedScript { loader.script(), responseURL, loader.responseMIMEType() });
+         }
+         m_requestURLToResponseURLMap.add(sourceURL.string(), responseURL);
+-#if PLATFORM(MAC)
+-        URL swiftRequestURL = sourceURL;
+-        URL swiftResponseURL = responseURL;
+-#endif
+ 
+         switch (type) {
+         case ModuleType::JavaScript:
+@@ -681,11 +688,6 @@ void ScriptModuleLoader::notifyFinished(ModuleScriptLoader& moduleScriptLoader,
+         default:
+             RELEASE_ASSERT_NOT_REACHED();
+         }
+-#if PLATFORM(MAC)
+-        if (auto* script = downcast<WorkerOrWorkletGlobalScope>(*context).script(); script && script->usesJavaSwiftCore()
+-            && promise->globalObject() == context->globalObject() && (type == ModuleType::JavaScript || type == ModuleType::JSON))
+-            script->recordJavaSwiftCoreModule(sourceCode, swiftRequestURL, swiftResponseURL, type == ModuleType::JSON);
+-#endif
+     }
+ 
+     protect(context->eventLoop())->queueTask(TaskSource::Networking, [promise = WTF::move(promise), sourceCode = WTF::move(sourceCode)] mutable {
+diff --git a/Source/WebCore/bindings/js/ScriptModuleLoader.h b/Source/WebCore/bindings/js/ScriptModuleLoader.h
+index f89959dcd..f3b3ec1d3 100644
+--- a/Source/WebCore/bindings/js/ScriptModuleLoader.h
++++ b/Source/WebCore/bindings/js/ScriptModuleLoader.h
+@@ -39,6 +39,7 @@
+ namespace JSC {
+ 
+ class CallFrame;
++class ImportMap;
+ class JSGlobalObject;
+ class JSModuleLoader;
+ class JSModuleRecord;
+@@ -66,6 +67,7 @@ public:
+     UniqueRef<ScriptModuleLoader> shadowRealmLoader(JSC::JSGlobalObject* realmGlobal) const;
+ 
+     ScriptExecutionContext* context();
++    static JSC::ImportMap& mainWorldImportMap(ScriptExecutionContext&);
+ 
+     JSC::Identifier resolve(JSC::JSGlobalObject*, JSC::JSModuleLoader*, JSC::JSValue moduleName, JSC::JSValue importerModuleKey, RefPtr<JSC::ScriptFetcher>, bool useImportMap);
+     JSC::JSPromise* fetch(JSC::JSGlobalObject*, JSC::JSModuleLoader*, JSC::JSValue moduleKey, RefPtr<JSC::ScriptFetchParameters>, RefPtr<JSC::ScriptFetcher>);
+@@ -74,14 +76,17 @@ public:
+     JSC::JSObject* createImportMetaProperties(JSC::JSGlobalObject*, JSC::JSModuleLoader*, JSC::JSValue, JSC::JSModuleRecord*, RefPtr<JSC::ScriptFetcher>);
+ 
+ private:
+-    void notifyFinished(ModuleScriptLoader&, URL&&, Ref<DeferredPromise>) final;
++    void notifyFinished(ModuleScriptLoader&, URL&&) final;
+ 
+     URL moduleURL(JSC::JSGlobalObject&, JSC::JSValue);
+     URL responseURLFromRequestURL(JSC::JSGlobalObject&, JSC::JSValue);
+ 
+     WeakPtr<ScriptExecutionContext> m_context;
+     MemoryCompactRobinHoodHashMap<String, URL> m_requestURLToResponseURLMap;
+-    HashSet<Ref<ModuleScriptLoader>> m_loaders;
++    HashMap<Ref<ModuleScriptLoader>, RefPtr<DeferredPromise>> m_loaders;
++#if PLATFORM(MAC)
++    RefPtr<JSC::ImportMap> m_javaSwiftCoreImportMap;
++#endif
+     OwnerType m_ownerType;
+     JSC::JSGlobalObject* m_shadowRealmGlobal { nullptr };
+ };
+diff --git a/Source/WebCore/bindings/js/WebCoreJSClientData.cpp b/Source/WebCore/bindings/js/WebCoreJSClientData.cpp
+index 69b2d4304..a5950869d 100644
+--- a/Source/WebCore/bindings/js/WebCoreJSClientData.cpp
++++ b/Source/WebCore/bindings/js/WebCoreJSClientData.cpp
+@@ -196,7 +196,11 @@ void JSVMClientData::initNormalWorld(VM* vm, WorkerThreadType type)
+ 
+     vm->heap.addMarkingConstraint(makeUnique<DOMGCOutputConstraint>(*vm, clientData->heapData()));
+ 
+-    clientData->m_normalWorld = DOMWrapperWorld::create(*vm, DOMWrapperWorld::Type::Normal);
++    if (type == WorkerThreadType::Main) {
++        clientData->m_normalWorld = &mainThreadNormalWorldSingleton();
++        clientData->m_normalWorld->attachToVM(*vm);
++    } else
++        clientData->m_normalWorld = DOMWrapperWorld::create(*vm, DOMWrapperWorld::Type::Normal);
+     vm->m_typedArrayController = adoptRef(new WebCoreTypedArrayController(type == WorkerThreadType::DedicatedWorker || type == WorkerThreadType::Worklet));
+ }
+ 
+diff --git a/Source/WebCore/bindings/js/WorkerModuleScriptLoader.cpp b/Source/WebCore/bindings/js/WorkerModuleScriptLoader.cpp
+index 0383020bd..7a629157a 100644
+--- a/Source/WebCore/bindings/js/WorkerModuleScriptLoader.cpp
++++ b/Source/WebCore/bindings/js/WorkerModuleScriptLoader.cpp
+@@ -44,13 +44,13 @@
+ 
+ namespace WebCore {
+ 
+-Ref<WorkerModuleScriptLoader> WorkerModuleScriptLoader::create(ModuleScriptLoaderClient& client, DeferredPromise& promise, WorkerScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
++Ref<WorkerModuleScriptLoader> WorkerModuleScriptLoader::create(ModuleScriptLoaderClient& client, WorkerScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
+ {
+-    return adoptRef(*new WorkerModuleScriptLoader(client, promise, scriptFetcher, WTF::move(parameters)));
++    return adoptRef(*new WorkerModuleScriptLoader(client, scriptFetcher, WTF::move(parameters)));
+ }
+ 
+-WorkerModuleScriptLoader::WorkerModuleScriptLoader(ModuleScriptLoaderClient& client, DeferredPromise& promise, WorkerScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
+-    : ModuleScriptLoader(client, promise, scriptFetcher, WTF::move(parameters))
++WorkerModuleScriptLoader::WorkerModuleScriptLoader(ModuleScriptLoaderClient& client, WorkerScriptFetcher& scriptFetcher, RefPtr<JSC::ScriptFetchParameters>&& parameters)
++    : ModuleScriptLoader(client, scriptFetcher, WTF::move(parameters))
+     , m_scriptLoader(WorkerScriptLoader::create())
+ {
+ }
+@@ -95,7 +95,7 @@ void WorkerModuleScriptLoader::load(ScriptExecutionContext& context, URL&& sourc
+         CheckedPtr contentSecurityPolicy = context.contentSecurityPolicy();
+         // Worklets and scripts are governed by script-src; workers are governed by worker-src.
+         bool shouldEnforceScriptSrc = fetchOptions.destination == FetchOptions::Destination::Script
+-            || isWorkletDestination(fetchOptions.destination);
++            || fetchOptions.destination == FetchOptions::Destination::Json || isWorkletDestination(fetchOptions.destination);
+         if (shouldEnforceScriptSrc) {
+             cspCheckFailed = contentSecurityPolicy && !contentSecurityPolicy->allowScriptFromSource(m_sourceURL, WTF::move(sourcePosition));
+             contentSecurityPolicyEnforcement = ContentSecurityPolicyEnforcement::EnforceScriptSrcDirective;
+@@ -136,7 +136,6 @@ ReferrerPolicy WorkerModuleScriptLoader::referrerPolicy()
+ 
+ void WorkerModuleScriptLoader::notifyFinished(std::optional<ScriptExecutionContextIdentifier>)
+ {
+-    ASSERT(m_promise);
+ 
+     if (m_scriptLoader->failed())
+         m_failed = true;
+@@ -154,7 +153,7 @@ void WorkerModuleScriptLoader::notifyClientFinished()
+     Ref protectedThis { *this };
+ 
+     if (m_client)
+-        m_client->notifyFinished(*this, WTF::move(m_sourceURL), m_promise.releaseNonNull());
++        m_client->notifyFinished(*this, WTF::move(m_sourceURL));
+ }
+ 
+ String WorkerModuleScriptLoader::taskMode()
+diff --git a/Source/WebCore/bindings/js/WorkerModuleScriptLoader.h b/Source/WebCore/bindings/js/WorkerModuleScriptLoader.h
+index 0699cbadc..0a127217f 100644
+--- a/Source/WebCore/bindings/js/WorkerModuleScriptLoader.h
++++ b/Source/WebCore/bindings/js/WorkerModuleScriptLoader.h
+@@ -47,7 +47,7 @@ class WorkerScriptLoader;
+ 
+ class WorkerModuleScriptLoader final : public ModuleScriptLoader, private WorkerScriptLoaderClient {
+ public:
+-    static Ref<WorkerModuleScriptLoader> create(ModuleScriptLoaderClient&, DeferredPromise&, WorkerScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
++    static Ref<WorkerModuleScriptLoader> create(ModuleScriptLoaderClient&, WorkerScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
+ 
+     virtual ~WorkerModuleScriptLoader();
+ 
+@@ -68,7 +68,7 @@ public:
+     const String& responseMIMEType() const LIFETIME_BOUND { return m_responseMIMEType; }
+ 
+ private:
+-    WorkerModuleScriptLoader(ModuleScriptLoaderClient&, DeferredPromise&, WorkerScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
++    WorkerModuleScriptLoader(ModuleScriptLoaderClient&, WorkerScriptFetcher&, RefPtr<JSC::ScriptFetchParameters>&&);
+ 
+     bool isWorkerModuleScriptLoader() const final { return true; }
+ 
+diff --git a/Source/WebCore/bindings/scripts/CodeGeneratorJS.pm b/Source/WebCore/bindings/scripts/CodeGeneratorJS.pm
+index 1b8da38b3..ea6073839 100644
+--- a/Source/WebCore/bindings/scripts/CodeGeneratorJS.pm
++++ b/Source/WebCore/bindings/scripts/CodeGeneratorJS.pm
+@@ -3231,6 +3231,14 @@ sub GetJSTypeForNode
+     return "JSNodeType";
+ }
+ 
++# The Swift normal world needs the same event-handler attributes as the generated
++# bindings, including settings, secure-context and site-quirk exposure checks.
++sub NeedsNativeEventHandlerNames
++{
++    my ($name) = @_;
++    return $name eq "DOMWindow" || $name eq "Document" || $name eq "Element" || $name eq "HTMLElement";
++}
++
+ sub GenerateHeader
+ {
+     my ($object, $interface, $enumerations, $dictionaries) = @_;
+@@ -3290,6 +3298,9 @@ sub GenerateHeader
+ 
+     # Static create methods
+     push(@headerContent, "public:\n");
++    if (NeedsNativeEventHandlerNames($interfaceName)) {
++        push(@headerContent, "#if PLATFORM(MAC)\n    static void appendJavaSwiftCoreEventHandlerNames(ScriptExecutionContext*, Vector<String>&);\n#endif\n");
++    }
+     push(@headerContent, "    using Base = $parentClassName;\n");
+     push(@headerContent, "    using DOMWrapped = $implType;\n") if $hasParent;
+ 
+@@ -4419,9 +4430,10 @@ sub GenerateRuntimeEnableConditionalStringForExposed
+ # (e.g. IDLInterface, IDLAttribute, IDLOperation, IDLIterable, etc.)
+ sub GenerateRuntimeEnableConditionalString
+ {
+-    my ($interface, $context, $globalObjectPtr, $globalObjectPtrIsJSDOMGlobalObject) = @_;
++    my ($interface, $context, $globalObjectPtr, $globalObjectPtrIsJSDOMGlobalObject, $executionContextExpr) = @_;
+ 
+     my $jsDOMGlobalObjectExpr = $globalObjectPtrIsJSDOMGlobalObject ? $globalObjectPtr : "uncheckedDowncast<JSDOMGlobalObject>(" . $globalObjectPtr . ")";
++    $executionContextExpr //= $jsDOMGlobalObjectExpr . "->scriptExecutionContext()";
+ 
+     if ($context->extendedAttributes->{CustomEnabledBy}) {
+         # Adding CustomEnabledBy to a declaration will override all other runtime enablement conditions.
+@@ -4432,7 +4444,7 @@ sub GenerateRuntimeEnableConditionalString
+ 
+         assert("Must specify value for EnabledForWorld.") if $context->extendedAttributes->{CustomEnabledBy} eq "VALUE_IS_MISSING";
+         my $customEnabledByMethod = ToMethodName($context->extendedAttributes->{CustomEnabledBy});
+-        return "${className}::${customEnabledByMethod}(" . $jsDOMGlobalObjectExpr . "->scriptExecutionContext())";
++        return "${className}::${customEnabledByMethod}(" . $executionContextExpr . ")";
+     }
+ 
+     my @conjuncts;
+@@ -4440,13 +4452,13 @@ sub GenerateRuntimeEnableConditionalString
+         AddToImplIncludes("ScriptExecutionContext.h");
+ 
+         if ($context->extendedAttributes->{ContextAllowsMediaDevices}) {
+-            push(@conjuncts, "(" . $jsDOMGlobalObjectExpr . "->scriptExecutionContext()->isSecureContext()"
+-                . "|| " . $jsDOMGlobalObjectExpr . "->scriptExecutionContext()->allowsMediaDevices())");
++            push(@conjuncts, "(" . $executionContextExpr . "->isSecureContext()"
++                . "|| " . $executionContextExpr . "->allowsMediaDevices())");
+         } else {
+             if ($interface->type->name eq "DOMWindow") {
+                 push(@conjuncts, "(scriptExecutionContext && scriptExecutionContext->isSecureContext())");
+             } else {
+-                push(@conjuncts, $jsDOMGlobalObjectExpr . "->scriptExecutionContext()->isSecureContext()");
++                push(@conjuncts, $executionContextExpr . "->isSecureContext()");
+             }
+         }
+     }
+@@ -4486,9 +4498,9 @@ sub GenerateRuntimeEnableConditionalString
+                     push(@orconjuncts, "(scriptExecutionContext && scriptExecutionContext->settingsValues()." . ToMethodName($orflag) . ')');
+                 } elsif ($exposedToWindowOnly) {
+                     # FIXME: This downcast<Document> doesn't seem necessary.
+-                    push(@orconjuncts, "downcast<Document>(" . $jsDOMGlobalObjectExpr . "->scriptExecutionContext())->settingsValues()." . ToMethodName($orflag));
++                    push(@orconjuncts, "downcast<Document>(" . $executionContextExpr . ")->settingsValues()." . ToMethodName($orflag));
+                 } else {
+-                    push(@orconjuncts, $jsDOMGlobalObjectExpr . "->scriptExecutionContext()->settingsValues()." . ToMethodName($orflag));
++                    push(@orconjuncts, $executionContextExpr . "->settingsValues()." . ToMethodName($orflag));
+                 }
+             }
+             my $result = join(" || ", @orconjuncts);
+@@ -4509,7 +4521,7 @@ sub GenerateRuntimeEnableConditionalString
+             my @orflags = split(/\|/, $flag);
+             my @orconjuncts;
+             foreach my $orflag (@orflags) {
+-                push(@orconjuncts, "downcast<Document>(" . $jsDOMGlobalObjectExpr . "->scriptExecutionContext())->settingsValues()." . ToMethodName($orflag));
++                push(@orconjuncts, "downcast<Document>(" . $executionContextExpr . ")->settingsValues()." . ToMethodName($orflag));
+             }
+             my $result = join(" || ", @orconjuncts);
+             $result = "($result)" if @orconjuncts > 1;
+@@ -4529,7 +4541,7 @@ sub GenerateRuntimeEnableConditionalString
+             if ($interface->type->name eq "DOMWindow") {
+                 push(@conjuncts, "(scriptExecutionContext && downcast<Document>(scriptExecutionContext)->quirks()." . ToMethodName($flag) . "Quirk())");
+             } else {
+-                push(@conjuncts, "downcast<Document>(" . $jsDOMGlobalObjectExpr . "->scriptExecutionContext())->quirks()." . ToMethodName($flag) . "Quirk()");
++                push(@conjuncts, "downcast<Document>(" . $executionContextExpr . ")->quirks()." . ToMethodName($flag) . "Quirk()");
+             }
+         }
+     }
+@@ -4546,7 +4558,7 @@ sub GenerateRuntimeEnableConditionalString
+             if ($interface->type->name eq "DOMWindow") {
+                 push(@conjuncts, "(!scriptExecutionContext || !downcast<Document>(scriptExecutionContext)->quirks()." . ToMethodName($flag) . "Quirk())");
+             } else {
+-                push(@conjuncts, "!downcast<Document>(" . $jsDOMGlobalObjectExpr . "->scriptExecutionContext())->quirks()." . ToMethodName($flag) . "Quirk()");
++                push(@conjuncts, "!downcast<Document>(" . $executionContextExpr . ")->quirks()." . ToMethodName($flag) . "Quirk()");
+             }
+         }
+     }
+@@ -4566,7 +4578,7 @@ sub GenerateRuntimeEnableConditionalString
+         assert("Must not specify value for EnabledForContext.") unless $context->extendedAttributes->{EnabledForContext} eq "VALUE_IS_MISSING";
+         assert("EnabledForContext must be an interface or constructor attribute.") unless $codeGenerator->IsConstructorType($context->type);
+ 
+-        my $contextRef = "*" . $jsDOMGlobalObjectExpr . "->scriptExecutionContext()";
++        my $contextRef = "*" . $executionContextExpr;
+         my $name = $context->name;
+         # The ${name}::enabledForContext(...) call needs the implementation type
+         # complete at the call site. Bring in JS${name}.h, which transitively
+@@ -4581,7 +4593,7 @@ sub GenerateRuntimeEnableConditionalString
+ 
+         my @settings = split(/&/, $context->extendedAttributes->{LegacyFactoryFunctionEnabledBySetting});
+         foreach my $setting (@settings) {
+-            push(@conjuncts, "downcast<Document>(" . $jsDOMGlobalObjectExpr . "->scriptExecutionContext())->settings()." . ToMethodName($setting) . "()");
++            push(@conjuncts, "downcast<Document>(" . $executionContextExpr . ")->settings()." . ToMethodName($setting) . "()");
+         }
+     }
+ 
+@@ -4713,6 +4725,25 @@ sub GenerateImplementation
+     push(@implContent, "\n");
+ 
+     push(@implContent, "namespace WebCore {\n");
++    if (NeedsNativeEventHandlerNames($interfaceName)) {
++        push(@implContent, "#if PLATFORM(MAC)\nvoid ${className}::appendJavaSwiftCoreEventHandlerNames(ScriptExecutionContext* scriptExecutionContext, Vector<String>& names)\n{\n");
++        foreach my $attribute (@{$interface->attributes}) {
++            next unless $codeGenerator->IsEventHandlerType($attribute->type);
++            next unless $attribute->name =~ /^on(.+)$/;
++            my $eventName = $1;
++            my $condition = $codeGenerator->GenerateConditionalString($attribute);
++            push(@implContent, "#if $condition\n") if $condition;
++            my $indent = "    ";
++            if (NeedsRuntimeCheck($interface, $attribute)) {
++                my $enabled = GenerateRuntimeEnableConditionalString($interface, $attribute, "nullptr", 1, "scriptExecutionContext");
++                push(@implContent, "    if ($enabled)\n");
++                $indent .= "    ";
++            }
++            push(@implContent, "${indent}names.append(\"$eventName\"_s);\n");
++            push(@implContent, "#endif\n") if $condition;
++        }
++        push(@implContent, "}\n#endif\n\n");
++    }
+     push(@implContent, "using namespace JSC;\n\n");
+ 
+     push(@implContent, GenerateEnumerationsImplementationContent($interface, $enumerations));
+diff --git a/Source/WebCore/dom/Document.cpp b/Source/WebCore/dom/Document.cpp
+index e4f805a60..c1430d112 100644
+--- a/Source/WebCore/dom/Document.cpp
++++ b/Source/WebCore/dom/Document.cpp
+@@ -81,6 +81,7 @@
+ #include "DateComponents.h"
+ #include "DebugPageOverlays.h"
+ #include "DeprecatedGlobalSettings.h"
++#include "DocumentEventLoop.h"
+ #include "DocumentFontLoader.h"
+ #include "DocumentFragment.h"
+ #include "DocumentFullscreen.h"
+@@ -3806,9 +3807,11 @@ void Document::suspendFontLoading()
+ bool Document::shouldBypassMainWorldContentSecurityPolicy() const
+ {
+     // Bypass this policy when the world is known, and it not the normal world.
+-    JSC::VM& vm = commonVM();
+-    auto* callFrame = vm.topCallFrame;
+-    return callFrame && callFrame != JSC::CallFrame::noCaller() && !currentWorld(*callFrame->lexicalGlobalObject(vm)).isNormal();
++    auto* vm = commonVMOrNull();
++    if (!vm)
++        return false;
++    auto* callFrame = vm->topCallFrame;
++    return callFrame && callFrame != JSC::CallFrame::noCaller() && !currentWorld(*callFrame->lexicalGlobalObject(*vm)).isNormal();
+ }
+ 
+ void Document::platformSuspendOrStopActiveDOMObjects()
+@@ -8245,7 +8248,7 @@ void Document::finishedParsing()
+     RefPtr documentLoader = loader();
+     bool isInMiddleOfInitializingIframe = documentLoader && documentLoader->isInFinishedLoadingOfEmptyDocument();
+     if (!isInMiddleOfInitializingIframe)
+-        eventLoop().performMicrotaskCheckpoint(vm());
++        performDocumentMicrotaskCheckpoint(*this);
+ 
+     dispatchEvent(Event::create(eventNames().DOMContentLoadedEvent, Event::CanBubble::Yes, Event::IsCancelable::No));
+ 
+@@ -8984,7 +8987,7 @@ void Document::reveal()
+         inboundTransition->activateViewTransition();
+ 
+         // FIXME: Clean up after running script given document.
+-        eventLoop().performMicrotaskCheckpoint(vm());
++        performDocumentMicrotaskCheckpoint(*this);
+     }
+ }
+ 
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+index a6e7980c0..cb20e1933 100644
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -1210,9 +1210,10 @@ public:
+ #if PLATFORM(MAC)
+     bool usesJavaSwiftCoreForPageScripts();
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm();
+-    void recordJavaSwiftCoreModule(const JSC::SourceCode&, const URL& request, const URL& response, bool json);
++    void loadJavaSwiftCoreModule(LoadableModuleScript&, const URL&);
+     void evaluateJavaSwiftCoreModule(LoadableModuleScript&);
+     String evaluateJavaSwiftCoreNavigation(const String&);
++    void handleJavaSwiftCoreEvent(Event&, const String& source, bool svg, const URL&, int64_t token, bool attribute);
+     JSC::JSObject* javaSwiftCoreEventFunction(JSC::JSGlobalObject&, const String& name, const String& source, bool svg, const URL&, int64_t token = 0);
+     void evaluateJavaSwiftCoreClassicScript(const ScriptSourceCode&);
+ #endif
+diff --git a/Source/WebCore/dom/DocumentEventLoop.h b/Source/WebCore/dom/DocumentEventLoop.h
+index 447ecaf94..6f4affc1f 100644
+--- a/Source/WebCore/dom/DocumentEventLoop.h
++++ b/Source/WebCore/dom/DocumentEventLoop.h
+@@ -27,3 +27,13 @@
+ 
+ #include <WebCore/Document.h>
+ #include <WebCore/EventLoop.h>
++
++namespace WebCore {
++
++inline void performDocumentMicrotaskCheckpoint(Document& document)
++{
++    if (auto* vm = document.vmIfExists())
++        protect(document.eventLoop())->performMicrotaskCheckpoint(*vm);
++}
++
++} // namespace WebCore
+diff --git a/Source/WebCore/dom/EventLoop.cpp b/Source/WebCore/dom/EventLoop.cpp
+index 3abc02689..5c0a7e82d 100644
+--- a/Source/WebCore/dom/EventLoop.cpp
++++ b/Source/WebCore/dom/EventLoop.cpp
+@@ -312,19 +312,27 @@ void EventLoop::stopGroup(EventLoopTaskGroup& group)
+ 
+ void EventLoop::scheduleToRunIfNeeded()
+ {
+-    if (microtaskQueue().isScheduledToRun())
++    if (std::exchange(m_isScheduledToRun, true))
+         return;
+-    microtaskQueue().setIsScheduledToRun(true);
++    if (RefPtr queue = microtaskQueueIfCreated())
++        queue->setIsScheduledToRun(true);
+     scheduleToRun();
+ }
+ 
+ void EventLoop::run(JSC::VM& vm, std::optional<ApproximateTime> deadline)
++{
++    run([&] { performMicrotaskCheckpoint(vm); }, deadline);
++}
++
++void EventLoop::run(const Function<void()>& performCheckpoint, std::optional<ApproximateTime> deadline)
+ {
+ #if PLATFORM(WPE)
+     WTFBeginSignpost(this, EventLoopRun, "tasks: %zu", m_tasks.size());
+ #endif
+ 
+-    microtaskQueue().setIsScheduledToRun(false);
++    m_isScheduledToRun = false;
++    if (RefPtr queue = microtaskQueueIfCreated())
++        queue->setIsScheduledToRun(false);
+     bool didPerformMicrotaskCheckpoint = false;
+ 
+     if (!m_tasks.isEmpty()) {
+@@ -348,7 +356,7 @@ void EventLoop::run(JSC::VM& vm, std::optional<ApproximateTime> deadline)
+ 
+             task->execute();
+             didPerformMicrotaskCheckpoint = true;
+-            performMicrotaskCheckpoint(vm);
++            performCheckpoint();
+         }
+         for (auto& task : m_tasks)
+             remainingTasks.append(WTF::move(task));
+@@ -360,7 +368,7 @@ void EventLoop::run(JSC::VM& vm, std::optional<ApproximateTime> deadline)
+ 
+     // FIXME: Remove this once everything is integrated with the event loop.
+     if (!didPerformMicrotaskCheckpoint)
+-        performMicrotaskCheckpoint(vm);
++        performCheckpoint();
+ 
+ #if PLATFORM(WPE)
+     WTFEndSignpost(this, EventLoopRun);
+diff --git a/Source/WebCore/dom/EventLoop.h b/Source/WebCore/dom/EventLoop.h
+index 6096ae885..11de61926 100644
+--- a/Source/WebCore/dom/EventLoop.h
++++ b/Source/WebCore/dom/EventLoop.h
+@@ -122,6 +122,7 @@ public:
+     // https://html.spec.whatwg.org/multipage/webappapis.html#perform-a-microtask-checkpoint
+     void performMicrotaskCheckpoint(JSC::VM&);
+     virtual MicrotaskQueue& microtaskQueue() = 0;
++    virtual MicrotaskQueue* microtaskQueueIfCreated() { return &microtaskQueue(); }
+ 
+     void resumeGroup(EventLoopTaskGroup&);
+     void stopGroup(EventLoopTaskGroup&);
+@@ -143,6 +144,7 @@ public:
+ protected:
+     EventLoop();
+     void run(JSC::VM&, std::optional<ApproximateTime> deadline = std::nullopt);
++    void run(const Function<void()>& performCheckpoint, std::optional<ApproximateTime> deadline);
+     void clearAllTasks();
+ 
+     bool hasTasksForFullyActiveDocument() const;
+@@ -152,6 +154,7 @@ private:
+     virtual bool isContextThread() const = 0;
+ 
+     // Use a global queue instead of multiple task queues since HTML5 spec allows UA to pick arbitrary queue.
++    bool m_isScheduledToRun { false };
+     TaskVector m_tasks;
+     WeakHashSet<EventLoopTimer> m_scheduledTasks;
+     WeakHashSet<EventLoopTimer> m_repeatingTasks;
+diff --git a/Source/WebCore/dom/Microtasks.cpp b/Source/WebCore/dom/Microtasks.cpp
+index 6b062374c..f1d5da931 100644
+--- a/Source/WebCore/dom/Microtasks.cpp
++++ b/Source/WebCore/dom/Microtasks.cpp
+@@ -124,8 +124,10 @@ void MicrotaskQueue::addCheckpointTask(std::unique_ptr<EventLoopTask>&& task)
+ 
+ void MicrotaskQueue::scheduleToRunIfNeeded()
+ {
+-    if (RefPtr eventLoop = m_eventLoop.get())
++    if (RefPtr eventLoop = m_eventLoop.get()) {
++        setIsScheduledToRun(true);
+         eventLoop->scheduleToRunIfNeeded();
++    }
+ }
+ 
+ } // namespace WebCore
+diff --git a/Source/WebCore/dom/ScriptElement.cpp b/Source/WebCore/dom/ScriptElement.cpp
+index e9f6329d8..e46661ae9 100644
+--- a/Source/WebCore/dom/ScriptElement.cpp
++++ b/Source/WebCore/dom/ScriptElement.cpp
+@@ -34,6 +34,7 @@
+ #include "DOMWrapperWorld.h"
+ #include "DocumentEventLoop.h"
+ #include "DocumentInlines.h"
++#include "ScriptModuleLoader.h"
+ #include "DocumentPage.h"
+ #include "DocumentPrefetcher.h"
+ #include "DocumentResourceLoader.h"
+@@ -92,8 +93,8 @@ ScriptElement::ScriptElement(Element& element, bool parserInserted, bool already
+     , m_creationTime(MonotonicTime::now())
+     , m_userGestureToken(UserGestureIndicator::currentUserGesture())
+ {
+-    Ref vm = commonVM();
+-    m_taintedOrigin = computeNewSourceTaintedOriginFromStack(vm, vm->topCallFrame);
++    auto* vm = commonVMOrNull();
++    m_taintedOrigin = vm ? computeNewSourceTaintedOriginFromStack(*vm, vm->topCallFrame) : JSC::SourceTaintedOrigin::Untainted;
+     if (parserInserted) {
+         Ref document = element.document();
+         if (RefPtr parser = document->scriptableDocumentParser(); parser && !document->isInDocumentWrite())
+@@ -445,7 +446,7 @@ bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosi
+         m_isExternalScript = true;
+         AtomString integrity = element->attributeWithoutSynchronization(HTMLNames::integrityAttr);
+         if (integrity.isNull())
+-            integrity = AtomString { document->globalObject()->importMap().integrityForURL(moduleScriptRootURL) };
++            integrity = AtomString { ScriptModuleLoader::mainWorldImportMap(document.get()).integrityForURL(moduleScriptRootURL) };
+         Ref script = LoadableModuleScript::create(LoadableModuleScript::IsInline::No, nonce, integrity, referrerPolicy(), fetchPriority(), crossOriginMode,
+             scriptCharset(), element->localName(), element->isInUserAgentShadowTree());
+ 
+@@ -454,6 +455,11 @@ bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosi
+             return false;
+ 
+         m_loadableScript = script.copyRef();
++#if PLATFORM(MAC)
++        if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
++            document->loadJavaSwiftCoreModule(script, moduleScriptRootURL);
++        else
++#endif
+         if (RefPtr frame = element->document().frame())
+             protect(frame->script())->loadModuleScript(script, moduleScriptRootURL, script->parameters());
+         return true;
+@@ -475,8 +481,12 @@ bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosi
+     }
+ 
+ #if PLATFORM(MAC)
+-    if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
++    if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts()) {
+         script->setJavaSwiftCoreInlineSource(sourceText, document->baseURL());
++        m_loadableScript = script.copyRef();
++        document->loadJavaSwiftCoreModule(script, document->baseURL());
++        return true;
++    }
+ #endif
+     m_loadableScript = script.copyRef();
+     if (RefPtr frame = document->frame())
+@@ -598,6 +608,15 @@ void ScriptElement::executeScriptAndDispatchEvent(LoadableScript& loadableScript
+         // 2. Parse error dispatches an error event on window, but not on <script>. And
+         //    it still dispatches a load event on <script>.
+         // 3. Script error dispatches an error event on window.
++        auto reportModuleError = [&] {
++#if PLATFORM(MAC)
++            if (!error->errorValue && error->consoleMessage && !element().isInUserAgentShadowTree() && element().document().usesJavaSwiftCoreForPageScripts())
++                element().document().reportException(error->consoleMessage->message, 0, 0, element().document().url().string(), nullptr, nullptr, nullptr, true);
++            else
++#endif
++            if (RefPtr frame = element().document().frame())
++                protect(frame->script())->reportExceptionFromScriptError(error.value(), loadableScript.isModuleScript());
++        };
+         switch (error->type) {
+         // Fetch error
+         case LoadableScript::ErrorType::Fetch:
+@@ -616,8 +635,7 @@ void ScriptElement::executeScriptAndDispatchEvent(LoadableScript& loadableScript
+ 
+         // Parse error
+         case LoadableScript::ErrorType::Resolve: {
+-            if (RefPtr frame = element().document().frame())
+-                protect(frame->script())->reportExceptionFromScriptError(error.value(), loadableScript.isModuleScript());
++            reportModuleError();
+             if (!loadableScript.isInlineModule())
+                 dispatchLoadEventRespectingUserGestureIndicator();
+             break;
+@@ -629,8 +647,7 @@ void ScriptElement::executeScriptAndDispatchEvent(LoadableScript& loadableScript
+             // An error value is present when there is a load failure that was
+             // not triggered during fetching. In this case, we need to report
+             // the exception to the global object.
+-            if (RefPtr frame = element().document().frame())
+-                protect(frame->script())->reportExceptionFromScriptError(error.value(), loadableScript.isModuleScript());
++            reportModuleError();
+             break;
+         }
+         }
+diff --git a/Source/WebCore/dom/ScriptExecutionContext.cpp b/Source/WebCore/dom/ScriptExecutionContext.cpp
+index e92f5c980..e8a9aff0a 100644
+--- a/Source/WebCore/dom/ScriptExecutionContext.cpp
++++ b/Source/WebCore/dom/ScriptExecutionContext.cpp
+@@ -360,17 +360,12 @@ URL ScriptExecutionContext::encodingParseURL(const String& url) const
+ 
+ URL ScriptExecutionContext::currentSourceURL(CallStackPosition position) const
+ {
+-    auto* globalObject = this->globalObject();
+-    if (!globalObject)
+-        return { };
+-
+-    auto& vm = globalObject->vm();
+-    auto* topCallFrame = vm.topCallFrame;
+-    if (!topCallFrame)
++    auto* vm = vmIfExists();
++    if (!vm || !vm->topCallFrame || !globalObject())
+         return { };
+ 
+     URL sourceURL;
+-    JSC::StackVisitor::visit(topCallFrame, vm, [&sourceURL, position](auto& visitor) {
++    JSC::StackVisitor::visit(vm->topCallFrame, *vm, [&sourceURL, position](auto& visitor) {
+         if (visitor->isNativeFrame())
+             return IterationStatus::Continue;
+ 
+@@ -634,15 +629,22 @@ bool ScriptExecutionContext::dispatchErrorEvent(const String& errorMessage, int
+     if (!target)
+         return false;
+ 
+-    auto* jsGlobalObject = globalObject();
+-    if (!jsGlobalObject)
++    if (auto* document = dynamicDowncast<Document>(*this); document && !document->frame())
++        return false;
++    if (auto* scope = dynamicDowncast<WorkerOrWorkletGlobalScope>(*this); scope && !scope->script())
+         return false;
+ 
+     RefPtr<ErrorEvent> errorEvent;
+-    if (canIncludeErrorDetails(cachedScript, sourceURL, fromModule))
+-        errorEvent = ErrorEvent::create(*jsGlobalObject, errorMessage, sourceURL, lineNumber, columnNumber, { vm(), exception ? exception->value() : JSC::jsNull() });
+-    else
+-        errorEvent = ErrorEvent::create(*jsGlobalObject, "Script error."_s, { }, 0, 0, { });
++    if (!canIncludeErrorDetails(cachedScript, sourceURL, fromModule))
++        errorEvent = ErrorEvent::create("Script error."_s, { }, 0, 0);
++    else if (!exception)
++        errorEvent = ErrorEvent::create(errorMessage, sourceURL, lineNumber, columnNumber);
++    else {
++        auto* jsGlobalObject = globalObject();
++        if (!jsGlobalObject)
++            return false;
++        errorEvent = ErrorEvent::create(*jsGlobalObject, errorMessage, sourceURL, lineNumber, columnNumber, { vm(), exception->value() });
++    }
+ 
+     ASSERT(!m_inDispatchErrorEvent);
+     m_inDispatchErrorEvent = true;
+diff --git a/Source/WebCore/dom/UserGestureIndicator.cpp b/Source/WebCore/dom/UserGestureIndicator.cpp
+index 3729a850c..959fe72d1 100644
+--- a/Source/WebCore/dom/UserGestureIndicator.cpp
++++ b/Source/WebCore/dom/UserGestureIndicator.cpp
+@@ -51,16 +51,22 @@ namespace WebCore {
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(UserGestureIndicator);
+ 
+-static UserGestureToken* NODELETE currentToken(JSC::VM& vm)
++static UserGestureToken* currentToken()
+ {
+     ASSERT(isMainThread());
+-    SUPPRESS_MEMORY_UNSAFE_CAST return static_cast<UserGestureToken*>(vm.crossTaskToken());
++    if (auto* vm = commonVMOrNull()) {
++        SUPPRESS_MEMORY_UNSAFE_CAST return static_cast<UserGestureToken*>(vm->crossTaskToken());
++    }
++    return userGestureTokenBeforeVMCreation().get();
+ }
+ 
+-static void setCurrentToken(JSC::VM& vm, RefPtr<UserGestureToken>&& token)
++static void setCurrentToken(RefPtr<UserGestureToken>&& token)
+ {
+     ASSERT(isMainThread());
+-    vm.setCrossTaskToken(WTF::move(token));
++    if (auto* vm = commonVMOrNull())
++        vm->setCrossTaskToken(WTF::move(token));
++    else
++        userGestureTokenBeforeVMCreation() = WTF::move(token);
+ }
+ 
+ UserGestureToken::UserGestureToken(IsProcessingUserGesture isProcessingUserGesture, UserGestureType gestureType, Document* document, std::optional<WTF::UUID> authorizationToken, CanRequestDOMPaste canRequestDOMPaste, MonotonicTime startTime, DOMPasteAccessPolicy domPasteAccessPolicy, GestureScope gestureScope)
+@@ -183,14 +189,13 @@ UserGestureIndicator::UserGestureIndicator(std::optional<IsProcessingUserGesture
+ {
+     ASSERT(isMainThread());
+ 
+-    auto& vm = commonVM();
+-    m_previousToken = currentToken(vm);
++    m_previousToken = currentToken();
+ 
+     if (isProcessingUserGesture)
+-        setCurrentToken(vm, UserGestureToken::create(isProcessingUserGesture.value(), gestureType, document, authorizationToken, canRequestDOMPaste, startTime, domPasteAccessPolicy, gestureScope));
++        setCurrentToken(UserGestureToken::create(isProcessingUserGesture.value(), gestureType, document, authorizationToken, canRequestDOMPaste, startTime, domPasteAccessPolicy, gestureScope));
+ 
+-    if (isProcessingUserGesture && document && currentToken(vm)->processingUserGesture()) {
+-        document->updateLastHandledUserGestureTimestamp(currentToken(vm)->startTime());
++    if (isProcessingUserGesture && document && currentToken()->processingUserGesture()) {
++        document->updateLastHandledUserGestureTimestamp(currentToken()->startTime());
+         if (processInteractionStyle == ProcessInteractionStyle::Immediate)
+             ResourceLoadObserver::singleton().logUserInteractionWithReducedTimeResolution(*document);
+ 
+@@ -203,7 +208,7 @@ UserGestureIndicator::UserGestureIndicator(std::optional<IsProcessingUserGesture
+                 if (RefPtr localAncestor = dynamicDowncast<LocalFrame>(ancestor)) {
+                     localAncestor->setHasHadUserInteraction();
+                     if (RefPtr ancestorDocument = localAncestor->document())
+-                        ancestorDocument->updateLastHandledUserGestureTimestamp(currentToken(vm)->startTime());
++                        ancestorDocument->updateLastHandledUserGestureTimestamp(currentToken()->startTime());
+                 }
+             }
+         }
+@@ -213,7 +218,7 @@ UserGestureIndicator::UserGestureIndicator(std::optional<IsProcessingUserGesture
+         // NOTE: Only activate the relevent DOMWindow when the gestureType is an ActivationTriggering one
+         RefPtr window = document->window();
+         if (window && gestureType == UserGestureType::ActivationTriggering)
+-            window->notifyActivated(currentToken(vm)->startTime());
++            window->notifyActivated(currentToken()->startTime());
+     }
+ }
+ 
+@@ -223,14 +228,12 @@ UserGestureIndicator::UserGestureIndicator(RefPtr<UserGestureToken> token, UserG
+     if (!isMainThread())
+         return;
+ 
+-    // It is only safe to use currentToken() on the main thread.
+-    auto& vm = commonVM();
+-    m_previousToken = currentToken(vm);
++    m_previousToken = currentToken();
+ 
+     if (token) {
+         token->setScope(scope);
+         token->setShouldPropagateToMicroTask(shouldPropagateToMicroTask);
+-        setCurrentToken(vm, WTF::move(token));
++        setCurrentToken(WTF::move(token));
+     }
+ }
+ 
+@@ -239,14 +242,13 @@ UserGestureIndicator::~UserGestureIndicator()
+     if (!isMainThread())
+         return;
+ 
+-    auto& vm = commonVM();
+-    if (auto* token = currentToken(vm)) {
++    if (auto* token = currentToken()) {
+         token->resetDOMPasteAccess();
+         token->resetScope();
+         token->resetShouldPropagateToMicroTask();
+     }
+ 
+-    setCurrentToken(vm, WTF::move(m_previousToken));
++    setCurrentToken(WTF::move(m_previousToken));
+ }
+ 
+ RefPtr<UserGestureToken> UserGestureIndicator::currentUserGesture()
+@@ -254,15 +256,12 @@ RefPtr<UserGestureToken> UserGestureIndicator::currentUserGesture()
+     if (!isMainThread())
+         return nullptr;
+ 
+-    return currentToken(commonVM());
++    return currentToken();
+ }
+ 
+ bool UserGestureIndicator::processingUserGesture(const Document* document)
+ {
+-    if (!isMainThread())
+-        return false;
+-
+-    RefPtr token = currentToken(commonVM());
++    auto token = currentUserGesture();
+     if (!token || !token->processingUserGesture())
+         return false;
+ 
+@@ -271,19 +270,13 @@ bool UserGestureIndicator::processingUserGesture(const Document* document)
+ 
+ bool UserGestureIndicator::processingUserGestureForMedia()
+ {
+-    if (!isMainThread())
+-        return false;
+-
+-    RefPtr token = currentToken(commonVM());
++    auto token = currentUserGesture();
+     return token && token->processingUserGestureForMedia();
+ }
+ 
+ std::optional<WTF::UUID> UserGestureIndicator::authorizationToken() const
+ {
+-    if (!isMainThread())
+-        return std::nullopt;
+-
+-    RefPtr token = currentToken(commonVM());
++    auto token = currentUserGesture();
+     return token ? token->authorizationToken() : std::nullopt;
+ }
+ 
+diff --git a/Source/WebCore/dom/WindowEventLoop.cpp b/Source/WebCore/dom/WindowEventLoop.cpp
+index 262720709..00008aff5 100644
+--- a/Source/WebCore/dom/WindowEventLoop.cpp
++++ b/Source/WebCore/dom/WindowEventLoop.cpp
+@@ -183,8 +183,7 @@ bool WindowEventLoop::shouldEndIdlePeriod()
+ {
+     if (hasTasksForFullyActiveDocument())
+         return true;
+-    SUPPRESS_UNCOUNTED_LOCAL auto& microtaskQueue = this->microtaskQueue();
+-    if (microtaskQueue.hasMicrotasksForFullyActiveDocument())
++    if (m_microtaskQueue && m_microtaskQueue->hasMicrotasksForFullyActiveDocument())
+         return true;
+     return false;
+ }
+@@ -234,7 +233,11 @@ void WindowEventLoop::didReachTimeToRun()
+ {
+     Ref protectedThis { *this }; // Executing tasks may remove the last reference to this WindowEventLoop.
+     auto deadline = ApproximateTime::now() + ThreadTimers::maxDurationOfFiringTimers;
+-    run(commonVM(), deadline);
++    // A task may create the first VM, so query after each task.
++    run([this] {
++        if (auto* vm = commonVMOrNull())
++            performMicrotaskCheckpoint(*vm);
++    }, deadline);
+     opportunisticallyRunIdleCallbacks(deadline.approximate<MonotonicTime>());
+ }
+ 
+diff --git a/Source/WebCore/dom/WindowEventLoop.h b/Source/WebCore/dom/WindowEventLoop.h
+index eaf5040cb..29b582057 100644
+--- a/Source/WebCore/dom/WindowEventLoop.h
++++ b/Source/WebCore/dom/WindowEventLoop.h
+@@ -74,6 +74,7 @@ private:
+     void scheduleToRun() final;
+     bool isContextThread() const final;
+     MicrotaskQueue& microtaskQueue() final;
++    MicrotaskQueue* microtaskQueueIfCreated() final { return m_microtaskQueue.get(); }
+ 
+     void startIdlePeriod(MonotonicTime);
+     bool shouldEndIdlePeriod();
+diff --git a/Source/WebCore/html/parser/HTMLDocumentParser.cpp b/Source/WebCore/html/parser/HTMLDocumentParser.cpp
+index 6b769b075..d42d9f62d 100644
+--- a/Source/WebCore/html/parser/HTMLDocumentParser.cpp
++++ b/Source/WebCore/html/parser/HTMLDocumentParser.cpp
+@@ -29,6 +29,7 @@
+ 
+ #include "CustomElementReactionQueue.h"
+ #include "CustomElementRegistry.h"
++#include "DocumentEventLoop.h"
+ #include "DocumentFragment.h"
+ #include "DocumentLoader.h"
+ #include "EventLoop.h"
+@@ -243,7 +244,7 @@ void HTMLDocumentParser::runScriptsForPausedTreeBuilder()
+             RefPtr document = this->document();
+             ThrowOnDynamicMarkupInsertionCountIncrementer incrementer(*document);
+ 
+-            document->eventLoop().performMicrotaskCheckpoint(document->vm());
++            performDocumentMicrotaskCheckpoint(*document);
+ 
+             CustomElementReactionStack reactionStack(document->globalObject());
+             Ref elementInterface = constructionData->elementInterface.get();
+@@ -616,7 +617,7 @@ void HTMLDocumentParser::notifyFinished(PendingScript& pendingScript)
+             // If we're currently in a microtask checkpoint, schedule end() as a regular task.
+             // This ensures it runs after ALL microtasks (including any created during execution) complete.
+             RefPtr document = this->document();
+-            if (document->eventLoop().microtaskQueue().isPerformingCheckpoint()) {
++            if (document->vmIfExists() && document->eventLoop().microtaskQueue().isPerformingCheckpoint()) {
+                 document->eventLoop().queueTask(TaskSource::InternalAsyncTask, [protectedThis = Ref { *this }] {
+                     if (protectedThis->isStopped())
+                         return;
+diff --git a/Source/WebCore/html/parser/HTMLScriptRunner.cpp b/Source/WebCore/html/parser/HTMLScriptRunner.cpp
+index 19f13bdca..70b039a69 100644
+--- a/Source/WebCore/html/parser/HTMLScriptRunner.cpp
++++ b/Source/WebCore/html/parser/HTMLScriptRunner.cpp
+@@ -28,6 +28,7 @@
+ #include "HTMLScriptRunner.h"
+ 
+ #include "CSSTokenizerInputStream.h"
++#include "DocumentEventLoop.h"
+ #include "Element.h"
+ #include "Event.h"
+ #include "EventLoop.h"
+@@ -113,7 +114,7 @@ void HTMLScriptRunner::executePendingScriptAndDispatchEvent(PendingScript& pendi
+         stopWatchingForLoad(pendingScript);
+ 
+     if (!isExecutingScript() && m_document)
+-        protect(m_document.get())->eventLoop().performMicrotaskCheckpoint(protect(m_document.get())->vm());
++        performDocumentMicrotaskCheckpoint(*protect(m_document.get()));
+ 
+     {
+         NestingLevelIncrementer nestingLevelIncrementer(m_scriptNestingLevel);
+@@ -248,7 +249,7 @@ void HTMLScriptRunner::runScript(ScriptElement& scriptElement, const TextPositio
+     // unfortunately no obvious way to tell if prepareScript is going to
+     // execute the script before calling it.
+     if (!isExecutingScript() && m_document)
+-        protect(m_document.get())->eventLoop().performMicrotaskCheckpoint(protect(m_document.get())->vm());
++        performDocumentMicrotaskCheckpoint(*protect(m_document.get()));
+ 
+     InsertionPointRecord insertionPointRecord(m_host.inputStream());
+     NestingLevelIncrementer nestingLevelIncrementer(m_scriptNestingLevel);
+diff --git a/Source/WebCore/page/Page.cpp b/Source/WebCore/page/Page.cpp
+index 43c7a6cdb..74a26bfcf 100644
+--- a/Source/WebCore/page/Page.cpp
++++ b/Source/WebCore/page/Page.cpp
+@@ -5359,7 +5359,8 @@ void Page::opportunisticallyRunIdleCallbacks(MonotonicTime deadline)
+ 
+ void Page::willChangeLocationInCompletelyLoadedSubframe()
+ {
+-    commonVM().heap.scheduleOpportunisticFullCollection();
++    if (auto* vm = commonVMOrNull())
++        vm->heap.scheduleOpportunisticFullCollection();
+ }
+ 
+ void Page::performOpportunisticallyScheduledTasks(MonotonicTime deadline)
+@@ -5368,7 +5369,8 @@ void Page::performOpportunisticallyScheduledTasks(MonotonicTime deadline)
+     if (m_opportunisticTaskScheduler->hasImminentlyScheduledWork())
+         options.add(JSC::VM::SchedulerOptions::HasImminentlyScheduledWork);
+ 
+-    commonVM().performOpportunisticallyScheduledTasks(deadline.approximate<ApproximateTime>(), options);
++    if (auto* vm = commonVMOrNull())
++        vm->performOpportunisticallyScheduledTasks(deadline.approximate<ApproximateTime>(), options);
+ 
+     deleteRemovedNodesAndDetachedRenderers();
+ }
+diff --git a/Source/WebCore/page/PerformanceLogging.cpp b/Source/WebCore/page/PerformanceLogging.cpp
+index 98c23ea42..dcda8315e 100644
+--- a/Source/WebCore/page/PerformanceLogging.cpp
++++ b/Source/WebCore/page/PerformanceLogging.cpp
+@@ -65,16 +65,18 @@ Vector<std::pair<ASCIILiteral, size_t>> PerformanceLogging::memoryUsageStatistic
+     stats.append(std::pair { "backforward_cache_page_count"_s, BackForwardCache::singleton().pageCount() });
+     stats.append(std::pair { "document_count"_s, Document::allDocuments().size() });
+ 
+-    Ref vm = commonVM();
+-    JSC::JSLockHolder locker(vm);
+-    stats.append(std::pair { "javascript_gc_heap_capacity_mb"_s, vm->heap.capacity() >> 20 });
+-    stats.append(std::pair { "javascript_gc_heap_extra_memory_size_mb"_s, vm->heap.extraMemorySize() >> 20 });
++    RefPtr vm = commonVMOrNull();
++    std::optional<JSC::JSLockHolder> locker;
++    if (vm)
++        locker.emplace(*vm);
++    stats.append(std::pair { "javascript_gc_heap_capacity_mb"_s, vm ? vm->heap.capacity() >> 20 : 0 });
++    stats.append(std::pair { "javascript_gc_heap_extra_memory_size_mb"_s, vm ? vm->heap.extraMemorySize() >> 20 : 0 });
+ 
+     if (includeExpensive == ShouldIncludeExpensiveComputations::Yes) {
+-        stats.append(std::pair { "javascript_gc_heap_size_mb"_s, vm->heap.size() >> 20 });
+-        stats.append(std::pair { "javascript_gc_object_count"_s, vm->heap.objectCount() });
+-        stats.append(std::pair { "javascript_gc_protected_object_count"_s, vm->heap.protectedObjectCount() });
+-        stats.append(std::pair { "javascript_gc_protected_global_object_count"_s, vm->heap.protectedGlobalObjectCount() });
++        stats.append(std::pair { "javascript_gc_heap_size_mb"_s, vm ? vm->heap.size() >> 20 : 0 });
++        stats.append(std::pair { "javascript_gc_object_count"_s, vm ? vm->heap.objectCount() : 0 });
++        stats.append(std::pair { "javascript_gc_protected_object_count"_s, vm ? vm->heap.protectedObjectCount() : 0 });
++        stats.append(std::pair { "javascript_gc_protected_global_object_count"_s, vm ? vm->heap.protectedGlobalObjectCount() : 0 });
+     }
+ 
+     getPlatformMemoryUsageStatistics(stats);
+@@ -84,7 +86,9 @@ Vector<std::pair<ASCIILiteral, size_t>> PerformanceLogging::memoryUsageStatistic
+ 
+ HashCountedSet<ASCIILiteral> PerformanceLogging::javaScriptObjectCounts()
+ {
+-    return commonVM().heap.objectTypeCounts();
++    if (auto* vm = commonVMOrNull())
++        return vm->heap.objectTypeCounts();
++    return { };
+ }
+ 
+ PerformanceLogging::PerformanceLogging(Page& page)
+diff --git a/Source/WebCore/svg/graphics/SVGImage.cpp b/Source/WebCore/svg/graphics/SVGImage.cpp
+index ee59643d2..9b252ae3c 100644
+--- a/Source/WebCore/svg/graphics/SVGImage.cpp
++++ b/Source/WebCore/svg/graphics/SVGImage.cpp
+@@ -509,6 +509,9 @@ bool SVGImage::isAnimating() const
+ 
+ void SVGImage::reportApproximateMemoryCost() const
+ {
++    auto* vm = commonVMOrNull();
++    if (!vm)
++        return;
+     RefPtr localTopDocument = protect(m_page)->localTopDocument();
+     if (!localTopDocument)
+         return;
+@@ -518,11 +521,10 @@ void SVGImage::reportApproximateMemoryCost() const
+     for (RefPtr<Node> node = localTopDocument; node; node = NodeTraversal::next(*node))
+         decodedImageMemoryCost += node->approximateMemoryCost();
+ 
+-    JSC::VM& vm = commonVM();
+-    JSC::JSLockHolder lock(vm);
++    JSC::JSLockHolder lock(*vm);
+     // FIXME: Adopt reportExtraMemoryVisited, and switch to reportExtraMemoryAllocated.
+     // https://bugs.webkit.org/show_bug.cgi?id=142595
+-    vm.heap.deprecatedReportExtraMemory(decodedImageMemoryCost + data()->size());
++    vm->heap.deprecatedReportExtraMemory(decodedImageMemoryCost + data()->size());
+ }
+ 
+ EncodedDataStatus SVGImage::dataChanged(bool allDataReceived)
+diff --git a/Source/WebCore/workers/WorkerOrWorkletGlobalScope.cpp b/Source/WebCore/workers/WorkerOrWorkletGlobalScope.cpp
+index 853c36462..c928161bd 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletGlobalScope.cpp
++++ b/Source/WebCore/workers/WorkerOrWorkletGlobalScope.cpp
+@@ -95,7 +95,7 @@ JSC::VM& WorkerOrWorkletGlobalScope::vm()
+ 
+ JSC::VM* WorkerOrWorkletGlobalScope::vmIfExists() const
+ {
+-    return &script()->vm();
++    return script() ? &script()->vm() : nullptr;
+ }
+ 
+ void WorkerOrWorkletGlobalScope::disableEval(const String& errorMessage)
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+index 7857a0fec..c28f8251d 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+@@ -85,7 +85,7 @@ WorkerOrWorkletScriptController::WorkerOrWorkletScriptController(WorkerThreadTyp
+     , m_globalScope(globalScope)
+     , m_globalScopeWrapper(*m_vm)
+ {
+-    if (!isMainThread() || m_vm != &commonVM()) {
++    if (!isMainThread() || m_vm != commonVMOrNull()) {
+         m_vm->heap.acquireAccess(); // It's not clear that we have good discipline for heap access, so turn it on permanently.
+         {
+             JSLockHolder lock(m_vm.get());
+@@ -147,7 +147,7 @@ void WorkerOrWorkletScriptController::scheduleExecutionTermination()
+ 
+         m_isTerminatingExecution = true;
+     }
+-    if (m_vm != &commonVM())
++    if (m_vm != commonVMOrNull())
+         m_vm->notifyNeedTermination();
+ }
+ 
+@@ -249,24 +249,34 @@ auto WorkerOrWorkletScriptController::evaluate(const ScriptSourceCode& sourceCod
+     if (isExecutionForbidden())
+         return ParseResult::Failed;
+ 
+-    initScriptIfNeeded();
++    RefPtr globalScope = m_globalScope.get();
++    InspectorInstrumentation::willEvaluateScript(*globalScope, sourceCode.url().string(), sourceCode.startLine(), sourceCode.startColumn());
++
++    bool isParseErrorForThisSource = false;
++#if PLATFORM(MAC)
++    String swiftError;
++    if (usesJavaSwiftCore()) {
++        swiftError = evaluateJavaSwiftCore(sourceCode, isParseErrorForThisSource);
++        if (swiftError.isNull() || isTerminatingExecution()) {
++            InspectorInstrumentation::didEvaluateScript(*globalScope);
++            if (isTerminatingExecution()) {
++                forbidExecution();
++                return ParseResult::Failed;
++            }
++            return ParseResult::Succeeded;
++        }
++    }
++#endif
+ 
++    initScriptIfNeeded();
+     auto& globalObject = *m_globalScopeWrapper.get();
+     VM& vm = globalObject.vm();
+     JSLockHolder lock { vm };
+-
+     const SourceCode& jsSourceCode = sourceCode.jsSourceCode();
+-    const URL& sourceURL = jsSourceCode.provider()->sourceOrigin().url();
+-
+-    RefPtr globalScope = m_globalScope.get();
+-    InspectorInstrumentation::willEvaluateScript(*globalScope, sourceURL.string(), sourceCode.startLine(), sourceCode.startColumn());
+-
+-    bool isParseErrorForThisSource = false;
+ #if PLATFORM(MAC)
+-    if (usesJavaSwiftCore()) {
+-        if (String error = evaluateJavaSwiftCore(sourceCode, isParseErrorForThisSource); !error.isNull())
+-            returnedException = JSC::Exception::create(vm, isParseErrorForThisSource ? JSC::createSyntaxError(&globalObject, error) : JSC::createError(&globalObject, error));
+-    } else
++    if (!swiftError.isNull())
++        returnedException = JSC::Exception::create(vm, isParseErrorForThisSource ? JSC::createSyntaxError(&globalObject, swiftError) : JSC::createError(&globalObject, swiftError));
++    else
+ #endif
+         JSExecState::profiledEvaluate(&globalObject, JSC::ProfilingReason::Other, jsSourceCode, m_globalScopeWrapper->globalThis(), returnedException);
+ 
+@@ -342,11 +352,55 @@ JSC::JSValue WorkerOrWorkletScriptController::evaluateModule(const URL& sourceUR
+     return returnValue;
+ }
+ 
++static bool waitForModuleLoad(WorkerOrWorkletGlobalScope& globalScope, WorkerScriptFetcher& fetcher)
++{
++    auto checkpoint = [&] {
++        if (auto* vm = globalScope.vmIfExists())
++            globalScope.eventLoop().performMicrotaskCheckpoint(*vm);
++    };
++    checkpoint();
++
++    // Drive RunLoop until we get either of "Worker is terminated", "Loading is done", or "Loading is failed".
++    RefPtr workerOrWorkletThread = globalScope.workerOrWorkletThread();
++    auto& runLoop = workerOrWorkletThread->runLoop();
++
++    // We do not want to receive messages that are not related to asynchronous resource loading.
++    // Otherwise, a worker discards some messages from the main thread here in a racy way.
++    // For example, the main thread can postMessage just after creating a Worker. In that case, postMessage's
++    // task is queued in WorkerRunLoop before start running module scripts. This task should not be discarded
++    // in the following driving of the RunLoop which mainly attempt to collect initial load of module scripts.
++    String taskMode = WorkerModuleScriptLoader::taskMode();
++
++    // Allow tasks scheduled from the WorkerEventLoop.
++    constexpr bool allowEventLoopTasks = true;
++
++    bool success = true;
++    while ((!fetcher.isLoaded() && !fetcher.wasCanceled()) && success) {
++        success = runLoop.runInMode(&globalScope, taskMode, allowEventLoopTasks);
++        if (success)
++            checkpoint();
++    }
++
++    return success;
++}
++
+ bool WorkerOrWorkletScriptController::loadModuleSynchronously(WorkerScriptFetcher& scriptFetcher, const ScriptSourceCode& sourceCode)
+ {
+     if (isExecutionForbidden())
+         return false;
+ 
++    Ref protector { scriptFetcher };
++#if PLATFORM(MAC)
++    if (usesJavaSwiftCore()) {
++        prepareJavaSwiftCoreModule(sourceCode.url(), &sourceCode, scriptFetcher, [protector, key = AtomString(sourceCode.url().string())](String error, bool fetchError) {
++            if (error.isNull())
++                protector->notifyLoadCompleted(*key.impl());
++            else
++                protector->notifyLoadFailed({ fetchError ? LoadableScript::ErrorType::Fetch : LoadableScript::ErrorType::Script, LoadableScript::ConsoleMessage { MessageSource::JS, MessageLevel::Error, WTF::move(error) }, { } });
++        });
++        return waitForModuleLoad(*m_globalScope, scriptFetcher);
++    }
++#endif
+     initScriptIfNeeded();
+ 
+     auto& globalObject = *m_globalScopeWrapper.get();
+@@ -354,7 +408,6 @@ bool WorkerOrWorkletScriptController::loadModuleSynchronously(WorkerScriptFetche
+     JSLockHolder lock { vm };
+     auto scope = DECLARE_THROW_SCOPE(vm);
+ 
+-    Ref protector { scriptFetcher };
+     {
+         auto* promise = JSExecState::loadModule(globalObject, sourceCode.jsSourceCode(), protector.ptr());
+         scope.assertNoExceptionExceptTermination();
+@@ -439,31 +492,7 @@ bool WorkerOrWorkletScriptController::loadModuleSynchronously(WorkerScriptFetche
+         promise->then(&globalObject, &fulfillHandler, &rejectHandler);
+     }
+ 
+-    RefPtr globalScope = m_globalScope.get();
+-    globalScope->eventLoop().performMicrotaskCheckpoint(*m_vm);
+-
+-    // Drive RunLoop until we get either of "Worker is terminated", "Loading is done", or "Loading is failed".
+-    RefPtr workerOrWorkletThread = globalScope->workerOrWorkletThread();
+-    auto& runLoop = workerOrWorkletThread->runLoop();
+-
+-    // We do not want to receive messages that are not related to asynchronous resource loading.
+-    // Otherwise, a worker discards some messages from the main thread here in a racy way.
+-    // For example, the main thread can postMessage just after creating a Worker. In that case, postMessage's
+-    // task is queued in WorkerRunLoop before start running module scripts. This task should not be discarded
+-    // in the following driving of the RunLoop which mainly attempt to collect initial load of module scripts.
+-    String taskMode = WorkerModuleScriptLoader::taskMode();
+-
+-    // Allow tasks scheduled from the WorkerEventLoop.
+-    constexpr bool allowEventLoopTasks = true;
+-
+-    bool success = true;
+-    while ((!protector->isLoaded() && !protector->wasCanceled()) && success) {
+-        success = runLoop.runInMode(globalScope.get(), taskMode, allowEventLoopTasks);
+-        if (success)
+-            globalScope->eventLoop().performMicrotaskCheckpoint(*m_vm);
+-    }
+-
+-    return success;
++    return waitForModuleLoad(*m_globalScope, scriptFetcher);
+ }
+ 
+ void WorkerOrWorkletScriptController::linkAndEvaluateModule(WorkerScriptFetcher& scriptFetcher, const ScriptSourceCode& sourceCode, String* returnedExceptionMessage)
+@@ -564,12 +593,6 @@ void WorkerOrWorkletScriptController::loadAndEvaluateModule(const URL& moduleURL
+         return;
+     }
+ 
+-    initScriptIfNeeded();
+-
+-    auto& globalObject = *m_globalScopeWrapper.get();
+-    VM& vm = globalObject.vm();
+-    JSLockHolder lock { vm };
+-
+     auto parameters = ModuleFetchParameters::create(JSC::ScriptFetchParameters::Type::JavaScript, emptyString(), /* isTopLevelModule */ true);
+     RefPtr globalScope = m_globalScope.get();
+     auto scriptFetcher = WorkerScriptFetcher::create(WTF::move(parameters), credentials, globalScope->destination(), globalScope->referrerPolicy());
+@@ -579,6 +602,35 @@ void WorkerOrWorkletScriptController::loadAndEvaluateModule(const URL& moduleURL
+     if (usesJavaSwiftCore() && is<PaintWorkletGlobalScope>(*globalScope))
+         requestFetcher = adoptRef(*new PaintModuleFetcher(credentials, globalScope->referrerPolicy()));
+ #endif
++#if PLATFORM(MAC)
++    if (usesJavaSwiftCore()) {
++        prepareJavaSwiftCoreModule(moduleURL, nullptr, *requestFetcher, [weakScope = m_globalScope, moduleURL, done = WTF::move(completionHandler)](String error, bool fetchError) mutable {
++            RefPtr scope = weakScope.get();
++            if (!scope || !scope->script() || scope->script()->isTerminatingExecution()) {
++                done(Exception { ExceptionCode::AbortError });
++                return;
++            }
++            if (!error.isNull()) {
++                done(Exception { fetchError ? ExceptionCode::TypeError : ExceptionCode::JSSyntaxError, WTF::move(error) });
++                return;
++            }
++            auto diagnostic = scope->script()->evaluateJavaSwiftCoreModule(moduleURL.string(), nullptr);
++            if (!diagnostic.isNull()) {
++                if (!scope->canIncludeErrorDetails(nullptr, moduleURL.string()))
++                    diagnostic = "Script error."_s;
++                scope->reportException(diagnostic, { }, { }, { }, { }, { }, nullptr, true);
++            }
++            done(std::nullopt);
++        });
++        return;
++    }
++#endif
++    initScriptIfNeeded();
++
++    auto& globalObject = *m_globalScopeWrapper.get();
++    VM& vm = globalObject.vm();
++    JSLockHolder lock { vm };
++
+     auto* promise = JSExecState::loadModule(globalObject, moduleURL, &scriptFetcher->parameters(), WTF::move(requestFetcher));
+     if (promise) [[likely]] {
+         auto task = createSharedTask<void(std::optional<Exception>&&)>([completionHandler = WTF::move(completionHandler)](std::optional<Exception>&& exception) mutable {
+@@ -601,20 +653,6 @@ void WorkerOrWorkletScriptController::loadAndEvaluateModule(const URL& moduleURL
+                 return JSValue::encode(jsUndefined());
+             }
+ 
+-#if PLATFORM(MAC)
+-            if (context->script()->usesJavaSwiftCore()) {
+-                if (!context->script()->isTerminatingExecution()) {
+-                    auto message = context->script()->evaluateJavaSwiftCoreModule(moduleKey.string(), nullptr);
+-                    if (!message.isNull()) {
+-                        if (!context->canIncludeErrorDetails(nullptr, moduleKey.string()))
+-                            message = "Script error."_s;
+-                        context->reportException(message, { }, { }, { }, { }, { }, nullptr, true);
+-                    }
+-                }
+-                task->run(std::nullopt);
+-                return JSValue::encode(jsUndefined());
+-            }
+-#endif
+             NakedPtr<JSC::Exception> returnedException;
+             JSPromise* promise = JSExecState::linkAndEvaluateModule(*globalObject, moduleKey, nullptr, returnedException);
+             if ((returnedException && vm.isTerminationException(returnedException)) || context->script()->isTerminatingExecution()) {
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.h b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+index 76883b520..16b8883b7 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.h
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+@@ -47,6 +47,7 @@ OBJC_CLASS WebJavaSwiftCoreDocumentRealm;
+ 
+ namespace JSC {
+ class SourceCode;
++class ScriptFetcher;
+ class AbstractModuleRecord;
+ class Exception;
+ class JSGlobalObject;
+@@ -117,7 +118,6 @@ public:
+ 
+ #if PLATFORM(MAC)
+     bool usesJavaSwiftCore() const;
+-    void recordJavaSwiftCoreModule(const JSC::SourceCode&, const URL& request, const URL& response, bool json);
+ #endif
+ 
+     void linkAndEvaluateModule(WorkerScriptFetcher&, const ScriptSourceCode&, String* returnedExceptionMessage = nullptr);
+@@ -142,6 +142,7 @@ private:
+ #if PLATFORM(MAC)
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm();
+     String evaluateJavaSwiftCore(const ScriptSourceCode&, bool& parseError);
++    void prepareJavaSwiftCoreModule(const URL&, const ScriptSourceCode*, JSC::ScriptFetcher&, CompletionHandler<void(String, bool)>&&);
+     String evaluateJavaSwiftCoreModule(const String& key, const ScriptSourceCode*);
+     RetainPtr<WebJavaSwiftCoreDocumentRealm> m_javaSwiftCoreRealm;
+ #endif
+diff --git a/Source/WebCore/xml/parser/XMLDocumentParserLibxml2.cpp b/Source/WebCore/xml/parser/XMLDocumentParserLibxml2.cpp
+index 8d8d8ad56..b6b69b183 100644
+--- a/Source/WebCore/xml/parser/XMLDocumentParserLibxml2.cpp
++++ b/Source/WebCore/xml/parser/XMLDocumentParserLibxml2.cpp
+@@ -884,7 +884,7 @@ void XMLDocumentParser::startElementNs(const xmlChar* xmlLocalName, const xmlCha
+ 
+     if (willConstructCustomElement) [[unlikely]] {
+         markupInsertionCountIncrementer.emplace(*document);
+-        protect(document->eventLoop())->performMicrotaskCheckpoint(document->vm());
++        performDocumentMicrotaskCheckpoint(*document);
+         customElementReactionStack.emplace(document->globalObject());
+     }
+ 
+@@ -905,7 +905,7 @@ void XMLDocumentParser::startElementNs(const xmlChar* xmlLocalName, const xmlCha
+ 
+     if (willConstructCustomElement) [[unlikely]] {
+         markupInsertionCountIncrementer.emplace(*document);
+-        protect(document->eventLoop())->performMicrotaskCheckpoint(document->vm());
++        performDocumentMicrotaskCheckpoint(*document);
+         // Draining the microtask queue may have stopped or detached this parser, in which case we
+         // must not keep building the tree.
+         if (isStopped())
+@@ -1021,7 +1021,7 @@ void XMLDocumentParser::endElementNs()
+     m_requestingScript = true;
+ 
+     Ref document = *this->document();
+-    protect(document->eventLoop())->performMicrotaskCheckpoint(document->vm());
++    performDocumentMicrotaskCheckpoint(document.get());
+     if (scriptElement->prepareScript(m_scriptStartPosition)) {
+         if (scriptElement->readyToBeParserExecuted()) {
+             if (!document->haveStylesheetsLoaded()) {
+diff --git a/Source/WebKit/WebProcess/WebProcess.cpp b/Source/WebKit/WebProcess/WebProcess.cpp
+index 750b777e9..45297c069 100644
+--- a/Source/WebKit/WebProcess/WebProcess.cpp
++++ b/Source/WebKit/WebProcess/WebProcess.cpp
+@@ -699,7 +699,7 @@ void WebProcess::initializeWebProcess(WebProcessCreationParameters&& parameters,
+ 
+     WebCore::DeprecatedGlobalSettings::setAttrStyleEnabled(parameters.attrStyleEnabled);
+     
+-    commonVM().setGlobalConstRedeclarationShouldThrow(parameters.shouldThrowExceptionForGlobalConstantRedeclaration);
++    setCommonVMGlobalConstRedeclarationShouldThrow(parameters.shouldThrowExceptionForGlobalConstantRedeclaration);
+ 
+     ScriptExecutionContext::setCrossOriginMode(parameters.crossOriginMode);
+     DeprecatedGlobalSettings::setArePDFImagesEnabled(!isLockdownModeEnabled());

@@ -1,0 +1,400 @@
+diff --git a/Source/JavaScriptCore/yarr/RegularExpression.cpp b/Source/JavaScriptCore/yarr/RegularExpression.cpp
+--- a/Source/JavaScriptCore/yarr/RegularExpression.cpp
++++ b/Source/JavaScriptCore/yarr/RegularExpression.cpp
+@@ -26,6 +26,7 @@
+  */
+ 
+ #include "config.h"
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE)
+ #include "RegularExpression.h"
+ 
+ #include "Yarr.h"
+@@ -194,3 +195,5 @@
+ } } // namespace JSC::Yarr
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
++
++#endif
+diff --git a/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm b/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/yarr/SwiftRegularExpression.mm
+@@ -0,0 +1,124 @@
++/*
++ * Copyright (C) 2004-2023 Apple Inc. All rights reserved.
++ * Copyright (C) 2008 Collabora Ltd.
++ * Copyright (C) 2011 Peter Varga (pvarga@webkit.org), University of Szeged
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE INC. OR
++ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#import "RegularExpression.h"
++#import "JavaSwiftCoreWebKit-Swift.h"
++#import <wtf/RefCounted.h>
++#import <wtf/RetainPtr.h>
++#import <wtf/TZoneMallocInlines.h>
++#import <wtf/text/StringBuilder.h>
++#import <wtf/text/StringView.h>
++
++namespace JSC::Yarr {
++
++WTF_MAKE_TZONE_ALLOCATED_IMPL(RegularExpression);
++
++class RegularExpression::Private : public RefCounted<Private> {
++public:
++    Private(StringView pattern, OptionSet<Flags> flags, MatchMode mode)
++    {
++        ASSERT(!(flags - OptionSet<Flags> { Flags::IgnoreCase, Flags::Multiline, Flags::UnicodeSets }));
++        StringBuilder options;
++        if (flags.contains(Flags::IgnoreCase))
++            options.append('i');
++        if (flags.contains(Flags::Multiline))
++            options.append('m');
++        if (flags.contains(Flags::UnicodeSets))
++            options.append('v');
++        expression = adoptNS([[WebJavaSwiftCoreRegularExpression alloc] initWithPattern:pattern.toString().createNSString().get()
++            flags:options.toString().createNSString().get() entireInput:(mode == MatchMode::EntireInput)]);
++    }
++
++    RetainPtr<WebJavaSwiftCoreRegularExpression> expression;
++    int lastMatchLength { -1 };
++};
++
++RegularExpression::RegularExpression(StringView pattern, OptionSet<Flags> flags, MatchMode mode)
++    : d(adoptRef(*new Private(pattern, flags, mode)))
++{
++}
++
++RegularExpression::RegularExpression(const RegularExpression&) = default;
++RegularExpression::~RegularExpression() = default;
++RegularExpression& RegularExpression::operator=(const RegularExpression&) = default;
++RegularExpression::RegularExpression(RegularExpression&&) = default;
++RegularExpression& RegularExpression::operator=(RegularExpression&&) = default;
++
++int RegularExpression::match(StringView input, unsigned startFrom, int* matchLength) const
++{
++    if (!d->expression || input.isNull())
++        return -1;
++    d->lastMatchLength = -1;
++    if (input.length() > INT_MAX || startFrom > input.length())
++        return -1;
++    NSRange range = [d->expression firstMatchInString:input.toString().createNSString().get() fromOffset:startFrom];
++    if (range.location == NSNotFound)
++        return -1;
++    d->lastMatchLength = range.length;
++    if (matchLength)
++        *matchLength = d->lastMatchLength;
++    return range.location;
++}
++
++int RegularExpression::searchRev(StringView input) const
++{
++    d->lastMatchLength = -1;
++    if (!d->expression || input.isNull() || input.length() > INT_MAX)
++        return -1;
++    NSRange range = [d->expression lastMatchInString:input.toString().createNSString().get()];
++    if (range.location == NSNotFound)
++        return -1;
++    d->lastMatchLength = range.length;
++    return range.location;
++}
++
++int RegularExpression::matchedLength() const
++{
++    return d->lastMatchLength;
++}
++
++bool RegularExpression::isValid() const
++{
++    return !!d->expression;
++}
++
++void replace(String& string, const RegularExpression& expression, StringView replacement)
++{
++    size_t start = 0;
++    while (start < string.length() && string.length() <= INT_MAX) {
++        int length;
++        int index = expression.match(string, start, &length);
++        if (index < 0)
++            break;
++        string = makeStringByReplacing(string, index, length, replacement);
++        if (!length)
++            break;
++        start = static_cast<size_t>(index) + replacement.length();
++    }
++}
++
++} // namespace JSC::Yarr
+diff --git a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+@@ -0,0 +1,16 @@
++#include "BaseTarget.xcconfig"
++
++PRODUCT_NAME = JavaSwiftCore;
++EXECUTABLE_PREFIX = lib;
++SUPPORTED_PLATFORMS = macosx;
++INSTALL_PATH = /usr/lib;
++DYLIB_INSTALL_NAME_BASE = $(INSTALL_PATH);
++DYLIB_CURRENT_VERSION = 1;
++DYLIB_COMPATIBILITY_VERSION = 1;
++SKIP_INSTALL = NO;
++GENERATE_TEXT_BASED_STUBS = NO;
++GCC_PREFIX_HEADER = ;
++GCC_PREPROCESSOR_DEFINITIONS = $(inherited) BUILDING_JavaScriptCore=1;
++JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
++HEADER_SEARCH_PATHS = "$(JAVASWIFTCORE_BUILD_DIR)" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore" "$(SRCROOT)/yarr" $(inherited);
++OTHER_LDFLAGS = $(inherited) -force_load "$(JAVASWIFTCORE_BUILD_DIR)/libJavaSwiftCoreRuntime.a" -lWebKitSupport -framework Foundation -lc++ -L"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx" -L/usr/lib/swift;
+diff --git a/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig b/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
+--- a/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
++++ b/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
+@@ -106,7 +106,7 @@
+ // C++ dialect flags (-fvisibility, others inherited from CommonBase.xcconfig)
+ // are needed because JavaScriptCore / WTF private headers are only safe to use
+ // from other WebKit projects, which build with the same dialect.
+-JSC_SUPPORT_TAPI_FLAGS[sdk=macosx*] = -reexport-lWebInspectorProtocol -reexport-lWebKitSupport;
++JSC_SUPPORT_TAPI_FLAGS[sdk=macosx*] = -reexport-lJavaSwiftCore -reexport-lWebInspectorProtocol -reexport-lWebKitSupport;
+ OTHER_TAPI_FLAGS = $(inherited) $(JSC_SUPPORT_TAPI_FLAGS) -fvisibility=hidden -exclude-private-header **/*SPI.h -extra-project-header $(SRCROOT)/API/ExtraSymbolsForTAPI.h $(OTHER_TAPI_FLAGS_STATICLIBS_$(DEPLOYMENT_LOCATION)) $(OTHER_TAPI_FLAGS_SPI_CHECKING_$(WK_AUDIT_SPI));
+ // JavaScriptCore exports libWTF.a and libbmalloc.a, so tapi needs to know about headers from those projects. The extra filelists are generated by their respective projects. In install-style builds, there is a postprocessing step done as a JavaScriptCore build phase.
+ OTHER_TAPI_FLAGS_STATICLIBS_NO = -filelist $(BUILT_PRODUCTS_DIR)/usr/local/include/bmalloc/bmalloc.json -filelist $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/WTF.json
+@@ -125,7 +125,7 @@
+ 
+ JSC_SUPPORT_LDFLAGS = -force_load $(WTF_ARCHIVE) -force_load $(BMALLOC_ARCHIVE);
+ JSC_SUPPORT_LDFLAGS[sdk=macosx*] = $(JSC_PROTOCOL_LDFLAGS_$(TARGET_NAME)) -lWebKitSupport -Wl,-reexport-lWebKitSupport;
+-JSC_PROTOCOL_LDFLAGS_JavaScriptCore = -lWebInspectorProtocol -Wl,-reexport-lWebInspectorProtocol;
++JSC_PROTOCOL_LDFLAGS_JavaScriptCore = -lJavaSwiftCore -Wl,-reexport-lJavaSwiftCore -lWebInspectorProtocol -Wl,-reexport-lWebInspectorProtocol;
+ OTHER_LDFLAGS_BASE = $(OTHER_LDFLAGS_JAVASCRIPTCORE_DEPS) -unexported_symbols_list $(SRCROOT)/unexported-libc++.txt $(JSC_SUPPORT_LDFLAGS) -force_load $(LIBJAVASCRIPTCORE_ARCHIVE) $(SOURCE_VERSION_LDFLAGS) $(WK_NO_STATIC_INITIALIZERS);
+ OTHER_LDFLAGS[sdk=embedded*] = $(inherited) $(OTHER_LDFLAGS_BASE) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS);
+ OTHER_LDFLAGS[sdk=macosx*] = $(inherited) $(OTHER_LDFLAGS_BASE) -framework CoreServices $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS);
+diff --git a/Source/WebCore/Configurations/WebCore.xcconfig b/Source/WebCore/Configurations/WebCore.xcconfig
+--- a/Source/WebCore/Configurations/WebCore.xcconfig
++++ b/Source/WebCore/Configurations/WebCore.xcconfig
+@@ -173,11 +173,11 @@
+ WEBCORE_ALLOWABLE_CLIENTS_YES = -allowable_client WebCoreTestSupport -allowable_client WebKitLegacy -allowable_client WebKit -allowable_client TestIPC -allowable_client TestWebKitAPI -allowable_client DumpRenderTree -allowable_client WebKitTestRunner $(WEBCORE_ALLOWABLE_CLIENTS_PLATFORM_$(WK_COCOA_TOUCH));
+ WEBCORE_ALLOWABLE_CLIENTS_PLATFORM_cocoatouch = -allowable_client iTunesU -allowable_client Casablanca -allowable_client Remote -allowable_client TVBooks;
+ 
+-WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebInspectorProtocol -lWebKitSupport;
++WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lJavaSwiftCore -lWebInspectorProtocol -lWebKitSupport;
+ OTHER_LDFLAGS = $(inherited) $(WEBKIT_SUPPORT_LDFLAGS) $(OTHER_LDFLAGS_SHARED_CACHE) $(JSC_SEC_LD_FLAGS) -weak-lxslt -lsqlite3 -lobjc $(WEBCORE_ALLOWABLE_CLIENTS) -force_load $(BUILT_PRODUCTS_DIR)/libPAL.a -lswiftCore -framework CFNetwork -framework CoreAudio -framework CoreGraphics -framework CoreText -framework Foundation -framework IOSurface -framework ImageIO -framework Metal -framework Network -lFontParser $(OTHER_LDFLAGS_PLATFORM_$(WK_PLATFORM_NAME)) $(WK_ANGLE_LDFLAGS) $(WK_WEBGPU_LDFLAGS) $(WK_APPKIT_LDFLAGS) $(WK_APPSUPPORT_LDFLAGS) $(WK_AUDIO_UNIT_LDFLAGS) $(WK_CARBON_LDFLAGS) $(WK_CORE_UI_LDFLAGS) $(WK_DATA_DETECTORS_CORE_LDFLAGS) $(WK_GRAPHICS_SERVICES_LDFLAGS) $(WK_IOSURFACE_ACCELERATOR_LDFLAGS) $(WK_LIBWEBRTC_LDFLAGS) $(WK_MOBILE_CORE_SERVICES_LDFLAGS) $(WK_MOBILE_GESTALT_LDFLAGS) $(WK_NETWORK_EXTENSION_LDFLAGS) $(WK_SYSTEM_CONFIGURATION_LDFLAGS) $(WK_CORE_IMAGE_LDFLAGS) $(WK_URL_FORMATTING_LDFLAGS) $(WK_UNIFORM_TYPE_IDENTIFIERS_LDFLAGS) $(SOURCE_VERSION_LDFLAGS) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) $(WK_NO_STATIC_INITIALIZERS) $(WK_DEBUG_LDFLAGS) $(LLVM_PROFILE_GENERATION_OTHER_LD_FLAGS);
+ 
+ JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
+-OTHER_LDFLAGS_PLATFORM_macosx = -sub_library libobjc $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) "$(JAVASWIFTCORE_BUILD_DIR)/libJavaSwiftCoreWebKit.a";
++OTHER_LDFLAGS_PLATFORM_macosx = -sub_library libobjc $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) "$(JAVASWIFTCORE_BUILD_DIR)/SwiftDOM/WebCoreBindings.o";
+ 
+ // Use order files from WebKitAdditions for internal SDK macOS production builds
+ WK_ORDER_FILE = $(WK_WEBKITADDITIONS_HEADERS_FOLDER_PATH)/OrderFiles/WebCore.order.txt;
+diff --git a/Source/WebKit/Configurations/WebKit.xcconfig b/Source/WebKit/Configurations/WebKit.xcconfig
+--- a/Source/WebKit/Configurations/WebKit.xcconfig
++++ b/Source/WebKit/Configurations/WebKit.xcconfig
+@@ -317,7 +317,7 @@
+ // StagedFrameworks/WebKit.framework/Versions/A/ => StagedFrameworks/
+ RPATH_LDFLAGS_YES = -rpath @loader_path/../../..;
+ 
+-WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebInspectorProtocol -lWebKitSupport;
++WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lJavaSwiftCore -lWebInspectorProtocol -lWebKitSupport;
+ OTHER_LDFLAGS = $(inherited) $(WEBKIT_SUPPORT_LDFLAGS) -lsqlite3 -iframework $(SDK_DIR)$(SYSTEM_LIBRARY_DIR)/PrivateFrameworks $(UNEXPORTED_SYMBOL_LDFLAGS) $(FRAMEWORK_AND_LIBRARY_LDFLAGS) $(OTHER_LDFLAGS_DELAY_INIT) $(OTHER_LDFLAGS_SHARED_CACHE) $(SOURCE_VERSION_LDFLAGS) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) $(WK_NO_STATIC_INITIALIZERS) $(RPATH_LDFLAGS);
+ 
+ OTHER_LDFLAGS_DELAY_INIT[sdk=iphone*] = -Wl,-delay_framework,CoreTelephony;
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -2397,6 +2397,10 @@
+ 		4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */ = { isa = PBXBuildFile; fileRef = A532438118568317002ED692 /* InspectorBackendDispatchers.cpp */; };
+ 		4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */ = { isa = PBXBuildFile; fileRef = A532438318568317002ED692 /* InspectorFrontendDispatchers.cpp */; };
+ 		4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */ = { isa = PBXBuildFile; fileRef = A532438518568317002ED692 /* InspectorProtocolObjects.cpp */; };
++		4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */ = {
++			isa = PBXBuildFile;
++			fileRef = 4A5353570000000000000003 /* SwiftRegularExpression.mm */;
++		};
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXBuildRule section */
+@@ -6641,6 +6645,25 @@
+ 		4A5349500000000000000001 /* libWebInspectorProtocol.dylib */ = { isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libWebInspectorProtocol.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */ = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configurations/WebInspectorProtocol.xcconfig; sourceTree = SOURCE_ROOT; };
+ 		4A5349500000000000000009 /* SourcesInspectorProtocol.txt */ = { isa = PBXFileReference; lastKnownFileType = text; path = SourcesInspectorProtocol.txt; sourceTree = SOURCE_ROOT; };
++		4A5353570000000000000001 /* libJavaSwiftCore.dylib */ = {
++			isa = PBXFileReference;
++			explicitFileType = "compiled.mach-o.dylib";
++			includeInIndex = 0;
++			path = libJavaSwiftCore.dylib;
++			sourceTree = BUILT_PRODUCTS_DIR;
++		};
++		4A5353570000000000000002 /* JavaSwiftCore.xcconfig */ = {
++			isa = PBXFileReference;
++			lastKnownFileType = text.xcconfig;
++			path = Configurations/JavaSwiftCore.xcconfig;
++			sourceTree = SOURCE_ROOT;
++		};
++		4A5353570000000000000003 /* SwiftRegularExpression.mm */ = {
++			isa = PBXFileReference;
++			lastKnownFileType = sourcecode.cpp.objcpp;
++			path = yarr/SwiftRegularExpression.mm;
++			sourceTree = SOURCE_ROOT;
++		};
+ /* End PBXFileReference section */
+ 
+ /* Begin PBXFrameworksBuildPhase section */
+@@ -6778,6 +6801,7 @@
+ 		034768DFFF38A50411DB9C8B /* Products */ = {
+ 			isa = PBXGroup;
+ 			children = (
++				4A5353570000000000000001 /* libJavaSwiftCore.dylib */,
+ 				4A5349500000000000000001 /* libWebInspectorProtocol.dylib */,
+ 				0F9327591C20BCBA00CF6564 /* dynbench */,
+ 				932F5BE10822A1C700736975 /* jsc */,
+@@ -6813,6 +6837,7 @@
+ 			isa = PBXGroup;
+ 			children = (
+ 				077B972F2FD2BBE10042BC77 /* JavaScriptCore.swift */,
++				4A5353570000000000000003 /* SwiftRegularExpression.mm */,
+ 				4A5349500000000000000009 /* SourcesInspectorProtocol.txt */,
+ 				530A63411FA3E31D0026A545 /* Sources.txt */,
+ 				530A63401FA3E31C0026A545 /* SourcesCocoa.txt */,
+@@ -7986,6 +8011,7 @@
+ 				1C9051440BA9E8A70081E9D0 /* DebugRelease.xcconfig */,
+ 				1C9051430BA9E8A70081E9D0 /* JavaScriptCore.xcconfig */,
+ 				5DAFD6CB146B686300FBEFB4 /* JSC.xcconfig */,
++				4A5353570000000000000002 /* JavaSwiftCore.xcconfig */,
+ 				4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */,
+ 				44F93DFD2AE71EBD00FFA37C /* libJavaScriptCore.xcconfig */,
+ 				DD8A31502F17A00000000001 /* LLIntExtractor.xcconfig */,
+@@ -13286,6 +13312,7 @@
+ 				DD559E612BE5BD4700C2D03E /* PBXBuildRule */,
+ 			);
+ 			dependencies = (
++				4A535357000000000000000A /* JavaSwiftCore */,
+ 				4A5349500000000000000007 /* WebInspectorProtocol */,
+ 				DDFE17040000000000000001 /* PBXTargetDependency */,
+ 				44F93E112AE7200100FFA37C /* PBXTargetDependency */,
+@@ -13363,6 +13390,17 @@
+ 			name = WebInspectorProtocol;
+ 			productName = WebInspectorProtocol;
+ 			productReference = 4A5349500000000000000001 /* libWebInspectorProtocol.dylib */;
++			productType = "com.apple.product-type.library.dynamic";
++		};
++		4A5353570000000000000008 /* JavaSwiftCore */ = {
++			isa = PBXNativeTarget;
++			buildConfigurationList = 4A5353570000000000000007 /* Configurations for JavaSwiftCore */;
++			buildPhases = (4A5353570000000000000006 /* Prepare Runtime Headers */, 4A5353570000000000000005 /* Sources */,);
++			buildRules = ();
++			dependencies = (4A5353570000000000000009 /* Derived Sources */,);
++			name = JavaSwiftCore;
++			productName = JavaSwiftCore;
++			productReference = 4A5353570000000000000001 /* libJavaSwiftCore.dylib */;
+ 			productType = "com.apple.product-type.library.dynamic";
+ 		};
+ /* End PBXNativeTarget section */
+@@ -13405,6 +13443,7 @@
+ 				932F5BE30822A1C700736975 /* All */,
+ 				44F93E012AE71F5300FFA37C /* libJavaScriptCore */,
+ 				932F5B3E0822A1C700736975 /* JavaScriptCore */,
++				4A5353570000000000000008 /* JavaSwiftCore */,
+ 				4A5349500000000000000008 /* WebInspectorProtocol */,
+ 				65FB3F6609D11E9100F49DEB /* Derived Sources */,
+ 				14BD6881215191310050DAFF /* JSCLLIntSettingsExtractor */,
+@@ -14087,6 +14126,17 @@
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/sh;
+ 			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\n";
++		};
++		4A5353570000000000000006 /* Prepare Runtime Headers */ = {
++			isa = PBXShellScriptBuildPhase;
++			buildActionMask = 2147483647;
++			files = ();
++			inputPaths = ("$(SRCROOT)/runtime/JSExportMacros.h", "$(SRCROOT)/yarr/YarrFlags.h",);
++			outputPaths = ("$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/JSExportMacros.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/YarrFlags.h",);
++			name = "Prepare Runtime Headers";
++			runOnlyForDeploymentPostprocessing = 0;
++			shellPath = /bin/sh;
++			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\n";
+ 		};
+ /* End PBXShellScriptBuildPhase section */
+ 
+@@ -14473,6 +14523,12 @@
+ 			files = (4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */, 4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */, 4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */, 4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */, 4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
++		4A5353570000000000000005 /* Sources */ = {
++			isa = PBXSourcesBuildPhase;
++			buildActionMask = 2147483647;
++			files = (4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */,);
++			runOnlyForDeploymentPostprocessing = 0;
++		};
+ /* End PBXSourcesBuildPhase section */
+ 
+ /* Begin PBXTargetDependency section */
+@@ -14653,6 +14709,15 @@
+ 		};
+ 		4A5349500000000000000006 /* Derived protocol sources */ = { isa = PBXTargetDependency; target = 65FB3F6609D11E9100F49DEB /* Derived Sources */; };
+ 		4A5349500000000000000007 /* WebInspectorProtocol */ = { isa = PBXTargetDependency; platformFilter = macos; target = 4A5349500000000000000008 /* WebInspectorProtocol */; };
++		4A5353570000000000000009 /* Derived Sources */ = {
++			isa = PBXTargetDependency;
++			target = 65FB3F6609D11E9100F49DEB /* Derived Sources */;
++		};
++		4A535357000000000000000A /* JavaSwiftCore */ = {
++			isa = PBXTargetDependency;
++			platformFilter = macos;
++			target = 4A5353570000000000000008 /* JavaSwiftCore */;
++		};
+ /* End PBXTargetDependency section */
+ 
+ /* Begin XCBuildConfiguration section */
+@@ -15319,6 +15384,24 @@
+ 		4A5349500000000000000010 /* Debug */ = { isa = XCBuildConfiguration; baseConfigurationReference = 4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */; buildSettings = { }; name = Debug; };
+ 		4A5349500000000000000011 /* Release */ = { isa = XCBuildConfiguration; baseConfigurationReference = 4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */; buildSettings = { }; name = Release; };
+ 		4A5349500000000000000012 /* Production */ = { isa = XCBuildConfiguration; baseConfigurationReference = 4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */; buildSettings = { }; name = Production; };
++		4A5353570000000000000014 /* Debug */ = {
++			isa = XCBuildConfiguration;
++			baseConfigurationReference = 4A5353570000000000000002 /* JavaSwiftCore.xcconfig */;
++			buildSettings = { };
++			name = Debug;
++		};
++		4A5353570000000000000015 /* Release */ = {
++			isa = XCBuildConfiguration;
++			baseConfigurationReference = 4A5353570000000000000002 /* JavaSwiftCore.xcconfig */;
++			buildSettings = { };
++			name = Release;
++		};
++		4A5353570000000000000016 /* Production */ = {
++			isa = XCBuildConfiguration;
++			baseConfigurationReference = 4A5353570000000000000002 /* JavaSwiftCore.xcconfig */;
++			buildSettings = { };
++			name = Production;
++		};
+ /* End XCBuildConfiguration section */
+ 
+ /* Begin XCConfigurationList section */
+@@ -15570,6 +15653,12 @@
+ 			defaultConfigurationIsVisible = 0;
+ 			defaultConfigurationName = Release;
+ 		};
++		4A5353570000000000000007 /* Configurations for JavaSwiftCore */ = {
++			isa = XCConfigurationList;
++			buildConfigurations = (4A5353570000000000000014 /* Debug */, 4A5353570000000000000015 /* Release */, 4A5353570000000000000016 /* Production */,);
++			defaultConfigurationIsVisible = 0;
++			defaultConfigurationName = Release;
++		};
+ /* End XCConfigurationList section */
+ 	};
+ 	rootObject = 0867D690FE84028FC02AAC07 /* Project object */;

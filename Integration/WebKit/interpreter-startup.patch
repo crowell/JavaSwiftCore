@@ -1,0 +1,264 @@
+diff --git a/Source/JavaScriptCore/runtime/InitializeThreading.h b/Source/JavaScriptCore/runtime/InitializeThreading.h
+--- a/Source/JavaScriptCore/runtime/InitializeThreading.h
++++ b/Source/JavaScriptCore/runtime/InitializeThreading.h
+@@ -35,6 +35,9 @@
+ namespace JSC {
+ 
+ JS_EXPORT_PRIVATE void initialize();
++#if PLATFORM(MAC)
++JS_EXPORT_PRIVATE void initializeForNativeClient();
++#endif
+ JS_EXPORT_PRIVATE void initializeWithOptionsCustomization(const ScopedLambda<void()>& optionsCustomizationCallback);
+ 
+ ALWAYS_INLINE void initialize(const Invocable<void()> auto& optionsCustomizationCallback)
+diff --git a/Source/JavaScriptCore/runtime/InitializeThreading.cpp b/Source/JavaScriptCore/runtime/InitializeThreading.cpp
+--- a/Source/JavaScriptCore/runtime/InitializeThreading.cpp
++++ b/Source/JavaScriptCore/runtime/InitializeThreading.cpp
+@@ -82,7 +82,21 @@
+     });
+ }
+ 
+-void initializeWithOptionsCustomization(const ScopedLambda<void()>& optionsCustomizationCallback)
++static void initializeInterpreterOnce()
++{
++    static std::once_flag once;
++    std::call_once(once, [] {
++        if (!g_jscConfig.vmCreationDisallowed)
++            StructureAlignedMemoryAllocator::initializeStructureAddressSpace();
++        // When VM entry is forbidden LLInt locks its opcode pages against
++        // all access. Keep that protection even without a structure heap.
++        LLInt::initialize();
++    });
++}
++
++enum class InitializeInterpreter : bool { No, Yes };
++
++static void initializeRuntime(const ScopedLambda<void()>& optionsCustomizationCallback, InitializeInterpreter interpreter)
+ {
+     static std::once_flag onceFlag;
+ 
+@@ -109,7 +123,6 @@
+                 isARM64E_FPAC(); // Call this to initialize g_jscConfig.canUseFPAC.
+ #endif
+             }
+-            StructureAlignedMemoryAllocator::initializeStructureAddressSpace();
+         }
+         Options::finalize();
+ 
+@@ -121,7 +134,8 @@
+         JITOperationList::populatePointersInJavaScriptCore();
+ 
+         AssemblyCommentRegistry::initialize();
+-        LLInt::initialize();
++        if (interpreter == InitializeInterpreter::Yes)
++            initializeInterpreterOnce();
+         AssertNoGC::initialize();
+ 
+         initializeSuperSampler();
+@@ -150,6 +164,14 @@
+             }
+         }
+ 
++    });
++
++    if (interpreter == InitializeInterpreter::No)
++        return;
++
++    static std::once_flag finishOnce;
++    std::call_once(finishOnce, [] {
++        initializeInterpreterOnce();
+         assertInvariants();
+ 
+         WTF::compilerFence();
+@@ -158,4 +180,23 @@
+     });
+ }
+ 
++void initializeWithOptionsCustomization(const ScopedLambda<void()>& optionsCustomizationCallback)
++{
++    initializeRuntime(optionsCustomizationCallback, InitializeInterpreter::Yes);
++}
++
++#if PLATFORM(MAC)
++void initializeForNativeClient()
++{
++#if CPU(ARM64) && !CPU(ARM64E)
++    // Keep option finalization, VM trap setup and Wasm signal registration at
++    // process launch. Native WebKit work does not need the LLInt opcode tables.
++    initializeRuntime(scopedLambda<void()>([] { }), InitializeInterpreter::No);
++#else
++    // Hardened Mach exception setup on arm64e needs presigned LLInt entry points.
++    initialize();
++#endif
++}
++#endif
++
+ } // namespace JSC
+diff --git a/Source/JavaScriptCore/inspector/remote/cocoa/RemoteInspectorCocoa.mm b/Source/JavaScriptCore/inspector/remote/cocoa/RemoteInspectorCocoa.mm
+--- a/Source/JavaScriptCore/inspector/remote/cocoa/RemoteInspectorCocoa.mm
++++ b/Source/JavaScriptCore/inspector/remote/cocoa/RemoteInspectorCocoa.mm
+@@ -142,7 +142,11 @@
+     }
+ 
+     WTF::initializeMainThread();
++#if PLATFORM(MAC)
++    JSC::initializeForNativeClient();
++#else
+     JSC::initialize();
++#endif
+ 
+     if (RemoteInspector::startEnabled)
+         start();
+diff --git a/Source/JavaScriptCore/runtime/VM.cpp b/Source/JavaScriptCore/runtime/VM.cpp
+--- a/Source/JavaScriptCore/runtime/VM.cpp
++++ b/Source/JavaScriptCore/runtime/VM.cpp
+@@ -62,6 +62,7 @@
+ #include "Heap.h"
+ #include "HeapProfiler.h"
+ #include "IncrementalSweeper.h"
++#include "InitializeThreading.h"
+ #include "Interpreter.h"
+ #include "IntlCache.h"
+ #include "IntlObject.h"
+@@ -279,9 +280,6 @@
+     , m_defaultMicrotaskQueue(MicrotaskQueue::create(*this))
+     , m_syncWaiter(adoptRef(*new Waiter(this)))
+ {
+-    if (vmCreationShouldCrash || g_jscConfig.vmCreationDisallowed) [[unlikely]]
+-        CRASH_WITH_EXTRA_SECURITY_IMPLICATION_AND_INFO(VMCreationDisallowed, "VM creation disallowed"_s, 0x4242424220202020, 0xbadbeef0badbeef, 0x1234123412341234, 0x1337133713371337);
+-
+     // Set up lazy initializers.
+     {
+         m_hasOwnPropertyCache.initLater([](VM&, auto& ref) {
+@@ -683,18 +681,28 @@
+     RELEASE_ASSERT(stack.contains(m_lastStackTop), 0x5510, m_lastStackTop, stack.origin(), stack.end());
+ }
+ 
++static void initializeForVMCreation()
++{
++    if (vmCreationShouldCrash || g_jscConfig.vmCreationDisallowed) [[unlikely]]
++        CRASH_WITH_EXTRA_SECURITY_IMPLICATION_AND_INFO(VMCreationDisallowed, "VM creation disallowed"_s, 0x4242424220202020, 0xbadbeef0badbeef, 0x1234123412341234, 0x1337133713371337);
++    JSC::initialize();
++}
++
+ Ref<VM> VM::createContextGroup(HeapType heapType)
+ {
++    initializeForVMCreation();
+     return adoptRef(*new VM(VMType::APIContextGroup, heapType));
+ }
+ 
+ Ref<VM> VM::create(HeapType heapType, WTF::RunLoop* runLoop)
+ {
++    initializeForVMCreation();
+     return adoptRef(*new VM(VMType::Default, heapType, runLoop));
+ }
+ 
+ RefPtr<VM> VM::tryCreate(HeapType heapType, WTF::RunLoop* runLoop)
+ {
++    initializeForVMCreation();
+     bool success = true;
+     RefPtr<VM> vm = adoptRef(new VM(VMType::Default, heapType, runLoop, &success));
+     if (!success) {
+diff --git a/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm b/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
+--- a/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
++++ b/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
+@@ -61,7 +61,12 @@
+     RELEASE_ASSERT_WITH_MESSAGE([NSThread isMainThread], "InitializeWebKit2 should be called on the main thread");
+ 
+     WTF::initializeMainThread();
+-    JSC::initialize();
++#if PLATFORM(MAC)
++    if (!isInAuxiliaryProcess() || isInWebProcess() || isInNetworkProcess())
++        JSC::initializeForNativeClient();
++    else
++#endif
++        JSC::initialize();
+     WebCore::initializeCommonAtomStrings();
+ #if PLATFORM(IOS_FAMILY)
+     InitWebCoreThreadSystemInterface();
+diff --git a/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm b/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
+--- a/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
++++ b/Source/WebKit/Shared/EntryPointUtilities/Cocoa/XPCService/XPCServiceEntryPoint.mm
+@@ -201,7 +201,8 @@
+ 
+ void setJSCOptions(xpc_object_t initializerMessage, EnableLockdownMode enableLockdownMode, EnableEnhancedSecurity enableEnhancedSecurity, bool isWebContentProcess)
+ {
+-    RELEASE_ASSERT(!g_jscConfig.initializeHasBeenCalled);
++    // Launch policy must precede even a partial WebContent engine initialization.
++    RELEASE_ASSERT(!g_jscConfig.options.isFinalized);
+ 
+     if (xpc_dictionary_get_bool(initializerMessage, "configure-jsc-for-testing"))
+         JSC::Config::configureForTesting();
+@@ -253,6 +254,8 @@
+ 
+     beforeFinalizeHandler();
+ 
++    // GPU and Model services permanently forbid VM creation.
++    RELEASE_ASSERT(!g_jscConfig.sizeOfStructureHeap);
+     JSC::Config::finalize();
+ }
+ 
+diff --git a/Source/WebCore/platform/cocoa/SharedBufferCocoa.mm b/Source/WebCore/platform/cocoa/SharedBufferCocoa.mm
+--- a/Source/WebCore/platform/cocoa/SharedBufferCocoa.mm
++++ b/Source/WebCore/platform/cocoa/SharedBufferCocoa.mm
+@@ -50,9 +50,13 @@
+ + (void)initialize
+ {
+ #if !USE(WEB_THREAD)
++#if !PLATFORM(MAC)
+     JSC::initialize();
++#endif
+     WTF::initializeMainThread();
++#if !PLATFORM(MAC)
+     WebCore::populateJITOperations();
++#endif
+ #endif // !USE(WEB_THREAD)
+ }
+ 
+diff --git a/Source/WebCore/cssjit/SelectorCompiler.cpp b/Source/WebCore/cssjit/SelectorCompiler.cpp
+--- a/Source/WebCore/cssjit/SelectorCompiler.cpp
++++ b/Source/WebCore/cssjit/SelectorCompiler.cpp
+@@ -55,6 +55,7 @@
+ #include "StyleRelations.h"
+ #include "StyledElement.h"
+ #include <JavaScriptCore/GPRInfo.h>
++#include <JavaScriptCore/InitializeThreading.h>
+ #include <JavaScriptCore/LinkBuffer.h>
+ #include <JavaScriptCore/MacroAssembler.h>
+ #include <JavaScriptCore/Options.h>
+@@ -680,6 +681,9 @@
+         compiledSelector.status = SelectorCompilationStatus::CannotCompile;
+         return;
+     }
++#if PLATFORM(MAC)
++    JSC::initialize();
++#endif
+ 
+     SelectorCodeGenerator codeGenerator(selector, selectorContext, purpose);
+     compiledSelector.status = codeGenerator.compile(compiledSelector.codeRef);
+diff --git a/Tools/MiniBrowser/mac/AppDelegate.m b/Tools/MiniBrowser/mac/AppDelegate.m
+--- a/Tools/MiniBrowser/mac/AppDelegate.m
++++ b/Tools/MiniBrowser/mac/AppDelegate.m
+@@ -300,16 +300,18 @@
+         else
+             processConfiguration.usesWebProcessCache = YES;
+ 
+-        configuration.processPool = [[WKProcessPool alloc] _initWithConfiguration:processConfiguration];
+-#pragma clang diagnostic pop
+-
+         NSArray<_WKFeature *> *features = [WKPreferences _features];
+         for (_WKFeature *feature in features) {
+             if ([feature.key isEqualToString:@"MediaDevicesEnabled"])
+                 continue;
+ 
+-            [configuration.preferences _setEnabled:enabledForFeature(feature) forFeature:feature];
++            BOOL enabled = enabledForFeature(feature);
++            [configuration.preferences _setEnabled:enabled forFeature:feature];
++            if (enabled && [feature.key isEqualToString:@"JavaSwiftCoreClassicScriptsEnabled"])
++                processConfiguration.JITEnabled = NO;
+         }
++        configuration.processPool = [[WKProcessPool alloc] _initWithConfiguration:processConfiguration];
++#pragma clang diagnostic pop
+ 
+         configuration.preferences.elementFullscreenEnabled = YES;
+         configuration.preferences._allowsPictureInPictureMediaPlayback = YES;

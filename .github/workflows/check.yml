@@ -1,0 +1,11 @@
+name: Interpreter checks
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 Tools/check_safety.py
+      - run: swift test
+      - run: python3 -m unittest discover -s Tests/Runner
+      - run: python3 Tools/compare.py

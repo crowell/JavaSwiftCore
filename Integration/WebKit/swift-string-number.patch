@@ -1,0 +1,99 @@
+diff --git a/Source/JavaScriptCore/runtime/JSGlobalObjectFunctions.cpp b/Source/JavaScriptCore/runtime/JSGlobalObjectFunctions.cpp
+--- a/Source/JavaScriptCore/runtime/JSGlobalObjectFunctions.cpp
++++ b/Source/JavaScriptCore/runtime/JSGlobalObjectFunctions.cpp
+@@ -407,12 +407,15 @@
+     return toDouble(characters);
+ }
+ 
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE)
+ double jsToNumber(StringView s)
+ {
+     if (s.is8Bit())
+         return jsToNumber(s.span8());
+     return jsToNumber(s.span16());
+ }
++
++#endif
+ 
+ static double parseFloat(StringView s)
+ {
+diff --git a/Source/JavaScriptCore/runtime/SwiftStringNumber.mm b/Source/JavaScriptCore/runtime/SwiftStringNumber.mm
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/runtime/SwiftStringNumber.mm
+@@ -0,0 +1,39 @@
++/*
++ *  Copyright (C) 1999-2002 Harri Porten (porten@kde.org)
++ *  Copyright (C) 2001 Peter Kelly (pmk@post.com)
++ *  Copyright (C) 2003-2025 Apple Inc. All rights reserved.
++ *  Copyright (C) 2007 Cameron Zwarich (cwzwarich@uwaterloo.ca)
++ *  Copyright (C) 2007 Maks Orlovich
++ *
++ *  This library is free software; you can redistribute it and/or
++ *  modify it under the terms of the GNU Library General Public
++ *  License as published by the Free Software Foundation; either
++ *  version 2 of the License, or (at your option) any later version.
++ *
++ *  This library is distributed in the hope that it will be useful,
++ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
++ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ *  Library General Public License for more details.
++ *
++ *  You should have received a copy of the GNU Library General Public License
++ *  along with this library; see the file COPYING.LIB.  If not, write to
++ *  the Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
++ *  Boston, MA 02110-1301, USA.
++ *
++ */
++
++#import "JavaSwiftCoreWebKit-Swift.h"
++#import "JSGlobalObjectFunctions.h"
++#import <wtf/RetainPtr.h>
++#import <wtf/text/StringView.h>
++
++namespace JSC {
++
++double jsToNumber(StringView text)
++{
++    if (text.isEmpty())
++        return 0;
++    return [WebJavaSwiftCoreNumber fromString:text.toString().createNSString().get()];
++}
++
++} // namespace JSC
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -95,6 +95,7 @@
+ /* End PBXAggregateTarget section */
+ 
+ /* Begin PBXBuildFile section */
++		4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53534E0000000000000001 /* SwiftStringNumber.mm */; };
+ 		4A53434C0000000000000001 /* JSClassRef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1440FCE20A51E46B0005F061 /* JSClassRef.cpp */; };
+ 		4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53574D0000000000000001 /* SwiftImportMap.mm */; };
+ 		071D163C2FD290A800249B59 /* testapi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071D163B2FD290A800249B59 /* testapi.swift */; };
+@@ -2891,6 +2892,7 @@
+ /* End PBXCopyFilesBuildPhase section */
+ 
+ /* Begin PBXFileReference section */
++		4A53534E0000000000000001 /* SwiftStringNumber.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftStringNumber.mm; sourceTree = SOURCE_ROOT; };
+ 		4A53574D0000000000000001 /* SwiftImportMap.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftImportMap.mm; sourceTree = SOURCE_ROOT; };
+ 		000BEAF0DF604481AF6AB68C /* ModuleScopeData.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ModuleScopeData.h; sourceTree = "<group>"; };
+ 		05517C9F2C74004600ED0CD5 /* JSIterator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = JSIterator.cpp; sourceTree = "<group>"; };
+@@ -6868,6 +6870,7 @@
+ 			children = (
+ 				077B972F2FD2BBE10042BC77 /* JavaScriptCore.swift */,
+ 				4A5352490000000000000080 /* JSRemoteInspectorPolicy.cpp */,
++				4A53534E0000000000000001 /* SwiftStringNumber.mm */,
+ 				4A53574D0000000000000001 /* SwiftImportMap.mm */,
+ 				4A5353570000000000000003 /* SwiftRegularExpression.mm */,
+ 				4A5349500000000000000009 /* SourcesInspectorProtocol.txt */,
+@@ -14608,7 +14611,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
++			files = (4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ /* End PBXSourcesBuildPhase section */

@@ -1,0 +1,15 @@
+{
+  "engine": "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+  "argv": [
+    "/usr/bin/timeout",
+    "-k",
+    "2",
+    "120",
+    "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+    "--useJIT=false",
+    "--watchdog=120000"
+  ],
+  "wall_timeout_seconds": 120,
+  "cpu_watchdog_ms": 120000,
+  "workers": 16
+}

@@ -1,0 +1,187 @@
+diff --git a/Source/JavaScriptCore/Sources.txt b/Source/JavaScriptCore/Sources.txt
+--- a/Source/JavaScriptCore/Sources.txt
++++ b/Source/JavaScriptCore/Sources.txt
+@@ -581,7 +581,6 @@
+ heap/WeakSet.cpp
+ heap/WriteBarrierSupport.cpp
+ 
+-inspector/AsyncStackTrace.cpp
+ inspector/ConsoleMessage.cpp
+ inspector/ContentSearchUtilities.cpp
+ inspector/IdentifiersFactory.cpp
+@@ -600,8 +599,6 @@
+ inspector/JavaScriptCallFrame.cpp
+ inspector/PerGlobalObjectWrapperWorld.cpp
+ inspector/ScriptArguments.cpp
+-inspector/ScriptCallFrame.cpp
+-inspector/ScriptCallStack.cpp
+ inspector/ScriptCallStackFactory.cpp
+ inspector/ScriptFunctionCall.cpp
+ 
+diff --git a/Source/JavaScriptCore/SourcesInspectorProtocol.txt b/Source/JavaScriptCore/SourcesInspectorProtocol.txt
+--- a/Source/JavaScriptCore/SourcesInspectorProtocol.txt
++++ b/Source/JavaScriptCore/SourcesInspectorProtocol.txt
+@@ -6,3 +6,6 @@
+ inspector/InspectorAgentRegistry.cpp
+ inspector/InspectorTarget.cpp
+ inspector/agents/InspectorTargetAgent.cpp
++inspector/ScriptCallFrame.cpp
++inspector/ScriptCallStack.cpp
++inspector/AsyncStackTrace.cpp
+diff --git a/Source/JavaScriptCore/inspector/ScriptCallFrame.h b/Source/JavaScriptCore/inspector/ScriptCallFrame.h
+--- a/Source/JavaScriptCore/inspector/ScriptCallFrame.h
++++ b/Source/JavaScriptCore/inspector/ScriptCallFrame.h
+@@ -39,13 +39,13 @@
+ 
+ namespace Inspector {
+ 
+-class ScriptCallFrame  {
++class JS_EXPORT_PRIVATE ScriptCallFrame {
+ public:
+     using LineColumn = JSC::LineColumn;
+ 
+     ScriptCallFrame(const String& functionName, const String& scriptName, JSC::SourceID, LineColumn);
+     ScriptCallFrame(const String& functionName, const String& scriptName, const String& preRedirectURL, JSC::SourceID, LineColumn);
+-    JS_EXPORT_PRIVATE ~ScriptCallFrame();
++    ~ScriptCallFrame();
+ 
+     const String& functionName() const LIFETIME_BOUND { return m_functionName; }
+     const String& sourceURL() const LIFETIME_BOUND { return m_scriptName; }
+@@ -54,7 +54,7 @@
+     unsigned columnNumber() const { return m_lineColumn.column; }
+     JSC::SourceID sourceID() const { return m_sourceID; }
+ 
+-    JS_EXPORT_PRIVATE bool NODELETE isEqual(const ScriptCallFrame&) const;
++    bool NODELETE isEqual(const ScriptCallFrame&) const;
+     bool isNative() const;
+ 
+     bool operator==(const ScriptCallFrame& other) const { return isEqual(other); }
+diff --git a/Source/JavaScriptCore/inspector/ScriptCallStack.h b/Source/JavaScriptCore/inspector/ScriptCallStack.h
+--- a/Source/JavaScriptCore/inspector/ScriptCallStack.h
++++ b/Source/JavaScriptCore/inspector/ScriptCallStack.h
+@@ -41,30 +41,30 @@
+ 
+ class AsyncStackTrace;
+ 
+-class ScriptCallStack : public RefCounted<ScriptCallStack> {
++class JS_EXPORT_PRIVATE ScriptCallStack : public RefCounted<ScriptCallStack> {
+ public:
+     static constexpr size_t maxCallStackSizeToCapture = 200;
+     
+     static Ref<ScriptCallStack> create();
+     static Ref<ScriptCallStack> create(Vector<ScriptCallFrame>&&, bool truncated = false, AsyncStackTrace* parentStackTrace = nullptr);
+ 
+-    JS_EXPORT_PRIVATE ~ScriptCallStack();
++    ~ScriptCallStack();
+ 
+-    JS_EXPORT_PRIVATE const ScriptCallFrame& NODELETE at(size_t) const;
+-    JS_EXPORT_PRIVATE size_t NODELETE size() const;
++    const ScriptCallFrame& NODELETE at(size_t) const;
++    size_t NODELETE size() const;
+     bool truncated() const { return m_truncated; }
+ 
+     const RefPtr<AsyncStackTrace>& parentStackTrace() const { return m_parentStackTrace; }
+     void removeParentStackTrace();
+ 
+-    JS_EXPORT_PRIVATE const ScriptCallFrame* firstNonNativeCallFrame() const;
++    const ScriptCallFrame* firstNonNativeCallFrame() const;
+ 
+     void append(const ScriptCallFrame&);
+ 
+-    JS_EXPORT_PRIVATE bool NODELETE isEqual(ScriptCallStack*) const;
++    bool NODELETE isEqual(ScriptCallStack*) const;
+ 
+     Ref<JSON::ArrayOf<Protocol::Console::CallFrame>> buildInspectorArray() const;
+-    JS_EXPORT_PRIVATE Ref<Protocol::Console::StackTrace> buildInspectorObject() const;
++    Ref<Protocol::Console::StackTrace> buildInspectorObject() const;
+ 
+ private:
+     ScriptCallStack();
+diff --git a/Source/JavaScriptCore/inspector/AsyncStackTrace.h b/Source/JavaScriptCore/inspector/AsyncStackTrace.h
+--- a/Source/JavaScriptCore/inspector/AsyncStackTrace.h
++++ b/Source/JavaScriptCore/inspector/AsyncStackTrace.h
+@@ -36,7 +36,7 @@
+ class ScriptCallFrame;
+ class ScriptCallStack;
+ 
+-class AsyncStackTrace : public RefCounted<AsyncStackTrace> {
++class JS_EXPORT_PRIVATE AsyncStackTrace : public RefCounted<AsyncStackTrace> {
+ public:
+     enum class State : uint8_t {
+         Pending,
+@@ -50,9 +50,9 @@
+     bool NODELETE isPending() const;
+     bool NODELETE isLocked() const;
+ 
+-    JS_EXPORT_PRIVATE const ScriptCallFrame& at(size_t) const;
+-    JS_EXPORT_PRIVATE size_t size() const;
+-    JS_EXPORT_PRIVATE bool topCallFrameIsBoundary() const;
++    const ScriptCallFrame& at(size_t) const;
++    size_t size() const;
++    bool topCallFrameIsBoundary() const;
+     bool truncated() const { return m_truncated; }
+ 
+     const RefPtr<AsyncStackTrace>& parentStackTrace() const { return m_parent; }
+@@ -65,7 +65,7 @@
+     // For example, if each parentStackTrace is just the boundary frame with nothing else in it.
+     RefPtr<Protocol::Console::StackTrace> buildInspectorObject() const;
+ 
+-    JS_EXPORT_PRIVATE ~AsyncStackTrace();
++    ~AsyncStackTrace();
+ 
+ private:
+     AsyncStackTrace(Ref<ScriptCallStack>&&, bool, RefPtr<AsyncStackTrace>);
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -2418,6 +2418,9 @@
+ 		4A5354410000000000000000 /* InspectorAgentRegistry.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A593CF84184038CA00BFCE27 /* InspectorAgentRegistry.cpp */; };
+ 		4A5354410000000000000001 /* InspectorTarget.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F3459D7423973ABD00DCD27A /* InspectorTarget.cpp */; };
+ 		4A5354410000000000000002 /* InspectorTargetAgent.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A555FF3C2159D41E00FCD826 /* InspectorTargetAgent.cpp */; };
++		4A5354460000000000000000 /* ScriptCallFrame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5FD0069189B00A900633231 /* ScriptCallFrame.cpp */; };
++		4A5354460000000000000001 /* ScriptCallStack.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5FD006B189B00A900633231 /* ScriptCallStack.cpp */; };
++		4A5354460000000000000002 /* AsyncStackTrace.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6A38CFA71E32B58B0060206F /* AsyncStackTrace.cpp */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXBuildRule section */
+@@ -14145,6 +14148,12 @@
+ 				"$(SRCROOT)/inspector/InspectorAgentRegistry.h",
+ 				"$(SRCROOT)/inspector/InspectorTarget.h",
+ 				"$(SRCROOT)/inspector/agents/InspectorTargetAgent.h",
++				"$(SRCROOT)/inspector/ScriptCallFrame.h",
++				"$(SRCROOT)/inspector/ScriptCallStack.h",
++				"$(SRCROOT)/inspector/AsyncStackTrace.h",
++				"$(SRCROOT)/bytecode/SourceID.h",
++				"$(SRCROOT)/bytecode/LineColumn.h",
++				"$(SRCROOT)/debugger/DebuggerPrimitives.h",
+ 			);
+ 			outputPaths = (
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/JSExportMacros.h",
+@@ -14169,11 +14178,17 @@
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorAgentRegistry.h",
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorTarget.h",
+ 				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorTargetAgent.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/ScriptCallFrame.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/ScriptCallStack.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/AsyncStackTrace.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/SourceID.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/LineColumn.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/DebuggerPrimitives.h",
+ 			);
+ 			name = "Prepare Protocol Headers";
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/sh;
+-			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\nln -sf \"$SCRIPT_INPUT_FILE_9\" \"$SCRIPT_OUTPUT_FILE_9\"\nln -sf \"$SCRIPT_INPUT_FILE_10\" \"$SCRIPT_OUTPUT_FILE_10\"\nln -sf \"$SCRIPT_INPUT_FILE_11\" \"$SCRIPT_OUTPUT_FILE_11\"\nln -sf \"$SCRIPT_INPUT_FILE_12\" \"$SCRIPT_OUTPUT_FILE_12\"\nln -sf \"$SCRIPT_INPUT_FILE_13\" \"$SCRIPT_OUTPUT_FILE_13\"\nln -sf \"$SCRIPT_INPUT_FILE_14\" \"$SCRIPT_OUTPUT_FILE_14\"\nln -sf \"$SCRIPT_INPUT_FILE_15\" \"$SCRIPT_OUTPUT_FILE_15\"\nln -sf \"$SCRIPT_INPUT_FILE_16\" \"$SCRIPT_OUTPUT_FILE_16\"\nln -sf \"$SCRIPT_INPUT_FILE_17\" \"$SCRIPT_OUTPUT_FILE_17\"\nln -sf \"$SCRIPT_INPUT_FILE_18\" \"$SCRIPT_OUTPUT_FILE_18\"\nln -sf \"$SCRIPT_INPUT_FILE_19\" \"$SCRIPT_OUTPUT_FILE_19\"\nln -sf \"$SCRIPT_INPUT_FILE_20\" \"$SCRIPT_OUTPUT_FILE_20\"\nln -sf \"$SCRIPT_INPUT_FILE_21\" \"$SCRIPT_OUTPUT_FILE_21\"\n";
++			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\nln -sf \"$SCRIPT_INPUT_FILE_9\" \"$SCRIPT_OUTPUT_FILE_9\"\nln -sf \"$SCRIPT_INPUT_FILE_10\" \"$SCRIPT_OUTPUT_FILE_10\"\nln -sf \"$SCRIPT_INPUT_FILE_11\" \"$SCRIPT_OUTPUT_FILE_11\"\nln -sf \"$SCRIPT_INPUT_FILE_12\" \"$SCRIPT_OUTPUT_FILE_12\"\nln -sf \"$SCRIPT_INPUT_FILE_13\" \"$SCRIPT_OUTPUT_FILE_13\"\nln -sf \"$SCRIPT_INPUT_FILE_14\" \"$SCRIPT_OUTPUT_FILE_14\"\nln -sf \"$SCRIPT_INPUT_FILE_15\" \"$SCRIPT_OUTPUT_FILE_15\"\nln -sf \"$SCRIPT_INPUT_FILE_16\" \"$SCRIPT_OUTPUT_FILE_16\"\nln -sf \"$SCRIPT_INPUT_FILE_17\" \"$SCRIPT_OUTPUT_FILE_17\"\nln -sf \"$SCRIPT_INPUT_FILE_18\" \"$SCRIPT_OUTPUT_FILE_18\"\nln -sf \"$SCRIPT_INPUT_FILE_19\" \"$SCRIPT_OUTPUT_FILE_19\"\nln -sf \"$SCRIPT_INPUT_FILE_20\" \"$SCRIPT_OUTPUT_FILE_20\"\nln -sf \"$SCRIPT_INPUT_FILE_21\" \"$SCRIPT_OUTPUT_FILE_21\"\nln -sf \"$SCRIPT_INPUT_FILE_22\" \"$SCRIPT_OUTPUT_FILE_22\"\nln -sf \"$SCRIPT_INPUT_FILE_23\" \"$SCRIPT_OUTPUT_FILE_23\"\nln -sf \"$SCRIPT_INPUT_FILE_24\" \"$SCRIPT_OUTPUT_FILE_24\"\nln -sf \"$SCRIPT_INPUT_FILE_25\" \"$SCRIPT_OUTPUT_FILE_25\"\nln -sf \"$SCRIPT_INPUT_FILE_26\" \"$SCRIPT_OUTPUT_FILE_26\"\nln -sf \"$SCRIPT_INPUT_FILE_27\" \"$SCRIPT_OUTPUT_FILE_27\"\n";
+ 		};
+ 		4A5353570000000000000006 /* Prepare Runtime Headers */ = {
+ 			isa = PBXShellScriptBuildPhase;
+@@ -14568,7 +14583,7 @@
+ 		4A5349500000000000000003 /* Protocol Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */, 4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */, 4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */, 4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */, 4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */, 4A5352490000000000000000 /* RemoteAutomationTarget.cpp in Sources */, 4A5352490000000000000001 /* RemoteControllableTarget.cpp in Sources */, 4A5352490000000000000002 /* RemoteInspectionTarget.cpp in Sources */, 4A5352490000000000000003 /* RemoteInspector.cpp in Sources */, 4A5352490000000000000004 /* RemoteConnectionToTargetCocoa.mm in Sources */, 4A5352490000000000000005 /* RemoteInspectorCocoa.mm in Sources */, 4A5352490000000000000006 /* RemoteInspectorXPCConnection.mm in Sources */, 4A5352490000000000000007 /* JSRemoteInspectorPolicy.cpp in Sources */, 4A5354410000000000000000 /* InspectorAgentRegistry.cpp in Sources */, 4A5354410000000000000001 /* InspectorTarget.cpp in Sources */, 4A5354410000000000000002 /* InspectorTargetAgent.cpp in Sources */,);
++			files = (4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */, 4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */, 4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */, 4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */, 4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */, 4A5352490000000000000000 /* RemoteAutomationTarget.cpp in Sources */, 4A5352490000000000000001 /* RemoteControllableTarget.cpp in Sources */, 4A5352490000000000000002 /* RemoteInspectionTarget.cpp in Sources */, 4A5352490000000000000003 /* RemoteInspector.cpp in Sources */, 4A5352490000000000000004 /* RemoteConnectionToTargetCocoa.mm in Sources */, 4A5352490000000000000005 /* RemoteInspectorCocoa.mm in Sources */, 4A5352490000000000000006 /* RemoteInspectorXPCConnection.mm in Sources */, 4A5352490000000000000007 /* JSRemoteInspectorPolicy.cpp in Sources */, 4A5354410000000000000000 /* InspectorAgentRegistry.cpp in Sources */, 4A5354410000000000000001 /* InspectorTarget.cpp in Sources */, 4A5354410000000000000002 /* InspectorTargetAgent.cpp in Sources */, 4A5354460000000000000000 /* ScriptCallFrame.cpp in Sources */, 4A5354460000000000000001 /* ScriptCallStack.cpp in Sources */, 4A5354460000000000000002 /* AsyncStackTrace.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ 		4A5353570000000000000005 /* Sources */ = {

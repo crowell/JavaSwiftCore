@@ -1,0 +1,73 @@
+diff --git a/Source/WebCore/bindings/js/JavaSwiftCoreNodeOwner.h b/Source/WebCore/bindings/js/JavaSwiftCoreNodeOwner.h
+new file mode 100644
+--- /dev/null
++++ b/Source/WebCore/bindings/js/JavaSwiftCoreNodeOwner.h
+@@ -0,0 +1,7 @@
++#pragma once
++
++namespace WebCore { class Node; }
++
++namespace SwiftDOM {
++void updateNodeOwner(WebCore::Node&);
++}
+diff --git a/Source/WebCore/dom/Node.cpp b/Source/WebCore/dom/Node.cpp
+--- a/Source/WebCore/dom/Node.cpp
++++ b/Source/WebCore/dom/Node.cpp
+@@ -24,6 +24,9 @@
+ 
+ #include "config.h"
+ #include "Node.h"
++#if PLATFORM(MAC)
++#include "../bindings/js/JavaSwiftCoreNodeOwner.h"
++#endif
+ 
+ #include "AXObjectCache.h"
+ #include "Attr.h"
+@@ -1517,6 +1520,10 @@
+ #endif
+     } else
+         m_shadowIncludingRoot = this;
++#if PLATFORM(MAC)
++    if (hasStateFlag(StateFlag::HasNodeIdentifier)) [[unlikely]]
++        SwiftDOM::updateNodeOwner(*this);
++#endif
+     ASSERT(traverseToShadowIncludingRoot(this) == realRootFromShadowIncludingRoot(m_shadowIncludingRoot));
+ }
+ 
+diff --git a/Source/WebCore/bindings/js/JSNodeCustom.cpp b/Source/WebCore/bindings/js/JSNodeCustom.cpp
+--- a/Source/WebCore/bindings/js/JSNodeCustom.cpp
++++ b/Source/WebCore/bindings/js/JSNodeCustom.cpp
+@@ -25,6 +25,9 @@
+ 
+ #include "config.h"
+ #include "JSNode.h"
++#if PLATFORM(MAC)
++#include "CommonVM.h"
++#endif
+ 
+ #include "Attr.h"
+ #include "CDATASection.h"
+@@ -166,6 +169,12 @@
+     if (!frame)
+         return;
+ 
++#if PLATFORM(MAC)
++    // The Swift node owner already retained the detached tree. A C++ world
++    // needs its own GC wrapper only when a VM can hold references to this DOM.
++    if (!commonVMOrNull() && root.document().usesJavaSwiftCoreForPageScripts())
++        return;
++#endif
+     auto& globalObject = mainWorldGlobalObject(*frame);
+     JSLockHolder lock(&globalObject);
+     ASSERT(!root.wrapper());
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -174,6 +174,7 @@
+ @end
+ 
+ #if PLATFORM(MAC)
++#include "JavaSwiftCoreNodeOwner.h"
+ #include "SwiftDOM/WebCoreDOM.cpp.in"
+ #endif
+ 

@@ -1,0 +1,71 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "launcher_provenance": {
+    "swift": {
+      "engine": "swift",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/paired/swiftjs-jsc",
+      "binary_sha256": "85aff254c610f95299a927ab6acb1f9221384a0d8941c0401f3a2bb32b46ff8e",
+      "argv": [
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/paired/swiftjs-jsc",
+        "--useJIT=false",
+        "--watchdog=10000"
+      ],
+      "features": [
+
+      ],
+      "watchdog_ms": 10000,
+      "workers": 3,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": null,
+      "results_sha256": "909e6dd699bdbd8a623fea7459676fd76e4a21bb2d2dd56a5eb9005964ea6da7",
+      "source": "launched"
+    },
+    "jsc": {
+      "engine": "jsc",
+      "binary": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+      "binary_sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+      "argv": [
+        "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+        "--useJIT=false",
+        "--watchdog=10000"
+      ],
+      "features": [
+
+      ],
+      "watchdog_ms": 10000,
+      "workers": 3,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": true,
+      "results_sha256": "493d082fbc3f62b9d248546b69642fed8b8493de38ca62cf24c6af5236493872",
+      "source": "launched"
+    }
+  },
+  "scenarios": 12,
+  "files": 6,
+  "swift_passed": 12,
+  "jsc_passed": 12,
+  "verdict_pairs": {
+    "both_pass": 12
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 12
+    }
+  },
+  "results_sha256": {
+    "swift": "909e6dd699bdbd8a623fea7459676fd76e4a21bb2d2dd56a5eb9005964ea6da7",
+    "jsc": "493d082fbc3f62b9d248546b69642fed8b8493de38ca62cf24c6af5236493872"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 10000,
+    "jsc": 10000
+  },
+  "test_only": [
+    "test/language/expressions/delete/super-property.js",
+    "test/language/expressions/delete/super-property-method.js",
+    "test/language/expressions/delete/super-property-null-base.js",
+    "test/language/expressions/delete/super-property-topropertykey.js",
+    "test/staging/sm/class/superElemDelete.js",
+    "test/staging/sm/class/superPropDelete.js"
+  ]
+}

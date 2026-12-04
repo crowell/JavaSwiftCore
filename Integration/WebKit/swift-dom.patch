@@ -1,0 +1,298 @@
+diff --git a/Source/WebCore/DerivedSources-input.xcfilelist b/Source/WebCore/DerivedSources-input.xcfilelist
+index 1b6025a14..e7d81913b 100644
+--- a/Source/WebCore/DerivedSources-input.xcfilelist
++++ b/Source/WebCore/DerivedSources-input.xcfilelist
+@@ -1254,6 +1254,7 @@ $(PROJECT_DIR)/animation/WebAnimation.idl
+ $(PROJECT_DIR)/bindings/js/JSDOMBindingInternals.js
+ $(PROJECT_DIR)/bindings/scripts/CodeGenerator.pm
+ $(PROJECT_DIR)/bindings/scripts/CodeGeneratorJS.pm
++$(PROJECT_DIR)/bindings/scripts/CodeGeneratorSwiftEventNames.pm
+ $(PROJECT_DIR)/bindings/scripts/Hasher.pm
+ $(PROJECT_DIR)/bindings/scripts/IDLAttributes.json
+ $(PROJECT_DIR)/bindings/scripts/IDLParser.pm
+diff --git a/Source/WebCore/DerivedSources-output.xcfilelist b/Source/WebCore/DerivedSources-output.xcfilelist
+index 9f520da60..0f971c17a 100644
+--- a/Source/WebCore/DerivedSources-output.xcfilelist
++++ b/Source/WebCore/DerivedSources-output.xcfilelist
+@@ -3791,6 +3791,10 @@ $(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/StylePropertyShorthandFunctions.cpp
+ $(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/StylePropertyShorthandFunctions.h
+ $(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/SupplementalDependencies.dep
+ $(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/SupplementalDependencies.txt
++$(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/SwiftDOMWindowEventNames.h
++$(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/SwiftDocumentEventNames.h
++$(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/SwiftElementEventNames.h
++$(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/SwiftHTMLElementEventNames.h
+ $(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/TagName.cpp
+ $(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/TagName.h
+ $(BUILT_PRODUCTS_DIR)/DerivedSources/WebCore/TextDecoderStreamBuiltins.cpp
+diff --git a/Source/WebCore/DerivedSources.make b/Source/WebCore/DerivedSources.make
+index f23168105..ef4987212 100644
+--- a/Source/WebCore/DerivedSources.make
++++ b/Source/WebCore/DerivedSources.make
+@@ -2712,6 +2712,18 @@ $(JS_BINDINGS_STAMP): $(JS_BINDING_IDLS) $(JS_BINDINGS_SCRIPTS) \
+ 	touch $(JS_BINDINGS_STAMP)
+ 
+ $(JS_DOM_HEADERS) $(JS_DOM_IMPLEMENTATIONS): $(JS_BINDINGS_STAMP)
++# Swift event properties use the same supplemental IDL and feature flags as WebCore.
++SWIFT_EVENT_HEADERS = $(addprefix Swift,$(addsuffix EventNames.h,DOMWindow Document Element HTMLElement))
++all : $(SWIFT_EVENT_HEADERS)
++
++$(SWIFT_EVENT_HEADERS): Swift%EventNames.h: $(JS_BINDING_IDLS) $(JS_BINDINGS_SCRIPTS) \
++        $(WebCore)/bindings/scripts/CodeGeneratorSwiftEventNames.pm $(IDL_ATTRIBUTES_FILE) \
++        $(IDL_INTERMEDIATE_FILES) $(FEATURE_AND_PLATFORM_FLAGS_RESPONSE_FILE) | $(IDL_FILE_NAMES_LIST)
++	$(PERL) $(WebCore)/bindings/scripts/generate-bindings.pl \
++		--generator SwiftEventNames --outputDir . --idlFileNamesList $(IDL_FILE_NAMES_LIST) \
++		--supplementalDependencyFile $(SUPPLEMENTAL_DEPENDENCY_FILE) --idlAttributesFile $(IDL_ATTRIBUTES_FILE) \
++		--defines "$(FEATURE_AND_PLATFORM_DEFINES) LANGUAGE_JAVASCRIPT" $(filter %/$*.idl,$(JS_BINDING_IDLS))
++
+ # -------------------------------------------------
+ 
+ # WebCore JS Builtins
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index f06e5ffb9..c997cd9b2 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -61,12 +61,12 @@
+ #import "AudioBus.h"
+ #import "AudioWorkletNode.h"
+ #import "AudioWorkletNodeOptions.h"
+-#import "JSAutomationRate.h"
+-#import "JSChannelCountMode.h"
+-#import "JSChannelInterpretation.h"
++#import "AutomationRate.h"
++#import "ChannelCountMode.h"
++#import "ChannelInterpretation.h"
+ #import "AudioDestinationNode.h"
+ #import "AudioWorklet.h"
+-#import "JSAudioContextLatencyCategory.h"
++#import "AudioContextLatencyCategory.h"
+ #import "OfflineAudioContext.h"
+ #import "OfflineAudioContextOptions.h"
+ #endif
+@@ -87,9 +87,9 @@
+ #import "ElementInlines.h"
+ #import "FrameDestructionObserverInlines.h"
+ #import "HTMLElement.h"
+-#import "JSDOMWindow.h"
+-#import "JSDocument.h"
+-#import "JSHTMLElement.h"
++#import "SwiftDOMWindowEventNames.h"
++#import "SwiftDocumentEventNames.h"
++#import "SwiftHTMLElementEventNames.h"
+ #import "JSEvent.h"
+ #import "JSEventListener.h"
+ #import "JSEventTarget.h"
+@@ -99,11 +99,12 @@
+ #import <JavaScriptCore/ImportMap.h>
+ #import <JavaScriptCore/JSNativeStdFunction.h>
+ #import <JavaScriptCore/JSPromise.h>
+-#import "JSElement.h"
++#import "SwiftElementEventNames.h"
+ #import <wtf/BlockPtr.h>
+ #import <wtf/Box.h>
+ #import "BaseTextInputType.h"
+ #import "JavaSwiftCoreWebKit-Swift.h"
++#import "SwiftDOM/WebKitSwiftDOM-Swift.h"
+ #import "CachedResourceRequestInitiatorTypes.h"
+ #import "DOMCSSPaintWorklet.h"
+ #import "DOMException.h"
+@@ -116,14 +117,14 @@
+ #import "FetchResponse.h"
+ #import "FetchRequestInit.h"
+ #import "FormDataConsumer.h"
+-#import "JSIPAddressSpace.h"
+-#import "JSFetchRequestCache.h"
+-#import "JSFetchRequestCredentials.h"
+-#import "JSFetchRequestMode.h"
+-#import "JSFetchRequestRedirect.h"
+-#import "JSFetchReferrerPolicy.h"
+-#import "JSRequestPriority.h"
+-#import "JSWorkerType.h"
++#import "IPAddressSpace.h"
++#import "FetchRequestCache.h"
++#import "FetchRequestCredentials.h"
++#import "FetchRequestMode.h"
++#import "FetchRequestRedirect.h"
++#import "FetchReferrerPolicy.h"
++#import "RequestPriority.h"
++#import "WorkerType.h"
+ #import "JSMessagePort.h"
+ #import "AddEventListenerOptions.h"
+ #import "EventInterfaces.h"
+@@ -151,8 +152,7 @@
+ #import "ServiceWorkerRegistration.h"
+ #import "ServiceWorkerRegistrationOptions.h"
+ #import "ServiceWorkerUpdateViaCache.h"
+-#import "JSServiceWorkerUpdateViaCache.h"
+-#import "JSServiceWorker.h"
++#import "ServiceWorkerUpdateViaCache.h"
+ #import "WorkerOrWorkletScriptController.h"
+ #import "WorkerScriptFetcher.h"
+ #import <JavaScriptCore/Completion.h>
+@@ -169,6 +169,10 @@
+ - (RefPtr<JSC::Bindings::Instance>)createPluginBindingsInstance:(Ref<JSC::Bindings::RootObject>&&)rootObject;
+ @end
+ 
++#if PLATFORM(MAC)
++#include "SwiftDOM/WebCoreDOM.cpp.in"
++#endif
++
+ namespace WebCore {
+ 
+ #if PLATFORM(MAC)
+@@ -830,9 +834,9 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+         if (!protect(document->contentSecurityPolicy())->allowInlineEventHandlers(url, listener->sourcePosition().m_line, source, element.get()))
+             return nil;
+         return @[source.createNSString().get(), element && element->isSVGElement() ? @"evt" : @"event", url.createNSString().get()];
+-    } windowHandlers:handlerNames(JSDOMWindow::appendJavaSwiftCoreEventHandlerNames)
+-        documentHandlers:handlerNames(JSDocument::appendJavaSwiftCoreEventHandlerNames)
+-        elementHandlers:handlerNames(JSElement::appendJavaSwiftCoreEventHandlerNames, JSHTMLElement::appendJavaSwiftCoreEventHandlerNames)];
++    } windowHandlers:handlerNames(appendSwiftDOMWindowEventNames)
++        documentHandlers:handlerNames(appendSwiftDocumentEventNames)
++        elementHandlers:handlerNames(appendSwiftElementEventNames, appendSwiftHTMLElementEventNames)];
+     using RemoveListener = void (^)(void);
+     [m_javaSwiftCoreRealm configureElements:^int64_t(NSString *identifier) {
+         RefPtr document = weakDocument.get();
+@@ -879,6 +883,7 @@ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm()
+             }
+         } copy] autorelease];
+     }];
++    [WebJavaSwiftDOMBindings installIn:m_javaSwiftCoreRealm.get() documentIdentifier:nodeIdentifier().toRawValue()];
+     installBackgroundBindings(*this, m_javaSwiftCoreRealm.get());
+     return m_javaSwiftCoreRealm.get();
+ }
+diff --git a/Source/WebCore/bindings/scripts/CodeGeneratorJS.pm b/Source/WebCore/bindings/scripts/CodeGeneratorJS.pm
+index ea6073839..e989b366e 100644
+--- a/Source/WebCore/bindings/scripts/CodeGeneratorJS.pm
++++ b/Source/WebCore/bindings/scripts/CodeGeneratorJS.pm
+@@ -3231,14 +3231,6 @@ sub GetJSTypeForNode
+     return "JSNodeType";
+ }
+ 
+-# The Swift normal world needs the same event-handler attributes as the generated
+-# bindings, including settings, secure-context and site-quirk exposure checks.
+-sub NeedsNativeEventHandlerNames
+-{
+-    my ($name) = @_;
+-    return $name eq "DOMWindow" || $name eq "Document" || $name eq "Element" || $name eq "HTMLElement";
+-}
+-
+ sub GenerateHeader
+ {
+     my ($object, $interface, $enumerations, $dictionaries) = @_;
+@@ -3298,9 +3290,6 @@ sub GenerateHeader
+ 
+     # Static create methods
+     push(@headerContent, "public:\n");
+-    if (NeedsNativeEventHandlerNames($interfaceName)) {
+-        push(@headerContent, "#if PLATFORM(MAC)\n    static void appendJavaSwiftCoreEventHandlerNames(ScriptExecutionContext*, Vector<String>&);\n#endif\n");
+-    }
+     push(@headerContent, "    using Base = $parentClassName;\n");
+     push(@headerContent, "    using DOMWrapped = $implType;\n") if $hasParent;
+ 
+@@ -4725,25 +4714,6 @@ sub GenerateImplementation
+     push(@implContent, "\n");
+ 
+     push(@implContent, "namespace WebCore {\n");
+-    if (NeedsNativeEventHandlerNames($interfaceName)) {
+-        push(@implContent, "#if PLATFORM(MAC)\nvoid ${className}::appendJavaSwiftCoreEventHandlerNames(ScriptExecutionContext* scriptExecutionContext, Vector<String>& names)\n{\n");
+-        foreach my $attribute (@{$interface->attributes}) {
+-            next unless $codeGenerator->IsEventHandlerType($attribute->type);
+-            next unless $attribute->name =~ /^on(.+)$/;
+-            my $eventName = $1;
+-            my $condition = $codeGenerator->GenerateConditionalString($attribute);
+-            push(@implContent, "#if $condition\n") if $condition;
+-            my $indent = "    ";
+-            if (NeedsRuntimeCheck($interface, $attribute)) {
+-                my $enabled = GenerateRuntimeEnableConditionalString($interface, $attribute, "nullptr", 1, "scriptExecutionContext");
+-                push(@implContent, "    if ($enabled)\n");
+-                $indent .= "    ";
+-            }
+-            push(@implContent, "${indent}names.append(\"$eventName\"_s);\n");
+-            push(@implContent, "#endif\n") if $condition;
+-        }
+-        push(@implContent, "}\n#endif\n\n");
+-    }
+     push(@implContent, "using namespace JSC;\n\n");
+ 
+     push(@implContent, GenerateEnumerationsImplementationContent($interface, $enumerations));
+diff --git a/Source/WebCore/bindings/scripts/CodeGeneratorSwiftEventNames.pm b/Source/WebCore/bindings/scripts/CodeGeneratorSwiftEventNames.pm
+new file mode 100644
+index 000000000..82b8b385b
+--- /dev/null
++++ b/Source/WebCore/bindings/scripts/CodeGeneratorSwiftEventNames.pm
+@@ -0,0 +1,59 @@
++package CodeGeneratorSwiftEventNames;
++
++use strict;
++use warnings;
++use parent 'CodeGeneratorJS';
++
++sub new
++{
++    my ($class, $generator, @args) = @_;
++    my $self = $class->SUPER::new($generator, @args);
++    $self->{generator} = $generator;
++    return $self;
++}
++
++sub GenerateInterface
++{
++    my ($self, $interface) = @_;
++    my $generator = $self->{generator};
++    my $name = $interface->type->name;
++    my $source = <<"HEADER";
++// Generated from WebCore's Web IDL by CodeGeneratorSwiftEventNames.pm.
++#pragma once
++
++#include "Document.h"
++#include "DocumentQuirks.h"
++#include "Settings.h"
++#include <wtf/text/WTFString.h>
++
++namespace WebCore {
++
++inline void appendSwift${name}EventNames(ScriptExecutionContext* scriptExecutionContext, Vector<String>& names)
++{
++HEADER
++    foreach my $attribute (@{$interface->attributes}) {
++        next unless $generator->IsEventHandlerType($attribute->type);
++        next unless $attribute->name =~ /^on(.+)$/;
++        my $eventName = $1;
++        my $condition = $generator->GenerateConditionalString($attribute);
++        $source .= "#if $condition\n" if $condition;
++        my $indent = "    ";
++        if (CodeGeneratorJS::NeedsRuntimeCheck($interface, $attribute)) {
++            my $enabled = CodeGeneratorJS::GenerateRuntimeEnableConditionalString($interface, $attribute, "nullptr", 1, "scriptExecutionContext");
++            $source .= "${indent}if ($enabled)\n";
++            $indent .= "    ";
++        }
++        $source .= "${indent}names.append(\"$eventName\"_s);\n";
++        $source .= "#endif\n" if $condition;
++    }
++    $self->{source} = $source . "}\n\n} // namespace WebCore\n";
++}
++
++sub WriteData
++{
++    my ($self, $interface, $outputDir) = @_;
++    my $name = $interface->type->name;
++    $self->{generator}->UpdateFile("$outputDir/Swift${name}EventNames.h", $self->{source});
++}
++
++1;
+diff --git a/Source/WebCore/dom/Document.cpp b/Source/WebCore/dom/Document.cpp
+index c1430d112..cf2048fe4 100644
+--- a/Source/WebCore/dom/Document.cpp
++++ b/Source/WebCore/dom/Document.cpp
+@@ -914,6 +914,10 @@ void Document::removedLastRef()
+     ScriptDisallowedScope::InMainThread scriptDisallowedScope;
+     ASSERT(!deletionHasBegun());
+     m_wasRemovedLastRefCalled = true;
++#if PLATFORM(MAC)
++    // Swift DOM wrappers can own native nodes that keep this document alive.
++    m_javaSwiftCoreRealm = nullptr;
++#endif
+ 
+     // FIXME: This condition is usually true, and can probably be unconditional.
+     if (m_referencingNodeCount) {

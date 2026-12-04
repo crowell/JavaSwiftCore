@@ -1,0 +1,3180 @@
+diff --git a/Source/WebCore/Modules/fetch/FetchBodyOwner.h b/Source/WebCore/Modules/fetch/FetchBodyOwner.h
+index 8caaf0e34..fefd84841 100644
+--- a/Source/WebCore/Modules/fetch/FetchBodyOwner.h
++++ b/Source/WebCore/Modules/fetch/FetchBodyOwner.h
+@@ -54,6 +54,8 @@ public:
+ 
+     ~FetchBodyOwner();
+ 
++    bool isBodyNull() const { return !m_body; }
++    bool isBodyNullOrOpaque() const { return !m_body || m_isBodyOpaque; }
+     bool bodyUsed() const { return isDisturbed(); }
+     void arrayBuffer(Ref<DeferredPromise>&&);
+     void blob(Ref<DeferredPromise>&&);
+@@ -88,8 +90,6 @@ protected:
+     FetchBodyOwner(ScriptExecutionContext*, std::optional<FetchBody>&&, Ref<FetchHeaders>&&);
+ 
+     const FetchBody& body() const LIFETIME_BOUND { return *m_body; }
+-    bool isBodyNull() const { return !m_body; }
+-    bool isBodyNullOrOpaque() const { return !m_body || m_isBodyOpaque; }
+     void cloneBody(JSDOMGlobalObject&, FetchBodyOwner&);
+ 
+     ExceptionOr<void> extractBody(FetchBody::Init&&);
+diff --git a/Source/WebCore/Modules/fetch/FetchRequest.cpp b/Source/WebCore/Modules/fetch/FetchRequest.cpp
+index 83bf9748f..c8df616f2 100644
+--- a/Source/WebCore/Modules/fetch/FetchRequest.cpp
++++ b/Source/WebCore/Modules/fetch/FetchRequest.cpp
+@@ -191,7 +191,7 @@ static inline std::optional<Exception> processInvalidSignal(ScriptExecutionConte
+     return Exception { ExceptionCode::TypeError, message };
+ }
+ 
+-ExceptionOr<void> FetchRequest::initializeWith(const String& url, Init&& init)
++ExceptionOr<void> FetchRequest::initializeWith(const String& url, Init&& init, AbortSignal* nativeSignal)
+ {
+     Ref context = *scriptExecutionContext();
+ 
+@@ -213,7 +213,9 @@ ExceptionOr<void> FetchRequest::initializeWith(const String& url, Init&& init)
+     if (optionsResult.hasException())
+         return optionsResult.releaseException();
+ 
+-    if (init.signal) {
++    if (nativeSignal)
++        m_signal->signalFollow(*nativeSignal);
++    else if (init.signal && !init.signal.isUndefined()) {
+         if (RefPtr signal = JSAbortSignal::toWrapped(context->vm(), init.signal))
+             m_signal->signalFollow(*signal);
+         else if (!init.signal.isUndefinedOrNull())  {
+@@ -237,7 +239,7 @@ ExceptionOr<void> FetchRequest::initializeWith(const String& url, Init&& init)
+     return { };
+ }
+ 
+-ExceptionOr<void> FetchRequest::initializeWith(FetchRequest& input, Init&& init)
++ExceptionOr<void> FetchRequest::initializeWith(FetchRequest& input, Init&& init, AbortSignal* nativeSignal)
+ {
+     m_request = input.m_request;
+     Ref context = *scriptExecutionContext();
+@@ -252,7 +254,9 @@ ExceptionOr<void> FetchRequest::initializeWith(FetchRequest& input, Init&& init)
+     if (optionsResult.hasException())
+         return optionsResult.releaseException();
+ 
+-    if (init.signal && !init.signal.isUndefined()) {
++    if (nativeSignal)
++        m_signal->signalFollow(*nativeSignal);
++    else if (init.signal && !init.signal.isUndefined()) {
+         if (RefPtr signal = JSAbortSignal::toWrapped(context->vm(), init.signal))
+             m_signal->signalFollow(*signal);
+         else if (!init.signal.isNull()) {
+@@ -318,17 +322,17 @@ ExceptionOr<void> FetchRequest::setBody(FetchRequest& request)
+     return { };
+ }
+ 
+-ExceptionOr<Ref<FetchRequest>> FetchRequest::create(ScriptExecutionContext& context, Info&& input, Init&& init)
++ExceptionOr<Ref<FetchRequest>> FetchRequest::create(ScriptExecutionContext& context, Info&& input, Init&& init, AbortSignal* nativeSignal)
+ {
+     auto request = adoptRef(*new FetchRequest(context, std::nullopt, FetchHeaders::create(FetchHeaders::Guard::Request), { }, { }, { }));
+     request->suspendIfNeeded();
+ 
+     if (std::holds_alternative<String>(input)) {
+-        auto result = request->initializeWith(std::get<String>(input), WTF::move(init));
++        auto result = request->initializeWith(std::get<String>(input), WTF::move(init), nativeSignal);
+         if (result.hasException())
+             return result.releaseException();
+     } else {
+-        auto result = request->initializeWith(std::get<Ref<FetchRequest>>(input).get(), WTF::move(init));
++        auto result = request->initializeWith(std::get<Ref<FetchRequest>>(input).get(), WTF::move(init), nativeSignal);
+         if (result.hasException())
+             return result.releaseException();
+     }
+diff --git a/Source/WebCore/Modules/fetch/FetchRequest.h b/Source/WebCore/Modules/fetch/FetchRequest.h
+index 224a6c96d..d125b9424 100644
+--- a/Source/WebCore/Modules/fetch/FetchRequest.h
++++ b/Source/WebCore/Modules/fetch/FetchRequest.h
+@@ -57,7 +57,7 @@ public:
+     using Mode = FetchOptions::Mode;
+     using Redirect = FetchOptions::Redirect;
+ 
+-    static ExceptionOr<Ref<FetchRequest>> create(ScriptExecutionContext&, Info&&, Init&&);
++    static ExceptionOr<Ref<FetchRequest>> create(ScriptExecutionContext&, Info&&, Init&&, AbortSignal* = nullptr);
+     static Ref<FetchRequest> create(ScriptExecutionContext&, std::optional<FetchBody>&&, Ref<FetchHeaders>&&, ResourceRequest&&, FetchOptions&&, String&& referrer);
+ 
+     const String& method() const LIFETIME_BOUND { return m_request.httpMethod(); }
+@@ -99,8 +99,8 @@ private:
+     FetchRequest(ScriptExecutionContext&, std::optional<FetchBody>&&, Ref<FetchHeaders>&&, ResourceRequest&&, FetchOptions&&, String&& referrer);
+ 
+     ExceptionOr<void> initializeOptions(const Init&);
+-    ExceptionOr<void> initializeWith(FetchRequest&, Init&&);
+-    ExceptionOr<void> initializeWith(const String&, Init&&);
++    ExceptionOr<void> initializeWith(FetchRequest&, Init&&, AbortSignal*);
++    ExceptionOr<void> initializeWith(const String&, Init&&, AbortSignal*);
+     ExceptionOr<void> setBody(FetchBody::Init&&);
+     ExceptionOr<void> setBody(FetchRequest&);
+ 
+diff --git a/Source/WebCore/Modules/fetch/FetchResponse.cpp b/Source/WebCore/Modules/fetch/FetchResponse.cpp
+index 0a99994fd..2160062f7 100644
+--- a/Source/WebCore/Modules/fetch/FetchResponse.cpp
++++ b/Source/WebCore/Modules/fetch/FetchResponse.cpp
+@@ -211,13 +211,19 @@ ExceptionOr<Ref<FetchResponse>> FetchResponse::clone(JSDOMGlobalObject& globalOb
+             return voidOrException.releaseException();
+     }
+ 
++    auto clone = copyResponseMetadata();
++    clone->cloneBody(globalObject, *this);
++    return clone;
++}
++
++Ref<FetchResponse> FetchResponse::copyResponseMetadata()
++{
+     // Synthetic responses do not store headers in m_internalResponse.
+     if (m_internalResponse.type() == ResourceResponse::Type::Default)
+         m_internalResponse.setHTTPHeaderFields(HTTPHeaderMap { headers().internalHeaders() });
+ 
+     Ref headers = FetchHeaders::create(this->headers());
+-    auto clone = FetchResponse::create(context.get(), std::nullopt, WTF::move(headers), ResourceResponse { m_internalResponse });
+-    clone->cloneBody(globalObject, *this);
++    auto clone = FetchResponse::create(scriptExecutionContext(), std::nullopt, WTF::move(headers), ResourceResponse { m_internalResponse });
+     clone->m_opaqueLoadIdentifier = m_opaqueLoadIdentifier;
+     clone->m_bodySizeWithPadding = m_bodySizeWithPadding;
+     return clone;
+diff --git a/Source/WebCore/Modules/fetch/FetchResponse.h b/Source/WebCore/Modules/fetch/FetchResponse.h
+index bfbbe926d..8f7cc88c1 100644
+--- a/Source/WebCore/Modules/fetch/FetchResponse.h
++++ b/Source/WebCore/Modules/fetch/FetchResponse.h
+@@ -87,6 +87,7 @@ public:
+ 
+     const FetchHeaders& headers() const { return m_headers; }
+     FetchHeaders& headers() { return m_headers; }
++    Ref<FetchResponse> copyResponseMetadata();
+     ExceptionOr<Ref<FetchResponse>> clone(JSDOMGlobalObject&);
+ 
+     void consumeBodyAsStream() final;
+diff --git a/Source/WebCore/Modules/webaudio/AudioContext.cpp b/Source/WebCore/Modules/webaudio/AudioContext.cpp
+index b89852bc9..2671ab5ae 100644
+--- a/Source/WebCore/Modules/webaudio/AudioContext.cpp
++++ b/Source/WebCore/Modules/webaudio/AudioContext.cpp
+@@ -230,18 +230,28 @@ AudioTimestamp AudioContext::getOutputTimestamp()
+ }
+ 
+ void AudioContext::close(DOMPromiseDeferred<void>&& promise)
++{
++    closeWithCompletion([promise = WTF::move(promise)](std::optional<Exception>&& error) mutable {
++        if (error)
++            promise.reject(WTF::move(*error));
++        else
++            promise.resolve();
++    });
++}
++
++void AudioContext::closeWithCompletion(Function<void(std::optional<Exception>&&)>&& done)
+ {
+     if (isStopped()) {
+-        promise.reject(ExceptionCode::InvalidStateError);
++        done(Exception { ExceptionCode::InvalidStateError });
+         return;
+     }
+ 
+     if (state() == State::Closed) {
+-        promise.resolve();
++        done(std::nullopt);
+         return;
+     }
+ 
+-    addReaction(State::Closed, WTF::move(promise));
++    addReaction(State::Closed, [done = WTF::move(done)]() mutable { done(std::nullopt); });
+ 
+     lazyInitialize();
+ 
+@@ -279,29 +289,39 @@ void AudioContext::suspendRendering(DOMPromiseDeferred<void>&& promise)
+ }
+ 
+ void AudioContext::resumeRendering(DOMPromiseDeferred<void>&& promise)
++{
++    resumeRenderingWithCompletion([promise = WTF::move(promise)](std::optional<Exception>&& error) mutable {
++        if (error)
++            promise.reject(WTF::move(*error));
++        else
++            promise.resolve();
++    });
++}
++
++void AudioContext::resumeRenderingWithCompletion(Function<void(std::optional<Exception>&&)>&& done)
+ {
+     if (isStopped() || state() == State::Closed) {
+-        promise.reject(Exception { ExceptionCode::InvalidStateError, "Context is closed"_s });
++        done(Exception { ExceptionCode::InvalidStateError, "Context is closed"_s });
+         return;
+     }
+ 
+     m_wasSuspendedByScript = false;
+ 
+-    willBeginPlayback([weakThis = WeakPtr { *this }, promise = WTF::move(promise)](bool willBegin) mutable {
++    willBeginPlayback([weakThis = WeakPtr { *this }, done = WTF::move(done)](bool willBegin) mutable {
+         RefPtr protectedThis = weakThis.get();
+         if (!protectedThis)
+             return;
+ 
+         if (!willBegin) {
+-            protectedThis->addReaction(State::Running, WTF::move(promise));
++            protectedThis->addReaction(State::Running, [done = WTF::move(done)]() mutable { done(std::nullopt); });
+             return;
+         }
+ 
+         protectedThis->lazyInitialize();
+ 
+-        protect(protectedThis->destination())->resume([activity = protectedThis->makePendingActivity(*protectedThis), promise = WTF::move(promise)](std::optional<Exception>&& exception) mutable {
++        protect(protectedThis->destination())->resume([activity = protectedThis->makePendingActivity(*protectedThis), done = WTF::move(done)](std::optional<Exception>&& exception) mutable {
+             if (exception) {
+-                promise.reject(WTF::move(*exception));
++                done(WTF::move(*exception));
+                 return;
+             }
+ 
+@@ -311,9 +331,9 @@ void AudioContext::resumeRendering(DOMPromiseDeferred<void>&& promise)
+             bool interrupted = activity->object().m_mediaSession->state() == PlatformMediaSession::State::Interrupted;
+             activity->object().setState(interrupted ? State::Interrupted : State::Running);
+             if (interrupted)
+-                activity->object().addReaction(State::Running, WTF::move(promise));
++                activity->object().addReaction(State::Running, [done = WTF::move(done)]() mutable { done(std::nullopt); });
+             else
+-                promise.resolve();
++                done(std::nullopt);
+         });
+     });
+ }
+diff --git a/Source/WebCore/Modules/webaudio/AudioContext.h b/Source/WebCore/Modules/webaudio/AudioContext.h
+index f2100dd3a..6250f6f94 100644
+--- a/Source/WebCore/Modules/webaudio/AudioContext.h
++++ b/Source/WebCore/Modules/webaudio/AudioContext.h
+@@ -64,6 +64,7 @@ public:
+     WEBCORE_EXPORT static void NODELETE setDefaultSampleRateForTesting(std::optional<float>);
+ 
+     void close(DOMPromiseDeferred<void>&&);
++    void closeWithCompletion(Function<void(std::optional<Exception>&&)>&&);
+ 
+     DefaultAudioDestinationNode& destination() final { return m_destinationNode.get(); }
+     const DefaultAudioDestinationNode& destination() const final { return m_destinationNode.get(); }
+@@ -83,6 +84,7 @@ public:
+ 
+     void suspendRendering(DOMPromiseDeferred<void>&&);
+     void resumeRendering(DOMPromiseDeferred<void>&&);
++    void resumeRenderingWithCompletion(Function<void(std::optional<Exception>&&)>&&);
+ 
+     void sourceNodeWillBeginPlayback(AudioNode&) final;
+     void lazyInitialize() final;
+diff --git a/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.cpp b/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.cpp
+index 642144bb9..9eb4b333a 100644
+--- a/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.cpp
++++ b/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.cpp
+@@ -55,16 +55,22 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(AudioWorkletGlobalScope);
+ 
+ RefPtr<AudioWorkletGlobalScope> AudioWorkletGlobalScope::tryCreate(AudioWorkletThread& thread, const WorkletParameters& parameters)
+ {
+-    auto vm = JSC::VM::tryCreate();
+-    if (!vm)
+-        return nullptr;
+-    auto scope = adoptRef(*new AudioWorkletGlobalScope(thread, vm.releaseNonNull(), parameters));
++    RefPtr<JSC::VM> vm;
++#if PLATFORM(MAC)
++    if (!parameters.settingsValues.javaSwiftCoreClassicScriptsEnabled)
++#endif
++    {
++        vm = JSC::VM::tryCreate();
++        if (!vm)
++            return nullptr;
++    }
++    auto scope = adoptRef(*new AudioWorkletGlobalScope(thread, WTF::move(vm), parameters));
+     scope->addToContextsMap();
+     scope->applyContentSecurityPolicyResponseHeaders(parameters.contentSecurityPolicyResponseHeaders);
+     return scope;
+ }
+ 
+-AudioWorkletGlobalScope::AudioWorkletGlobalScope(AudioWorkletThread& thread, Ref<JSC::VM>&& vm, const WorkletParameters& parameters)
++AudioWorkletGlobalScope::AudioWorkletGlobalScope(AudioWorkletThread& thread, RefPtr<JSC::VM>&& vm, const WorkletParameters& parameters)
+     : WorkletGlobalScope(thread, WTF::move(vm), parameters)
+     , m_sampleRate(parameters.sampleRate)
+ {
+@@ -127,6 +133,26 @@ ExceptionOr<void> AudioWorkletGlobalScope::registerProcessor(String&& name, Ref<
+     if (!addResult.isNewEntry)
+         return Exception { ExceptionCode::NotSupportedError, "A processor was already registered with this name"_s };
+ 
++    return publishProcessor(WTF::move(name), WTF::move(parameterDescriptors));
++}
++
++ExceptionOr<void> AudioWorkletGlobalScope::registerSwiftProcessor(String&& name, Vector<AudioParamDescriptor>&& descriptors, SwiftProcessorFactory&& factory)
++{
++    if (name.isEmpty() || m_processorConstructorMap.contains(name) || m_swiftFactories.contains(name))
++        return Exception { ExceptionCode::NotSupportedError };
++    HashSet<String> keys;
++    for (const auto& descriptor : descriptors) {
++        if (!keys.add(descriptor.name).isNewEntry)
++            return Exception { ExceptionCode::NotSupportedError };
++        if (descriptor.defaultValue < descriptor.minValue || descriptor.defaultValue > descriptor.maxValue)
++            return Exception { ExceptionCode::InvalidStateError };
++    }
++    m_swiftFactories.add(name, WTF::move(factory));
++    return publishProcessor(WTF::move(name), WTF::move(descriptors));
++}
++
++ExceptionOr<void> AudioWorkletGlobalScope::publishProcessor(String&& name, Vector<AudioParamDescriptor>&& parameterDescriptors)
++{
+     RefPtr messagingProxy = thread()->messagingProxy();
+     if (!messagingProxy)
+         return Exception { ExceptionCode::InvalidStateError };
+@@ -142,6 +168,16 @@ ExceptionOr<void> AudioWorkletGlobalScope::registerProcessor(String&& name, Ref<
+ 
+ RefPtr<AudioWorkletProcessor> AudioWorkletGlobalScope::createProcessor(const String& name, TransferredMessagePort port, Ref<SerializedScriptValue>&& options)
+ {
++    auto found = m_swiftFactories.find(name);
++    if (found != m_swiftFactories.end()) {
++        auto entangled = MessagePort::entangle(*this, WTF::move(port));
++        auto process = found->value(entangled.get(), options);
++        if (!process.process)
++            return nullptr;
++        auto processor = AudioWorkletProcessor::createForSwift(*this, String { name }, WTF::move(entangled), WTF::move(process));
++        m_processors.add(processor.get());
++        return processor;
++    }
+     RefPtr constructor = m_processorConstructorMap.get(name);
+     ASSERT(constructor);
+     if (!constructor)
+@@ -182,6 +218,7 @@ RefPtr<AudioWorkletProcessor> AudioWorkletGlobalScope::createProcessor(const Str
+ 
+ void AudioWorkletGlobalScope::prepareForDestruction()
+ {
++    m_swiftFactories.clear();
+     m_processorConstructorMap.clear();
+ 
+     WorkletGlobalScope::prepareForDestruction();
+@@ -202,7 +239,8 @@ void AudioWorkletGlobalScope::handlePreRenderTasks()
+     // This makes sure that we only drain the MicroTask queue after each render quantum.
+     // It is only safe to grab the lock if we are on the context thread.
+     RELEASE_ASSERT(isContextThread());
+-    m_delayMicrotaskDrainingDuringRendering = script()->vm().drainMicrotaskDelayScope();
++    if (auto* vm = vmIfExists())
++        m_delayMicrotaskDrainingDuringRendering = vm->drainMicrotaskDelayScope();
+ }
+ 
+ void AudioWorkletGlobalScope::handlePostRenderTasks(size_t currentFrame)
+@@ -220,6 +258,7 @@ void AudioWorkletGlobalScope::handlePostRenderTasks(size_t currentFrame)
+ 
+ void AudioWorkletGlobalScope::processorIsNoLongerNeeded(AudioWorkletProcessor& processor)
+ {
++    processor.retireSwiftInstance();
+     m_processors.remove(processor);
+ }
+ 
+diff --git a/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.h b/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.h
+index 8c8492d80..edbd8290d 100644
+--- a/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.h
++++ b/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.h
+@@ -32,6 +32,8 @@
+ #include "AudioWorkletThread.h"
+ #include "MessagePort.h"
+ #include "WorkletGlobalScope.h"
++#include "AudioWorkletProcessor.h"
++#include "AudioParamDescriptor.h"
+ #include <wtf/RobinHoodHashMap.h>
+ #include <wtf/ThreadSafeWeakHashSet.h>
+ 
+@@ -55,6 +57,8 @@ public:
+     static RefPtr<AudioWorkletGlobalScope> tryCreate(AudioWorkletThread&, const WorkletParameters&);
+     ~AudioWorkletGlobalScope();
+ 
++    using SwiftProcessorFactory = Function<AudioWorkletProcessor::SwiftCallbacks(MessagePort&, SerializedScriptValue&)>;
++    ExceptionOr<void> registerSwiftProcessor(String&&, Vector<AudioParamDescriptor>&&, SwiftProcessorFactory&&);
+     ExceptionOr<void> registerProcessor(String&& name, Ref<JSAudioWorkletProcessorConstructor>&&);
+     RefPtr<AudioWorkletProcessor> createProcessor(const String& name, TransferredMessagePort, Ref<SerializedScriptValue>&& options);
+     void processorIsNoLongerNeeded(AudioWorkletProcessor&);
+@@ -77,10 +81,12 @@ public:
+     FetchOptions::Destination destination() const final { return FetchOptions::Destination::Audioworklet; }
+ 
+ private:
+-    AudioWorkletGlobalScope(AudioWorkletThread&, Ref<JSC::VM>&&, const WorkletParameters&);
++    AudioWorkletGlobalScope(AudioWorkletThread&, RefPtr<JSC::VM>&&, const WorkletParameters&);
+ 
+     bool isAudioWorkletGlobalScope() const final { return true; }
+ 
++    ExceptionOr<void> publishProcessor(String&&, Vector<AudioParamDescriptor>&&);
++    HashMap<String, SwiftProcessorFactory> m_swiftFactories;
+     size_t m_currentFrame { 0 };
+     const float m_sampleRate;
+     MemoryCompactRobinHoodHashMap<String, Ref<JSAudioWorkletProcessorConstructor>> m_processorConstructorMap;
+diff --git a/Source/WebCore/Modules/webaudio/AudioWorkletNode.cpp b/Source/WebCore/Modules/webaudio/AudioWorkletNode.cpp
+index 5d88754f1..de93763b8 100644
+--- a/Source/WebCore/Modules/webaudio/AudioWorkletNode.cpp
++++ b/Source/WebCore/Modules/webaudio/AudioWorkletNode.cpp
+@@ -63,6 +63,16 @@ namespace WebCore {
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(AudioWorkletNode);
+ 
+ ExceptionOr<Ref<AudioWorkletNode>> AudioWorkletNode::create(JSC::JSGlobalObject& globalObject, BaseAudioContext& context, String&& name, AudioWorkletNodeOptions&& options)
++{
++    return createWithSerializedOptions(context, WTF::move(name), WTF::move(options), [&] {
++        auto lock = JSC::JSLockHolder { &globalObject };
++        auto* jsOptions = convertDictionaryToJS(globalObject, downcast<JSDOMGlobalObject>(globalObject), options);
++        auto serialized = SerializedScriptValue::create(globalObject, jsOptions, SerializationForStorage::No, SerializationErrorMode::NonThrowing);
++        return serialized ? serialized : RefPtr { SerializedScriptValue::nullValue() };
++    });
++}
++
++ExceptionOr<Ref<AudioWorkletNode>> AudioWorkletNode::createWithSerializedOptions(BaseAudioContext& context, String&& name, AudioWorkletNodeOptions&& options, Function<RefPtr<SerializedScriptValue>()>&& serialize)
+ {
+     if (!options.numberOfInputs && !options.numberOfOutputs)
+         return Exception { ExceptionCode::NotSupportedError, "Number of inputs and outputs cannot both be 0"_s };
+@@ -95,14 +105,7 @@ ExceptionOr<Ref<AudioWorkletNode>> AudioWorkletNode::create(JSC::JSGlobalObject&
+     auto& nodeMessagePort = messageChannel->port1();
+     auto& processorMessagePort = messageChannel->port2();
+ 
+-    RefPtr<SerializedScriptValue> serializedOptions;
+-    {
+-        auto lock = JSC::JSLockHolder { &globalObject };
+-        auto* jsOptions = convertDictionaryToJS(globalObject, downcast<JSDOMGlobalObject>(globalObject), options);
+-        serializedOptions = SerializedScriptValue::create(globalObject, jsOptions, SerializationForStorage::No, SerializationErrorMode::NonThrowing);
+-        if (!serializedOptions)
+-            serializedOptions = SerializedScriptValue::nullValue();
+-    }
++    auto serializedOptions = serialize();
+ 
+     auto parameterData = WTF::move(options.parameterData);
+     auto node = adoptRef(*new AudioWorkletNode(context, name, WTF::move(options), nodeMessagePort));
+diff --git a/Source/WebCore/Modules/webaudio/AudioWorkletNode.h b/Source/WebCore/Modules/webaudio/AudioWorkletNode.h
+index 0931b369b..f190bd606 100644
+--- a/Source/WebCore/Modules/webaudio/AudioWorkletNode.h
++++ b/Source/WebCore/Modules/webaudio/AudioWorkletNode.h
+@@ -59,6 +59,7 @@ class AudioWorkletNode final : public AudioNode, public ActiveDOMObject {
+     WTF_MAKE_TZONE_ALLOCATED(AudioWorkletNode);
+     WTF_OVERRIDE_DELETE_FOR_CHECKED_PTR(AudioWorkletNode);
+ public:
++    static ExceptionOr<Ref<AudioWorkletNode>> createWithSerializedOptions(BaseAudioContext&, String&&, AudioWorkletNodeOptions&&, Function<RefPtr<SerializedScriptValue>()>&&);
+     static ExceptionOr<Ref<AudioWorkletNode>> create(JSC::JSGlobalObject&, BaseAudioContext&, String&& name, AudioWorkletNodeOptions&&);
+     ~AudioWorkletNode();
+ 
+diff --git a/Source/WebCore/Modules/webaudio/AudioWorkletProcessor.cpp b/Source/WebCore/Modules/webaudio/AudioWorkletProcessor.cpp
+index a5a0c99fa..e22d878e1 100644
+--- a/Source/WebCore/Modules/webaudio/AudioWorkletProcessor.cpp
++++ b/Source/WebCore/Modules/webaudio/AudioWorkletProcessor.cpp
+@@ -258,6 +258,20 @@ ExceptionOr<Ref<AudioWorkletProcessor>> AudioWorkletProcessor::create(ScriptExec
+     return adoptRef(*new AudioWorkletProcessor(globalScope, *constructionData));
+ }
+ 
++Ref<AudioWorkletProcessor> AudioWorkletProcessor::createForSwift(AudioWorkletGlobalScope& scope, String&& name, Ref<MessagePort>&& port, SwiftCallbacks&& callbacks)
++{
++    AudioWorkletProcessorConstructionData data(WTF::move(name), WTF::move(port));
++    auto processor = adoptRef(*new AudioWorkletProcessor(scope, data));
++    processor->m_swiftCallbacks = WTF::move(callbacks);
++    return processor;
++}
++
++void AudioWorkletProcessor::retireSwiftInstance()
++{
++    if (auto retire = std::exchange(m_swiftCallbacks.retire, nullptr))
++        retire();
++}
++
+ AudioWorkletProcessor::~AudioWorkletProcessor() = default;
+ 
+ AudioWorkletProcessor::AudioWorkletProcessor(AudioWorkletGlobalScope& globalScope, const AudioWorkletProcessorConstructionData& constructionData)
+@@ -304,6 +318,9 @@ bool AudioWorkletProcessor::process(const Vector<RefPtr<AudioBus>>& inputs, Vect
+     // explicitly allow the following allocation(s).
+     DisableMallocRestrictionsForCurrentThreadScope disableMallocRestrictions;
+ 
++    if (m_swiftCallbacks.process)
++        return m_swiftCallbacks.process(inputs, outputs, paramValuesMap, threwException);
++
+     ASSERT(wrapper());
+     auto* globalObject = dynamicDowncast<JSDOMGlobalObject>(m_globalScope->globalObject());
+     if (!globalObject) [[unlikely]]
+diff --git a/Source/WebCore/Modules/webaudio/AudioWorkletProcessor.h b/Source/WebCore/Modules/webaudio/AudioWorkletProcessor.h
+index faaba736b..5b20b5430 100644
+--- a/Source/WebCore/Modules/webaudio/AudioWorkletProcessor.h
++++ b/Source/WebCore/Modules/webaudio/AudioWorkletProcessor.h
+@@ -64,6 +64,11 @@ public:
+     const String& name() const LIFETIME_BOUND { return m_name; }
+     MessagePort& port() LIFETIME_BOUND { return m_port.get(); }
+ 
++    using ProcessCallback = Function<bool(const Vector<RefPtr<AudioBus>>& inputs, Vector<Ref<AudioBus>>& outputs, const MemoryCompactLookupOnlyRobinHoodHashMap<String, std::unique_ptr<AudioFloatArray>>& paramValuesMap, bool& threwException)>;
++    struct SwiftCallbacks { ProcessCallback process; Function<void()> retire; };
++    void retireSwiftInstance();
++    static Ref<AudioWorkletProcessor> createForSwift(AudioWorkletGlobalScope&, String&&, Ref<MessagePort>&&, SwiftCallbacks&&);
++
+     bool process(const Vector<RefPtr<AudioBus>>& inputs, Vector<Ref<AudioBus>>& outputs, const MemoryCompactLookupOnlyRobinHoodHashMap<String, std::unique_ptr<AudioFloatArray>>& paramValuesMap, bool& threwException);
+ 
+     JSValueInWrappedObject& jsInputsWrapper() LIFETIME_BOUND { return m_jsInputs; }
+@@ -75,6 +80,7 @@ private:
+     void buildJSArguments(JSC::VM&, JSC::JSGlobalObject&, JSC::MarkedArgumentBuffer&, const Vector<RefPtr<AudioBus>>& inputs, Vector<Ref<AudioBus>>& outputs, const MemoryCompactLookupOnlyRobinHoodHashMap<String, std::unique_ptr<AudioFloatArray>>& paramValuesMap);
+ 
+     const Ref<AudioWorkletGlobalScope> m_globalScope;
++    SwiftCallbacks m_swiftCallbacks;
+     String m_name;
+     const Ref<MessagePort> m_port;
+     JSValueInWrappedObject m_jsInputs;
+diff --git a/Source/WebCore/Modules/webaudio/BaseAudioContext.cpp b/Source/WebCore/Modules/webaudio/BaseAudioContext.cpp
+index 58d49b53d..76fdddaa0 100644
+--- a/Source/WebCore/Modules/webaudio/BaseAudioContext.cpp
++++ b/Source/WebCore/Modules/webaudio/BaseAudioContext.cpp
+@@ -242,12 +242,17 @@ void BaseAudioContext::uninitialize()
+ }
+ 
+ void BaseAudioContext::addReaction(State state, DOMPromiseDeferred<void>&& promise)
++{
++    addReaction(state, [promise = WTF::move(promise)]() mutable { promise.resolve(); });
++}
++
++void BaseAudioContext::addReaction(State state, Function<void()>&& callback)
+ {
+     size_t stateIndex = static_cast<size_t>(state);
+     if (stateIndex >= m_stateReactions.size())
+         m_stateReactions.grow(stateIndex + 1);
+ 
+-    m_stateReactions[stateIndex].append(WTF::move(promise));
++    m_stateReactions[stateIndex].append(WTF::move(callback));
+ }
+ 
+ void BaseAudioContext::setState(State state)
+@@ -263,11 +268,11 @@ void BaseAudioContext::setState(State state)
+     if (stateIndex >= m_stateReactions.size())
+         return;
+ 
+-    Vector<DOMPromiseDeferred<void>> reactions;
++    Vector<Function<void()>> reactions;
+     m_stateReactions[stateIndex].swap(reactions);
+ 
+-    for (auto& promise : reactions)
+-        promise.resolve();
++    for (auto& callback : reactions)
++        callback();
+ }
+ 
+ void BaseAudioContext::stop()
+diff --git a/Source/WebCore/Modules/webaudio/BaseAudioContext.h b/Source/WebCore/Modules/webaudio/BaseAudioContext.h
+index b139de397..888923951 100644
+--- a/Source/WebCore/Modules/webaudio/BaseAudioContext.h
++++ b/Source/WebCore/Modules/webaudio/BaseAudioContext.h
+@@ -257,6 +257,7 @@ protected:
+ #endif
+ 
+     void addReaction(State, DOMPromiseDeferred<void>&&);
++    void addReaction(State, Function<void()>&&);
+     void setState(State);
+ 
+     void clear();
+@@ -365,7 +366,7 @@ private:
+     // Only accessed in the audio thread.
+     Vector<CheckedPtr<AudioNode>> m_deferredBreakConnectionList;
+     Vector<CheckedPtr<AudioNode>> m_deferredDerefList;
+-    Vector<Vector<DOMPromiseDeferred<void>>> m_stateReactions;
++    Vector<Vector<Function<void()>>> m_stateReactions;
+ 
+     const Ref<AudioListener> m_listener;
+ 
+diff --git a/Source/WebCore/Modules/webaudio/OfflineAudioContext.cpp b/Source/WebCore/Modules/webaudio/OfflineAudioContext.cpp
+index c83973d44..b1c28cc6d 100644
+--- a/Source/WebCore/Modules/webaudio/OfflineAudioContext.cpp
++++ b/Source/WebCore/Modules/webaudio/OfflineAudioContext.cpp
+@@ -124,36 +124,46 @@ void OfflineAudioContext::uninitialize()
+ 
+     BaseAudioContext::uninitialize();
+ 
+-    if (auto promise = std::exchange(m_pendingRenderingPromise, nullptr); promise && !isContextStopped())
+-        promise->reject(Exception { ExceptionCode::InvalidStateError, "Context is going away"_s });
++    if (auto completion = std::exchange(m_renderCompletion, nullptr); completion && !isContextStopped())
++        completion(Exception { ExceptionCode::InvalidStateError, "Context is going away"_s });
+ }
+ 
+ void OfflineAudioContext::startRendering(Ref<DeferredPromise>&& promise)
++{
++    startRendering([promise = WTF::move(promise)](ExceptionOr<Ref<AudioBuffer>>&& result) mutable {
++        if (result.hasException())
++            promise->reject(result.releaseException());
++        else
++            promise->resolve<IDLInterface<AudioBuffer>>(result.releaseReturnValue());
++    });
++}
++
++void OfflineAudioContext::startRendering(RenderCompletion&& completion)
+ {
+     if (isStopped()) {
+-        promise->reject(Exception { ExceptionCode::InvalidStateError, "Context is stopped"_s });
++        completion(Exception { ExceptionCode::InvalidStateError, "Context is stopped"_s });
+         return;
+     }
+ 
+     if (m_didStartRendering) {
+-        promise->reject(Exception { ExceptionCode::InvalidStateError, "Rendering was already started"_s });
++        completion(Exception { ExceptionCode::InvalidStateError, "Rendering was already started"_s });
+         return;
+     }
+ 
+     if (!renderTarget()) {
+-        promise->reject(Exception { ExceptionCode::NotSupportedError, "Failed to create audio buffer"_s });
++        completion(Exception { ExceptionCode::NotSupportedError, "Failed to create audio buffer"_s });
+         return;
+     }
+ 
+     lazyInitialize();
+ 
+-    protect(destination())->startRendering([promise = WTF::move(promise), pendingActivity = makePendingActivity(*this)](std::optional<Exception>&& exception) mutable {
++    protect(destination())->startRendering([completion = WTF::move(completion), pendingActivity = makePendingActivity(*this)](std::optional<Exception>&& exception) mutable {
+         if (exception) {
+-            promise->reject(WTF::move(*exception));
++            completion(WTF::move(*exception));
+             return;
+         }
+ 
+-        pendingActivity->object().m_pendingRenderingPromise = WTF::move(promise);
++        pendingActivity->object().m_renderCompletion = WTF::move(completion);
+         pendingActivity->object().m_didStartRendering = true;
+         pendingActivity->object().setState(State::Running);
+     });
+@@ -274,15 +284,8 @@ void OfflineAudioContext::finishedRendering(bool didRendering)
+ 
+ void OfflineAudioContext::settleRenderingPromise(ExceptionOr<Ref<AudioBuffer>>&& result)
+ {
+-    auto promise = std::exchange(m_pendingRenderingPromise, nullptr);
+-    if (!promise)
+-        return;
+-
+-    if (result.hasException()) {
+-        promise->reject(result.releaseException());
+-        return;
+-    }
+-    promise->resolve<IDLInterface<AudioBuffer>>(result.releaseReturnValue());
++    if (auto completion = std::exchange(m_renderCompletion, nullptr))
++        completion(WTF::move(result));
+ }
+ 
+ bool OfflineAudioContext::virtualHasPendingActivity() const
+diff --git a/Source/WebCore/Modules/webaudio/OfflineAudioContext.h b/Source/WebCore/Modules/webaudio/OfflineAudioContext.h
+index 994e71678..e673cde7e 100644
+--- a/Source/WebCore/Modules/webaudio/OfflineAudioContext.h
++++ b/Source/WebCore/Modules/webaudio/OfflineAudioContext.h
+@@ -41,7 +41,9 @@ class OfflineAudioContext final : public BaseAudioContext {
+ public:
+     static ExceptionOr<Ref<OfflineAudioContext>> create(ScriptExecutionContext&, const OfflineAudioContextOptions&);
+     static ExceptionOr<Ref<OfflineAudioContext>> create(ScriptExecutionContext&, unsigned numberOfChannels, unsigned length, float sampleRate);
++    using RenderCompletion = Function<void(ExceptionOr<Ref<AudioBuffer>>&&)>;
+     void startRendering(Ref<DeferredPromise>&&);
++    void startRendering(RenderCompletion&&);
+     void suspendRendering(double suspendTime, Ref<DeferredPromise>&&);
+     void resumeRendering(Ref<DeferredPromise>&&);
+     void finishedRendering(bool didRendering);
+@@ -69,7 +71,7 @@ private:
+     bool isOfflineContext() const final { return true; }
+ 
+     const UniqueRef<OfflineAudioDestinationNode> m_destinationNode;
+-    RefPtr<DeferredPromise> m_pendingRenderingPromise;
++    RenderCompletion m_renderCompletion;
+     HashMap<unsigned /* frame */, Ref<DeferredPromise>, IntHash<unsigned>, WTF::UnsignedWithZeroKeyHashTraits<unsigned>> m_suspendRequests;
+     unsigned m_length;
+     bool m_didStartRendering { false };
+diff --git a/Source/WebCore/bindings/js/JSMessageEventCustom.cpp b/Source/WebCore/bindings/js/JSMessageEventCustom.cpp
+index e5de43b5d..1560b3122 100644
+--- a/Source/WebCore/bindings/js/JSMessageEventCustom.cpp
++++ b/Source/WebCore/bindings/js/JSMessageEventCustom.cpp
+@@ -58,6 +58,10 @@ JSC::JSValue JSMessageEvent::data(JSC::JSGlobalObject& lexicalGlobalObject) cons
+ {
+     auto throwScope = DECLARE_THROW_SCOPE(lexicalGlobalObject.vm());
+     return cachedPropertyValue(throwScope, lexicalGlobalObject, *this, wrapped().cachedData(), [this, &lexicalGlobalObject](JSC::ThrowScope&) {
++        if (RefPtr wire = wrapped().wireData()) {
++            auto ports = wrapped().ports();
++            return wire->deserialize(lexicalGlobalObject, realm(), ports);
++        }
+         return WTF::switchOn(wrapped().data(), [this] (MessageEvent::JSValueTag) -> JSC::JSValue {
+             return wrapped().jsData().getValue(JSC::jsNull());
+         }, [&lexicalGlobalObject] (const String& data) {
+diff --git a/Source/WebCore/bindings/js/JSPaintWorkletGlobalScopeCustom.cpp b/Source/WebCore/bindings/js/JSPaintWorkletGlobalScopeCustom.cpp
+index a23da4877..72a7fa95c 100644
+--- a/Source/WebCore/bindings/js/JSPaintWorkletGlobalScopeCustom.cpp
++++ b/Source/WebCore/bindings/js/JSPaintWorkletGlobalScopeCustom.cpp
+@@ -37,6 +37,8 @@ void JSPaintWorkletGlobalScope::visitAdditionalChildrenInGCThread(Visitor& visit
+ {
+     Locker locker { wrapped().paintDefinitionLock() };
+     for (auto& registered : wrapped().paintDefinitionMap().values()) {
++        if (!registered->paintCallback)
++            continue;
+         registered->paintCallback->visitJSFunctionInGCThread(visitor);
+         visitor.appendUnbarriered(registered->paintConstructor);
+     }
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index 6dd53d839..f89147839 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -54,6 +54,22 @@
+ #import "DedicatedWorkerGlobalScope.h"
+ #import "SharedWorkerGlobalScope.h"
+ #import "AudioWorkletGlobalScope.h"
++#if ENABLE(WEB_AUDIO)
++#import "AudioContext.h"
++#import "AudioContextOptions.h"
++#import "AudioBuffer.h"
++#import "AudioBus.h"
++#import "AudioWorkletNode.h"
++#import "AudioWorkletNodeOptions.h"
++#import "JSAutomationRate.h"
++#import "JSChannelCountMode.h"
++#import "JSChannelInterpretation.h"
++#import "AudioDestinationNode.h"
++#import "AudioWorklet.h"
++#import "JSAudioContextLatencyCategory.h"
++#import "OfflineAudioContext.h"
++#import "OfflineAudioContextOptions.h"
++#endif
+ #import <wtf/JSONValues.h>
+ #import "BeforeUnloadEvent.h"
+ #import "EventLoop.h"
+@@ -61,6 +77,7 @@
+ #import "ModuleScriptLoaderClient.h"
+ #import "ScriptModuleLoader.h"
+ #import "PaintWorkletGlobalScope.h"
++#import "PaintRenderingContext2D.h"
+ #import "SubresourceIntegrity.h"
+ #import "WorkerModuleScriptLoader.h"
+ #import "WorkerScriptLoader.h"
+@@ -86,10 +103,55 @@
+ #import <wtf/BlockPtr.h>
+ #import <wtf/Box.h>
+ #import "JavaSwiftCoreWebKit-Swift.h"
++#import "CachedResourceRequestInitiatorTypes.h"
++#import "DOMCSSPaintWorklet.h"
++#import "DOMException.h"
++#import "DocumentQuirks.h"
++#import "ErrorEvent.h"
++#import "FetchRequest.h"
++#import "Blob.h"
++#import "BlobPropertyBag.h"
++#import <JavaScriptCore/ArrayBuffer.h>
++#import "FetchResponse.h"
++#import "FetchRequestInit.h"
++#import "FormDataConsumer.h"
++#import "JSIPAddressSpace.h"
++#import "JSFetchRequestCache.h"
++#import "JSFetchRequestCredentials.h"
++#import "JSFetchRequestMode.h"
++#import "JSFetchRequestRedirect.h"
++#import "JSFetchReferrerPolicy.h"
++#import "JSRequestPriority.h"
++#import "JSWorkerType.h"
++#import "JSMessagePort.h"
++#import "AddEventListenerOptions.h"
++#import "EventInterfaces.h"
++#import "MessageEvent.h"
++#import "MessageChannel.h"
++#import "MessagePort.h"
++#import "SharedBuffer.h"
++#import "SharedWorker.h"
++#import "TextResourceDecoder.h"
++#import "TrustedScriptURL.h"
++#import "UserGestureIndicator.h"
++#import "Worker.h"
++#import "WorkerOptions.h"
+ #import "JavaSwiftCoreBackgroundScripts.h"
+ #import "JSDOMExceptionHandling.h"
+ #import "WorkerGlobalScope.h"
+ #import "ServiceWorkerGlobalScope.h"
++#import "ServiceWorker.h"
++#import "ServiceWorkerContainer.h"
++#import "JSDOMPromiseDeferred.h"
++#import "ServiceWorkerClient.h"
++#import "ServiceWorkerClients.h"
++#import "ExtendableMessageEvent.h"
++#import "FetchEvent.h"
++#import "ServiceWorkerRegistration.h"
++#import "ServiceWorkerRegistrationOptions.h"
++#import "ServiceWorkerUpdateViaCache.h"
++#import "JSServiceWorkerUpdateViaCache.h"
++#import "JSServiceWorker.h"
+ #import "WorkerOrWorkletScriptController.h"
+ #import "WorkerScriptFetcher.h"
+ #import <JavaScriptCore/Completion.h>
+@@ -535,39 +597,30 @@ static NSString *nativeSwiftBinding(ScriptExecutionContext& context, NSString *o
+     return nil;
+ }
+ 
+-static JSC::JSValue ensureBackgroundAdapter(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm, const JSC::PrivateName& key)
+-{
+-    auto* global = context.globalObject();
+-    auto& vm = global->vm();
+-    if (auto adapter = global->getDirect(vm, JSC::Identifier::fromUid(key)))
+-        return adapter;
+-    WeakPtr weakContext { context };
+-    WeakObjCPtr weakRealm { realm };
+-    auto* dispatch = JSC::JSNativeStdFunction::create(vm, global, 2, String(), [weakContext, weakRealm](JSC::JSGlobalObject* global, JSC::CallFrame* frame) {
+-        RefPtr context = weakContext.get();
+-        auto realm = weakRealm.get();
+-        if (!context || !realm || !canEnterBackgroundBinding(*context) || !frame->argument(0).isString() || !frame->argument(1).isString())
+-            return JSC::encodedJSUndefined();
+-        auto op = asString(frame->argument(0))->value(global)->createNSString();
+-        auto data = asString(frame->argument(1))->value(global)->createNSString();
+-        NSString *reply = [realm dispatchBackground:op.get() payload:data.get()];
+-        return reply ? JSC::JSValue::encode(JSC::jsString(global->vm(), String(reply))) : JSC::encodedJSUndefined();
+-    });
++#include "NativeBrowserBindings.h"
+ 
+-    // The source here is a build-time constant. Keep the Web IDL adapter on the
+-    // global with a private key so it follows the lifetime of WebKit's realm.
+-    NakedPtr<JSC::Exception> error;
+-    auto factory = JSC::evaluate(global, JSC::makeSource(String(backgroundHostBindings), { }, JSC::SourceTaintedOrigin::Untainted), JSC::jsUndefined(), error);
++// An isolated world or an unmodified peer can deliver a value that JSC has
++// already deserialized. Only that interoperability path needs its original VM.
++static JSC::JSValue messageEncoderForExistingJSCGlobal(JSDOMGlobalObject& global, const JSC::PrivateName& key, SwiftBrowserBindings& bindings)
++{
++    auto& vm = global.vm();
++    if (auto encoder = global.getDirect(vm, JSC::Identifier::fromUid(key)))
++        return encoder;
++    NakedPtr<JSC::Exception> exception;
++    auto factory = JSC::evaluate(&global, JSC::makeSource(String(backgroundHostBindings), { }, JSC::SourceTaintedOrigin::Untainted), JSC::jsUndefined(), exception);
++    if (exception)
++        return { };
+     JSC::MarkedArgumentBuffer args;
+-    args.append(dispatch);
+-    auto adapter = !error ? JSC::call(global, factory, JSC::getCallData(factory), JSC::jsUndefined(), args, error) : JSC::jsUndefined();
+-    if (error || !adapter.isCallable()) {
+-        if (error)
+-            reportException(global, error);
++    args.append(JSC::JSNativeStdFunction::create(vm, &global, 1, String(), [weak = WeakPtr { bindings }](JSC::JSGlobalObject* global, JSC::CallFrame* frame) {
++        auto* port = JSMessagePort::toWrapped(global->vm(), frame->argument(0));
++        RefPtr bindings = weak.get();
++        return JSC::JSValue::encode(port && bindings ? JSC::jsNumber(bindings->identifier(*port)) : JSC::jsUndefined());
++    }));
++    auto encoder = JSC::call(&global, factory, JSC::getCallData(factory), JSC::jsUndefined(), args, exception);
++    if (exception || !encoder.isCallable())
+         return { };
+-    }
+-    global->putDirect(vm, JSC::Identifier::fromUid(key), adapter);
+-    return adapter;
++    global.putDirect(vm, JSC::Identifier::fromUid(key), encoder);
++    return encoder;
+ }
+ 
+ static void installBackgroundBindings(ScriptExecutionContext& context, WebJavaSwiftCoreDocumentRealm *realm)
+@@ -579,32 +632,17 @@ static void installBackgroundBindings(ScriptExecutionContext& context, WebJavaSw
+             context.addConsoleMessage(MessageSource::JS, MessageLevel::Error, String(error));
+     }
+     WeakPtr weakContext { context };
+-    WeakObjCPtr weakRealm { realm };
+     JSC::PrivateName key { JSC::PrivateName::PrivateSymbol, "JavaSwiftCore background host"_s };
++    auto bindings = adoptRef(*new SwiftBrowserBindings(context, realm, key));
+     NSString *diagnostic = [realm installBackgroundBindings:String(backgroundSwiftBindings).createNSString().get() invoke:^NSString *(NSString *op, NSString *payload) {
+         RefPtr context = weakContext.get();
+         if (!context || !canEnterBackgroundBinding(*context))
+             return @"{\"error\":\"Execution context has stopped\"}";
+         if (NSString *result = nativeSwiftBinding(*context, op, payload))
+             return result;
+-        auto realm = weakRealm.get();
+-        if (!realm)
+-            return @"{\"error\":\"Execution context has stopped\"}";
+-        auto* global = context->globalObject();
+-        if (!global)
+-            return @"{\"error\":\"Execution context has stopped\"}";
+-        JSC::JSLockHolder lock(global->vm());
+-        auto adapter = ensureBackgroundAdapter(*context, realm.get(), key);
+-        if (!adapter || !adapter.isCallable())
+-            return @"{\"error\":\"Execution context has changed\"}";
+-        JSC::MarkedArgumentBuffer args;
+-        args.append(JSC::jsString(global->vm(), String(op)));
+-        args.append(JSC::jsString(global->vm(), String(payload)));
+-        NakedPtr<JSC::Exception> exception;
+-        auto result = JSC::call(global, adapter, JSC::getCallData(adapter), JSC::jsUndefined(), args, exception);
+-        if (exception || !result.isString())
+-            return @"{\"error\":\"WebKit background binding failed\"}";
+-        return asString(result)->value(global)->createNSString().autorelease();
++        if (NSString *result = bindings->invoke(*context, op, payload))
++            return result;
++        return invalidSwiftArguments();
+     }];
+     if (diagnostic)
+         context.addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore bindings: "_s, String(diagnostic)));
+diff --git a/Source/WebCore/css/DOMCSSPaintWorklet.cpp b/Source/WebCore/css/DOMCSSPaintWorklet.cpp
+index 8b51b0c51..cde8a9c74 100644
+--- a/Source/WebCore/css/DOMCSSPaintWorklet.cpp
++++ b/Source/WebCore/css/DOMCSSPaintWorklet.cpp
+@@ -74,6 +74,59 @@ void PaintWorklet::stop()
+ }
+ #endif
+ 
++#if PLATFORM(MAC)
++void PaintWorklet::loadModuleWithCompletion(const String& moduleURL, WorkletOptions&& options, WorkletModuleCompletion&& completion)
++{
++    RefPtr document = this->document();
++    if (!document || !document->hasBrowsingContext()) {
++        completion(Exception { ExceptionCode::InvalidStateError });
++        return;
++    }
++    URL url = document->encodingParseURL(moduleURL);
++    if (!url.isValid()) {
++        completion(Exception { ExceptionCode::SyntaxError, "Module URL is invalid"_s });
++        return;
++    }
++    if (!protect(document->contentSecurityPolicy())->allowScriptFromSource(url, document->currentParserSourcePosition())) {
++        completion(Exception { ExceptionCode::SecurityError, "Not allowed by CSP"_s });
++        return;
++    }
++    auto context = PaintWorkletGlobalScope::tryCreate(*document, ScriptSourceCode(emptyString(), JSC::SourceTaintedOrigin::Untainted, URL { url }));
++    if (!context) {
++        completion(Exception { ExceptionCode::OutOfMemoryError });
++        return;
++    }
++    m_loadingScopes.add(*context);
++    context->script()->loadAndEvaluateModule(url, options.credentials, [weakScope = WeakPtr { *context }, completion = WTF::move(completion)](std::optional<Exception>&& exception) mutable {
++        // Leave the module loader's VM stack before disposing an unused scope.
++        RunLoop::mainSingleton().dispatch([weakScope, completion = WTF::move(completion), exception = WTF::move(exception)]() mutable {
++            RefPtr scope = weakScope.get();
++            RefPtr owner = scope ? scope->responsibleDocument() : nullptr;
++            if (!owner || !scope->script() || !owner->ensurePaintWorklet().m_loadingScopes.remove(*scope)) {
++                completion(Exception { ExceptionCode::AbortError });
++                return;
++            }
++            bool published = false;
++            if (!exception) {
++                Locker locker { scope->paintDefinitionLock() };
++                for (auto& name : scope->paintDefinitionMap().keys()) {
++                    if (!owner->paintWorkletGlobalScopeForName(name)) {
++                        owner->setPaintWorkletGlobalScopeForName(name, Ref { *scope });
++                        published = true;
++                    }
++                }
++            }
++            if (!published)
++                scope->prepareForDestruction();
++            if (exception)
++                completion(WTF::move(*exception));
++            else
++                completion(std::nullopt);
++        });
++    });
++}
++#endif
++
+ // FIXME: Get rid of this override and rely on the standard-compliant Worklet::addModule() instead.
+ void PaintWorklet::addModule(const String& moduleURL, WorkletOptions&& options, DOMPromiseDeferred<void>&& promise)
+ {
+@@ -90,47 +143,11 @@ void PaintWorklet::addModule(const String& moduleURL, WorkletOptions&& options,
+ 
+ #if PLATFORM(MAC)
+     if (document->usesJavaSwiftCoreForPageScripts()) {
+-        URL url = document->encodingParseURL(moduleURL);
+-        if (!url.isValid()) {
+-            promise.reject(Exception { ExceptionCode::SyntaxError, "Module URL is invalid"_s });
+-            return;
+-        }
+-        if (!protect(document->contentSecurityPolicy())->allowScriptFromSource(url, document->currentParserSourcePosition())) {
+-            promise.reject(Exception { ExceptionCode::SecurityError, "Not allowed by CSP"_s });
+-            return;
+-        }
+-        auto context = PaintWorkletGlobalScope::tryCreate(*document, ScriptSourceCode(emptyString(), JSC::SourceTaintedOrigin::Untainted, URL { url }));
+-        if (!context) {
+-            promise.reject(Exception { ExceptionCode::OutOfMemoryError });
+-            return;
+-        }
+-        m_loadingScopes.add(*context);
+-        context->script()->loadAndEvaluateModule(url, options.credentials, [weakScope = WeakPtr { *context }, promise = WTF::move(promise)](std::optional<Exception>&& exception) mutable {
+-            // Leave the module loader's VM stack before disposing an unused scope.
+-            RunLoop::mainSingleton().dispatch([weakScope, promise = WTF::move(promise), exception = WTF::move(exception)]() mutable {
+-                RefPtr scope = weakScope.get();
+-                RefPtr owner = scope ? scope->responsibleDocument() : nullptr;
+-                if (!owner || !scope->script() || !owner->ensurePaintWorklet().m_loadingScopes.remove(*scope)) {
+-                    promise.reject(Exception { ExceptionCode::AbortError });
+-                    return;
+-                }
+-                bool published = false;
+-                if (!exception) {
+-                    Locker locker { scope->paintDefinitionLock() };
+-                    for (auto& name : scope->paintDefinitionMap().keys()) {
+-                        if (!owner->paintWorkletGlobalScopeForName(name)) {
+-                            owner->setPaintWorkletGlobalScopeForName(name, Ref { *scope });
+-                            published = true;
+-                        }
+-                    }
+-                }
+-                if (!published)
+-                    scope->prepareForDestruction();
+-                if (exception)
+-                    promise.reject(WTF::move(*exception));
+-                else
+-                    promise.resolve();
+-            });
++        loadModuleWithCompletion(moduleURL, WTF::move(options), [promise = WTF::move(promise)](std::optional<Exception>&& error) mutable {
++            if (error)
++                promise.reject(WTF::move(*error));
++            else
++                promise.resolve();
+         });
+         return;
+     }
+diff --git a/Source/WebCore/css/DOMCSSPaintWorklet.h b/Source/WebCore/css/DOMCSSPaintWorklet.h
+index 7d8f517ab..3ba4446fd 100644
+--- a/Source/WebCore/css/DOMCSSPaintWorklet.h
++++ b/Source/WebCore/css/DOMCSSPaintWorklet.h
+@@ -50,6 +50,9 @@ public:
+     ~PaintWorklet();
+ 
+     // Worklet.
++#if PLATFORM(MAC)
++    void loadModuleWithCompletion(const String&, WorkletOptions&&, WorkletModuleCompletion&&) final;
++#endif
+     void addModule(const String& moduleURL, WorkletOptions&&, DOMPromiseDeferred<void>&&) final;
+     Vector<Ref<WorkletGlobalScopeProxy>> NODELETE createGlobalScopes() final;
+ 
+diff --git a/Source/WebCore/dom/AbortSignal.cpp b/Source/WebCore/dom/AbortSignal.cpp
+index 0ae26fc34..336e5fdff 100644
+--- a/Source/WebCore/dom/AbortSignal.cpp
++++ b/Source/WebCore/dom/AbortSignal.cpp
+@@ -142,8 +142,10 @@ void AbortSignal::signalAbort(JSC::JSValue reason)
+     if (!context)
+         return;
+ 
+-    auto* globalObject = downcast<JSDOMGlobalObject>(context->globalObject());
+-    if (!globalObject)
++    // The native Fetch binding keeps the guest's abort reason in its Swift
++    // realm. Its null marker is a non-cell and requires no wrapper or VM.
++    auto* globalObject = reason.isNull() ? nullptr : downcast<JSDOMGlobalObject>(context->globalObject());
++    if (!globalObject && !reason.isNull())
+         return;
+ 
+     // 2. ... if the reason is not given, set it to a new "AbortError" DOMException.
+@@ -152,13 +154,13 @@ void AbortSignal::signalAbort(JSC::JSValue reason)
+         reason = toJS(globalObject, globalObject, DOMException::create(ExceptionCode::AbortError));
+ 
+     // 2. Set signal’s abort reason to reason if it is given; otherwise to a new "AbortError" DOMException.
+-    markAborted(*globalObject, reason);
++    markAborted(globalObject, reason);
+ 
+     Vector<Ref<AbortSignal>> dependentSignalsToAbort;
+ 
+     for (Ref dependentSignal : std::exchange(m_dependentSignals, { })) {
+         if (!dependentSignal->aborted()) {
+-            dependentSignal->markAborted(*globalObject, reason);
++            dependentSignal->markAborted(globalObject, reason);
+             dependentSignalsToAbort.append(WTF::move(dependentSignal));
+         }
+     }
+@@ -171,13 +173,18 @@ void AbortSignal::signalAbort(JSC::JSValue reason)
+         dependentSignal->runAbortSteps();
+ }
+ 
+-void AbortSignal::markAborted(JSC::JSGlobalObject& globalObject, JSC::JSValue reason)
++void AbortSignal::markAborted(JSC::JSGlobalObject* globalObject, JSC::JSValue reason)
+ {
+     m_aborted = true;
+     m_sourceSignals.clear();
+ 
+     ASSERT(reason);
+-    m_reason.set(globalObject, wrapper(), reason);
++    if (globalObject)
++        m_reason.set(*globalObject, wrapper(), reason);
++    else {
++        ASSERT(reason.isNull());
++        m_reason.setWeakly(nullptr, reason);
++    }
+ }
+ 
+ void AbortSignal::runAbortSteps()
+diff --git a/Source/WebCore/dom/AbortSignal.h b/Source/WebCore/dom/AbortSignal.h
+index 94a4bb9d0..6570fbf36 100644
+--- a/Source/WebCore/dom/AbortSignal.h
++++ b/Source/WebCore/dom/AbortSignal.h
+@@ -94,7 +94,7 @@ private:
+     void addSourceSignal(AbortSignal&);
+     void addDependentSignal(AbortSignal&);
+ 
+-    void markAborted(JSC::JSGlobalObject&, JSC::JSValue);
++    void markAborted(JSC::JSGlobalObject*, JSC::JSValue);
+     void runAbortSteps();
+ 
+     // EventTarget.
+diff --git a/Source/WebCore/dom/MessageEvent.cpp b/Source/WebCore/dom/MessageEvent.cpp
+index a83b4dc68..a2c3e4bbe 100644
+--- a/Source/WebCore/dom/MessageEvent.cpp
++++ b/Source/WebCore/dom/MessageEvent.cpp
+@@ -99,6 +99,13 @@ auto MessageEvent::create(JSC::JSGlobalObject& globalObject, Ref<SerializedScrip
+     return MessageEventWithStrongData { event, WTF::move(strongWrapper) };
+ }
+ 
++Ref<MessageEvent> MessageEvent::createWithWireData(Ref<SerializedScriptValue>&& wire, Vector<Ref<MessagePort>>&& ports, RefPtr<SecurityOrigin>&& origin, std::optional<MessageEventSource>&& source)
++{
++    Ref event = create(JSValueTag { }, WTF::move(origin), { }, WTF::move(source), WTF::move(ports));
++    event->m_wireData = WTF::move(wire);
++    return event;
++}
++
+ Ref<MessageEvent> MessageEvent::create(const AtomString& type, DataType&& data, RefPtr<SecurityOrigin>&& origin, const String& lastEventId, std::optional<MessageEventSource>&& source, Vector<Ref<MessagePort>>&& ports)
+ {
+     return adoptRef(*new MessageEvent(type, WTF::move(data), WTF::move(origin), lastEventId, WTF::move(source), WTF::move(ports)));
+@@ -151,6 +158,7 @@ void MessageEvent::initMessageEvent(JSC::JSGlobalObject& globalObject, const Ato
+         return;
+ 
+     initEvent(type, canBubble, cancelable);
++    m_wireData = nullptr;
+ 
+     {
+         Locker locker { m_concurrentDataAccessLock };
+diff --git a/Source/WebCore/dom/MessageEvent.h b/Source/WebCore/dom/MessageEvent.h
+index 321efa415..1860c7d95 100644
+--- a/Source/WebCore/dom/MessageEvent.h
++++ b/Source/WebCore/dom/MessageEvent.h
+@@ -49,6 +49,8 @@ public:
+     static Ref<MessageEvent> create(const AtomString& type, DataType&&, RefPtr<SecurityOrigin>&& origin = nullptr, const String& lastEventId = { }, std::optional<MessageEventSource>&& = std::nullopt, Vector<Ref<MessagePort>>&& = { });
+     static Ref<MessageEvent> create(DataType&&, RefPtr<SecurityOrigin>&& origin = nullptr, const String& lastEventId = { }, std::optional<MessageEventSource>&& = std::nullopt, Vector<Ref<MessagePort>>&& = { });
+     static Ref<MessageEvent> createForBindings();
++    static Ref<MessageEvent> createWithWireData(Ref<SerializedScriptValue>&&, Vector<Ref<MessagePort>>&&, RefPtr<SecurityOrigin>&& = nullptr, std::optional<MessageEventSource>&& = std::nullopt);
++    SerializedScriptValue* wireData() const { return m_wireData.get(); }
+ 
+     struct MessageEventWithStrongData {
+         const Ref<MessageEvent> event;
+@@ -100,6 +102,7 @@ private:
+     std::optional<MessageEventSource> m_source;
+     Vector<Ref<MessagePort>> m_ports;
+ 
++    RefPtr<SerializedScriptValue> m_wireData;
+     JSValueInWrappedObject m_jsData;
+     JSValueInWrappedObject m_cachedData;
+     JSValueInWrappedObject m_cachedPorts;
+diff --git a/Source/WebCore/dom/MessagePort.cpp b/Source/WebCore/dom/MessagePort.cpp
+index 837e7c966..f9e90e7df 100644
+--- a/Source/WebCore/dom/MessagePort.cpp
++++ b/Source/WebCore/dom/MessagePort.cpp
+@@ -182,7 +182,11 @@ ExceptionOr<void> MessagePort::postMessage(JSC::JSGlobalObject& globalObject, JS
+     auto messageData = SerializedScriptValue::create(globalObject, messageValue, WTF::move(options.transfer), ports, SerializationForStorage::No);
+     if (messageData.hasException())
+         return messageData.releaseException();
++    return postSerializedMessage(messageData.releaseReturnValue(), WTF::move(ports), false);
++}
+ 
++ExceptionOr<void> MessagePort::postSerializedMessage(Ref<SerializedScriptValue>&& messageData, Vector<Ref<MessagePort>>&& ports, bool swiftEncoded)
++{
+     if (!isEntangled())
+         return { };
+     ASSERT(scriptExecutionContext());
+@@ -201,7 +205,7 @@ ExceptionOr<void> MessagePort::postMessage(JSC::JSGlobalObject& globalObject, JS
+         transferredPorts = disentangleResult.releaseReturnValue();
+     }
+ 
+-    MessageWithMessagePorts message { messageData.releaseReturnValue(), WTF::move(transferredPorts) };
++    MessageWithMessagePorts message { WTF::move(messageData), WTF::move(transferredPorts), swiftEncoded };
+ 
+     LOG(MessagePorts, "Actually posting message to port %s (to be received by port %s)", m_identifier.logString().utf8().data(), m_remoteIdentifier.logString().utf8().data());
+ 
+@@ -343,13 +347,10 @@ void MessagePort::dispatchMessages()
+         LOG(MessagePorts, "MessagePort %s (%p) dispatching %zu messages", pendingActivity->object().m_identifier.logString().utf8().data(), &pendingActivity->object(), messages.size());
+ 
+         RefPtr context = pendingActivity->object().scriptExecutionContext();
+-        if (!context || !context->globalObject())
++        if (!context)
+             return;
+ 
+         ASSERT(context->isContextThread());
+-        auto* globalObject = context->globalObject();
+-        Ref vm = globalObject->vm();
+-        auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+ 
+         RefPtr workerGlobalScope = dynamicDowncast<WorkerGlobalScope>(*context);
+         for (auto& message : messages) {
+@@ -357,6 +358,19 @@ void MessagePort::dispatchMessages()
+             if (workerGlobalScope && workerGlobalScope->isClosing())
+                 return;
+ 
++            if (message.swiftEncoded && !pendingActivity->object().m_messageHandler) {
++                auto ports = MessagePort::entanglePorts(*context, WTF::move(message.transferredPorts));
++                auto event = MessageEvent::createWithWireData(message.message.releaseNonNull(), WTF::move(ports));
++                queueTaskKeepingObjectAlive(pendingActivity->object(), TaskSource::PostedMessageQueue, [event = WTF::move(event)](auto& port) {
++                    port.dispatchEvent(event);
++                });
++                continue;
++            }
++            auto* globalObject = context->globalObject();
++            if (!globalObject)
++                return;
++            Ref vm = globalObject->vm();
++            auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+             if (pendingActivity->object().m_messageHandler) {
+                 ASSERT(message.transferredPorts.isEmpty());
+                 pendingActivity->object().m_messageHandler(*downcast<JSDOMGlobalObject>(globalObject), message.message.releaseNonNull());
+@@ -384,7 +398,7 @@ void MessagePort::dispatchMessages()
+ void MessagePort::drainOneLocalMessage()
+ {
+     RefPtr context = scriptExecutionContext();
+-    if (!context || !context->globalObject() || context->activeDOMObjectsAreSuspended() || !isEntangled())
++    if (!context || context->activeDOMObjectsAreSuspended() || !isEntangled())
+         return;
+ 
+     ASSERT(context->isContextThread());
+@@ -393,11 +407,18 @@ void MessagePort::drainOneLocalMessage()
+             return;
+     }
+ 
++    auto message = m_localQueue.takeFirst();
++    if (message.swiftEncoded && !m_messageHandler) {
++        auto ports = MessagePort::entanglePorts(*context, WTF::move(message.transferredPorts));
++        dispatchEvent(MessageEvent::createWithWireData(message.message.releaseNonNull(), WTF::move(ports)));
++        return;
++    }
+     auto* globalObject = context->globalObject();
++    if (!globalObject)
++        return;
+     Ref vm = globalObject->vm();
+     auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+ 
+-    auto message = m_localQueue.takeFirst();
+ 
+     if (m_messageHandler) {
+         ASSERT(message.transferredPorts.isEmpty());
+diff --git a/Source/WebCore/dom/MessagePort.h b/Source/WebCore/dom/MessagePort.h
+index 897009717..84a72dc31 100644
+--- a/Source/WebCore/dom/MessagePort.h
++++ b/Source/WebCore/dom/MessagePort.h
+@@ -66,6 +66,7 @@ public:
+     void deref() const final { ThreadSafeRefCountedAndCanMakeThreadSafeWeakPtr::deref(); }
+     USING_CAN_MAKE_WEAKPTR(EventTarget);
+ 
++    ExceptionOr<void> postSerializedMessage(Ref<SerializedScriptValue>&&, Vector<Ref<MessagePort>>&&, bool swiftEncoded);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, StructuredSerializeOptions&&);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, Vector<JSC::Strong<JSC::JSObject>>&&);
+ 
+diff --git a/Source/WebCore/dom/messageports/MessageWithMessagePorts.h b/Source/WebCore/dom/messageports/MessageWithMessagePorts.h
+index 4f4e1526d..3b0fca517 100644
+--- a/Source/WebCore/dom/messageports/MessageWithMessagePorts.h
++++ b/Source/WebCore/dom/messageports/MessageWithMessagePorts.h
+@@ -34,6 +34,7 @@ namespace WebCore {
+ struct MessageWithMessagePorts {
+     RefPtr<SerializedScriptValue> message;
+     Vector<TransferredMessagePort> transferredPorts;
++    bool swiftEncoded { false };
+ };
+ 
+ } // namespace WebCore
+diff --git a/Source/WebCore/html/CustomPaintImage.cpp b/Source/WebCore/html/CustomPaintImage.cpp
+index 68f9dea3f..02778b9cb 100644
+--- a/Source/WebCore/html/CustomPaintImage.cpp
++++ b/Source/WebCore/html/CustomPaintImage.cpp
+@@ -34,6 +34,7 @@
+ #include "CSSPropertyNames.h"
+ #include "CSSPropertyParser.h"
+ #include "CSSStyleImageValue.h"
++#include "CSSSerializationContext.h"
+ #include "CSSUnitValue.h"
+ #include "CSSUnparsedValue.h"
+ #include "CustomPaintCanvas.h"
+@@ -88,6 +89,26 @@ ImageDrawResult CustomPaintImage::doCustomPaint(GraphicsContext& destContext, co
+     if (!renderElement || !renderElement->element() || !paintDefinition)
+         return ImageDrawResult::DidNothing;
+ 
++#if PLATFORM(MAC)
++    if (paintDefinition->swiftPaint) {
++        RefPtr scope = paintDefinition->swiftContext.get();
++        if (!scope)
++            return ImageDrawResult::DidNothing;
++        Ref canvas = CustomPaintCanvas::create(*scope, destSize.width(), destSize.height());
++        RefPtr context = canvas->getContext();
++        if (!context)
++            return ImageDrawResult::DidNothing;
++        Vector<std::pair<String, String>> values;
++        for (auto& name : m_inputProperties) {
++            auto value = extractComputedProperty(name, *renderElement->element());
++            values.append({ name.string(), value ? value->cssText(CSS::defaultSerializationContext()) : emptyString() });
++        }
++        if (!paintDefinition->swiftPaint(*context, destSize.width(), destSize.height(), values, m_arguments))
++            return ImageDrawResult::DidNothing;
++        canvas->replayDisplayList(destContext);
++        return ImageDrawResult::DidDraw;
++    }
++#endif
+     JSC::JSValue paintConstructor = paintDefinition->paintConstructor;
+ 
+     if (!paintConstructor)
+@@ -96,7 +117,7 @@ ImageDrawResult CustomPaintImage::doCustomPaint(GraphicsContext& destContext, co
+     ASSERT(!renderElement->needsLayout());
+     ASSERT(!renderElement->element()->document().needsStyleRecalc());
+ 
+-    Ref callback = paintDefinition->paintCallback.get();
++    Ref callback = *paintDefinition->paintCallback;
+     RefPtr scriptExecutionContext = callback->scriptExecutionContext();
+     if (!scriptExecutionContext)
+         return ImageDrawResult::DidNothing;
+diff --git a/Source/WebCore/workers/DedicatedWorkerGlobalScope.cpp b/Source/WebCore/workers/DedicatedWorkerGlobalScope.cpp
+index 8ea615961..6d31f68b3 100644
+--- a/Source/WebCore/workers/DedicatedWorkerGlobalScope.cpp
++++ b/Source/WebCore/workers/DedicatedWorkerGlobalScope.cpp
+@@ -98,14 +98,18 @@ ExceptionOr<void> DedicatedWorkerGlobalScope::postMessage(JSC::JSGlobalObject& s
+     auto message = SerializedScriptValue::create(state, messageValue, WTF::move(options.transfer), ports, SerializationForStorage::No);
+     if (message.hasException())
+         return message.releaseException();
++    return postSerializedMessage(message.releaseReturnValue(), WTF::move(ports), false);
++}
+ 
++ExceptionOr<void> DedicatedWorkerGlobalScope::postSerializedMessage(Ref<SerializedScriptValue>&& messageData, Vector<Ref<MessagePort>>&& ports, bool swiftEncoded)
++{
+     // Disentangle the port in preparation for sending it to the remote context.
+     auto channels = MessagePort::disentanglePorts(WTF::move(ports));
+     if (channels.hasException())
+         return channels.releaseException();
+ 
+     if (CheckedPtr workerObjectProxy = thread()->workerObjectProxy())
+-        workerObjectProxy->postMessageToWorkerObject({ message.releaseReturnValue(), channels.releaseReturnValue() });
++        workerObjectProxy->postMessageToWorkerObject({ WTF::move(messageData), channels.releaseReturnValue(), swiftEncoded });
+     return { };
+ }
+ 
+diff --git a/Source/WebCore/workers/DedicatedWorkerGlobalScope.h b/Source/WebCore/workers/DedicatedWorkerGlobalScope.h
+index ca88a3f8f..c5e6f5c3e 100644
+--- a/Source/WebCore/workers/DedicatedWorkerGlobalScope.h
++++ b/Source/WebCore/workers/DedicatedWorkerGlobalScope.h
+@@ -71,6 +71,7 @@ public:
+ 
+     const String& name() const LIFETIME_BOUND { return m_name; }
+ 
++    ExceptionOr<void> postSerializedMessage(Ref<SerializedScriptValue>&&, Vector<Ref<MessagePort>>&&, bool swiftEncoded);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, StructuredSerializeOptions&&);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, Vector<JSC::Strong<JSC::JSObject>>&&);
+ 
+diff --git a/Source/WebCore/workers/Worker.cpp b/Source/WebCore/workers/Worker.cpp
+index b5bb27091..f6e8d9120 100644
+--- a/Source/WebCore/workers/Worker.cpp
++++ b/Source/WebCore/workers/Worker.cpp
+@@ -155,13 +155,17 @@ ExceptionOr<void> Worker::postMessage(JSC::JSGlobalObject& globalObject, JSC::JS
+     auto message = SerializedScriptValue::create(globalObject, messageValue, WTF::move(options.transfer), ports, SerializationForStorage::No);
+     if (message.hasException())
+         return message.releaseException();
++    return postSerializedMessage(message.releaseReturnValue(), WTF::move(ports), false);
++}
+ 
++ExceptionOr<void> Worker::postSerializedMessage(Ref<SerializedScriptValue>&& messageData, Vector<Ref<MessagePort>>&& ports, bool swiftEncoded)
++{
+     // Disentangle the port in preparation for sending it to the remote context.
+     auto channels = MessagePort::disentanglePorts(WTF::move(ports));
+     if (channels.hasException())
+         return channels.releaseException();
+ 
+-    m_contextProxy.postMessageToWorkerGlobalScope({ message.releaseReturnValue(), channels.releaseReturnValue() });
++    m_contextProxy.postMessageToWorkerGlobalScope({ WTF::move(messageData), channels.releaseReturnValue(), swiftEncoded });
+     return { };
+ }
+ 
+diff --git a/Source/WebCore/workers/Worker.h b/Source/WebCore/workers/Worker.h
+index 031fa531b..a2070c99d 100644
+--- a/Source/WebCore/workers/Worker.h
++++ b/Source/WebCore/workers/Worker.h
+@@ -49,6 +49,8 @@ class JSValue;
+ 
+ namespace WebCore {
+ 
++class SerializedScriptValue;
++
+ class RTCRtpScriptTransform;
+ class RTCRtpScriptTransformer;
+ class ScriptExecutionContext;
+@@ -69,6 +71,7 @@ public:
+     static ExceptionOr<Ref<Worker>> create(ScriptExecutionContext&, JSC::RuntimeFlags, Variant<Ref<TrustedScriptURL>, String>&&, WorkerOptions&&);
+     virtual ~Worker();
+ 
++    ExceptionOr<void> postSerializedMessage(Ref<SerializedScriptValue>&&, Vector<Ref<MessagePort>>&&, bool swiftEncoded);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, StructuredSerializeOptions&&);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, Vector<JSC::Strong<JSC::JSObject>>&&);
+ 
+diff --git a/Source/WebCore/workers/WorkerEventLoop.cpp b/Source/WebCore/workers/WorkerEventLoop.cpp
+index eb3e4a397..16901715c 100644
+--- a/Source/WebCore/workers/WorkerEventLoop.cpp
++++ b/Source/WebCore/workers/WorkerEventLoop.cpp
+@@ -56,7 +56,7 @@ void WorkerEventLoop::scheduleToRun()
+     if (is<PaintWorkletGlobalScope>(*globalScope) && globalScope->script() && globalScope->script()->usesJavaSwiftCore()) {
+         RunLoop::mainSingleton().dispatch([eventLoop = Ref { *this }, weakScope = WeakPtr { *globalScope }] {
+             if (RefPtr scope = weakScope.get(); scope && scope->script())
+-                eventLoop->run(scope->vm());
++                eventLoop->run([&] { if (auto* vm = scope->vmIfExists()) eventLoop->performMicrotaskCheckpoint(*vm); }, std::nullopt);
+         });
+         return;
+     }
+@@ -65,7 +65,7 @@ void WorkerEventLoop::scheduleToRun()
+     // Post this task with a special event mode, so that it can be separated from other
+     // kinds of tasks so that queued microtasks can run even if other tasks are ignored.
+     globalScope->postTaskForMode([eventLoop = Ref { *this }] (ScriptExecutionContext& context) {
+-        eventLoop->run(context.vm());
++        eventLoop->run([&] { if (auto* vm = context.vmIfExists()) eventLoop->performMicrotaskCheckpoint(*vm); }, std::nullopt);
+     }, WorkerEventLoop::taskMode());
+ }
+ 
+diff --git a/Source/WebCore/workers/WorkerEventLoop.h b/Source/WebCore/workers/WorkerEventLoop.h
+index 1efbac4d8..7d2fb889f 100644
+--- a/Source/WebCore/workers/WorkerEventLoop.h
++++ b/Source/WebCore/workers/WorkerEventLoop.h
+@@ -52,6 +52,7 @@ private:
+     void scheduleToRun() final;
+     bool isContextThread() const;
+     MicrotaskQueue& microtaskQueue() final;
++    MicrotaskQueue* microtaskQueueIfCreated() final { return m_microtaskQueue.get(); }
+ 
+     RefPtr<MicrotaskQueue> m_microtaskQueue;
+ };
+diff --git a/Source/WebCore/workers/WorkerGlobalScope.cpp b/Source/WebCore/workers/WorkerGlobalScope.cpp
+index b0c664437..0c3a1f804 100644
+--- a/Source/WebCore/workers/WorkerGlobalScope.cpp
++++ b/Source/WebCore/workers/WorkerGlobalScope.cpp
+@@ -110,8 +110,19 @@ static WorkQueue& sharedFileSystemStorageQueueSingleton()
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(WorkerGlobalScope);
+ 
++static RefPtr<JSC::VM> initialWorkerVM(const WorkerParameters& parameters)
++{
++#if PLATFORM(MAC)
++    if (parameters.settingsValues.javaSwiftCoreClassicScriptsEnabled)
++        return nullptr;
++#else
++    UNUSED_PARAM(parameters);
++#endif
++    return isMainThread() ? Ref { commonVM() } : JSC::VM::create(JSC::HeapType::Medium);
++}
++
+ WorkerGlobalScope::WorkerGlobalScope(WorkerThreadType type, const WorkerParameters& params, Ref<SecurityOrigin>&& origin, WorkerThread& thread, Ref<SecurityOrigin>&& topOrigin, IDBClient::IDBConnectionProxy* connectionProxy, SocketProvider* socketProvider, std::unique_ptr<WorkerClient>&& workerClient)
+-    : WorkerOrWorkletGlobalScope(type, params.sessionID, isMainThread() ? Ref { commonVM() } : JSC::VM::create(JSC::HeapType::Medium), params.referrerPolicy, &thread, params.noiseInjectionHashSalt, params.advancedPrivacyProtections, params.clientIdentifier)
++    : WorkerOrWorkletGlobalScope(type, params.sessionID, initialWorkerVM(params), params.referrerPolicy, &thread, params.noiseInjectionHashSalt, params.advancedPrivacyProtections, params.clientIdentifier)
+     , m_url(params.scriptURL)
+     , m_ownerURL(params.ownerURL)
+     , m_inspectorIdentifier(params.inspectorIdentifier)
+@@ -665,6 +676,11 @@ void WorkerGlobalScope::deleteJSCodeAndGC(Synchronous synchronous)
+ {
+     ASSERT(isContextThread());
+ 
++    if (!vmIfExists()) {
++        if (synchronous == Synchronous::Yes)
++            WTF::releaseFastMallocFreeMemory();
++        return;
++    }
+     JSC::JSLockHolder lock(vm());
+     vm().deleteAllCode(JSC::DeleteAllCodeIfNotCollecting);
+ 
+@@ -699,7 +715,8 @@ void WorkerGlobalScope::dumpGCHeapForWorkers()
+     Locker locker { allWorkerGlobalScopeIdentifiersLock };
+     for (auto& globalScopeIdentifier : allWorkerGlobalScopeIdentifiers()) {
+         postTaskTo(globalScopeIdentifier, [](auto& context) {
+-            GarbageCollectionController::dumpHeapForVM(downcast<WorkerGlobalScope>(context).vm());
++            if (auto* vm = downcast<WorkerGlobalScope>(context).vmIfExists())
++                GarbageCollectionController::dumpHeapForVM(*vm);
+         });
+     }
+ }
+diff --git a/Source/WebCore/workers/WorkerMessagingProxy.cpp b/Source/WebCore/workers/WorkerMessagingProxy.cpp
+index ebe79c8ad..a4a7cc6dd 100644
+--- a/Source/WebCore/workers/WorkerMessagingProxy.cpp
++++ b/Source/WebCore/workers/WorkerMessagingProxy.cpp
+@@ -209,13 +209,17 @@ void WorkerMessagingProxy::postMessageToWorkerObject(MessageWithMessagePorts&& m
+             if (!workerScriptExecutionContext)
+                 return;
+ 
++            UserGestureIndicator userGestureIndicator(userGestureForwarder ? userGestureForwarder->userGestureToForward() : nullptr);
++            if (message.swiftEncoded) {
++                worker->dispatchEvent(MessageEvent::createWithWireData(message.message.releaseNonNull(), WTF::move(ports)));
++                return;
++            }
+             auto* globalObject = workerScriptExecutionContext->globalObject();
+             if (!globalObject)
+                 return;
+ 
+             auto& vm = globalObject->vm();
+             auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+-            UserGestureIndicator userGestureIndicator(userGestureForwarder ? userGestureForwarder->userGestureToForward() : nullptr);
+             auto event = MessageEvent::create(*globalObject, message.message.releaseNonNull(), { }, { }, { }, WTF::move(ports));
+             if (scope.exception()) [[unlikely]] {
+                 // Currently, we assume that the only way we can get here is if we have a termination.
+@@ -248,6 +252,13 @@ void WorkerMessagingProxy::postMessageToWorkerGlobalScope(MessageWithMessagePort
+ 
+     postTaskToWorkerGlobalScope([this, protectedThis = Ref { *this }, message = WTF::move(message), userGestureForwarder = WTF::move(userGestureForwarder)](auto& scriptContext) mutable {
+         auto& context = downcast<DedicatedWorkerGlobalScope>(scriptContext);
++        if (message.swiftEncoded) {
++            m_userGestureForwarder = WTF::move(userGestureForwarder);
++            auto ports = MessagePort::entanglePorts(scriptContext, WTF::move(message.transferredPorts));
++            context.dispatchEvent(MessageEvent::createWithWireData(message.message.releaseNonNull(), WTF::move(ports)));
++            m_userGestureForwarder = nullptr;
++            return;
++        }
+         auto* globalObject = context.globalObject();
+         if (!globalObject)
+             return;
+diff --git a/Source/WebCore/workers/WorkerOrWorkletGlobalScope.cpp b/Source/WebCore/workers/WorkerOrWorkletGlobalScope.cpp
+index c928161bd..a59fc2725 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletGlobalScope.cpp
++++ b/Source/WebCore/workers/WorkerOrWorkletGlobalScope.cpp
+@@ -44,7 +44,7 @@ namespace WebCore {
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(WorkerOrWorkletGlobalScope);
+ 
+-WorkerOrWorkletGlobalScope::WorkerOrWorkletGlobalScope(WorkerThreadType type, PAL::SessionID sessionID, Ref<JSC::VM>&& vm, ReferrerPolicy referrerPolicy, WorkerOrWorkletThread* thread, std::optional<uint64_t> noiseInjectionHashSalt, OptionSet<AdvancedPrivacyProtections> advancedPrivacyProtections, std::optional<ScriptExecutionContextIdentifier> contextIdentifier)
++WorkerOrWorkletGlobalScope::WorkerOrWorkletGlobalScope(WorkerThreadType type, PAL::SessionID sessionID, RefPtr<JSC::VM>&& vm, ReferrerPolicy referrerPolicy, WorkerOrWorkletThread* thread, std::optional<uint64_t> noiseInjectionHashSalt, OptionSet<AdvancedPrivacyProtections> advancedPrivacyProtections, std::optional<ScriptExecutionContextIdentifier> contextIdentifier)
+     : ScriptExecutionContext(Type::WorkerOrWorkletGlobalScope, contextIdentifier)
+     , m_contextThreadUID(Thread::currentSingleton().uid())
+     , m_script(makeUnique<WorkerOrWorkletScriptController>(type, WTF::move(vm), this))
+@@ -95,7 +95,7 @@ JSC::VM& WorkerOrWorkletGlobalScope::vm()
+ 
+ JSC::VM* WorkerOrWorkletGlobalScope::vmIfExists() const
+ {
+-    return script() ? &script()->vm() : nullptr;
++    return script() ? script()->vmIfExists() : nullptr;
+ }
+ 
+ void WorkerOrWorkletGlobalScope::disableEval(const String& errorMessage)
+diff --git a/Source/WebCore/workers/WorkerOrWorkletGlobalScope.h b/Source/WebCore/workers/WorkerOrWorkletGlobalScope.h
+index 26186d4f4..b05723e78 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletGlobalScope.h
++++ b/Source/WebCore/workers/WorkerOrWorkletGlobalScope.h
+@@ -91,7 +91,7 @@ public:
+     OptionSet<AdvancedPrivacyProtections> advancedPrivacyProtections() const final { return m_advancedPrivacyProtections; }
+ 
+ protected:
+-    WorkerOrWorkletGlobalScope(WorkerThreadType, PAL::SessionID, Ref<JSC::VM>&&, ReferrerPolicy, WorkerOrWorkletThread*, std::optional<uint64_t>, OptionSet<AdvancedPrivacyProtections>, std::optional<ScriptExecutionContextIdentifier> = std::nullopt);
++    WorkerOrWorkletGlobalScope(WorkerThreadType, PAL::SessionID, RefPtr<JSC::VM>&&, ReferrerPolicy, WorkerOrWorkletThread*, std::optional<uint64_t>, OptionSet<AdvancedPrivacyProtections>, std::optional<ScriptExecutionContextIdentifier> = std::nullopt);
+ 
+     void applyContentSecurityPolicyResponseHeaders(const ContentSecurityPolicyResponseHeaders&);
+ 
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+index c28f8251d..c4b8f4996 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.cpp
+@@ -80,25 +80,45 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(WorkerOrWorkletScriptController);
+ 
+ using namespace JSC;
+ 
+-WorkerOrWorkletScriptController::WorkerOrWorkletScriptController(WorkerThreadType type, Ref<VM>&& vm, WorkerOrWorkletGlobalScope* globalScope)
+-    : m_vm(WTF::move(vm))
++WorkerOrWorkletScriptController::WorkerOrWorkletScriptController(WorkerThreadType type, RefPtr<VM>&& vm, WorkerOrWorkletGlobalScope* globalScope)
++    : m_workerType(type)
++    , m_vm(WTF::move(vm))
+     , m_globalScope(globalScope)
+-    , m_globalScopeWrapper(*m_vm)
+ {
+-    if (!isMainThread() || m_vm != commonVMOrNull()) {
+-        m_vm->heap.acquireAccess(); // It's not clear that we have good discipline for heap access, so turn it on permanently.
+-        {
+-            JSLockHolder lock(m_vm.get());
+-            m_vm->ensureTerminationException();
+-            m_vm->forbidExecutionOnTermination();
+-        }
++    if (m_vm)
++        configureVM(*m_vm);
++}
++
++JSC::VM& WorkerOrWorkletScriptController::createVM()
++{
++    ASSERT(m_globalScope->isContextThread());
++    Ref vm = isMainThread() && m_workerType != WorkerThreadType::Worklet ? Ref { commonVM() }
++        : VM::create(m_workerType == WorkerThreadType::Worklet ? HeapType::Small : HeapType::Medium);
++    configureVM(vm);
++    Locker locker { m_scheduledTerminationLock };
++    m_vm = vm.ptr();
++    if (m_isTerminatingExecution && (!isMainThread() || vm.ptr() != commonVMOrNull()))
++        vm->notifyNeedTermination();
++    return *m_vm;
++}
+ 
+-        JSVMClientData::initNormalWorld(m_vm.get(), type);
++void WorkerOrWorkletScriptController::configureVM(JSC::VM& vm)
++{
++    if (isMainThread() && &vm == commonVMOrNull())
++        return;
++    vm.heap.acquireAccess();
++    {
++        JSLockHolder lock(vm);
++        vm.ensureTerminationException();
++        vm.forbidExecutionOnTermination();
+     }
++    JSVMClientData::initNormalWorld(&vm, m_workerType);
+ }
+ 
+ WorkerOrWorkletScriptController::~WorkerOrWorkletScriptController()
+ {
++    if (!m_vm)
++        return;
+     JSLockHolder lock(vm());
+     if (m_globalScopeWrapper) {
+         m_globalScopeWrapper->clearDOMGuardedObjects();
+@@ -126,13 +146,15 @@ void WorkerOrWorkletScriptController::detachDebugger(JSC::Debugger* debugger)
+ void WorkerOrWorkletScriptController::forbidExecution()
+ {
+     ASSERT(m_globalScope->isContextThread());
+-    m_vm->setExecutionForbidden();
++    m_executionForbidden = true;
++    if (m_vm)
++        m_vm->setExecutionForbidden();
+ }
+ 
+ bool WorkerOrWorkletScriptController::isExecutionForbidden() const
+ {
+     ASSERT(m_globalScope->isContextThread());
+-    return m_vm->executionForbidden();
++    return m_executionForbidden || (m_vm && m_vm->executionForbidden());
+ }
+ 
+ void WorkerOrWorkletScriptController::scheduleExecutionTermination()
+@@ -146,9 +168,9 @@ void WorkerOrWorkletScriptController::scheduleExecutionTermination()
+             return;
+ 
+         m_isTerminatingExecution = true;
++        if (m_vm && m_vm != commonVMOrNull())
++            m_vm->notifyNeedTermination();
+     }
+-    if (m_vm != commonVMOrNull())
+-        m_vm->notifyNeedTermination();
+ }
+ 
+ bool WorkerOrWorkletScriptController::isTerminatingExecution() const
+@@ -204,7 +226,9 @@ void WorkerOrWorkletScriptController::setException(JSC::Exception* exception)
+ 
+ void WorkerOrWorkletScriptController::disableEval(const String& errorMessage)
+ {
+-    initScriptIfNeeded();
++    m_evalError = errorMessage;
++    if (!m_globalScopeWrapper)
++        return;
+     JSLockHolder lock { vm() };
+ 
+     m_globalScopeWrapper->setEvalEnabled(false, errorMessage);
+@@ -212,7 +236,9 @@ void WorkerOrWorkletScriptController::disableEval(const String& errorMessage)
+ 
+ void WorkerOrWorkletScriptController::disableWebAssembly(const String& errorMessage)
+ {
+-    initScriptIfNeeded();
++    m_webAssemblyError = errorMessage;
++    if (!m_globalScopeWrapper)
++        return;
+     JSLockHolder lock { vm() };
+ 
+     m_globalScopeWrapper->setWebAssemblyEnabled(false, errorMessage);
+@@ -220,7 +246,9 @@ void WorkerOrWorkletScriptController::disableWebAssembly(const String& errorMess
+ 
+ void WorkerOrWorkletScriptController::setTrustedTypesEnforcement(JSC::TrustedTypesEnforcement enforcement)
+ {
+-    initScriptIfNeeded();
++    m_trustedTypes = enforcement;
++    if (!m_globalScopeWrapper)
++        return;
+     JSLockHolder lock { vm() };
+ 
+     m_globalScopeWrapper->setTrustedTypesEnforcement(enforcement);
+@@ -231,15 +259,14 @@ void WorkerOrWorkletScriptController::evaluate(const ScriptSourceCode& sourceCod
+     if (isExecutionForbidden())
+         return;
+ 
+-    VM& vm = this->vm();
+     NakedPtr<JSC::Exception> uncaughtException;
+     evaluate(sourceCode, uncaughtException, returnedExceptionMessage);
+-    if ((uncaughtException && vm.isTerminationException(uncaughtException)) || isTerminatingExecution()) {
++    if ((uncaughtException && vm().isTerminationException(uncaughtException)) || isTerminatingExecution()) {
+         forbidExecution();
+         return;
+     }
+     if (uncaughtException) {
+-        JSLockHolder lock(vm);
++        JSLockHolder lock(vm());
+         reportException(m_globalScopeWrapper.get(), uncaughtException);
+     }
+ }
+@@ -500,12 +527,6 @@ void WorkerOrWorkletScriptController::linkAndEvaluateModule(WorkerScriptFetcher&
+     if (isExecutionForbidden())
+         return;
+ 
+-    initScriptIfNeeded();
+-
+-    auto& globalObject = *m_globalScopeWrapper.get();
+-    VM& vm = globalObject.vm();
+-    JSLockHolder lock { vm };
+-
+ #if PLATFORM(MAC)
+     if (usesJavaSwiftCore()) {
+         auto message = evaluateJavaSwiftCoreModule(sourceCode.url().string(), &sourceCode);
+@@ -523,6 +544,13 @@ void WorkerOrWorkletScriptController::linkAndEvaluateModule(WorkerScriptFetcher&
+         return;
+     }
+ #endif
++
++    initScriptIfNeeded();
++
++    auto& globalObject = *m_globalScopeWrapper.get();
++    VM& vm = globalObject.vm();
++    JSLockHolder lock { vm };
++
+     NakedPtr<JSC::Exception> returnedException;
+     JSC::JSPromise* promise = JSExecState::linkAndEvaluateModule(globalObject, Identifier::fromUid(vm, protect(scriptFetcher.moduleKey()).get()), nullptr, returnedException);
+     if ((returnedException && vm.isTerminationException(returnedException)) || isTerminatingExecution()) {
+@@ -780,6 +808,12 @@ void WorkerOrWorkletScriptController::initScriptWithSubclass()
+     ASSERT(asObject(m_globalScopeWrapper->getPrototypeDirect())->realmMayBeNull() == m_globalScopeWrapper);
+ 
+     m_consoleClient = makeUnique<WorkerConsoleClient>(*globalScope);
++    if (!m_evalError.isNull())
++        m_globalScopeWrapper->setEvalEnabled(false, m_evalError);
++    if (!m_webAssemblyError.isNull())
++        m_globalScopeWrapper->setWebAssemblyEnabled(false, m_webAssemblyError);
++    if (m_trustedTypes)
++        m_globalScopeWrapper->setTrustedTypesEnforcement(*m_trustedTypes);
+     m_globalScopeWrapper->setConsoleClient(*m_consoleClient);
+     // Worklet global scopes previously routed microtasks to the VM's default queue
+     // We preserve this behavior because AudioWorkletGlobalScope relies on DrainMicrotaskDelayScope to batch
+@@ -795,8 +829,7 @@ void WorkerOrWorkletScriptController::initScriptWithSubclass()
+ 
+ void WorkerOrWorkletScriptController::initScript()
+ {
+-    ASSERT(m_vm.get());
+-    JSC::DeferTermination deferTermination(*m_vm.get());
++    JSC::DeferTermination deferTermination(vm());
+ 
+     if (is<DedicatedWorkerGlobalScope>(m_globalScope)) {
+         initScriptWithSubclass<JSDedicatedWorkerGlobalScopePrototype, JSDedicatedWorkerGlobalScope, DedicatedWorkerGlobalScope>();
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.h b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+index 16b8883b7..90c85100c 100644
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.h
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+@@ -70,7 +70,7 @@ class WorkerOrWorkletScriptController final : public CanMakeCheckedPtr<WorkerOrW
+     WTF_MAKE_NONCOPYABLE(WorkerOrWorkletScriptController);
+     WTF_OVERRIDE_DELETE_FOR_CHECKED_PTR(WorkerOrWorkletScriptController);
+ public:
+-    WorkerOrWorkletScriptController(WorkerThreadType, Ref<JSC::VM>&&, WorkerOrWorkletGlobalScope*);
++    WorkerOrWorkletScriptController(WorkerThreadType, RefPtr<JSC::VM>&&, WorkerOrWorkletGlobalScope*);
+     ~WorkerOrWorkletScriptController();
+ 
+     void releaseHeapAccess();
+@@ -101,7 +101,8 @@ public:
+     WEBCORE_EXPORT void NODELETE forbidExecution();
+     bool NODELETE isExecutionForbidden() const;
+ 
+-    JSC::VM& vm() { return *m_vm; }
++    JSC::VM& vm() { return m_vm ? *m_vm : createVM(); }
++    JSC::VM* vmIfExists() const { return m_vm.get(); }
+ 
+     void setException(JSC::Exception*);
+ 
+@@ -146,6 +147,13 @@ private:
+     String evaluateJavaSwiftCoreModule(const String& key, const ScriptSourceCode*);
+     RetainPtr<WebJavaSwiftCoreDocumentRealm> m_javaSwiftCoreRealm;
+ #endif
++    WEBCORE_EXPORT JSC::VM& createVM();
++    void configureVM(JSC::VM&);
++    const WorkerThreadType m_workerType;
++    bool m_executionForbidden { false };
++    String m_evalError;
++    String m_webAssemblyError;
++    std::optional<JSC::TrustedTypesEnforcement> m_trustedTypes;
+     RefPtr<JSC::VM> m_vm;
+     WeakPtr<WorkerOrWorkletGlobalScope> m_globalScope;
+     JSC::Strong<JSDOMGlobalObject> m_globalScopeWrapper;
+diff --git a/Source/WebCore/workers/WorkerRunLoop.cpp b/Source/WebCore/workers/WorkerRunLoop.cpp
+index 2b85941f2..952ac7796 100644
+--- a/Source/WebCore/workers/WorkerRunLoop.cpp
++++ b/Source/WebCore/workers/WorkerRunLoop.cpp
+@@ -286,7 +286,10 @@ WorkerDedicatedRunLoop::RunInModeResult WorkerDedicatedRunLoop::runInMode(Worker
+ #if USE(CF)
+     CFAbsoluteTime nextCFRunLoopTimerFireDate = CFRunLoopGetNextTimerFireDate(RetainPtr { CFRunLoopGetCurrent() }.get(), kCFRunLoopDefaultMode);
+     double timeUntilNextCFRunLoopTimerInSeconds = nextCFRunLoopTimerFireDate - CFAbsoluteTimeGetCurrent();
+-    timeoutDelay = std::max(0_s, Seconds(timeUntilNextCFRunLoopTimerInSeconds));
++    // A worker without a JS VM can have no CF timers. CF reports zero in
++    // that case. Wait on the message queue so a newly posted task wakes us,
++    // and periodically give CF sources a chance to run while the queue is idle.
++    timeoutDelay = nextCFRunLoopTimerFireDate ? std::max(0_s, Seconds(timeUntilNextCFRunLoopTimerInSeconds)) : 1_s;
+ #endif
+ 
+     CheckedPtr script = context->script();
+@@ -294,7 +297,7 @@ WorkerDedicatedRunLoop::RunInModeResult WorkerDedicatedRunLoop::runInMode(Worker
+ #if OS(WINDOWS)
+     RunLoop::cycle();
+ 
+-    if (script) {
++    if (script && script->vmIfExists()) {
+         JSC::VM& vm = script->vm();
+         timeoutDelay = vm.deferredWorkTimer->timeUntilFire().value_or(Seconds::infinity());
+     }
+@@ -303,7 +306,7 @@ WorkerDedicatedRunLoop::RunInModeResult WorkerDedicatedRunLoop::runInMode(Worker
+     if (predicate.isDefaultMode() && m_sharedTimer->isActive())
+         timeoutDelay = std::min(timeoutDelay, m_sharedTimer->fireTimeDelay());
+ 
+-    if (script) {
++    if (script && script->vmIfExists()) {
+         script->releaseHeapAccess();
+         script->addTimerSetNotification(timerAddedTask);
+ 
+@@ -316,7 +319,7 @@ WorkerDedicatedRunLoop::RunInModeResult WorkerDedicatedRunLoop::runInMode(Worker
+     }
+     MessageQueueWaitResult result;
+     auto task = m_messageQueue.waitForMessageFilteredWithTimeout(result, predicate, timeoutDelay);
+-    if (script) {
++    if (script && script->vmIfExists()) {
+         script->acquireHeapAccess();
+         script->removeTimerSetNotification(timerAddedTask);
+ 
+@@ -354,7 +357,9 @@ WorkerDedicatedRunLoop::RunInModeResult WorkerDedicatedRunLoop::runInMode(Worker
+ 
+ #if USE(CF)
+     if (result != MessageQueueTerminated) {
+-        if (nextCFRunLoopTimerFireDate <= CFAbsoluteTimeGetCurrent()) {
++        if (!nextCFRunLoopTimerFireDate)
++            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, /*returnAfterSourceHandled*/ true);
++        else if (nextCFRunLoopTimerFireDate <= CFAbsoluteTimeGetCurrent()) {
+             runInModeResult.firedRunLoopTimer = true;
+ 
+             runInModeResult.activeRunLoopTimersBeforeFiring = RunLoop::currentSingleton().listActiveTimersForLogging();
+@@ -423,6 +428,10 @@ void WorkerDedicatedRunLoop::Task::performTask(WorkerOrWorkletGlobalScope* conte
+     if (m_task.isCleanupTask())
+         m_task.performTask(*context);
+     else if (!context->isClosing() && context->script() && !context->script()->isTerminatingExecution()) {
++        if (!context->vmIfExists()) {
++            m_task.performTask(*context);
++            return;
++        }
+         JSC::VM& vm = context->script()->vm();
+         auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+         m_task.performTask(*context);
+diff --git a/Source/WebCore/workers/service/ExtendableEvent.cpp b/Source/WebCore/workers/service/ExtendableEvent.cpp
+index b5424b1da..82c90d1bd 100644
+--- a/Source/WebCore/workers/service/ExtendableEvent.cpp
++++ b/Source/WebCore/workers/service/ExtendableEvent.cpp
+@@ -71,24 +71,8 @@ void ExtendableEvent::addExtendLifetimePromise(Ref<DOMPromise>&& promise)
+         if (!context)
+             return;
+         protect(context->eventLoop())->queueMicrotask(context->vm(), [this, protectedThis = WTF::move(protectedThis), weakContext = WeakPtr { *context }]() mutable {
+-            --m_pendingPromiseCount;
+-
+-            // FIXME: Let registration be the context object's relevant global object's associated service worker's containing service worker registration.
+-            // FIXME: If registration's uninstalling flag is set, invoke Try Clear Registration with registration.
+-            // FIXME: If registration is not null, invoke Try Activate with registration.
+-
+-            RefPtr context = weakContext.get();
+-            if (!context)
+-                return;
+-            context->postTask([this, protectedThis = WTF::move(protectedThis)] (ScriptExecutionContext&) mutable {
+-                if (m_pendingPromiseCount)
+-                    return;
+-
+-                m_isWaiting = false;
+-                auto settledPromises = WTF::move(m_extendLifetimePromises);
+-                if (auto handler = WTF::move(m_whenAllExtendLifetimePromisesAreSettledHandler))
+-                    handler(WTF::move(settledPromises));
+-            });
++            if (RefPtr context = weakContext.get())
++                finishLifetimePromise(*context);
+         });
+     });
+ 
+@@ -96,6 +80,34 @@ void ExtendableEvent::addExtendLifetimePromise(Ref<DOMPromise>&& promise)
+     ++m_pendingPromiseCount;
+ }
+ 
++ExceptionOr<void> ExtendableEvent::beginNativeLifetimePromise()
++{
++    if (!isTrusted() || (!m_pendingPromiseCount && !isBeingDispatched()))
++        return Exception { ExceptionCode::InvalidStateError };
++    ++m_pendingPromiseCount;
++    return { };
++}
++
++void ExtendableEvent::settleNativeLifetimePromise(ScriptExecutionContext& context, bool fulfilled)
++{
++    m_nativeLifetimePromiseRejected |= !fulfilled;
++    finishLifetimePromise(context);
++}
++
++void ExtendableEvent::finishLifetimePromise(ScriptExecutionContext& context)
++{
++    ASSERT(m_pendingPromiseCount);
++    --m_pendingPromiseCount;
++    context.postTask([protectedThis = Ref { *this }] (ScriptExecutionContext&) mutable {
++        if (protectedThis->m_pendingPromiseCount)
++            return;
++        protectedThis->m_isWaiting = false;
++        auto promises = WTF::move(protectedThis->m_extendLifetimePromises);
++        if (auto handler = WTF::move(protectedThis->m_whenAllExtendLifetimePromisesAreSettledHandler))
++            handler(WTF::move(promises));
++    });
++}
++
+ void ExtendableEvent::whenAllExtendLifetimePromisesAreSettled(Function<void(HashSet<Ref<DOMPromise>>&&)>&& handler)
+ {
+     ASSERT_WITH_MESSAGE(target(), "Event has not been dispatched yet");
+diff --git a/Source/WebCore/workers/service/ExtendableEvent.h b/Source/WebCore/workers/service/ExtendableEvent.h
+index cbffa42ce..38a6beb85 100644
+--- a/Source/WebCore/workers/service/ExtendableEvent.h
++++ b/Source/WebCore/workers/service/ExtendableEvent.h
+@@ -46,6 +46,9 @@ public:
+     ~ExtendableEvent();
+ 
+     ExceptionOr<void> waitUntil(Ref<DOMPromise>&&);
++    ExceptionOr<void> beginNativeLifetimePromise();
++    void settleNativeLifetimePromise(ScriptExecutionContext&, bool fulfilled);
++    bool nativeLifetimePromiseRejected() const { return m_nativeLifetimePromiseRejected; }
+     unsigned pendingPromiseCount() const { return m_pendingPromiseCount; }
+ 
+     WEBCORE_EXPORT void whenAllExtendLifetimePromisesAreSettled(Function<void(HashSet<Ref<DOMPromise>>&&)>&&);
+@@ -60,6 +63,8 @@ protected:
+     bool isWaiting() const { return m_isWaiting; }
+ 
+ private:
++    void finishLifetimePromise(ScriptExecutionContext&);
++    bool m_nativeLifetimePromiseRejected { false };
+     unsigned m_pendingPromiseCount { 0 };
+     HashSet<Ref<DOMPromise>> m_extendLifetimePromises;
+     bool m_isWaiting { true };
+diff --git a/Source/WebCore/workers/service/ExtendableMessageEvent.cpp b/Source/WebCore/workers/service/ExtendableMessageEvent.cpp
+index a71cd2c9c..024c593cd 100644
+--- a/Source/WebCore/workers/service/ExtendableMessageEvent.cpp
++++ b/Source/WebCore/workers/service/ExtendableMessageEvent.cpp
+@@ -74,6 +74,20 @@ auto ExtendableMessageEvent::create(JSC::JSGlobalObject& globalObject, Vector<Re
+     return { WTF::move(event), WTF::move(strongWrapper) };
+ }
+ 
++Ref<ExtendableMessageEvent> ExtendableMessageEvent::createWithWireData(Vector<Ref<MessagePort>>&& ports, Ref<SerializedScriptValue>&& wire, Ref<SecurityOrigin>&& origin, std::optional<ExtendableMessageEventSource>&& source)
++{
++    Ref event = adoptRef(*new ExtendableMessageEvent(eventNames().messageEvent, WTF::move(origin), { }, WTF::move(source), WTF::move(ports)));
++    event->m_wireData = WTF::move(wire);
++    return event;
++}
++
++JSC::JSValue ExtendableMessageEvent::dataForBindings(JSC::JSGlobalObject& global)
++{
++    if (m_wireData)
++        return m_wireData->deserialize(global, &global, m_ports);
++    return m_data.getValue(JSC::jsNull());
++}
++
+ ExtendableMessageEvent::ExtendableMessageEvent(const AtomString& type, const Init& init, IsTrusted isTrusted)
+     : ExtendableEvent(EventInterfaceType::ExtendableMessageEvent, type, init, isTrusted)
+     , m_origin(init.origin)
+diff --git a/Source/WebCore/workers/service/ExtendableMessageEvent.h b/Source/WebCore/workers/service/ExtendableMessageEvent.h
+index 55c43c387..096e64c42 100644
+--- a/Source/WebCore/workers/service/ExtendableMessageEvent.h
++++ b/Source/WebCore/workers/service/ExtendableMessageEvent.h
+@@ -67,6 +67,9 @@ public:
+ 
+     ~ExtendableMessageEvent();
+ 
++    static Ref<ExtendableMessageEvent> createWithWireData(Vector<Ref<MessagePort>>&&, Ref<SerializedScriptValue>&&, Ref<SecurityOrigin>&&, std::optional<ExtendableMessageEventSource>&&);
++    SerializedScriptValue* wireData() const { return m_wireData.get(); }
++    JSC::JSValue dataForBindings(JSC::JSGlobalObject&);
+     JSValueInWrappedObject& data() LIFETIME_BOUND { return m_data; }
+     JSValueInWrappedObject& cachedPorts() LIFETIME_BOUND { return m_cachedPorts; }
+ 
+@@ -80,6 +83,7 @@ private:
+     ExtendableMessageEvent(const AtomString&, const Init&, IsTrusted);
+     ExtendableMessageEvent(const AtomString&, Ref<SecurityOrigin>&&, const String& lastEventId, std::optional<ExtendableMessageEventSource>&&, Vector<Ref<MessagePort>>&&);
+ 
++    RefPtr<SerializedScriptValue> m_wireData;
+     JSValueInWrappedObject m_data;
+     const Variant<String, Ref<SecurityOrigin>> m_origin;
+     String m_lastEventId;
+diff --git a/Source/WebCore/workers/service/ExtendableMessageEvent.idl b/Source/WebCore/workers/service/ExtendableMessageEvent.idl
+index 7ae2cfd59..310d7bf22 100644
+--- a/Source/WebCore/workers/service/ExtendableMessageEvent.idl
++++ b/Source/WebCore/workers/service/ExtendableMessageEvent.idl
+@@ -30,7 +30,7 @@
+ ] interface ExtendableMessageEvent : ExtendableEvent {
+     [Custom] constructor([AtomString] DOMString type, optional ExtendableMessageEventInit eventInitDict = {});
+ 
+-    readonly attribute any data;
++    [CallWith=CurrentGlobalObject, CachedAttribute, ImplementedAs=dataForBindings] readonly attribute any data;
+     readonly attribute USVString origin;
+     readonly attribute DOMString lastEventId;
+     [SameObject] readonly attribute (ServiceWorkerClient or ServiceWorker or MessagePort)? source;
+diff --git a/Source/WebCore/workers/service/FetchEvent.cpp b/Source/WebCore/workers/service/FetchEvent.cpp
+index 6cf7ee554..373137027 100644
+--- a/Source/WebCore/workers/service/FetchEvent.cpp
++++ b/Source/WebCore/workers/service/FetchEvent.cpp
+@@ -66,15 +66,61 @@ static inline Ref<DOMPromise> retrieveHandledPromise(JSC::JSGlobalObject& global
+     return DOMPromise::create(jsDOMGlobalObject, *downcast<JSC::JSPromise>(deferredPromise->promise()));
+ }
+ 
+-FetchEvent::FetchEvent(JSC::JSGlobalObject& globalObject, const AtomString& type, Init&& initializer, IsTrusted isTrusted)
++FetchEvent::FetchEvent(JSC::JSGlobalObject* globalObject, const AtomString& type, Init&& initializer, IsTrusted isTrusted)
+     : ExtendableEvent(EventInterfaceType::FetchEvent, type, initializer, isTrusted)
+     , m_request(WTF::move(initializer.request))
+     , m_clientId(WTF::move(initializer.clientId))
+     , m_resultingClientId(WTF::move(initializer.resultingClientId))
+-    , m_handled(retrieveHandledPromise(globalObject, WTF::move(initializer.handled)))
++    , m_handled(globalObject ? RefPtr { retrieveHandledPromise(*globalObject, WTF::move(initializer.handled)) } : nullptr)
+ {
+ }
+ 
++DOMPromise& FetchEvent::handled(JSC::JSGlobalObject& global)
++{
++    if (!m_handled) {
++        auto& domGlobal = downcast<JSDOMGlobalObject>(global);
++        m_nativeHandledPromise = DeferredPromise::create(domGlobal);
++        m_handled = DOMPromise::create(domGlobal, *downcast<JSC::JSPromise>(m_nativeHandledPromise->promise()));
++        if (m_nativeHandledResult)
++            settleNativeHandled(*m_nativeHandledResult);
++    }
++    return *m_handled;
++}
++
++void FetchEvent::settleNativeHandled(bool success)
++{
++    m_nativeHandledResult = success;
++    if (auto deferred = std::exchange(m_nativeHandledPromise, nullptr)) {
++        if (success)
++            deferred->resolve();
++        else
++            deferred->reject(Exception { ExceptionCode::NetworkError });
++    }
++}
++
++ExceptionOr<void> FetchEvent::beginNativeResponse()
++{
++    if (!isBeingDispatched() || m_respondWithEntered)
++        return Exception { ExceptionCode::InvalidStateError };
++    auto result = beginNativeLifetimePromise();
++    if (result.hasException())
++        return result;
++    stopPropagation();
++    stopImmediatePropagation();
++    m_respondWithEntered = true;
++    m_waitToRespond = true;
++    return { };
++}
++
++void FetchEvent::finishNativeResponse(RefPtr<FetchResponse>&& response, const String& failure)
++{
++    if (!response || response->isDisturbedOrLocked()) {
++        respondWithError(createResponseError(m_request->url(), failure.isEmpty() ? "Invalid or disturbed Response"_s : failure, ResourceError::IsSanitized::Yes));
++        return;
++    }
++    processResponse(response.releaseNonNull());
++}
++
+ FetchEvent::~FetchEvent()
+ {
+     if (auto callback = WTF::move(m_onResponse)) {
+diff --git a/Source/WebCore/workers/service/FetchEvent.h b/Source/WebCore/workers/service/FetchEvent.h
+index 3c9f1bfec..7533c93f9 100644
+--- a/Source/WebCore/workers/service/FetchEvent.h
++++ b/Source/WebCore/workers/service/FetchEvent.h
+@@ -58,8 +58,15 @@ public:
+ 
+     static Ref<FetchEvent> create(JSC::JSGlobalObject& globalObject, const AtomString& type, Init&& initializer, IsTrusted isTrusted = IsTrusted::No)
+     {
+-        return adoptRef(*new FetchEvent(globalObject, type, WTF::move(initializer), isTrusted));
++        return adoptRef(*new FetchEvent(&globalObject, type, WTF::move(initializer), isTrusted));
+     }
++    static Ref<FetchEvent> createForNativeDispatch(const AtomString& type, Init&& initializer)
++    {
++        return adoptRef(*new FetchEvent(nullptr, type, WTF::move(initializer), IsTrusted::Yes));
++    }
++    ExceptionOr<void> beginNativeResponse();
++    void finishNativeResponse(RefPtr<FetchResponse>&&, const String& failure);
++    void settleNativeHandled(bool success);
+     ~FetchEvent();
+ 
+     ExceptionOr<void> respondWith(Ref<DOMPromise>&&);
+@@ -70,7 +77,7 @@ public:
+     FetchRequest& request() { return m_request.get(); }
+     const String& clientId() const LIFETIME_BOUND { return m_clientId; }
+     const String& resultingClientId() const LIFETIME_BOUND { return m_resultingClientId; }
+-    DOMPromise& handled() const { return m_handled.get(); }
++    DOMPromise& handled(JSC::JSGlobalObject&);
+ 
+     bool respondWithEntered() const { return m_respondWithEntered; }
+ 
+@@ -84,7 +91,7 @@ public:
+     WEBCORE_EXPORT void navigationPreloadFailed(ResourceError&&);
+ 
+ private:
+-    WEBCORE_EXPORT FetchEvent(JSC::JSGlobalObject&, const AtomString&, Init&&, IsTrusted);
++    WEBCORE_EXPORT FetchEvent(JSC::JSGlobalObject*, const AtomString&, Init&&, IsTrusted);
+ 
+     void promiseIsSettled();
+     void processResponse(Expected<Ref<FetchResponse>, std::optional<ResourceError>>&&);
+@@ -98,7 +105,9 @@ private:
+     bool m_waitToRespond { false };
+     bool m_respondWithError { false };
+     RefPtr<DOMPromise> m_respondPromise;
+-    const Ref<DOMPromise> m_handled;
++    RefPtr<DOMPromise> m_handled;
++    RefPtr<DeferredPromise> m_nativeHandledPromise;
++    std::optional<bool> m_nativeHandledResult;
+ 
+     ResponseCallback m_onResponse;
+ 
+diff --git a/Source/WebCore/workers/service/FetchEvent.idl b/Source/WebCore/workers/service/FetchEvent.idl
+index 67c9d39c7..8a51f0f1a 100644
+--- a/Source/WebCore/workers/service/FetchEvent.idl
++++ b/Source/WebCore/workers/service/FetchEvent.idl
+@@ -35,7 +35,7 @@
+     [CallWith=CurrentScriptExecutionContext, EnabledBySetting=ServiceWorkerNavigationPreloadEnabled] readonly attribute Promise<any> preloadResponse;
+     readonly attribute DOMString clientId;
+     readonly attribute DOMString resultingClientId;
+-    readonly attribute Promise<undefined> handled;
++    [CallWith=CurrentGlobalObject] readonly attribute Promise<undefined> handled;
+ 
+     undefined respondWith(Promise<FetchResponse> r);
+ };
+diff --git a/Source/WebCore/workers/service/ServiceWorker.cpp b/Source/WebCore/workers/service/ServiceWorker.cpp
+index 88f7ba134..f74d19e03 100644
+--- a/Source/WebCore/workers/service/ServiceWorker.cpp
++++ b/Source/WebCore/workers/service/ServiceWorker.cpp
+@@ -116,6 +116,13 @@ ExceptionOr<void> ServiceWorker::postMessage(JSC::JSGlobalObject& globalObject,
+     if (messageData.hasException())
+         return messageData.releaseException();
+ 
++    return postSerializedMessage(messageData.releaseReturnValue(), WTF::move(ports), false);
++}
++
++ExceptionOr<void> ServiceWorker::postSerializedMessage(Ref<SerializedScriptValue>&& data, Vector<Ref<MessagePort>>&& ports, bool swiftEncoded)
++{
++    if (m_isStopped)
++        return Exception { ExceptionCode::InvalidStateError };
+     // Disentangle the port in preparation for sending it to the remote context.
+     auto portsOrException = MessagePort::disentanglePorts(WTF::move(ports));
+     if (portsOrException.hasException())
+@@ -129,7 +136,7 @@ ExceptionOr<void> ServiceWorker::postMessage(JSC::JSGlobalObject& globalObject,
+         return context->identifier();
+     }();
+ 
+-    MessageWithMessagePorts message { messageData.releaseReturnValue(), portsOrException.releaseReturnValue() };
++    MessageWithMessagePorts message { WTF::move(data), portsOrException.releaseReturnValue(), swiftEncoded };
+     protect(swConnection())->postMessageToServiceWorker(identifier(), WTF::move(message), sourceIdentifier);
+     return { };
+ }
+diff --git a/Source/WebCore/workers/service/ServiceWorker.h b/Source/WebCore/workers/service/ServiceWorker.h
+index bb9b52ce0..3d5246166 100644
+--- a/Source/WebCore/workers/service/ServiceWorker.h
++++ b/Source/WebCore/workers/service/ServiceWorker.h
+@@ -66,6 +66,7 @@ public:
+     
+     void updateState(State);
+ 
++    ExceptionOr<void> postSerializedMessage(Ref<SerializedScriptValue>&&, Vector<Ref<MessagePort>>&&, bool swiftEncoded);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, StructuredSerializeOptions&&);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, Vector<JSC::Strong<JSC::JSObject>>&&);
+ 
+diff --git a/Source/WebCore/workers/service/ServiceWorkerClient.cpp b/Source/WebCore/workers/service/ServiceWorkerClient.cpp
+index f292f6af5..3e481af59 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerClient.cpp
++++ b/Source/WebCore/workers/service/ServiceWorkerClient.cpp
+@@ -82,12 +82,17 @@ ExceptionOr<void> ServiceWorkerClient::postMessage(JSC::JSGlobalObject& globalOb
+     if (messageData.hasException())
+         return messageData.releaseException();
+ 
++    return postSerializedMessage(messageData.releaseReturnValue(), WTF::move(ports), false);
++}
++
++ExceptionOr<void> ServiceWorkerClient::postSerializedMessage(Ref<SerializedScriptValue>&& data, Vector<Ref<MessagePort>>&& ports, bool swiftEncoded)
++{
+     // Disentangle the port in preparation for sending it to the remote context.
+     auto portsOrException = MessagePort::disentanglePorts(WTF::move(ports));
+     if (portsOrException.hasException())
+         return portsOrException.releaseException();
+ 
+-    MessageWithMessagePorts message = { messageData.releaseReturnValue(), portsOrException.releaseReturnValue() };
++    MessageWithMessagePorts message = { WTF::move(data), portsOrException.releaseReturnValue(), swiftEncoded };
+     Ref context = downcast<ServiceWorkerGlobalScope>(*scriptExecutionContext());
+     auto sourceIdentifier = context->thread()->identifier();
+     callOnMainThread([message = WTF::move(message), destinationIdentifier = identifier(), sourceIdentifier, sourceOrigin = context->securityOrigin()->data().isolatedCopy()] {
+diff --git a/Source/WebCore/workers/service/ServiceWorkerClient.h b/Source/WebCore/workers/service/ServiceWorkerClient.h
+index 6076d4cb0..e157dfa33 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerClient.h
++++ b/Source/WebCore/workers/service/ServiceWorkerClient.h
+@@ -66,6 +66,7 @@ public:
+ 
+     Identifier identifier() const { return m_data.identifier; }
+ 
++    ExceptionOr<void> postSerializedMessage(Ref<SerializedScriptValue>&&, Vector<Ref<MessagePort>>&&, bool swiftEncoded);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, StructuredSerializeOptions&&);
+     ExceptionOr<void> postMessage(JSC::JSGlobalObject&, JSC::JSValue message, Vector<JSC::Strong<JSC::JSObject>>&&);
+ 
+diff --git a/Source/WebCore/workers/service/ServiceWorkerClients.cpp b/Source/WebCore/workers/service/ServiceWorkerClients.cpp
+index 31a452baa..28934d2cb 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerClients.cpp
++++ b/Source/WebCore/workers/service/ServiceWorkerClients.cpp
+@@ -149,16 +149,24 @@ void ServiceWorkerClients::openWindow(ScriptExecutionContext& context, const Str
+ 
+ void ServiceWorkerClients::claim(ScriptExecutionContext& context, Ref<DeferredPromise>&& promise)
+ {
++    claim(context, [promise = WTF::move(promise)](ExceptionOr<void>&& result) mutable {
++        DOMPromiseDeferred<void> deferred { WTF::move(promise) };
++        deferred.settle(WTF::move(result));
++    });
++}
++
++void ServiceWorkerClients::claim(ScriptExecutionContext& context, Function<void(ExceptionOr<void>&&)>&& callback)
++{
++    auto token = PromiseIdentifier::generate();
++    m_pendingClaims.add(token, WTF::move(callback));
+     auto serviceWorkerIdentifier = downcast<ServiceWorkerGlobalScope>(context).thread()->identifier();
+ 
+-    callOnMainThread([promiseIdentifier = addPendingPromise(WTF::move(promise)), serviceWorkerIdentifier] () mutable {
++    callOnMainThread([promiseIdentifier = token, serviceWorkerIdentifier] () mutable {
+         Ref connection = *SWContextManager::singleton().connection();
+         connection->claim(serviceWorkerIdentifier, [promiseIdentifier, serviceWorkerIdentifier](ExceptionOr<void>&& result) mutable {
+             SWContextManager::singleton().postTaskToServiceWorker(serviceWorkerIdentifier, [promiseIdentifier, result = crossThreadCopy(WTF::move(result))](auto& scope) mutable {
+-                if (auto promise = scope.clients().takePendingPromise(promiseIdentifier)) {
+-                    DOMPromiseDeferred<void> pendingPromise { promise.releaseNonNull() };
+-                    pendingPromise.settle(WTF::move(result));
+-                }
++                if (auto callback = scope.clients().m_pendingClaims.take(promiseIdentifier))
++                    callback(WTF::move(result));
+             });
+         });
+     });
+diff --git a/Source/WebCore/workers/service/ServiceWorkerClients.h b/Source/WebCore/workers/service/ServiceWorkerClients.h
+index 093b7c54d..df1447ea9 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerClients.h
++++ b/Source/WebCore/workers/service/ServiceWorkerClients.h
+@@ -52,6 +52,7 @@ public:
+     void matchAll(ScriptExecutionContext&, const ClientQueryOptions&, Ref<DeferredPromise>&&);
+     void openWindow(ScriptExecutionContext&, const String& url, Ref<DeferredPromise>&&);
+     void claim(ScriptExecutionContext&, Ref<DeferredPromise>&&);
++    void claim(ScriptExecutionContext&, Function<void(ExceptionOr<void>&&)>&&);
+ 
+     enum PromiseIdentifierType { };
+     using PromiseIdentifier = AtomicObjectIdentifier<PromiseIdentifierType>;
+@@ -62,6 +63,7 @@ public:
+ private:
+     ServiceWorkerClients() = default;
+ 
++    HashMap<PromiseIdentifier, Function<void(ExceptionOr<void>&&)>> m_pendingClaims;
+     HashMap<PromiseIdentifier, Ref<DeferredPromise>> m_pendingPromises;
+ };
+ 
+diff --git a/Source/WebCore/workers/service/ServiceWorkerContainer.cpp b/Source/WebCore/workers/service/ServiceWorkerContainer.cpp
+index ba18df2c7..77a6378f8 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerContainer.cpp
++++ b/Source/WebCore/workers/service/ServiceWorkerContainer.cpp
+@@ -140,23 +140,35 @@ auto ServiceWorkerContainer::ready() -> ReadyPromise&
+     if (!m_readyPromise) {
+         m_readyPromise = makeUnique<ReadyPromise>();
+ 
+-        if (m_isStopped)
+-            return *m_readyPromise;
+-
+-        Ref context = *scriptExecutionContext();
+-        protect(ensureSWClientConnection())->whenRegistrationReady(context->topOrigin().data(), context->url(), [this, protectedThis = Ref { *this }](ServiceWorkerRegistrationData&& registrationData) mutable {
+-            queueTaskKeepingObjectAlive(*this, TaskSource::DOMManipulation, [registrationData = WTF::move(registrationData)](ServiceWorkerContainer& container) mutable {
+-                RefPtr context = container.scriptExecutionContext();
+-                if (!context || !container.m_readyPromise)
+-                    return;
+-                Ref registration = ServiceWorkerRegistration::getOrCreate(*context, container, WTF::move(registrationData));
+-                container.m_readyPromise->resolve(WTF::move(registration));
+-            });
++        whenReady([weak = WeakPtr { *this }](Ref<ServiceWorkerRegistration>&& registration) {
++            if (RefPtr container = weak.get(); container && container->m_readyPromise)
++                container->m_readyPromise->resolve(WTF::move(registration));
+         });
+     }
+     return *m_readyPromise;
+ }
+ 
++void ServiceWorkerContainer::whenReady(Function<void(Ref<ServiceWorkerRegistration>&&)>&& callback)
++{
++    if (m_isStopped)
++        return;
++    Ref context = *scriptExecutionContext();
++    protect(ensureSWClientConnection())->whenRegistrationReady(context->topOrigin().data(), context->url(), [protectedThis = Ref { *this }, callback = WTF::move(callback)](ServiceWorkerRegistrationData&& data) mutable {
++        queueTaskKeepingObjectAlive(protectedThis.get(), TaskSource::DOMManipulation, [data = WTF::move(data), callback = WTF::move(callback)](ServiceWorkerContainer& container) mutable {
++            if (RefPtr context = container.scriptExecutionContext())
++                callback(ServiceWorkerRegistration::getOrCreate(*context, container, WTF::move(data)));
++        });
++    });
++}
++
++static void rejectServiceWorkerJob(ServiceWorkerJobPromise& promise, Exception exception)
++{
++    if (auto* callback = std::get_if<ServiceWorkerRegistrationCallback>(&promise))
++        (*callback)(WTF::move(exception));
++    else
++        std::get<Ref<DeferredPromise>>(promise)->reject(WTF::move(exception));
++}
++
+ ServiceWorker* ServiceWorkerContainer::controller() const
+ {
+     RefPtr context = scriptExecutionContext();
+@@ -165,23 +177,28 @@ ServiceWorker* ServiceWorkerContainer::controller() const
+ }
+ 
+ void ServiceWorkerContainer::addRegistration(Variant<Ref<TrustedScriptURL>, String>&& relativeScriptURL, const RegistrationOptions& options, Ref<DeferredPromise>&& promise)
++{
++    addRegistrationWithCallback(WTF::move(relativeScriptURL), options, WTF::move(promise));
++}
++
++void ServiceWorkerContainer::addRegistrationWithCallback(Variant<Ref<TrustedScriptURL>, String>&& relativeScriptURL, const RegistrationOptions& options, ServiceWorkerJobPromise&& promise)
+ {
+     auto stringValueHolder = trustedTypeCompliantString(*protect(scriptExecutionContext()), WTF::move(relativeScriptURL), "ServiceWorkerContainer register"_s);
+ 
+     if (stringValueHolder.hasException()) {
+-        promise->reject(stringValueHolder.releaseException());
++        rejectServiceWorkerJob(promise, stringValueHolder.releaseException());
+         return;
+     }
+ 
+     auto trustedRelativeScriptURL = stringValueHolder.releaseReturnValue();
+ 
+     if (m_isStopped) {
+-        promise->reject(Exception(ExceptionCode::InvalidStateError));
++        rejectServiceWorkerJob(promise, Exception(ExceptionCode::InvalidStateError));
+         return;
+     }
+ 
+     if (trustedRelativeScriptURL.isEmpty()) {
+-        promise->reject(Exception { ExceptionCode::TypeError, "serviceWorker.register() cannot be called with an empty script URL"_s });
++        rejectServiceWorkerJob(promise, Exception { ExceptionCode::TypeError, "serviceWorker.register() cannot be called with an empty script URL"_s });
+         return;
+     }
+ 
+@@ -198,13 +215,13 @@ void ServiceWorkerContainer::addRegistration(Variant<Ref<TrustedScriptURL>, Stri
+         sourcePosition = document->currentParserSourcePosition();
+ 
+     if (contentSecurityPolicy && !contentSecurityPolicy->allowWorkerFromSource(jobData.scriptURL, WTF::move(sourcePosition))) {
+-        promise->reject(Exception { ExceptionCode::SecurityError });
++        rejectServiceWorkerJob(promise, Exception { ExceptionCode::SecurityError });
+         return;
+     }
+ 
+     if (!jobData.scriptURL.isValid()) {
+         CONTAINER_RELEASE_LOG_ERROR("addRegistration: Invalid scriptURL");
+-        promise->reject(Exception { ExceptionCode::TypeError, "serviceWorker.register() must be called with a valid relative script URL"_s });
++        rejectServiceWorkerJob(promise, Exception { ExceptionCode::TypeError, "serviceWorker.register() must be called with a valid relative script URL"_s });
+         return;
+     }
+ 
+@@ -212,14 +229,14 @@ void ServiceWorkerContainer::addRegistration(Variant<Ref<TrustedScriptURL>, Stri
+     jobData.isFromServiceWorkerPage = page && page->isServiceWorkerPage();
+     if (!jobData.scriptURL.protocolIsInHTTPFamily() && !jobData.isFromServiceWorkerPage) {
+         CONTAINER_RELEASE_LOG_ERROR("addRegistration: Invalid scriptURL scheme is not HTTP or HTTPS");
+-        promise->reject(Exception { ExceptionCode::TypeError, "serviceWorker.register() must be called with a script URL whose protocol is either HTTP or HTTPS"_s });
++        rejectServiceWorkerJob(promise, Exception { ExceptionCode::TypeError, "serviceWorker.register() must be called with a script URL whose protocol is either HTTP or HTTPS"_s });
+         return;
+     }
+ 
+     auto path = jobData.scriptURL.path();
+     if (path.containsIgnoringASCIICase("%2f"_s) || path.containsIgnoringASCIICase("%5c"_s)) {
+         CONTAINER_RELEASE_LOG_ERROR("addRegistration: scriptURL contains invalid character");
+-        promise->reject(Exception { ExceptionCode::TypeError, "serviceWorker.register() must be called with a script URL whose path does not contain '%2f' or '%5c'"_s });
++        rejectServiceWorkerJob(promise, Exception { ExceptionCode::TypeError, "serviceWorker.register() must be called with a script URL whose path does not contain '%2f' or '%5c'"_s });
+         return;
+     }
+ 
+@@ -230,14 +247,14 @@ void ServiceWorkerContainer::addRegistration(Variant<Ref<TrustedScriptURL>, Stri
+ 
+     if (!jobData.scopeURL.isNull() && !jobData.scopeURL.protocolIsInHTTPFamily() && !jobData.isFromServiceWorkerPage) {
+         CONTAINER_RELEASE_LOG_ERROR("addRegistration: scopeURL scheme is not HTTP or HTTPS");
+-        promise->reject(Exception { ExceptionCode::TypeError, "Scope URL provided to serviceWorker.register() must be either HTTP or HTTPS"_s });
++        rejectServiceWorkerJob(promise, Exception { ExceptionCode::TypeError, "Scope URL provided to serviceWorker.register() must be either HTTP or HTTPS"_s });
+         return;
+     }
+ 
+     path = jobData.scopeURL.path();
+     if (path.containsIgnoringASCIICase("%2f"_s) || path.containsIgnoringASCIICase("%5c"_s)) {
+         CONTAINER_RELEASE_LOG_ERROR("addRegistration: scopeURL contains invalid character");
+-        promise->reject(Exception { ExceptionCode::TypeError, "Scope URL provided to serviceWorker.register() cannot have a path that contains '%2f' or '%5c'"_s });
++        rejectServiceWorkerJob(promise, Exception { ExceptionCode::TypeError, "Scope URL provided to serviceWorker.register() cannot have a path that contains '%2f' or '%5c'"_s });
+         return;
+     }
+ 
+@@ -269,18 +286,22 @@ void ServiceWorkerContainer::willSettleRegistrationPromise(bool success)
+ 
+ void ServiceWorkerContainer::unregisterRegistration(ServiceWorkerRegistrationIdentifier registrationIdentifier, DOMPromiseDeferred<IDLBoolean>&& promise)
+ {
+-    ASSERT(!m_isStopped);
++    unregisterRegistration(registrationIdentifier, [promise = WTF::move(promise)](ExceptionOr<bool>&& result) mutable {
++        promise.settle(WTF::move(result));
++    });
++}
++
++void ServiceWorkerContainer::unregisterRegistration(ServiceWorkerRegistrationIdentifier registrationIdentifier, Function<void(ExceptionOr<bool>&&)>&& callback)
++{
+     RefPtr swConnection = m_swConnection;
+     if (!swConnection) {
+         ASSERT_NOT_REACHED();
+-        promise.reject(Exception(ExceptionCode::InvalidStateError));
++        callback(Exception(ExceptionCode::InvalidStateError));
+         return;
+     }
+ 
+     CONTAINER_RELEASE_LOG("unregisterRegistration: Unregistering service worker.");
+-    swConnection->scheduleUnregisterJobInServer(registrationIdentifier, contextIdentifier(), [promise = WTF::move(promise)](auto&& result) mutable {
+-        promise.settle(WTF::move(result));
+-    });
++    swConnection->scheduleUnregisterJobInServer(registrationIdentifier, contextIdentifier(), WTF::move(callback));
+ }
+ 
+ void ServiceWorkerContainer::updateRegistration(const URL& scopeURL, const URL& scriptURL, WorkerType workerType, Ref<DeferredPromise>&& promise)
+@@ -424,7 +445,7 @@ void ServiceWorkerContainer::jobFailedWithException(ServiceWorkerJob& job, const
+         willSettleRegistrationPromise(false);
+ 
+     queueTaskKeepingObjectAlive(*this, TaskSource::DOMManipulation, [promise = job.takePromise(), exception](auto&) mutable {
+-        promise->reject(exception);
++        rejectServiceWorkerJob(promise, exception);
+     });
+ }
+ 
+@@ -467,20 +488,27 @@ void ServiceWorkerContainer::jobResolvedWithRegistration(ServiceWorkerJob& job,
+ 
+         CONTAINER_RELEASE_LOG_WITH_THIS(&container, "jobResolvedWithRegistration: Resolving promise for job %" PRIu64 ". registrationID=%" PRIu64, jobIdentifier.toUInt64(), registration->identifier().toUInt64());
+ 
++        if (auto* callback = std::get_if<ServiceWorkerRegistrationCallback>(&promise)) {
++            (*callback)(Ref { registration });
++            if (shouldNotifyWhenResolved == ShouldNotifyWhenResolved::Yes)
++                container.notifyRegistrationIsSettled(registration->data().key);
++            return;
++        }
++        auto& domPromise = std::get<Ref<DeferredPromise>>(promise);
+         if (shouldNotifyWhenResolved == ShouldNotifyWhenResolved::Yes) {
+             container.m_ongoingSettledRegistrations.add(++container.m_lastOngoingSettledRegistrationIdentifier, registration->data().key);
+-            promise->whenSettled([container = Ref { container }, identifier = container.m_lastOngoingSettledRegistrationIdentifier] {
++            domPromise->whenSettled([container = Ref { container }, identifier = container.m_lastOngoingSettledRegistrationIdentifier] {
+                 auto iterator = container->m_ongoingSettledRegistrations.find(identifier);
+                 if (iterator == container->m_ongoingSettledRegistrations.end())
+                     return;
+                 container->notifyRegistrationIsSettled(iterator->value);
+                 container->m_ongoingSettledRegistrations.remove(iterator);
+             });
+-            if (promise->needsAbort()) [[unlikely]]
++            if (domPromise->needsAbort()) [[unlikely]]
+                 return;
+         }
+ 
+-        promise->resolve<IDLInterface<ServiceWorkerRegistration>>(WTF::move(registration));
++        domPromise->resolve<IDLInterface<ServiceWorkerRegistration>>(WTF::move(registration));
+     });
+ }
+ 
+@@ -490,6 +518,12 @@ void ServiceWorkerContainer::postMessage(MessageWithMessagePorts&& message, Serv
+     if (context->isJSExecutionForbidden()) [[unlikely]]
+         return;
+ 
++    MessageEventSource source = ServiceWorker::getOrCreate(context.get(), WTF::move(sourceData));
++    if (message.swiftEncoded) {
++        auto event = MessageEvent::createWithWireData(message.message.releaseNonNull(), MessagePort::entanglePorts(context.get(), WTF::move(message.transferredPorts)), WTF::move(sourceOrigin), WTF::move(source));
++        enqueueMessageEvent({ WTF::move(event), { } });
++        return;
++    }
+     auto* globalObject = context->globalObject();
+     if (!globalObject)
+         return;
+@@ -497,7 +531,6 @@ void ServiceWorkerContainer::postMessage(MessageWithMessagePorts&& message, Serv
+     auto& vm = globalObject->vm();
+     auto scope = DECLARE_TOP_EXCEPTION_SCOPE(vm);
+ 
+-    MessageEventSource source = ServiceWorker::getOrCreate(context.get(), WTF::move(sourceData));
+ 
+     auto messageEvent = MessageEvent::create(*globalObject, message.message.releaseNonNull(), WTF::move(sourceOrigin), { }, WTF::move(source), MessagePort::entanglePorts(context.get(), WTF::move(message.transferredPorts)));
+     if (scope.exception()) [[unlikely]] {
+@@ -506,6 +539,11 @@ void ServiceWorkerContainer::postMessage(MessageWithMessagePorts&& message, Serv
+         return;
+     }
+ 
++    enqueueMessageEvent(WTF::move(messageEvent));
++}
++
++void ServiceWorkerContainer::enqueueMessageEvent(MessageEvent::MessageEventWithStrongData&& messageEvent)
++{
+     if (m_shouldDeferMessageEvents)
+         m_deferredMessageEvents.append(WTF::move(messageEvent));
+     else {
+@@ -537,7 +575,7 @@ void ServiceWorkerContainer::jobResolvedWithUnregistrationResult(ServiceWorkerJo
+     }
+ 
+     queueTaskKeepingObjectAlive(*this, TaskSource::DOMManipulation, [promise = job.takePromise(), unregistrationResult](auto&) mutable {
+-        promise->resolve<IDLBoolean>(unregistrationResult);
++        std::get<Ref<DeferredPromise>>(promise)->resolve<IDLBoolean>(unregistrationResult);
+     });
+ }
+ 
+@@ -577,7 +615,7 @@ void ServiceWorkerContainer::jobFailedLoadingScript(ServiceWorkerJob& job, const
+         willSettleRegistrationPromise(false);
+ 
+     queueTaskKeepingObjectAlive(*this, TaskSource::DOMManipulation, [promise = job.takePromise(), exception = WTF::move(exception)](auto&) mutable {
+-        promise->reject(WTF::move(exception));
++        rejectServiceWorkerJob(promise, WTF::move(exception));
+     });
+ 
+     notifyFailedFetchingScript(job, error);
+diff --git a/Source/WebCore/workers/service/ServiceWorkerContainer.h b/Source/WebCore/workers/service/ServiceWorkerContainer.h
+index 1cc823bd2..9821af4e0 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerContainer.h
++++ b/Source/WebCore/workers/service/ServiceWorkerContainer.h
+@@ -25,6 +25,7 @@
+ 
+ #pragma once
+ 
++
+ #include "ActiveDOMObject.h"
+ #include "EventTarget.h"
+ #include "EventTargetInterfaces.h"
+@@ -71,9 +72,12 @@ public:
+ 
+     using ReadyPromise = DOMPromiseProxy<IDLInterface<ServiceWorkerRegistration>>;
+     ReadyPromise& ready();
++    void whenReady(Function<void(Ref<ServiceWorkerRegistration>&&)>&&);
+ 
+     using RegistrationOptions = ServiceWorkerRegistrationOptions;
+     void addRegistration(Variant<Ref<TrustedScriptURL>, String>&&, const RegistrationOptions&, Ref<DeferredPromise>&&);
++    void addRegistrationWithCallback(Variant<Ref<TrustedScriptURL>, String>&&, const RegistrationOptions&, ServiceWorkerJobPromise&&);
++    void unregisterRegistration(ServiceWorkerRegistrationIdentifier, Function<void(ExceptionOr<bool>&&)>&&);
+     void unregisterRegistration(ServiceWorkerRegistrationIdentifier, DOMPromiseDeferred<IDLBoolean>&&);
+     void updateRegistration(const URL& scopeURL, const URL& scriptURL, WorkerType, Ref<DeferredPromise>&&);
+ 
+@@ -177,6 +181,7 @@ private:
+     uint64_t m_lastOngoingSettledRegistrationIdentifier { 0 };
+     HashMap<uint64_t, ServiceWorkerRegistrationKey> m_ongoingSettledRegistrations;
+     bool m_shouldDeferMessageEvents { false };
++    void enqueueMessageEvent(MessageEvent::MessageEventWithStrongData&&);
+     Vector<MessageEvent::MessageEventWithStrongData> m_deferredMessageEvents;
+     CompletionHandler<void()> m_whenRegisterJobsAreFinished;
+ };
+diff --git a/Source/WebCore/workers/service/ServiceWorkerGlobalScope.cpp b/Source/WebCore/workers/service/ServiceWorkerGlobalScope.cpp
+index 39aad9c3f..0f514e420 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerGlobalScope.cpp
++++ b/Source/WebCore/workers/service/ServiceWorkerGlobalScope.cpp
+@@ -141,11 +141,16 @@ Page* ServiceWorkerGlobalScope::serviceWorkerPage()
+ }
+ 
+ void ServiceWorkerGlobalScope::skipWaiting(Ref<DeferredPromise>&& promise)
++{
++    skipWaiting([promise = WTF::move(promise)] { promise->resolve(); });
++}
++
++void ServiceWorkerGlobalScope::skipWaiting(Function<void()>&& callback)
+ {
+     RELEASE_LOG(ServiceWorker, "ServiceWorkerGlobalScope::skipWaiting for worker %" PRIu64, thread()->identifier().toUInt64());
+ 
+     uint64_t requestIdentifier = ++m_lastRequestIdentifier;
+-    m_pendingSkipWaitingPromises.add(requestIdentifier, WTF::move(promise));
++    m_pendingSkipWaitingPromises.add(requestIdentifier, WTF::move(callback));
+ 
+     callOnMainThread([workerThread = Ref { thread() }, requestIdentifier]() mutable {
+         if (RefPtr connection = SWContextManager::singleton().connection()) {
+@@ -154,8 +159,8 @@ void ServiceWorkerGlobalScope::skipWaiting(Ref<DeferredPromise>&& promise)
+                 workerThread->runLoop().postTask([requestIdentifier](auto& context) {
+                     auto& scope = downcast<ServiceWorkerGlobalScope>(context);
+                     scope.eventLoop().queueTask(TaskSource::DOMManipulation, [scope = Ref { scope }, requestIdentifier]() mutable {
+-                        if (RefPtr promise = scope->m_pendingSkipWaitingPromises.take(requestIdentifier))
+-                            promise->resolve();
++                        if (auto callback = scope->m_pendingSkipWaitingPromises.take(requestIdentifier))
++                            callback();
+                     });
+                 });
+             });
+diff --git a/Source/WebCore/workers/service/ServiceWorkerGlobalScope.h b/Source/WebCore/workers/service/ServiceWorkerGlobalScope.h
+index 950ed9aec..afa4fdf18 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerGlobalScope.h
++++ b/Source/WebCore/workers/service/ServiceWorkerGlobalScope.h
+@@ -72,6 +72,7 @@ public:
+     ServiceWorker& serviceWorker() { return m_serviceWorker.get(); }
+     
+     void skipWaiting(Ref<DeferredPromise>&&);
++    void skipWaiting(Function<void()>&&);
+ 
+     enum EventTargetInterfaceType eventTargetInterface() const final;
+ 
+@@ -148,7 +149,7 @@ private:
+     Vector<Ref<ExtendableEvent>> m_extendedEvents;
+ 
+     uint64_t m_lastRequestIdentifier { 0 };
+-    HashMap<uint64_t, Ref<DeferredPromise>> m_pendingSkipWaitingPromises;
++    HashMap<uint64_t, Function<void()>> m_pendingSkipWaitingPromises;
+     std::unique_ptr<NotificationClient> m_notificationClient;
+     bool m_hasPendingSilentPushEvent { false };
+     bool m_isProcessingUserGesture { false };
+diff --git a/Source/WebCore/workers/service/ServiceWorkerJob.cpp b/Source/WebCore/workers/service/ServiceWorkerJob.cpp
+index 756a69e3b..7f9e6e859 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerJob.cpp
++++ b/Source/WebCore/workers/service/ServiceWorkerJob.cpp
+@@ -44,12 +44,12 @@ namespace WebCore {
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(ServiceWorkerJob);
+ 
+-Ref<ServiceWorkerJob> ServiceWorkerJob::create(ServiceWorkerJobClient& client, Ref<DeferredPromise>&& promise, ServiceWorkerJobData&& jobData)
++Ref<ServiceWorkerJob> ServiceWorkerJob::create(ServiceWorkerJobClient& client, ServiceWorkerJobPromise&& promise, ServiceWorkerJobData&& jobData)
+ {
+     return adoptRef(*new ServiceWorkerJob(client, WTF::move(promise), WTF::move(jobData)));
+ }
+ 
+-ServiceWorkerJob::ServiceWorkerJob(ServiceWorkerJobClient& client, Ref<DeferredPromise>&& promise, ServiceWorkerJobData&& jobData)
++ServiceWorkerJob::ServiceWorkerJob(ServiceWorkerJobClient& client, ServiceWorkerJobPromise&& promise, ServiceWorkerJobData&& jobData)
+     : m_client(client)
+     , m_jobData(WTF::move(jobData))
+     , m_promise(WTF::move(promise))
+@@ -62,7 +62,7 @@ ServiceWorkerJob::~ServiceWorkerJob()
+     ASSERT(m_creationThreadID == currentThreadID());
+ }
+ 
+-Ref<DeferredPromise> ServiceWorkerJob::takePromise()
++ServiceWorkerJobPromise ServiceWorkerJob::takePromise()
+ {
+     return WTF::move(m_promise);
+ }
+diff --git a/Source/WebCore/workers/service/ServiceWorkerJob.h b/Source/WebCore/workers/service/ServiceWorkerJob.h
+index f72221944..9dddd32a5 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerJob.h
++++ b/Source/WebCore/workers/service/ServiceWorkerJob.h
+@@ -50,7 +50,7 @@ struct ServiceWorkerRegistrationData;
+ class ServiceWorkerJob final : public RefCounted<ServiceWorkerJob>, public WorkerScriptLoaderClient {
+     WTF_MAKE_TZONE_ALLOCATED_EXPORT(ServiceWorkerJob, WEBCORE_EXPORT);
+ public:
+-    static Ref<ServiceWorkerJob> create(ServiceWorkerJobClient&, Ref<DeferredPromise>&&, ServiceWorkerJobData&&);
++    static Ref<ServiceWorkerJob> create(ServiceWorkerJobClient&, ServiceWorkerJobPromise&&, ServiceWorkerJobData&&);
+     WEBCORE_EXPORT ~ServiceWorkerJob();
+ 
+     void ref() const final { RefCounted::ref(); }
+@@ -65,7 +65,7 @@ public:
+     Identifier identifier() const { return m_jobData.identifier().jobIdentifier; }
+ 
+     const ServiceWorkerJobData& data() const LIFETIME_BOUND { return m_jobData; }
+-    Ref<DeferredPromise> NODELETE takePromise();
++    ServiceWorkerJobPromise NODELETE takePromise();
+ 
+     void fetchScriptWithContext(ScriptExecutionContext&, FetchOptions::Cache);
+ 
+@@ -78,7 +78,7 @@ public:
+     bool NODELETE isRegistering() const;
+ 
+ private:
+-    ServiceWorkerJob(ServiceWorkerJobClient&, Ref<DeferredPromise>&&, ServiceWorkerJobData&&);
++    ServiceWorkerJob(ServiceWorkerJobClient&, ServiceWorkerJobPromise&&, ServiceWorkerJobData&&);
+ 
+     // WorkerScriptLoaderClient
+     void didReceiveResponse(ScriptExecutionContextIdentifier, std::optional<ResourceLoaderIdentifier>, const ResourceResponse&) final;
+@@ -86,7 +86,7 @@ private:
+ 
+     WeakPtr<ServiceWorkerJobClient> m_client;
+     ServiceWorkerJobData m_jobData;
+-    Ref<DeferredPromise> m_promise;
++    ServiceWorkerJobPromise m_promise;
+ 
+     bool m_completed { false };
+ 
+diff --git a/Source/WebCore/workers/service/ServiceWorkerJobClient.h b/Source/WebCore/workers/service/ServiceWorkerJobClient.h
+index 164ba9fd0..ba0167e26 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerJobClient.h
++++ b/Source/WebCore/workers/service/ServiceWorkerJobClient.h
+@@ -31,6 +31,14 @@
+ 
+ namespace WebCore {
+ 
++class DeferredPromise;
++template<typename> class ExceptionOr;
++class ServiceWorkerRegistration;
++
++using ServiceWorkerRegistrationCallback = Function<void(ExceptionOr<Ref<ServiceWorkerRegistration>>&&)>;
++using ServiceWorkerJobPromise = Variant<Ref<DeferredPromise>, ServiceWorkerRegistrationCallback>;
++
++
+ class ContentSecurityPolicyResponseHeaders;
+ class Exception;
+ class ResourceError;
+diff --git a/Source/WebCore/workers/service/ServiceWorkerRegistration.cpp b/Source/WebCore/workers/service/ServiceWorkerRegistration.cpp
+index 8a60436e4..2017f3b17 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerRegistration.cpp
++++ b/Source/WebCore/workers/service/ServiceWorkerRegistration.cpp
+@@ -37,6 +37,7 @@
+ #include "EventTargetInterfaces.h"
+ #include "JSDOMPromise.h"
+ #include "JSDOMPromiseDeferred.h"
++#include "JSDOMConvertBoolean.h"
+ #include "JSNotification.h"
+ #include "LocalDOMWindow.h"
+ #include "Logging.h"
+@@ -173,13 +174,21 @@ void ServiceWorkerRegistration::update(Ref<DeferredPromise>&& promise)
+ }
+ 
+ void ServiceWorkerRegistration::unregister(Ref<DeferredPromise>&& promise)
++{
++    unregister([promise = WTF::move(promise)](ExceptionOr<bool>&& result) mutable {
++        DOMPromiseDeferred<IDLBoolean> deferred { WTF::move(promise) };
++        deferred.settle(WTF::move(result));
++    });
++}
++
++void ServiceWorkerRegistration::unregister(Function<void(ExceptionOr<bool>&&)>&& callback)
+ {
+     if (isContextStopped()) {
+-        promise->reject(Exception(ExceptionCode::InvalidStateError));
++        callback(Exception(ExceptionCode::InvalidStateError));
+         return;
+     }
+ 
+-    m_container->unregisterRegistration(identifier(), WTF::move(promise));
++    m_container->unregisterRegistration(identifier(), WTF::move(callback));
+ }
+ 
+ void ServiceWorkerRegistration::subscribeToPushService(const Vector<uint8_t>& applicationServerKey, DOMPromiseDeferred<IDLInterface<PushSubscription>>&& promise)
+diff --git a/Source/WebCore/workers/service/ServiceWorkerRegistration.h b/Source/WebCore/workers/service/ServiceWorkerRegistration.h
+index b7cb92ded..c0acb089e 100644
+--- a/Source/WebCore/workers/service/ServiceWorkerRegistration.h
++++ b/Source/WebCore/workers/service/ServiceWorkerRegistration.h
+@@ -87,6 +87,7 @@ public:
+ 
+     void update(Ref<DeferredPromise>&&);
+     void unregister(Ref<DeferredPromise>&&);
++    void unregister(Function<void(ExceptionOr<bool>&&)>&&);
+ 
+     void subscribeToPushService(const Vector<uint8_t>& applicationServerKey, DOMPromiseDeferred<IDLInterface<PushSubscription>>&&);
+     void unsubscribeFromPushService(std::optional<PushSubscriptionIdentifier>, DOMPromiseDeferred<IDLBoolean>&&);
+diff --git a/Source/WebCore/workers/service/context/ServiceWorkerFetch.cpp b/Source/WebCore/workers/service/context/ServiceWorkerFetch.cpp
+index 883a29e7a..8880c1146 100644
+--- a/Source/WebCore/workers/service/context/ServiceWorkerFetch.cpp
++++ b/Source/WebCore/workers/service/context/ServiceWorkerFetch.cpp
+@@ -29,6 +29,8 @@
+ #include "CrossOriginAccessControl.h"
+ #include "EventNames.h"
+ #include "FetchEvent.h"
++#include "WorkerOrWorkletScriptController.h"
++#include <wtf/SharedTask.h>
+ #include "FetchRequest.h"
+ #include "FetchResponse.h"
+ #include "JSDOMPromise.h"
+@@ -67,17 +69,17 @@ ResourceError validateResponse(const ResourceResponse& response, FetchOptionsMod
+     return { };
+ }
+ 
+-static void processResponse(Ref<Client>&& client, Expected<Ref<FetchResponse>, std::optional<ResourceError>>&& result, FetchOptions::Mode mode, FetchOptions::Redirect redirect, const URL& requestURL, CertificateInfo&& certificateInfo, DeferredPromise& promise)
++static void processResponse(Ref<Client>&& client, Expected<Ref<FetchResponse>, std::optional<ResourceError>>&& result, FetchOptions::Mode mode, FetchOptions::Redirect redirect, const URL& requestURL, CertificateInfo&& certificateInfo, SharedTask<void(bool)>& completion)
+ {
+     if (!result.has_value()) {
+         auto& error = result.error();
+         if (!error) {
+             client->didNotHandle();
+-            promise.resolve();
++            completion.run(true);
+             return;
+         }
+         client->didFail(*error);
+-        promise.reject(Exception { ExceptionCode::NetworkError });
++        completion.run(false);
+         return;
+     }
+     auto response = WTF::move(result.value());
+@@ -85,18 +87,18 @@ static void processResponse(Ref<Client>&& client, Expected<Ref<FetchResponse>, s
+     auto loadingError = response->loadingError();
+     if (!loadingError.isNull()) {
+         client->didFail(loadingError);
+-        promise.reject(Exception { ExceptionCode::NetworkError });
++        completion.run(false);
+         return;
+     }
+ 
+     auto resourceResponse = response->resourceResponse();
+     if (auto error = validateResponse(resourceResponse, mode, redirect); !error.isNull()) {
+         client->didFail(error);
+-        promise.reject(Exception { ExceptionCode::NetworkError });
++        completion.run(false);
+         return;
+     }
+ 
+-    promise.resolve();
++    completion.run(true);
+ 
+     if (response->isAvailableNavigationPreload()) {
+         client->usePreload();
+@@ -197,22 +199,32 @@ void dispatchFetchEvent(Ref<Client>&& client, ServiceWorkerGlobalScope& globalSc
+         fetchRequest->setNavigationPreloadIdentifier(fetchIdentifier);
+ 
+ 
+-    auto& jsDOMGlobalObject = *downcast<JSDOMGlobalObject>(globalScope.globalObject());
+-    JSC::JSLockHolder lock(jsDOMGlobalObject.vm());
+-
+-    auto* promise = JSC::JSPromise::create(jsDOMGlobalObject.vm(), jsDOMGlobalObject.promiseStructure());
+-    ASSERT(promise);
+-
+-    auto deferredPromise = DeferredPromise::create(jsDOMGlobalObject, *promise);
+-
+     auto init = FetchEvent::Init {
+         ExtendableEventInit { EventInit { false, true, false } },
+-        WTF::move(fetchRequest),
+-        WTF::move(clientIdentifier),
+-        WTF::move(resultingClientIdentifier),
+-        DOMPromise::create(jsDOMGlobalObject, *promise),
++        WTF::move(fetchRequest), WTF::move(clientIdentifier), WTF::move(resultingClientIdentifier), nullptr
+     };
+-    auto event = FetchEvent::create(*globalScope.globalObject(), eventNames().fetchEvent, WTF::move(init), Event::IsTrusted::Yes);
++    RefPtr<DeferredPromise> deferredPromise;
++    auto event = [&]() -> Ref<FetchEvent> {
++#if PLATFORM(MAC)
++        if (globalScope.script() && globalScope.script()->usesJavaSwiftCore())
++            return FetchEvent::createForNativeDispatch(eventNames().fetchEvent, WTF::move(init));
++#endif
++        auto& global = *downcast<JSDOMGlobalObject>(globalScope.globalObject());
++        JSC::JSLockHolder lock(global.vm());
++        auto* promise = JSC::JSPromise::create(global.vm(), global.promiseStructure());
++        deferredPromise = DeferredPromise::create(global, *promise);
++        init.handled = DOMPromise::create(global, *promise);
++        return FetchEvent::create(global, eventNames().fetchEvent, WTF::move(init), Event::IsTrusted::Yes);
++    }();
++    auto settleHandled = createSharedTask<void(bool)>([deferredPromise, weak = WeakPtr { event.get() }](bool success) {
++        if (deferredPromise) {
++            if (success)
++                deferredPromise->resolve();
++            else
++                deferredPromise->reject(Exception { ExceptionCode::NetworkError });
++        } else if (RefPtr event = weak.get())
++            event->settleNativeHandled(success);
++    });
+     if (isServiceWorkerNavigationPreloadEnabled) {
+         globalScope.addFetchEvent({ connectionIdentifier, fetchIdentifier }, event.get());
+         event->setNavigationPreloadIdentifier(fetchIdentifier);
+@@ -220,8 +232,8 @@ void dispatchFetchEvent(Ref<Client>&& client, ServiceWorkerGlobalScope& globalSc
+ 
+     CertificateInfo certificateInfo = globalScope.certificateInfo();
+ 
+-    event->onResponse([client, mode, redirect, requestURL, certificateInfo = WTF::move(certificateInfo), deferredPromise]<typename Result> (Result&& result) mutable {
+-        processResponse(WTF::move(client), std::forward<Result>(result), mode, redirect, requestURL, WTF::move(certificateInfo), deferredPromise.get());
++    event->onResponse([client, mode, redirect, requestURL, certificateInfo = WTF::move(certificateInfo), settleHandled]<typename Result> (Result&& result) mutable {
++        processResponse(WTF::move(client), std::forward<Result>(result), mode, redirect, requestURL, WTF::move(certificateInfo), settleHandled.get());
+     });
+ 
+     globalScope.dispatchEvent(event);
+@@ -230,11 +242,11 @@ void dispatchFetchEvent(Ref<Client>&& client, ServiceWorkerGlobalScope& globalSc
+         if (event->defaultPrevented()) {
+             ResourceError error { errorDomainWebKitInternal, 0, requestURL, "Fetch event was canceled"_s, ResourceError::Type::General, ResourceError::IsSanitized::Yes };
+             client->didFail(error);
+-            deferredPromise->reject(Exception { ExceptionCode::NetworkError });
++            settleHandled->run(false);
+             return;
+         }
+         client->didNotHandle();
+-        deferredPromise->resolve();
++        settleHandled->run(true);
+     }
+ 
+     globalScope.updateExtendedEventsSet(event.ptr());
+diff --git a/Source/WebCore/workers/service/context/ServiceWorkerThread.cpp b/Source/WebCore/workers/service/context/ServiceWorkerThread.cpp
+index 567517c43..426d50c6e 100644
+--- a/Source/WebCore/workers/service/context/ServiceWorkerThread.cpp
++++ b/Source/WebCore/workers/service/context/ServiceWorkerThread.cpp
+@@ -192,6 +192,12 @@ void ServiceWorkerThread::queueTaskToFireFetchEvent(Ref<ServiceWorkerFetch::Clie
+ 
+ static void fireMessageEvent(ServiceWorkerGlobalScope& scope, MessageWithMessagePorts&& message, ExtendableMessageEventSource&& source, const URL& sourceURL)
+ {
++    if (message.swiftEncoded) {
++        auto event = ExtendableMessageEvent::createWithWireData(MessagePort::entanglePorts(scope, WTF::move(message.transferredPorts)), message.message.releaseNonNull(), SecurityOrigin::create(sourceURL), WTF::move(source));
++        scope.dispatchEvent(event);
++        scope.updateExtendedEventsSet(event.ptr());
++        return;
++    }
+     auto* globalObject = scope.globalObject();
+     if (!globalObject)
+         return;
+@@ -256,8 +262,8 @@ void ServiceWorkerThread::queueTaskToFireInstallEvent()
+         Ref installEvent = serviceWorkerGlobalScope.settingsValues().serviceWorkerInstallEventEnabled ? Ref<ExtendableEvent> { InstallEvent::create(eventNames().installEvent, { }, ExtendableEvent::IsTrusted::Yes) } : ExtendableEvent::create(eventNames().installEvent, { }, ExtendableEvent::IsTrusted::Yes);
+         serviceWorkerGlobalScope.dispatchEvent(installEvent);
+ 
+-        installEvent->whenAllExtendLifetimePromisesAreSettled([weakThis = WTF::move(weakThis)](HashSet<Ref<DOMPromise>>&& extendLifetimePromises) mutable {
+-            bool hasRejectedAnyPromise = false;
++        installEvent->whenAllExtendLifetimePromisesAreSettled([weakThis = WTF::move(weakThis), weakEvent = WeakPtr { installEvent.get() }](HashSet<Ref<DOMPromise>>&& extendLifetimePromises) mutable {
++            bool hasRejectedAnyPromise = weakEvent && weakEvent->nativeLifetimePromiseRejected();
+             for (auto& promise : extendLifetimePromises) {
+                 if (promise->status() == DOMPromise::Status::Rejected) {
+                     hasRejectedAnyPromise = true;
+diff --git a/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp b/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
+index a28f27624..e9ca0c63d 100644
+--- a/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
++++ b/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
+@@ -45,16 +45,22 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(PaintWorkletGlobalScope);
+ 
+ RefPtr<PaintWorkletGlobalScope> PaintWorkletGlobalScope::tryCreate(Document& document, ScriptSourceCode&& code)
+ {
+-    RefPtr<VM> vm = VM::tryCreate();
+-    if (!vm)
+-        return nullptr;
+-    auto scope = adoptRef(*new PaintWorkletGlobalScope(document, vm.releaseNonNull(), WTF::move(code)));
++    RefPtr<JSC::VM> vm;
++#if PLATFORM(MAC)
++    if (!document.settings().javaSwiftCoreClassicScriptsEnabled())
++#endif
++    {
++        vm = JSC::VM::tryCreate();
++        if (!vm)
++            return nullptr;
++    }
++    auto scope = adoptRef(*new PaintWorkletGlobalScope(document, WTF::move(vm), WTF::move(code)));
+     scope->addToContextsMap();
+     scope->applyContentSecurityPolicyResponseHeaders(protect(document.contentSecurityPolicy())->responseHeaders());
+     return scope;
+ }
+ 
+-PaintWorkletGlobalScope::PaintWorkletGlobalScope(Document& document, Ref<VM>&& vm, ScriptSourceCode&& code)
++PaintWorkletGlobalScope::PaintWorkletGlobalScope(Document& document, RefPtr<VM>&& vm, ScriptSourceCode&& code)
+     : WorkletGlobalScope(document, WTF::move(vm), WTF::move(code))
+ {
+ }
+@@ -75,6 +81,33 @@ PaintDefinition::PaintDefinition(const AtomString& name, JSC::JSObject* paintCon
+ {
+ }
+ 
++#if PLATFORM(MAC)
++PaintDefinition::PaintDefinition(const AtomString& name, ScriptExecutionContext& context, SwiftPaintCallback&& paint, Vector<AtomString>&& properties, Vector<String>&& arguments)
++    : name(name)
++    , paintConstructor(nullptr)
++    , swiftContext(context)
++    , swiftPaint(WTF::move(paint))
++    , inputProperties(WTF::move(properties))
++    , inputArguments(WTF::move(arguments))
++{
++}
++
++ExceptionOr<void> PaintWorkletGlobalScope::registerSwiftPaint(const AtomString& name, SwiftPaintCallback&& callback, Vector<AtomString>&& properties, Vector<String>&& arguments)
++{
++    if (name.isEmpty())
++        return Exception { ExceptionCode::TypeError };
++    {
++        Locker locker { paintDefinitionLock() };
++        if (paintDefinitionMap().contains(name))
++            return Exception { ExceptionCode::InvalidModificationError };
++        paintDefinitionMap().add(name, makeUnique<PaintDefinition>(name, *this, WTF::move(callback), WTF::move(properties), WTF::move(arguments)));
++    }
++    if (responsibleDocument() && responsibleDocument()->renderView())
++        responsibleDocument()->renderView()->repaintRootContents();
++    return { };
++}
++#endif
++
+ // https://drafts.css-houdini.org/css-paint-api/#registering-custom-paint
+ ExceptionOr<void> PaintWorkletGlobalScope::registerPaint(JSC::JSGlobalObject& globalObject, const AtomString& name, Strong<JSObject> paintConstructor)
+ {
+diff --git a/Source/WebCore/worklets/PaintWorkletGlobalScope.h b/Source/WebCore/worklets/PaintWorkletGlobalScope.h
+index 918c3eb05..8fa91d562 100644
+--- a/Source/WebCore/worklets/PaintWorkletGlobalScope.h
++++ b/Source/WebCore/worklets/PaintWorkletGlobalScope.h
+@@ -39,6 +39,8 @@ class VM;
+ 
+ namespace WebCore {
+ class JSDOMGlobalObject;
++class PaintRenderingContext2D;
++using SwiftPaintCallback = Function<bool(PaintRenderingContext2D&, float, float, const Vector<std::pair<String, String>>&, const Vector<String>&)>;
+ 
+ // All paint definitions must be destroyed before the vm is destroyed, because otherwise they will point to freed memory.
+ struct PaintDefinition final : public CanMakeWeakPtr<PaintDefinition>, public CanMakeCheckedPtr<PaintDefinition> {
+@@ -49,7 +51,12 @@ struct PaintDefinition final : public CanMakeWeakPtr<PaintDefinition>, public Ca
+ 
+     const AtomString name;
+     const JSC::JSObject* const paintConstructor;
+-    const Ref<CSSPaintCallback> paintCallback;
++    const RefPtr<CSSPaintCallback> paintCallback;
++#if PLATFORM(MAC)
++    PaintDefinition(const AtomString&, ScriptExecutionContext&, SwiftPaintCallback&&, Vector<AtomString>&&, Vector<String>&&);
++    WeakPtr<ScriptExecutionContext> swiftContext;
++    SwiftPaintCallback swiftPaint;
++#endif
+     const Vector<AtomString> inputProperties;
+     const Vector<String> inputArguments;
+ };
+@@ -60,6 +67,9 @@ class PaintWorkletGlobalScope final : public WorkletGlobalScope {
+ public:
+     static RefPtr<PaintWorkletGlobalScope> tryCreate(Document&, ScriptSourceCode&&);
+ 
++#if PLATFORM(MAC)
++    ExceptionOr<void> registerSwiftPaint(const AtomString&, SwiftPaintCallback&&, Vector<AtomString>&&, Vector<String>&&);
++#endif
+     ExceptionOr<void> registerPaint(JSC::JSGlobalObject&, const AtomString& name, JSC::Strong<JSC::JSObject> paintConstructor);
+     double devicePixelRatio() const;
+ 
+@@ -82,7 +92,7 @@ public:
+     FetchOptions::Destination destination() const final { return FetchOptions::Destination::Paintworklet; }
+ 
+ private:
+-    PaintWorkletGlobalScope(Document&, Ref<JSC::VM>&&, ScriptSourceCode&&);
++    PaintWorkletGlobalScope(Document&, RefPtr<JSC::VM>&&, ScriptSourceCode&&);
+ 
+     ~PaintWorkletGlobalScope()
+     {
+diff --git a/Source/WebCore/worklets/Worklet.cpp b/Source/WebCore/worklets/Worklet.cpp
+index 984fbbd43..30ca31880 100644
+--- a/Source/WebCore/worklets/Worklet.cpp
++++ b/Source/WebCore/worklets/Worklet.cpp
+@@ -76,28 +76,38 @@ Document* Worklet::document()
+ 
+ // https://www.w3.org/TR/worklets-1/#dom-worklet-addmodule
+ void Worklet::addModule(const String& moduleURLString, WorkletOptions&& options, DOMPromiseDeferred<void>&& promise)
++{
++    loadModuleWithCompletion(moduleURLString, WTF::move(options), [promise = WTF::move(promise)](std::optional<Exception>&& error) mutable {
++        if (error)
++            promise.reject(WTF::move(*error));
++        else
++            promise.resolve();
++    });
++}
++
++void Worklet::loadModuleWithCompletion(const String& moduleURLString, WorkletOptions&& options, WorkletModuleCompletion&& completion)
+ {
+     RefPtr document = this->document();
+     if (!document || !document->page()) {
+-        promise.reject(Exception { ExceptionCode::InvalidStateError, "This frame is detached"_s });
++        completion(Exception { ExceptionCode::InvalidStateError, "This frame is detached"_s });
+         return;
+     }
+ 
+     URL moduleURL = document->encodingParseURL(moduleURLString);
+     if (!moduleURL.isValid()) {
+-        promise.reject(Exception { ExceptionCode::SyntaxError, "Module URL is invalid"_s });
++        completion(Exception { ExceptionCode::SyntaxError, "Module URL is invalid"_s });
+         return;
+     }
+ 
+     if (!protect(document->contentSecurityPolicy())->allowScriptFromSource(moduleURL, document->currentParserSourcePosition())) {
+-        promise.reject(Exception { ExceptionCode::SecurityError, "Not allowed by CSP"_s });
++        completion(Exception { ExceptionCode::SecurityError, "Not allowed by CSP"_s });
+         return;
+     }
+ 
+     if (m_proxies.isEmpty())
+         m_proxies.appendVector(createGlobalScopes());
+ 
+-    Ref pendingTasks = WorkletPendingTasks::create(*this, WTF::move(promise), m_proxies.size());
++    Ref pendingTasks = WorkletPendingTasks::create(*this, WTF::move(completion), m_proxies.size());
+     m_pendingTasksSet.add(pendingTasks);
+ 
+     for (Ref proxy : borrow(m_proxies).get()) {
+diff --git a/Source/WebCore/worklets/Worklet.h b/Source/WebCore/worklets/Worklet.h
+index 471fd616d..11b190efa 100644
+--- a/Source/WebCore/worklets/Worklet.h
++++ b/Source/WebCore/worklets/Worklet.h
+@@ -30,6 +30,7 @@
+ #include "JSDOMPromiseDeferredForward.h"
+ #include "ScriptWrappable.h"
+ #include "WorkletOptions.h"
++#include "WorkletPendingTasks.h"
+ #include <wtf/HashSet.h>
+ #include <wtf/RefCountedAndCanMakeWeakPtr.h>
+ #include <wtf/WeakPtr.h>
+@@ -51,6 +52,8 @@ public:
+ 
+     virtual void addModule(const String& moduleURL, WorkletOptions&&, DOMPromiseDeferred<void>&&);
+ 
++    virtual void loadModuleWithCompletion(const String&, WorkletOptions&&, WorkletModuleCompletion&&);
++
+     void finishPendingTasks(WorkletPendingTasks&);
+     Document* NODELETE document();
+ 
+diff --git a/Source/WebCore/worklets/WorkletGlobalScope.cpp b/Source/WebCore/worklets/WorkletGlobalScope.cpp
+index e8ad42195..c58b83661 100644
+--- a/Source/WebCore/worklets/WorkletGlobalScope.cpp
++++ b/Source/WebCore/worklets/WorkletGlobalScope.cpp
+@@ -52,7 +52,7 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(WorkletGlobalScope);
+ 
+ static std::atomic<unsigned> gNumberOfWorkletGlobalScopes { 0 };
+ 
+-WorkletGlobalScope::WorkletGlobalScope(WorkerOrWorkletThread& thread, Ref<JSC::VM>&& vm, const WorkletParameters& parameters)
++WorkletGlobalScope::WorkletGlobalScope(WorkerOrWorkletThread& thread, RefPtr<JSC::VM>&& vm, const WorkletParameters& parameters)
+     : WorkerOrWorkletGlobalScope(WorkerThreadType::Worklet, parameters.sessionID, WTF::move(vm), parameters.referrerPolicy, &thread, parameters.noiseInjectionHashSalt, parameters.advancedPrivacyProtections)
+     , m_topOrigin(SecurityOrigin::createOpaque())
+     , m_url(parameters.windowURL)
+@@ -67,7 +67,7 @@ WorkletGlobalScope::WorkletGlobalScope(WorkerOrWorkletThread& thread, Ref<JSC::V
+     setContentSecurityPolicy(makeUnique<ContentSecurityPolicy>(URL { this->url() }, *this));
+ }
+ 
+-WorkletGlobalScope::WorkletGlobalScope(Document& document, Ref<JSC::VM>&& vm, ScriptSourceCode&& code)
++WorkletGlobalScope::WorkletGlobalScope(Document& document, RefPtr<JSC::VM>&& vm, ScriptSourceCode&& code)
+     : WorkerOrWorkletGlobalScope(WorkerThreadType::Worklet, *document.sessionID(), WTF::move(vm), document.referrerPolicy(), nullptr, document.noiseInjectionHashSalt(), document.advancedPrivacyProtections())
+     , m_document(document)
+     , m_topOrigin(SecurityOrigin::createOpaque())
+@@ -104,7 +104,8 @@ void WorkletGlobalScope::prepareForDestruction()
+     WorkerOrWorkletGlobalScope::prepareForDestruction();
+ 
+     if (script()) {
+-        script()->vm().notifyNeedTermination();
++        if (auto* vm = vmIfExists())
++            vm->notifyNeedTermination();
+         clearScript();
+     }
+ }
+diff --git a/Source/WebCore/worklets/WorkletGlobalScope.h b/Source/WebCore/worklets/WorkletGlobalScope.h
+index eedb7120f..2cdcee3f0 100644
+--- a/Source/WebCore/worklets/WorkletGlobalScope.h
++++ b/Source/WebCore/worklets/WorkletGlobalScope.h
+@@ -92,8 +92,8 @@ public:
+     const Document* responsibleDocument() const { return m_document.get(); }
+ 
+ protected:
+-    WorkletGlobalScope(WorkerOrWorkletThread&, Ref<JSC::VM>&&, const WorkletParameters&);
+-    WorkletGlobalScope(Document&, Ref<JSC::VM>&&, ScriptSourceCode&&);
++    WorkletGlobalScope(WorkerOrWorkletThread&, RefPtr<JSC::VM>&&, const WorkletParameters&);
++    WorkletGlobalScope(Document&, RefPtr<JSC::VM>&&, ScriptSourceCode&&);
+ 
+ private:
+     IDBClient::IDBConnectionProxy* idbConnectionProxy() final { ASSERT_NOT_REACHED(); return nullptr; }
+diff --git a/Source/WebCore/worklets/WorkletPendingTasks.cpp b/Source/WebCore/worklets/WorkletPendingTasks.cpp
+index d9b671682..2ec5dbca4 100644
+--- a/Source/WebCore/worklets/WorkletPendingTasks.cpp
++++ b/Source/WebCore/worklets/WorkletPendingTasks.cpp
+@@ -26,19 +26,18 @@
+ #include "config.h"
+ #include "WorkletPendingTasks.h"
+ 
+-#include "JSDOMPromiseDeferred.h"
+ #include "Worklet.h"
+ 
+ namespace WebCore {
+ 
+-Ref<WorkletPendingTasks> WorkletPendingTasks::create(Worklet& worklet, PendingTaskPromise&& promise, int counter)
++Ref<WorkletPendingTasks> WorkletPendingTasks::create(Worklet& worklet, WorkletModuleCompletion&& completion, int counter)
+ {
+-    return adoptRef(*new WorkletPendingTasks(worklet, WTF::move(promise), counter));
++    return adoptRef(*new WorkletPendingTasks(worklet, WTF::move(completion), counter));
+ }
+ 
+-WorkletPendingTasks::WorkletPendingTasks(Worklet& worklet, PendingTaskPromise&& promise, int counter)
++WorkletPendingTasks::WorkletPendingTasks(Worklet& worklet, WorkletModuleCompletion&& completion, int counter)
+     : m_worklet(worklet)
+-    , m_promise(makeUniqueRef<PendingTaskPromise>(WTF::move(promise)))
++    , m_completion(WTF::move(completion))
+     , m_counter(counter)
+ {
+     ASSERT(isMainThread());
+@@ -54,7 +53,7 @@ void WorkletPendingTasks::abort(Exception&& exception)
+         return;
+ 
+     m_counter = -1;
+-    m_promise->reject(WTF::move(exception));
++    m_completion(WTF::move(exception));
+     if (m_worklet)
+         protect(m_worklet)->finishPendingTasks(*this);
+ }
+@@ -68,7 +67,7 @@ void WorkletPendingTasks::decrementCounter()
+ 
+     --m_counter;
+     if (!m_counter) {
+-        m_promise->resolve();
++        m_completion(std::nullopt);
+         if (m_worklet)
+             protect(m_worklet)->finishPendingTasks(*this);
+     }
+diff --git a/Source/WebCore/worklets/WorkletPendingTasks.h b/Source/WebCore/worklets/WorkletPendingTasks.h
+index f43d2e15d..a9895ba64 100644
+--- a/Source/WebCore/worklets/WorkletPendingTasks.h
++++ b/Source/WebCore/worklets/WorkletPendingTasks.h
+@@ -26,7 +26,7 @@
+ #pragma once
+ 
+ #include "Exception.h"
+-#include "JSDOMPromiseDeferredForward.h"
++#include <wtf/Function.h>
+ #include <wtf/RefCounted.h>
+ #include <wtf/UniqueRef.h>
+ #include <wtf/WeakPtr.h>
+@@ -35,22 +35,22 @@ namespace WebCore {
+ 
+ class Worklet;
+ 
+-using PendingTaskPromise = DOMPromiseDeferred<void>;
++using WorkletModuleCompletion = Function<void(std::optional<Exception>&&)>;
+ 
+ // https://drafts.css-houdini.org/worklets/#pending-tasks-struct
+ class WorkletPendingTasks : public ThreadSafeRefCounted<WorkletPendingTasks> {
+ public:
+-    static Ref<WorkletPendingTasks> create(Worklet&, PendingTaskPromise&&, int counter);
++    static Ref<WorkletPendingTasks> create(Worklet&, WorkletModuleCompletion&&, int counter);
+     ~WorkletPendingTasks();
+ 
+     void abort(Exception&&);
+     void decrementCounter();
+ 
+ private:
+-    WorkletPendingTasks(Worklet&, PendingTaskPromise&&, int counter);
++    WorkletPendingTasks(Worklet&, WorkletModuleCompletion&&, int counter);
+ 
+     WeakPtr<Worklet> m_worklet;
+-    UniqueRef<PendingTaskPromise> m_promise;
++    WorkletModuleCompletion m_completion;
+     int m_counter;
+ };
+ 
+diff --git a/Source/WebKit/Shared/WebCoreArgumentCoders.serialization.in b/Source/WebKit/Shared/WebCoreArgumentCoders.serialization.in
+index df2ba1a53..3714806a8 100644
+--- a/Source/WebKit/Shared/WebCoreArgumentCoders.serialization.in
++++ b/Source/WebKit/Shared/WebCoreArgumentCoders.serialization.in
+@@ -2257,6 +2257,7 @@ struct WebCore::EventInit {
+ struct WebCore::MessageWithMessagePorts {
+     RefPtr<WebCore::SerializedScriptValue> message;
+     Vector<WebCore::TransferredMessagePort> transferredPorts;
++    bool swiftEncoded;
+ };
+ 
+ enum class WebCore::StorageAccessWasGranted : uint8_t {

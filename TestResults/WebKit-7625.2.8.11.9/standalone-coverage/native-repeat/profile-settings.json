@@ -1,0 +1,16 @@
+{
+  "engine": "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+  "argv": [
+    "/usr/bin/timeout",
+    "-k",
+    "2",
+    "10",
+    "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+    "--useJIT=false"
+  ],
+  "wall_timeout_seconds": 10,
+  "cpu_watchdog_ms": null,
+  "workers": 16,
+  "native_feature_binary": "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+  "sec_accel_3_marker": "undetermined"
+}

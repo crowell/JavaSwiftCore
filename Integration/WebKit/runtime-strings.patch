@@ -1,0 +1,222 @@
+diff --git a/Source/JavaScriptCore/API/OpaqueJSString.cpp b/Source/JavaScriptCore/API/OpaqueJSString.cpp
+--- a/Source/JavaScriptCore/API/OpaqueJSString.cpp
++++ b/Source/JavaScriptCore/API/OpaqueJSString.cpp
+@@ -23,15 +23,35 @@
+  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
+  */
+ 
++#if defined(BUILDING_JAVASWIFTCORE_RUNTIME)
++#include <wtf/Platform.h>
++#else
+ #include "config.h"
++#endif
+ #include "OpaqueJSString.h"
+ 
++#if !defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "Identifier.h"
+ #include "IdentifierInlines.h"
++
++using namespace JSC;
++
++Identifier OpaqueJSString::identifier(VM* vm) const
++{
++    if (m_string.isNull())
++        return Identifier();
++    if (m_string.isEmpty())
++        return Identifier(Identifier::EmptyIdentifierFlag::EmptyIdentifier);
++    if (m_string.is8Bit())
++        return Identifier::fromString(*vm, m_string.span8());
++    return Identifier::fromString(*vm, m_string.span16());
++}
++
++#endif
++
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include <wtf/MallocSpan.h>
+ #include <wtf/text/StringView.h>
+-
+-using namespace JSC;
+ 
+ RefPtr<OpaqueJSString> OpaqueJSString::tryCreate(const String& string)
+ {
+@@ -68,17 +88,6 @@
+     return m_string.isolatedCopy();
+ }
+ 
+-Identifier OpaqueJSString::identifier(VM* vm) const
+-{
+-    if (m_string.isNull())
+-        return Identifier();
+-    if (m_string.isEmpty())
+-        return Identifier(Identifier::EmptyIdentifierFlag::EmptyIdentifier);
+-    if (m_string.is8Bit())
+-        return Identifier::fromString(*vm, m_string.span8());
+-    return Identifier::fromString(*vm, m_string.span16());
+-}
+-
+ const char16_t* OpaqueJSString::characters() LIFETIME_BOUND
+ {
+     // m_characters is put in a local here to avoid an extra atomic load.
+@@ -108,3 +117,5 @@
+ 
+     return a->m_string == b->m_string;
+ }
++
++#endif
+diff --git a/Source/JavaScriptCore/API/JSStringRuntime.h b/Source/JavaScriptCore/API/JSStringRuntime.h
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/API/JSStringRuntime.h
+@@ -0,0 +1,9 @@
++#pragma once
++
++#if defined(BUILDING_JAVASWIFTCORE_RUNTIME)
++#include <wtf/Threading.h>
++inline void initializeJSStringRuntime() { WTF::initialize(); }
++#else
++#include "InitializeThreading.h"
++inline void initializeJSStringRuntime() { JSC::initialize(); }
++#endif
+diff --git a/Source/JavaScriptCore/API/JSStringRef.cpp b/Source/JavaScriptCore/API/JSStringRef.cpp
+--- a/Source/JavaScriptCore/API/JSStringRef.cpp
++++ b/Source/JavaScriptCore/API/JSStringRef.cpp
+@@ -23,27 +23,31 @@
+  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
+  */
+ 
++#if defined(BUILDING_JAVASWIFTCORE_RUNTIME)
++#include <wtf/Platform.h>
++#else
+ #include "config.h"
++#endif
++
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "JSStringRef.h"
+ #include "JSStringRefPrivate.h"
+ 
+-#include "InitializeThreading.h"
++#include "JSStringRuntime.h"
+ #include "OpaqueJSString.h"
+ #include <wtf/unicode/UTF8Conversion.h>
+-
+-using namespace JSC;
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_BEGIN
+ 
+ JSStringRef JSStringCreateWithCharacters(const JSChar* chars, size_t numChars)
+ {
+-    JSC::initialize();
++    initializeJSStringRuntime();
+     return &OpaqueJSString::create({ reinterpret_cast<const char16_t*>(chars), numChars }).leakRef();
+ }
+ 
+ JSStringRef JSStringCreateWithUTF8CString(const char* string)
+ {
+-    JSC::initialize();
++    initializeJSStringRuntime();
+     if (auto result = OpaqueJSString::tryCreate(byteCast<char8_t>(unsafeSpan(string))))
+         return result.leakRef();
+     return &OpaqueJSString::create().leakRef();
+@@ -51,7 +55,7 @@
+ 
+ JSStringRef JSStringCreateWithCharactersNoCopy(const JSChar* chars, size_t numChars)
+ {
+-    JSC::initialize();
++    initializeJSStringRuntime();
+     return OpaqueJSString::tryCreate(StringImpl::createWithoutCopying({ reinterpret_cast<const char16_t*>(chars), numChars })).leakRef();
+ }
+ 
+@@ -112,3 +116,5 @@
+ }
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
++
++#endif
+diff --git a/Source/JavaScriptCore/API/JSStringRefCF.cpp b/Source/JavaScriptCore/API/JSStringRefCF.cpp
+--- a/Source/JavaScriptCore/API/JSStringRefCF.cpp
++++ b/Source/JavaScriptCore/API/JSStringRefCF.cpp
+@@ -23,12 +23,16 @@
+  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
+  */
+ 
++#if defined(BUILDING_JAVASWIFTCORE_RUNTIME)
++#include <wtf/Platform.h>
++#else
+ #include "config.h"
++#endif
++
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "JSStringRefCF.h"
+ 
+-#include "APICast.h"
+-#include "InitializeThreading.h"
+-#include "JSCJSValue.h"
++#include "JSStringRuntime.h"
+ #include "JSStringRef.h"
+ #include "OpaqueJSString.h"
+ #include <wtf/StdLibExtras.h>
+@@ -37,7 +41,7 @@
+ 
+ JSStringRef JSStringCreateWithCFString(CFStringRef string)
+ {
+-    JSC::initialize();
++    initializeJSStringRuntime();
+     RefPtr result = OpaqueJSString::tryCreate(String { string });
+     if (!result)
+         result = OpaqueJSString::create(""_span8);
+@@ -58,3 +62,5 @@
+ }
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
++
++#endif
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -2401,6 +2401,9 @@
+ 			isa = PBXBuildFile;
+ 			fileRef = 4A5353570000000000000003 /* SwiftRegularExpression.mm */;
+ 		};
++		4A5353540000000000000000 /* JSStringRef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1482B74C0A43032800517CFC /* JSStringRef.cpp */; };
++		4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 146AAB370B66A94400E55F16 /* JSStringRefCF.cpp */; };
++		4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E124A8F60E555775003091F1 /* OpaqueJSString.cpp */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXBuildRule section */
+@@ -14131,12 +14134,12 @@
+ 			isa = PBXShellScriptBuildPhase;
+ 			buildActionMask = 2147483647;
+ 			files = ();
+-			inputPaths = ("$(SRCROOT)/runtime/JSExportMacros.h", "$(SRCROOT)/yarr/YarrFlags.h",);
+-			outputPaths = ("$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/JSExportMacros.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/YarrFlags.h",);
++			inputPaths = ("$(SRCROOT)/runtime/JSExportMacros.h", "$(SRCROOT)/yarr/YarrFlags.h", "$(SRCROOT)/API/JSBase.h", "$(SRCROOT)/API/JSValueRef.h", "$(SRCROOT)/API/JSStringRef.h", "$(SRCROOT)/API/WebKitAvailability.h",);
++			outputPaths = ("$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/JSExportMacros.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/YarrFlags.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/JSBase.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/JSValueRef.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/JSStringRef.h", "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore/JavaScriptCore/WebKitAvailability.h",);
+ 			name = "Prepare Runtime Headers";
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/sh;
+-			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\n";
++			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\n";
+ 		};
+ /* End PBXShellScriptBuildPhase section */
+ 
+@@ -14526,7 +14529,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */,);
++			files = (4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ /* End PBXSourcesBuildPhase section */
+diff --git a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+--- a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
++++ b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+@@ -10,7 +10,7 @@
+ SKIP_INSTALL = NO;
+ GENERATE_TEXT_BASED_STUBS = NO;
+ GCC_PREFIX_HEADER = ;
+-GCC_PREPROCESSOR_DEFINITIONS = $(inherited) BUILDING_JavaScriptCore=1;
++GCC_PREPROCESSOR_DEFINITIONS = $(inherited) BUILDING_JavaScriptCore=1 BUILDING_JAVASWIFTCORE_RUNTIME=1;
+ JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
+ HEADER_SEARCH_PATHS = "$(JAVASWIFTCORE_BUILD_DIR)" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore" "$(SRCROOT)/yarr" $(inherited);
+ OTHER_LDFLAGS = $(inherited) -force_load "$(JAVASWIFTCORE_BUILD_DIR)/libJavaSwiftCoreRuntime.a" -lWebKitSupport -framework Foundation -lc++ -L"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx" -L/usr/lib/swift;

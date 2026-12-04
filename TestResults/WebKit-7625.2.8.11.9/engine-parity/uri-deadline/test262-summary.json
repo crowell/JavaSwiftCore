@@ -1,0 +1,27 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "scenarios": 4,
+  "files": 2,
+  "swift_passed": 4,
+  "jsc_passed": 4,
+  "verdict_pairs": {
+    "both_pass": 4
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 4
+    }
+  },
+  "results_sha256": {
+    "swift": "58e97afd2eebd728d276d853b389bf5962f71a9924214e2680062326da5bee8f",
+    "jsc": "5ca4e7ecc5acdbb29cea7d6c8fb47aab7928ac4e4a22a86296dabb452a8ddfd5"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 30000,
+    "jsc": 30000
+  },
+  "test_only": [
+    "test/built-ins/decodeURI/S15.1.3.1_A2.5_T1.js",
+    "test/built-ins/decodeURIComponent/S15.1.3.2_A2.5_T1.js"
+  ]
+}

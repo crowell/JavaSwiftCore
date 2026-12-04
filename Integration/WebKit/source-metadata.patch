@@ -1,0 +1,99 @@
+diff --git a/Source/JavaScriptCore/parser/SourceProvider.cpp b/Source/JavaScriptCore/parser/SourceProvider.cpp
+--- a/Source/JavaScriptCore/parser/SourceProvider.cpp
++++ b/Source/JavaScriptCore/parser/SourceProvider.cpp
+@@ -24,6 +24,8 @@
+  */
+ 
+ #include "config.h"
++
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "SourceProvider.h"
+ 
+ #include <wtf/FileHandle.h>
+@@ -146,3 +148,5 @@
+ 
+ } // namespace JSC
+ 
++
++#endif
+diff --git a/Source/JavaScriptCore/bytecode/CodeBlockHash.cpp b/Source/JavaScriptCore/bytecode/CodeBlockHash.cpp
+--- a/Source/JavaScriptCore/bytecode/CodeBlockHash.cpp
++++ b/Source/JavaScriptCore/bytecode/CodeBlockHash.cpp
+@@ -24,6 +24,8 @@
+  */
+ 
+ #include "config.h"
++
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE) || defined(BUILDING_JAVASWIFTCORE_RUNTIME)
+ #include "CodeBlockHash.h"
+ 
+ #include "SourceCode.h"
+@@ -102,3 +104,5 @@
+ } // namespace JSC
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
++
++#endif
+diff --git a/Source/JavaScriptCore/parser/SourceProvider.h b/Source/JavaScriptCore/parser/SourceProvider.h
+--- a/Source/JavaScriptCore/parser/SourceProvider.h
++++ b/Source/JavaScriptCore/parser/SourceProvider.h
+@@ -83,7 +83,7 @@
+ 
+     // This is NOT the path that should be used for computing relative paths from a script. Use SourceOrigin's URL for that, the values may or may not be the same...
+     const String& sourceURL() const LIFETIME_BOUND { return m_sourceURL; }
+-    const String& sourceURLStripped();
++    JS_EXPORT_PRIVATE const String& sourceURLStripped();
+     const String& preRedirectURL() const LIFETIME_BOUND { return m_preRedirectURL; }
+     const String& sourceURLDirective() const LIFETIME_BOUND { return m_sourceURLDirective; }
+     const String& sourceMappingURLDirective() const LIFETIME_BOUND { return m_sourceMappingURLDirective; }
+diff --git a/Source/JavaScriptCore/bytecode/CodeBlockHash.h b/Source/JavaScriptCore/bytecode/CodeBlockHash.h
+--- a/Source/JavaScriptCore/bytecode/CodeBlockHash.h
++++ b/Source/JavaScriptCore/bytecode/CodeBlockHash.h
+@@ -59,14 +59,14 @@
+     JS_EXPORT_PRIVATE CodeBlockHash(const SourceCode&, CodeSpecializationKind);
+     JS_EXPORT_PRIVATE CodeBlockHash(StringView codeBlockSourceCode, StringView entireSourceCode, CodeSpecializationKind);
+ 
+-    explicit CodeBlockHash(std::span<const char, stringLength>);
++    JS_EXPORT_PRIVATE explicit CodeBlockHash(std::span<const char, stringLength>);
+ 
+     bool isSet() const { return !!m_hash; }
+     explicit operator bool() const { return isSet(); }
+ 
+     unsigned hash() const { return m_hash; }
+ 
+-    void dump(PrintStream&) const;
++    JS_EXPORT_PRIVATE void dump(PrintStream&) const;
+ 
+     // Comparison methods useful for bisection.
+     friend auto operator<=>(const CodeBlockHash&, const CodeBlockHash&) = default;
+diff --git a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+--- a/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
++++ b/Source/JavaScriptCore/Configurations/JavaSwiftCore.xcconfig
+@@ -12,5 +12,5 @@
+ GCC_PREFIX_HEADER = ;
+ GCC_PREPROCESSOR_DEFINITIONS = $(inherited) BUILDING_JavaScriptCore=1 BUILDING_JAVASWIFTCORE_RUNTIME=1;
+ JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
+-HEADER_SEARCH_PATHS = "$(JAVASWIFTCORE_BUILD_DIR)" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore" "$(SRCROOT)/yarr" "$(SRCROOT)/inspector" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector" "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol" $(inherited);
++HEADER_SEARCH_PATHS = "$(JAVASWIFTCORE_BUILD_DIR)/EngineHeaders" "$(BUILT_PRODUCTS_DIR)/DerivedSources" "$(SRCROOT)/parser" "$(JAVASWIFTCORE_BUILD_DIR)" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaSwiftCore" "$(SRCROOT)/yarr" "$(SRCROOT)/inspector" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector" "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol" $(inherited);
+ OTHER_LDFLAGS = $(inherited) -force_load "$(JAVASWIFTCORE_BUILD_DIR)/libJavaSwiftCoreRuntime.a" -lWebKitSupport -licucore -framework Foundation -lc++ -L"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx" -L/usr/lib/swift;
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -95,6 +95,8 @@
+ /* End PBXAggregateTarget section */
+ 
+ /* Begin PBXBuildFile section */
++		4A53534D0000000000000002 /* CodeBlockHash.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0F8F943D1667632D00D61971 /* CodeBlockHash.cpp */; };
++		4A53534D0000000000000001 /* SourceProvider.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0F493AF816D0CAD10084508B /* SourceProvider.cpp */; };
+ 		4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A5350560000000000000001 /* SwiftImmediateValues.mm */; };
+ 		4A534C470000000000000002 /* IntlLocaleCanonicalization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A534C470000000000000001 /* IntlLocaleCanonicalization.cpp */; };
+ 		4A534C470000000000000012 /* SwiftLanguageTag.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A534C470000000000000011 /* SwiftLanguageTag.mm */; };
+@@ -14695,7 +14697,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */, 4A534C470000000000000002 /* IntlLocaleCanonicalization.cpp in Sources */, 4A534C470000000000000012 /* SwiftLanguageTag.mm in Sources */, 4A534B590000000000000002 /* BuiltinPropertyKeys.cpp in Sources */, 4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
++			files = (4A53534D0000000000000001 /* SourceProvider.cpp in Sources */, 4A53534D0000000000000002 /* CodeBlockHash.cpp in Sources */, 4A5350560000000000000002 /* SwiftImmediateValues.mm in Sources */, 4A534C470000000000000002 /* IntlLocaleCanonicalization.cpp in Sources */, 4A534C470000000000000012 /* SwiftLanguageTag.mm in Sources */, 4A534B590000000000000002 /* BuiltinPropertyKeys.cpp in Sources */, 4A53534E0000000000000002 /* SwiftStringNumber.mm in Sources */, 4A53434C0000000000000001 /* JSClassRef.cpp in Sources */, 4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ 		4A5350430000000000000005 /* Sources */ = {

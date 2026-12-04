@@ -1,0 +1,35 @@
+{
+  "case": "typedarray-functions-with-neutered.js",
+  "elapsed_limit_seconds": 100,
+  "flags": [
+    "--watchdog=90000",
+    "--useJIT=false",
+    "--validateOptions=true",
+    "--useFTLJIT=false",
+    "--useFunctionDotArguments=true",
+    "--validateExceptionChecks=true",
+    "--useDollarVM=true",
+    "--maxPerThreadStackUsage=1572864",
+    "--useJIT=false",
+    "--useGenerationalGC=false",
+    "--useConcurrentGC=false",
+    "--useLLIntICs=false",
+    "--useZombieMode=true",
+    "--allowDoubleShape=false",
+    "--alwaysHaveABadTime=true",
+    "--libpasForcePGMWithRate=18",
+    "typedarray-functions-with-neutered.js"
+  ],
+  "engines": {
+    "jsc": {
+      "exit": 0,
+      "elapsed_seconds": 1.236,
+      "output": ""
+    },
+    "swift": {
+      "exit": 0,
+      "elapsed_seconds": 17.52,
+      "output": ""
+    }
+  }
+}

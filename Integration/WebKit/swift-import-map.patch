@@ -1,0 +1,234 @@
+diff --git a/Source/JavaScriptCore/runtime/ImportMap.h b/Source/JavaScriptCore/runtime/ImportMap.h
+--- a/Source/JavaScriptCore/runtime/ImportMap.h
++++ b/Source/JavaScriptCore/runtime/ImportMap.h
+@@ -34,6 +34,11 @@
+ #include <wtf/Vector.h>
+ #include <wtf/text/AtomStringHash.h>
+ 
++#if PLATFORM(MAC) && !defined(BUILDING_WITH_CMAKE)
++#include <wtf/RetainPtr.h>
++OBJC_CLASS WebJavaSwiftCoreImportMap;
++#endif
++
+ namespace JSC {
+ 
+ class SourceCode;
+@@ -59,6 +64,7 @@
+     JS_EXPORT_PRIVATE String integrityForURL(const URL&) const;
+ 
+     // https://html.spec.whatwg.org/C#parse-an-import-map-string
++    JS_EXPORT_PRIVATE static std::optional<Ref<ImportMap>> parseImportMapString(StringView, const URL& baseURL, const ImportMap::Reporter&);
+     JS_EXPORT_PRIVATE static std::optional<Ref<ImportMap>> parseImportMapString(const SourceCode&, const URL& baseURL, const ImportMap::Reporter&);
+ 
+     // https://html.spec.whatwg.org/C/#merge-existing-and-new-import-maps
+@@ -69,6 +75,10 @@
+     void addModuleToResolvedModuleSet(String referringScriptURL, AtomString specifier);
+ private:
+     ImportMap() = default;
++#if PLATFORM(MAC) && !defined(BUILDING_WITH_CMAKE)
++    WebJavaSwiftCoreImportMap *ensureMap();
++    RetainPtr<WebJavaSwiftCoreImportMap> m_swiftMap;
++#else
+     ImportMap(SpecifierMap&&, ScopesMap&&, IntegrityMap&&);
+ 
+     static Expected<URL, String> resolveImportMatch(const AtomString&, const URL&, const SpecifierMap&);
+@@ -87,6 +97,7 @@
+     // and by keeping more prefixes in memory.
+     UncheckedKeyHashSet<AtomString> m_toplevelResolvedModuleSet;
+     UncheckedKeyHashMap<AtomString, UncheckedKeyHashSet<AtomString>> m_scopedResolvedModuleMap;
++#endif
+ };
+ 
+ } // namespace JSC
+diff --git a/Source/JavaScriptCore/runtime/ImportMap.cpp b/Source/JavaScriptCore/runtime/ImportMap.cpp
+--- a/Source/JavaScriptCore/runtime/ImportMap.cpp
++++ b/Source/JavaScriptCore/runtime/ImportMap.cpp
+@@ -27,6 +27,17 @@
+ #include "ImportMap.h"
+ 
+ #include "SourceCode.h"
++
++namespace JSC {
++
++std::optional<Ref<ImportMap>> ImportMap::parseImportMapString(const SourceCode& source, const URL& baseURL, const Reporter& reporter)
++{
++    return parseImportMapString(source.view(), baseURL, reporter);
++}
++
++} // namespace JSC
++
++#if !PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE)
+ #include <algorithm>
+ #include <wtf/JSONValues.h>
+ #include <wtf/text/MakeString.h>
+@@ -211,11 +222,11 @@
+     return normalized;
+ }
+ 
+-std::optional<Ref<ImportMap>> ImportMap::parseImportMapString(const SourceCode& sourceCode, const URL& baseURL, const ImportMap::Reporter& reporter)
++std::optional<Ref<ImportMap>> ImportMap::parseImportMapString(StringView source, const URL& baseURL, const ImportMap::Reporter& reporter)
+ {
+     // https://html.spec.whatwg.org/C#parse-an-import-map-string
+ 
+-    auto result = JSON::Value::parseJSON(sourceCode.view());
++    auto result = JSON::Value::parseJSON(source);
+     if (!result) {
+         reporter.reportError("ImportMap has invalid JSON"_s);
+         return std::nullopt;
+@@ -469,3 +480,5 @@
+ }
+ 
+ } // namespace JSC
++
++#endif
+diff --git a/Source/JavaScriptCore/runtime/SwiftImportMap.mm b/Source/JavaScriptCore/runtime/SwiftImportMap.mm
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/runtime/SwiftImportMap.mm
+@@ -0,0 +1,98 @@
++/*
++ * Copyright (C) 2022 Apple Inc. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY APPLE INC. AND ITS CONTRIBUTORS ``AS IS''
++ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
++ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL APPLE INC. OR ITS CONTRIBUTORS
++ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
++ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
++ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
++ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
++ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
++ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
++ * THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#import "ImportMap.h"
++#import "JavaSwiftCoreWebKit-Swift.h"
++#import <wtf/RetainPtr.h>
++#import <wtf/text/StringView.h>
++
++namespace JSC {
++
++// URL records used by Fetch and the module graph must use WebKit's URL parser.
++static NSString * (^parseURL)(NSString *, NSString *) = ^NSString *(NSString *input, NSString *base) {
++    URL parsed = base ? URL { URL { String(base) }, String(input) } : URL { String(input) };
++    return parsed.isValid() ? parsed.string().createNSString().autorelease() : nil;
++};
++
++WebJavaSwiftCoreImportMap *ImportMap::ensureMap()
++{
++    if (!m_swiftMap)
++        m_swiftMap = adoptNS([[WebJavaSwiftCoreImportMap alloc] init]);
++    return m_swiftMap.get();
++}
++
++std::optional<Ref<ImportMap>> ImportMap::parseImportMapString(StringView text, const URL& baseURL, const Reporter& reporter)
++{
++    auto parsed = [WebJavaSwiftCoreImportMap parseSource:text.toString().createNSString().get() baseURL:baseURL.string().createNSString().get()
++        parseURL:parseURL report:^(NSString *message, BOOL isError) {
++            if (isError)
++                reporter.reportError(String(message));
++            else
++                reporter.reportWarning(String(message));
++        }];
++    if (!parsed)
++        return std::nullopt;
++    auto map = create();
++    map->m_swiftMap = parsed;
++    return map;
++}
++
++void ImportMap::mergeExistingAndNewImportMaps(Ref<ImportMap>&& newMap, const Reporter& reporter)
++{
++    if (auto* parsed = newMap->m_swiftMap.get()) {
++        [ensureMap() mergeMap:parsed report:^(NSString *message, BOOL) {
++            reporter.reportWarning(String(message));
++        }];
++    }
++}
++
++URL ImportMap::resolve(const String& specifier, const URL& baseURL)
++{
++    NSString *url = [ensureMap() resolve:specifier.createNSString().get() baseURL:baseURL.string().createNSString().get() parseURL:parseURL];
++    return url ? URL { String(url) } : URL { };
++}
++
++String ImportMap::integrityForURL(const URL& url) const
++{
++    if (url.isNull())
++        return { };
++    NSArray<NSNumber *> *units = [m_swiftMap.get() integrityCodeUnitsForURL:url.string().createNSString().get()];
++    if (!units)
++        return { };
++    if (!units.count)
++        return emptyString();
++    Vector<char16_t> text;
++    text.reserveInitialCapacity(units.count);
++    for (NSNumber *unit in units)
++        text.append(unit.unsignedShortValue);
++    return String(text.span());
++}
++
++void ImportMap::addModuleToResolvedModuleSet(String referringScriptURL, AtomString specifier)
++{
++    [ensureMap() recordResolution:specifier.string().createNSString().get() from:referringScriptURL.createNSString().get()];
++}
++
++} // namespace JSC
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -1128,7 +1128,7 @@
+     ImportMapLogReporter reporter(*document);
+     auto& world = mainThreadNormalWorldSingleton();
+     JSLockHolder lock(world.vm());
+-    if (auto parsed = ImportMap::parseImportMapString(sourceCode.jsSourceCode(), baseURL, reporter))
++    if (auto parsed = ImportMap::parseImportMapString(sourceCode.jsSourceCode().view(), baseURL, reporter))
+         jsWindowProxy(world).window()->importMap().mergeExistingAndNewImportMaps(WTF::move(*parsed), reporter);
+ }
+ 
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -95,6 +95,7 @@
+ /* End PBXAggregateTarget section */
+ 
+ /* Begin PBXBuildFile section */
++		4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A53574D0000000000000001 /* SwiftImportMap.mm */; };
+ 		071D163C2FD290A800249B59 /* testapi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071D163B2FD290A800249B59 /* testapi.swift */; };
+ 		072F534D2E3BEAFE00389E15 /* ParserFunctionInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = 9B4954E81A6640DB002815A6 /* ParserFunctionInfo.h */; };
+ 		072F534E2E3C0B7100389E15 /* CachedCall.h in Headers */ = {isa = PBXBuildFile; fileRef = A7F8690E0F9584A100558697 /* CachedCall.h */; settings = {ATTRIBUTES = (Private, ); }; };
+@@ -2889,6 +2890,7 @@
+ /* End PBXCopyFilesBuildPhase section */
+ 
+ /* Begin PBXFileReference section */
++		4A53574D0000000000000001 /* SwiftImportMap.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = runtime/SwiftImportMap.mm; sourceTree = SOURCE_ROOT; };
+ 		000BEAF0DF604481AF6AB68C /* ModuleScopeData.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ModuleScopeData.h; sourceTree = "<group>"; };
+ 		05517C9F2C74004600ED0CD5 /* JSIterator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = JSIterator.cpp; sourceTree = "<group>"; };
+ 		05517CA02C74004700ED0CD5 /* JSIteratorConstructor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = JSIteratorConstructor.h; sourceTree = "<group>"; };
+@@ -6865,6 +6867,7 @@
+ 			children = (
+ 				077B972F2FD2BBE10042BC77 /* JavaScriptCore.swift */,
+ 				4A5352490000000000000080 /* JSRemoteInspectorPolicy.cpp */,
++				4A53574D0000000000000001 /* SwiftImportMap.mm */,
+ 				4A5353570000000000000003 /* SwiftRegularExpression.mm */,
+ 				4A5349500000000000000009 /* SourcesInspectorProtocol.txt */,
+ 				530A63411FA3E31D0026A545 /* Sources.txt */,
+@@ -14604,7 +14607,7 @@
+ 		4A5353570000000000000005 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+-			files = (4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
++			files = (4A53574D0000000000000002 /* SwiftImportMap.mm in Sources */, 4A5353570000000000000004 /* SwiftRegularExpression.mm in Sources */, 4A5353540000000000000000 /* JSStringRef.cpp in Sources */, 4A5353540000000000000001 /* JSStringRefCF.cpp in Sources */, 4A5353540000000000000002 /* OpaqueJSString.cpp in Sources */, 4A5352430000000000000000 /* ContentSearchUtilities.cpp in Sources */, 4A5352430000000000000001 /* YarrFlags.cpp in Sources */,);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+ /* End PBXSourcesBuildPhase section */

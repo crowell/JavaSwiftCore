@@ -1,0 +1,59 @@
+diff --git a/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm b/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
+--- a/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
++++ b/Source/WebKit/Shared/Cocoa/WebKit2InitializeCocoa.mm
+@@ -61,12 +61,19 @@
+     RELEASE_ASSERT_WITH_MESSAGE([NSThread isMainThread], "InitializeWebKit2 should be called on the main thread");
+ 
+     WTF::initializeMainThread();
+-#if PLATFORM(MAC)
+-    if (!isInAuxiliaryProcess() || isInWebProcess() || isInNetworkProcess())
+-        JSC::initializeForNativeClient();
+-    else
++#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E)
++    // The UI and networking processes start with native WebKit services. An
++    // embedder that later requests a JS context initializes JSC on VM creation.
++    bool initializeEngine = isInAuxiliaryProcess() && !isInNetworkProcess();
++    if (initializeEngine) {
++        if (isInWebProcess())
++            JSC::initializeForNativeClient();
++        else
++            JSC::initialize();
++    }
++#else
++    JSC::initialize();
+ #endif
+-        JSC::initialize();
+     WebCore::initializeCommonAtomStrings();
+ #if PLATFORM(IOS_FAMILY)
+     InitWebCoreThreadSystemInterface();
+@@ -74,7 +81,10 @@
+ 
+     WTF::RefCountDebuggerBase::enableThreadingChecksGlobally();
+ 
+-    WebCore::populateJITOperations();
++#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E)
++    if (initializeEngine)
++#endif
++        WebCore::populateJITOperations();
+ 
+     // Every auxiliary process entry point calls setAuxiliaryProcessType() before this, so this is the UIProcess.
+     if (!isInAuxiliaryProcess())
+diff --git a/Source/WebCore/cssjit/SelectorCompiler.cpp b/Source/WebCore/cssjit/SelectorCompiler.cpp
+--- a/Source/WebCore/cssjit/SelectorCompiler.cpp
++++ b/Source/WebCore/cssjit/SelectorCompiler.cpp
+@@ -53,6 +53,7 @@
+ #include "StackAllocator.h"
+ #include "StyleComputedStyle.h"
+ #include "StyleRelations.h"
++#include "WebCoreJITOperations.h"
+ #include "StyledElement.h"
+ #include <JavaScriptCore/GPRInfo.h>
+ #include <JavaScriptCore/InitializeThreading.h>
+@@ -683,6 +684,7 @@
+     }
+ #if PLATFORM(MAC)
+     JSC::initialize();
++    WebCore::populateJITOperations();
+ #endif
+ 
+     SelectorCodeGenerator codeGenerator(selector, selectorContext, purpose);

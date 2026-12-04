@@ -1,0 +1,53 @@
+{
+  "super-0": {
+    "source": "for(const text of [\"return super[k()]\", \"return super[k()]()\", \"return typeof super[k()]\", \"super[k()] = rhs()\", \"super[k()] += rhs()\", \"super[k()]++\", \"++super[k()]\", \"return delete super[k()]\", \"let x=()=>super[k()];x()\", \"return super[k()]?.()\", \"return (super[k()], 1)\", \"super[k()] &&= rhs()\", \"super[k()] ||= rhs()\", \"super[k()] ??= rhs()\", \"({a:super[k()]}={a:7})\", \"[super[k()]]=[42]\", \"for(super[k()] of [0]){}\", \"delete (super[k()])\", \"(super[k()]) = rhs()\", \"super[k()] = super()\", \"super.x = rhs()\", \"return super[super()]\"]){let log=[];function k(){log.push(\"expr\");return{[Symbol.toPrimitive](){log.push(\"coerce\");return \"x\"}}}function rhs(){log.push(\"rhs\");return 0};let B=eval(\"(class extends Object { constructor(){\"+text+\"} })\");try{new B}catch(e){log.push(e.name)}print(text,log.join(\",\"))}",
+    "results": {
+      "system": {
+        "exit": 0,
+        "output": "return super[k()] ReferenceError\nreturn super[k()]() ReferenceError\nreturn typeof super[k()] ReferenceError\nsuper[k()] = rhs() expr,rhs,ReferenceError\nsuper[k()] += rhs() expr,coerce,ReferenceError\nsuper[k()]++ expr,coerce,ReferenceError\n++super[k()] expr,coerce,ReferenceError\nreturn delete super[k()] expr,ReferenceError\nlet x=()=>super[k()];x() ReferenceError\nreturn super[k()]?.() ReferenceError\nreturn (super[k()], 1) ReferenceError\nsuper[k()] &&= rhs() expr,coerce,ReferenceError\nsuper[k()] ||= rhs() expr,coerce,ReferenceError\nsuper[k()] ??= rhs() expr,coerce,ReferenceError\n({a:super[k()]}={a:7}) expr,ReferenceError\n[super[k()]]=[42] expr,ReferenceError\nfor(super[k()] of [0]){} expr,ReferenceError\ndelete (super[k()]) expr,ReferenceError\n(super[k()]) = rhs() expr,rhs,ReferenceError\nsuper[k()] = super() expr,coerce\nsuper.x = rhs() rhs,ReferenceError\nreturn super[super()] ReferenceError\n"
+      },
+      "pinned": {
+        "exit": 0,
+        "output": "return super[k()] ReferenceError\nreturn super[k()]() ReferenceError\nreturn typeof super[k()] ReferenceError\nsuper[k()] = rhs() expr,rhs,ReferenceError\nsuper[k()] += rhs() expr,coerce,ReferenceError\nsuper[k()]++ expr,coerce,ReferenceError\n++super[k()] expr,coerce,ReferenceError\nreturn delete super[k()] expr,ReferenceError\nlet x=()=>super[k()];x() ReferenceError\nreturn super[k()]?.() ReferenceError\nreturn (super[k()], 1) ReferenceError\nsuper[k()] &&= rhs() expr,coerce,ReferenceError\nsuper[k()] ||= rhs() expr,coerce,ReferenceError\nsuper[k()] ??= rhs() expr,coerce,ReferenceError\n({a:super[k()]}={a:7}) expr,ReferenceError\n[super[k()]]=[42] expr,ReferenceError\nfor(super[k()] of [0]){} expr,ReferenceError\ndelete (super[k()]) expr,ReferenceError\n(super[k()]) = rhs() expr,rhs,ReferenceError\nsuper[k()] = super() expr,coerce\nsuper.x = rhs() rhs,ReferenceError\nreturn super[super()] ReferenceError\n"
+      },
+      "swift": {
+        "exit": 0,
+        "output": "return super[k()] ReferenceError\nreturn super[k()]() ReferenceError\nreturn typeof super[k()] ReferenceError\nsuper[k()] = rhs() expr,rhs,ReferenceError\nsuper[k()] += rhs() expr,coerce,ReferenceError\nsuper[k()]++ expr,coerce,ReferenceError\n++super[k()] expr,coerce,ReferenceError\nreturn delete super[k()] expr,ReferenceError\nlet x=()=>super[k()];x() ReferenceError\nreturn super[k()]?.() ReferenceError\nreturn (super[k()], 1) ReferenceError\nsuper[k()] &&= rhs() expr,coerce,ReferenceError\nsuper[k()] ||= rhs() expr,coerce,ReferenceError\nsuper[k()] ??= rhs() expr,coerce,ReferenceError\n({a:super[k()]}={a:7}) expr,ReferenceError\n[super[k()]]=[42] expr,ReferenceError\nfor(super[k()] of [0]){} expr,ReferenceError\ndelete (super[k()]) expr,ReferenceError\n(super[k()]) = rhs() expr,rhs,ReferenceError\nsuper[k()] = super() expr,coerce\nsuper.x = rhs() rhs,ReferenceError\nreturn super[super()] ReferenceError\n"
+      }
+    }
+  },
+  "super-1": {
+    "source": "for(let t of [\"return super[key()]\",\"super[key()]=rhs()\",\"super[key()]+=rhs()\",\"super[key()]++\",\"delete super[key()]\"]) {let logs=[]; class A{};let base=(n)=>({get p(){logs.push(\"get\"+n);return 1},set p(x){logs.push(\"set\"+n)}});let B=eval(\"(class extends A{f(){\"+t+\"}})\");Object.setPrototypeOf(B.prototype,base(1));function key(){logs.push(\"key\");Object.setPrototypeOf(B.prototype,base(2));return{[Symbol.toPrimitive](){logs.push(\"coerce\");Object.setPrototypeOf(B.prototype,base(3));return \"p\"}}}function rhs(){logs.push(\"rhs\");Object.setPrototypeOf(B.prototype,base(4));return 42};try{new B().f()}catch(e){logs.push(e.name)}print(t,logs.join())}",
+    "results": {
+      "system": {
+        "exit": 0,
+        "output": "return super[key()] key,coerce,get1\nsuper[key()]=rhs() key,rhs,coerce,set1\nsuper[key()]+=rhs() key,coerce,get1,rhs,set1\nsuper[key()]++ key,coerce,get1,set1\ndelete super[key()] key,ReferenceError\n"
+      },
+      "pinned": {
+        "exit": 0,
+        "output": "return super[key()] key,coerce,get1\nsuper[key()]=rhs() key,rhs,coerce,set1\nsuper[key()]+=rhs() key,coerce,get1,rhs,set1\nsuper[key()]++ key,coerce,get1,set1\ndelete super[key()] key,ReferenceError\n"
+      },
+      "swift": {
+        "exit": 0,
+        "output": "return super[key()] key,coerce,get1\nsuper[key()]=rhs() key,rhs,coerce,set1\nsuper[key()]+=rhs() key,coerce,get1,rhs,set1\nsuper[key()]++ key,coerce,get1,set1\ndelete super[key()] key,ReferenceError\n"
+      }
+    }
+  },
+  "buffer-0": {
+    "source": "\nconst n=18*1024*1024;\nconst a=new ArrayBuffer(n,{maxByteLength:n+8192});\nconst v=new Uint8Array(a);v[1]=123;v[n-1]=47;\ntry { a.transfer(n+8193) } catch(e) { print(String(e),a.detached,v[n-1]) }\nconst b=a.transfer(n+4096),u=new Uint8Array(b);\nprint(a.detached,v.length,b.resizable,b.maxByteLength,u[1],u[n-1],u[n],u.length);\nb.resize(2); b.resize(n); print(u[1],u[n-1],u.length);\nconst c=b.transferToFixedLength(n-1);print(b.detached,c.resizable,c.byteLength,new Uint8Array(c)[1]);\nlet current=c;\nfor(let i=0;i<8;i++){ const previous=current;current=current.transfer(); if (!previous.detached) throw 'attached';}\nprint(new Uint8Array(current)[1],current.byteLength);\n",
+    "results": {
+      "system": {
+        "exit": 0,
+        "output": "RangeError: ArrayBuffer transfer failed with new byte length 18882561 false 47\ntrue 0 true 18882560 123 47 0 18878464\n123 0 18874368\ntrue false 18874367 123\n123 18874367\n"
+      },
+      "pinned": {
+        "exit": 0,
+        "output": "RangeError: ArrayBuffer transfer failed with new byte length 18882561 false 47\ntrue 0 true 18882560 123 47 0 18878464\n123 0 18874368\ntrue false 18874367 123\n123 18874367\n"
+      },
+      "swift": {
+        "exit": 0,
+        "output": "RangeError: ArrayBuffer transfer failed with new byte length 18882561 false 47\ntrue 0 true 18882560 123 47 0 18878464\n123 0 18874368\ntrue false 18874367 123\n123 18874367\n"
+      }
+    }
+  }
+}

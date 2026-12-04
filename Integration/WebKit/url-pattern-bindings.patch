@@ -1,0 +1,21 @@
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -141,6 +141,9 @@
+ #import "SharedWorker.h"
+ #import "TextResourceDecoder.h"
+ #import "TrustedScriptURL.h"
++#import "URLPattern.h"
++#import "URLPatternOptions.h"
++#import "URLPatternResult.h"
+ #import "UserGestureIndicator.h"
+ #import "Worker.h"
+ #import "WorkerOptions.h"
+@@ -651,6 +654,7 @@
+     features->setBoolean("processor"_s, is<AudioWorkletGlobalScope>(context));
+ #endif
+     features->setBoolean("url"_s, true);
++    features->setBoolean("urlPattern"_s, windowOrWorker);
+     features->setBoolean("blob"_s, windowOrWorker);
+     features->setBoolean("objectURL"_s, document || dedicated || shared);
+     features->setBoolean("fetch"_s, windowOrWorker);

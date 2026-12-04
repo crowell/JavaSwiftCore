@@ -1,0 +1,40 @@
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -102,6 +102,7 @@
+ #import "ModuleFetchParameters.h"
+ #import <JavaScriptCore/ConsoleMessage.h>
+ #import <JavaScriptCore/ImportMap.h>
++#import <wtf/StackCheck.h>
+ #import <JavaScriptCore/ScriptCallStack.h>
+ #import <JavaScriptCore/JSNativeStdFunction.h>
+ #import <JavaScriptCore/JSPromise.h>
+@@ -815,6 +816,9 @@
+         RefPtr scope = weakScope.get();
+         return !scope || !scope->script() || scope->script()->isTerminatingExecution();
+     }]);
++    [m_javaSwiftCoreRealm configureParserStackCheck:^BOOL {
++        return StackCheck { }.isSafeToRecurse();
++    }];
+     WeakObjCPtr weakRealm { m_javaSwiftCoreRealm.get() };
+     [m_javaSwiftCoreRealm configureResolver:^NSString *(NSString *specifier, NSString *base) {
+         RefPtr scope = weakScope.get();
+@@ -971,13 +975,17 @@
+ static RetainPtr<WebJavaSwiftCoreDocumentRealm> createJavaSwiftCoreDocumentRealm(Document& owner)
+ {
+     WeakPtr weakDocument { owner };
+-    return adoptNS([[WebJavaSwiftCoreDocumentRealm alloc] initWithReadTitle:^NSString * {
++    auto realm = adoptNS([[WebJavaSwiftCoreDocumentRealm alloc] initWithReadTitle:^NSString * {
+         RefPtr document = weakDocument.get();
+         return document ? document->title().createNSString().autorelease() : @"";
+     } writeTitle:^(NSString *title) {
+         if (RefPtr document = weakDocument.get())
+             document->setTitle(String(title));
+     }]);
++    [realm configureParserStackCheck:^BOOL {
++        return StackCheck { }.isSafeToRecurse();
++    }];
++    return realm;
+ }
+ 
+ size_t Document::javaSwiftCoreObjectCount()

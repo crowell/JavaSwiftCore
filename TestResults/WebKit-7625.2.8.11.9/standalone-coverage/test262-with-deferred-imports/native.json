@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+    "--useJIT=false",
+    "--watchdog=10000",
+    "--useTemporal=1",
+    "--useShadowRealm=1",
+    "--useExplicitResourceManagement=1",
+    "--useImportDefer=1"
+  ],
+  "probe": "print(!jscOptions().useJIT,typeof Temporal,typeof ShadowRealm,typeof DisposableStack, !!jscOptions().useImportDefer)",
+  "observed": "true object function function true"
+}

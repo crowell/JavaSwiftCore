@@ -1,0 +1,40 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "scenarios": 488,
+  "files": 244,
+  "swift_passed": 476,
+  "jsc_passed": 480,
+  "verdict_pairs": {
+    "both_pass": 472,
+    "swift_only_pass": 4,
+    "both_fail": 4,
+    "jsc_only_pass": 8
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 472,
+      "swift_only_pass": 4,
+      "both_fail": 4,
+      "jsc_only_pass": 8
+    }
+  },
+  "results_sha256": {
+    "swift": "57d989f168d5d5d6fe2717db3de92c5f4317e3202fc98cd8f9153b3a2d38d6a2",
+    "jsc": "84a0a9d41f4260981b97c3d6d3816e458788a14aa5e8351b9c23e0dc578f8f0d"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 10000,
+    "jsc": 10000
+  },
+  "launcher_features": {
+    "swift": [
+      "Temporal"
+    ],
+    "jsc": [
+      "Temporal"
+    ]
+  },
+  "test_only": [
+    "test/intl402/DateTimeFormat"
+  ]
+}

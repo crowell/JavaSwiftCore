@@ -1,0 +1,179 @@
+diff --git a/Configurations/CommonBase.xcconfig b/Configurations/CommonBase.xcconfig
+--- a/Configurations/CommonBase.xcconfig
++++ b/Configurations/CommonBase.xcconfig
+@@ -58,7 +58,10 @@
+ 
+ WK_GCC_PREPROCESSOR_DEFINITIONS = $(WK_GCC_PREPROCESSOR_DEFINITIONS_$(USE_INTERNAL_SDK)) ENGINEERING_BUILD=$(WK_ENGINEERING_BUILD);
+ WK_GCC_PREPROCESSOR_DEFINITIONS_YES = $(WK_OS_UNFAIR_LOCK_INLINE_CFLAGS) __ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES=0;
+-GCC_PREPROCESSOR_DEFINITIONS = $(inherited) $(WK_GCC_PREPROCESSOR_DEFINITIONS);
++// The selector interpreter handles all CSS matching in Swift-only builds.
++WK_SWIFT_ONLY_ENGINE_DEFINITIONS[sdk=macosx*] = $(WK_SWIFT_ONLY_ENGINE_DEFINITIONS_$(WK_LINK_JAVASCRIPTCORE));
++WK_SWIFT_ONLY_ENGINE_DEFINITIONS_NO = WK_JAVASWIFTCORE_ONLY=1 ENABLE_CSS_SELECTOR_JIT=0;
++GCC_PREPROCESSOR_DEFINITIONS = $(inherited) $(WK_GCC_PREPROCESSOR_DEFINITIONS) $(WK_SWIFT_ONLY_ENGINE_DEFINITIONS);
+ 
+ WK_COMMON_OTHER_CFLAGS = $(WK_AVAILABILITY_OVERLAY_FLAGS) $(WK_SANITIZER_OTHER_CFLAGS) $(WK_COMMON_OTHER_CFLAGS_PGO_$(WK_OR_$(WK_ENABLE_PGO_USE)_$(ENABLE_LLVM_PROFILE_GENERATION)));
+ // Work around rdar://141760829 until the fix is available on all clang-1700
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -1209,7 +1209,11 @@
+     const String& title() const LIFETIME_BOUND { return m_title.string; }
+     WEBCORE_EXPORT void setTitle(String&&);
+ #if PLATFORM(MAC)
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    bool usesJavaSwiftCoreForPageScripts() const { return true; }
++#else
+     WEBCORE_EXPORT bool usesJavaSwiftCoreForPageScripts();
++#endif
+     WEBCORE_EXPORT static size_t javaSwiftCoreObjectCount();
+     static void collectJavaSwiftCoreDocumentHeaps();
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealmForMicrotasks();
+@@ -2377,7 +2381,9 @@
+     StringWithDirection m_title;
+     StringWithDirection m_rawTitle;
+ #if PLATFORM(MAC)
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+     std::optional<bool> m_usesJavaSwiftCoreForPageScripts;
++#endif
+     HashMap<Ref<DOMWrapperWorld>, RetainPtr<WebJavaSwiftCoreDocumentRealm>> m_isolatedJavaSwiftCoreRealms;
+     bool m_javaSwiftCoreBindingsConfigured { false };
+     RetainPtr<WebJavaSwiftCoreDocumentRealm> m_javaSwiftCoreRealm;
+diff --git a/Source/WebCore/workers/WorkerOrWorkletScriptController.h b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+--- a/Source/WebCore/workers/WorkerOrWorkletScriptController.h
++++ b/Source/WebCore/workers/WorkerOrWorkletScriptController.h
+@@ -123,7 +123,11 @@
+     JSC::JSValue evaluateModule(const URL&, JSC::AbstractModuleRecord&, JSC::JSValue awaitedValue, JSC::JSValue resumeMode);
+ 
+ #if PLATFORM(MAC)
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    bool usesJavaSwiftCore() const { return !!m_globalScope; }
++#else
+     bool usesJavaSwiftCore() const;
++#endif
+     void collectJavaSwiftCoreHeap();
+ #endif
+ 
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -188,6 +188,7 @@
+ namespace WebCore {
+ 
+ #if PLATFORM(MAC)
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ bool Document::usesJavaSwiftCoreForPageScripts()
+ {
+     // Switching engines mid-document would split the page's global bindings.
+@@ -195,6 +196,7 @@
+         m_usesJavaSwiftCoreForPageScripts = settings().javaSwiftCoreClassicScriptsEnabled();
+     return *m_usesJavaSwiftCoreForPageScripts;
+ }
++#endif
+ 
+ static bool canRunPageScript(Document& document, DOMWrapperWorld* world = nullptr)
+ {
+@@ -800,10 +802,12 @@
+     [m_javaSwiftCoreRealm collectGarbage];
+ }
+ 
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ bool WorkerOrWorkletScriptController::usesJavaSwiftCore() const
+ {
+     return m_globalScope && m_globalScope->settingsValues().javaSwiftCoreClassicScriptsEnabled;
+ }
++#endif
+ 
+ WebJavaSwiftCoreDocumentRealm *WorkerOrWorkletScriptController::ensureJavaSwiftCoreRealm()
+ {
+diff --git a/Source/WebCore/workers/WorkerGlobalScope.cpp b/Source/WebCore/workers/WorkerGlobalScope.cpp
+--- a/Source/WebCore/workers/WorkerGlobalScope.cpp
++++ b/Source/WebCore/workers/WorkerGlobalScope.cpp
+@@ -114,6 +114,10 @@
+ 
+ static RefPtr<JSC::VM> initialWorkerVM(const WorkerParameters& parameters)
+ {
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    UNUSED_PARAM(parameters);
++    return nullptr;
++#else
+ #if PLATFORM(MAC)
+     if (parameters.settingsValues.javaSwiftCoreClassicScriptsEnabled)
+         return nullptr;
+@@ -121,6 +125,7 @@
+     UNUSED_PARAM(parameters);
+ #endif
+     return isMainThread() ? Ref { commonVM() } : JSC::VM::create(JSC::HeapType::Medium);
++#endif
+ }
+ 
+ WorkerGlobalScope::WorkerGlobalScope(WorkerThreadType type, const WorkerParameters& params, Ref<SecurityOrigin>&& origin, WorkerThread& thread, Ref<SecurityOrigin>&& topOrigin, IDBClient::IDBConnectionProxy* connectionProxy, SocketProvider* socketProvider, std::unique_ptr<WorkerClient>&& workerClient)
+diff --git a/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.cpp b/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.cpp
+--- a/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.cpp
++++ b/Source/WebCore/Modules/webaudio/AudioWorkletGlobalScope.cpp
+@@ -56,6 +56,7 @@
+ RefPtr<AudioWorkletGlobalScope> AudioWorkletGlobalScope::tryCreate(AudioWorkletThread& thread, const WorkletParameters& parameters)
+ {
+     RefPtr<JSC::VM> vm;
++#if !defined(WK_JAVASWIFTCORE_ONLY)
+ #if PLATFORM(MAC)
+     if (!parameters.settingsValues.javaSwiftCoreClassicScriptsEnabled)
+ #endif
+@@ -64,6 +65,7 @@
+         if (!vm)
+             return nullptr;
+     }
++#endif
+     auto scope = adoptRef(*new AudioWorkletGlobalScope(thread, WTF::move(vm), parameters));
+     scope->addToContextsMap();
+     scope->applyContentSecurityPolicyResponseHeaders(parameters.contentSecurityPolicyResponseHeaders);
+diff --git a/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp b/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
+--- a/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
++++ b/Source/WebCore/worklets/PaintWorkletGlobalScope.cpp
+@@ -47,7 +47,7 @@
+ {
+     RefPtr<JSC::VM> vm;
+ #if PLATFORM(MAC)
+-    if (!document.settings().javaSwiftCoreClassicScriptsEnabled())
++    if (!document.usesJavaSwiftCoreForPageScripts())
+ #endif
+     {
+         vm = JSC::VM::tryCreate();
+diff --git a/Tools/MiniBrowser/mac/AppDelegate.m b/Tools/MiniBrowser/mac/AppDelegate.m
+--- a/Tools/MiniBrowser/mac/AppDelegate.m
++++ b/Tools/MiniBrowser/mac/AppDelegate.m
+@@ -99,6 +99,10 @@
+ 
+ static BOOL enabledForFeature(_WKFeature *feature)
+ {
++#if defined(WK_JAVASWIFTCORE_ONLY)
++    if ([feature.key isEqualToString:@"JavaSwiftCoreClassicScriptsEnabled"])
++        return YES;
++#endif
+     if ([[NSUserDefaults standardUserDefaults] objectForKey:feature.key])
+         return [[NSUserDefaults standardUserDefaults] boolForKey:feature.key];
+     if ([feature.key isEqualToString:@"JavaSwiftCoreClassicScriptsEnabled"])
+diff --git a/Tools/MiniBrowser/mac/SettingsController.m b/Tools/MiniBrowser/mac/SettingsController.m
+--- a/Tools/MiniBrowser/mac/SettingsController.m
++++ b/Tools/MiniBrowser/mac/SettingsController.m
+@@ -241,6 +241,10 @@
+ 
+     NSMenu *experimentalFeaturesMenu = addSubmenu(@"Experimental Features");
+     for (_WKExperimentalFeature *feature in WKPreferences._experimentalFeatures) {
++#if defined(WK_JAVASWIFTCORE_ONLY)
++        if ([feature.key isEqualToString:@"JavaSwiftCoreClassicScriptsEnabled"])
++            continue;
++#endif
+         NSMenuItem *item = addItemToMenu(experimentalFeaturesMenu, feature.name, @selector(toggleExperimentalFeature:), NO, ExperimentalFeatureTag);
+         item.toolTip = feature.details;
+         item.representedObject = feature;
+@@ -929,6 +933,10 @@
+     NSArray<_WKExperimentalFeature *> *experimentalFeatures = [WKPreferences _experimentalFeatures];
+ 
+     for (_WKExperimentalFeature *feature in experimentalFeatures) {
++#if defined(WK_JAVASWIFTCORE_ONLY)
++        if ([feature.key isEqualToString:@"JavaSwiftCoreClassicScriptsEnabled"])
++            continue;
++#endif
+         [preferences _setEnabled:feature.defaultValue forExperimentalFeature:feature];
+         [[NSUserDefaults standardUserDefaults] setBool:feature.defaultValue forKey:feature.key];
+     }

@@ -1,0 +1,30 @@
+{
+  "scenarios": 102362,
+  "files": 53293,
+  "results": {
+    "unexpected_fail": 102360,
+    "expected_pass": 2
+  },
+  "failure_reasons": {
+    "SwiftHarness: prelude unsupported: keyword function": 102330,
+    "SwiftHarness: test unsupported: token at UTF-16 offset 0": 17,
+    "SwiftHarness: test unsupported: expression starting with symbol(\"--\")": 3,
+    "SwiftHarness: test unsupported: context-sensitive binding name public": 3,
+    "SwiftHarness: test unsupported: token at UTF-16 offset 1": 2,
+    "SwiftHarness: test unsupported: token at UTF-16 offset 13": 1,
+    "SwiftHarness: test unsupported: token at UTF-16 offset 3": 1,
+    "SwiftHarness: test unsupported: token at UTF-16 offset 5": 1,
+    "SwiftHarness: test unsupported: token at UTF-16 offset 14": 1,
+    "SwiftHarness: test unsupported: keyword import": 1
+  },
+  "passes": [
+    [
+      "test/language/directive-prologue/14.1-4gs.js",
+      "raw"
+    ],
+    [
+      "test/language/directive-prologue/14.1-5gs.js",
+      "raw"
+    ]
+  ]
+}

@@ -1,0 +1,126 @@
+diff --git a/Source/WebCore/contentextensions/ContentRuleRegex.h b/Source/WebCore/contentextensions/ContentRuleRegex.h
+new file mode 100644
+--- /dev/null
++++ b/Source/WebCore/contentextensions/ContentRuleRegex.h
+@@ -0,0 +1,10 @@
++#pragma once
++
++#include <wtf/Vector.h>
++#include <wtf/text/WTFString.h>
++
++namespace WebCore::ContentExtensions {
++
++std::optional<Vector<String>> contentRuleRegexCaptures(const String& pattern, const String& subject);
++
++}
+diff --git a/Source/WebCore/contentextensions/ContentExtensionActions.cpp b/Source/WebCore/contentextensions/ContentExtensionActions.cpp
+--- a/Source/WebCore/contentextensions/ContentExtensionActions.cpp
++++ b/Source/WebCore/contentextensions/ContentExtensionActions.cpp
+@@ -30,8 +30,13 @@
+ 
+ #include "ContentExtensionError.h"
+ #include "ResourceRequest.h"
++#if PLATFORM(MAC)
++#include "ContentRuleRegex.h"
++#endif
++#if !PLATFORM(MAC)
+ #include <JavaScriptCore/JSRetainPtr.h>
+ #include <JavaScriptCore/JavaScript.h>
++#endif
+ #include <wtf/CrossThreadCopier.h>
+ #include <wtf/StdLibExtras.h>
+ #include <wtf/URL.h>
+@@ -416,6 +421,7 @@
+     return { WTF::move(regexSubstitution), WTF::move(regexFilter) };
+ }
+ 
++#if !PLATFORM(MAC)
+ static JSRetainPtr<JSStringRef> makeJSString(ASCIILiteral literal)
+ {
+     return adopt(JSStringCreateWithUTF8CString(literal));
+@@ -426,7 +432,7 @@
+     return adopt(JSStringCreateWithUTF8CString(string.utf8().data()));
+ }
+ 
+-void RedirectAction::RegexSubstitutionAction::applyToURL(URL& url) const
++static std::optional<Vector<String>> contentRuleRegexCaptures(const String& regexFilter, const String& subject)
+ {
+     static JSContextGroupRef contextGroup = nullptr;
+     static JSGlobalContextRef context = nullptr;
+@@ -457,16 +463,28 @@
+     // const result = url.match(regexp);
+     JSValueRef regexFilterValue = JSValueMakeString(context, makeJSString(regexFilter).get());
+     JSObjectRef regexp = JSObjectMakeRegExp(context, 1, &regexFilterValue, nullptr);
+-    JSValueRef urlValue = JSValueMakeString(context, makeJSString(url.string()).get());
++    JSValueRef urlValue = JSValueMakeString(context, makeJSString(subject).get());
+     JSObjectRef matchFunction = JSValueToObject(context, getProperty(urlValue, "match"_s), nullptr);
+     JSValueRef result = JSObjectCallAsFunction(context, matchFunction, toObject(urlValue), 1, &regexp, nullptr);
+     if (!JSValueIsArray(context, result))
++        return std::nullopt;
++
++    size_t count = std::min<size_t>(10, JSValueToNumber(context, getProperty(result, "length"_s), nullptr));
++    Vector<String> captures;
++    for (size_t i = 0; i < count; ++i)
++        captures.append(valueToWTFString(getArrayValue(result, i)));
++    return captures;
++}
++#endif
++
++void RedirectAction::RegexSubstitutionAction::applyToURL(URL& url) const
++{
++    auto captures = contentRuleRegexCaptures(regexFilter, url.string());
++    if (!captures)
+         return;
+-
+     String substitution = regexSubstitution;
+-    size_t resultLength = JSValueToNumber(context, getProperty(result, "length"_s), nullptr);
+-    for (size_t i = 0; i < std::min<size_t>(10, resultLength); i++)
+-        substitution = makeStringByReplacingAll(substitution, makeString('\\', i), valueToWTFString(getArrayValue(result, i)));
++    for (size_t i = 0; i < captures->size(); ++i)
++        substitution = makeStringByReplacingAll(substitution, makeString('\\', i), (*captures)[i]);
+ 
+     URL replacementURL(substitution);
+     if (replacementURL.isValid())
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -48,6 +48,9 @@
+ #import "CachedModuleScriptLoader.h"
+ #import "CachedScript.h"
+ #import "CachedScriptFetcher.h"
++#if ENABLE(CONTENT_EXTENSIONS)
++#import "../../contentextensions/ContentRuleRegex.h"
++#endif
+ #import "ContextDestructionObserverInlines.h"
+ #import "DOMTimer.h"
+ #import "DocumentEventLoop.h"
+@@ -443,6 +446,29 @@
+ 
+ static void configureSwiftImport(ScriptExecutionContext&, WebJavaSwiftCoreDocumentRealm *, NSString *, Ref<JSC::ScriptFetcher>);
+ 
++#if ENABLE(CONTENT_EXTENSIONS)
++namespace ContentExtensions {
++
++std::optional<Vector<String>> contentRuleRegexCaptures(const String& pattern, const String& subject)
++{
++    RetainPtr expression = adoptNS([[WebJavaSwiftCoreRegularExpression alloc] initWithPattern:pattern.createNSString().get() flags:@"" entireInput:NO]);
++    RetainPtr ranges = [expression captureRangesInString:subject.createNSString().get() fromOffset:0];
++    if (!ranges)
++        return std::nullopt;
++
++    Vector<String> captures;
++    for (NSValue *value in ranges.get()) {
++        NSRange range = value.rangeValue;
++        captures.append(range.location == NSNotFound ? "undefined"_s : subject.substring(range.location, range.length));
++        if (captures.size() == 10)
++            break;
++    }
++    return captures;
++}
++
++} // namespace ContentExtensions
++#endif
++
+ RetainPtr<WebJavaSwiftCoreFormPattern> BaseTextInputType::compileSwiftFormPattern(StringView pattern, const String& flags)
+ {
+     return adoptNS([[WebJavaSwiftCoreFormPattern alloc] initWithPattern:pattern.toString().createNSString().get() flags:flags.createNSString().get()]);

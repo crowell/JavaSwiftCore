@@ -1,0 +1,381 @@
+diff --git a/Source/WebCore/page/UserMessageHandlerDescriptor.h b/Source/WebCore/page/UserMessageHandlerDescriptor.h
+--- a/Source/WebCore/page/UserMessageHandlerDescriptor.h
++++ b/Source/WebCore/page/UserMessageHandlerDescriptor.h
+@@ -31,6 +31,10 @@
+ #include <wtf/RefCounted.h>
+ #include <wtf/text/AtomString.h>
+ 
++#if PLATFORM(MAC)
++OBJC_CLASS NSArray;
++#endif
++
+ namespace JSC {
+ class JSGlobalObject;
+ class JSValue;
+@@ -38,6 +42,7 @@
+ 
+ namespace WebCore {
+ 
++class Document;
+ class DOMWrapperWorld;
+ class SerializedScriptValue;
+ class UserMessageHandler;
+@@ -52,6 +57,11 @@
+     virtual void didPostMessage(UserMessageHandler&, JSC::JSGlobalObject&, JSC::JSValue, Function<void(JSC::JSValue, const String&)>&&) const = 0;
+     virtual JSC::JSValue didPostLegacySynchronousMessage(UserMessageHandler&, JSC::JSGlobalObject&, JSC::JSValue) const = 0;
+ 
++#if PLATFORM(MAC)
++    virtual uint64_t javaSwiftCoreIdentifier() const = 0;
++    virtual void didPostJavaSwiftCoreMessage(Document&, NSArray *, bool synchronous, Function<void(NSArray *, const String&)>&&) const = 0;
++#endif
++
+ protected:
+     WEBCORE_EXPORT explicit UserMessageHandlerDescriptor(const AtomString&, DOMWrapperWorld&);
+ 
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -1216,6 +1216,9 @@
+ #endif
+     WEBCORE_EXPORT static size_t javaSwiftCoreObjectCount();
+     static void collectJavaSwiftCoreDocumentHeaps();
++#if ENABLE(USER_MESSAGE_HANDLERS)
++    void refreshJavaSwiftCoreMessageHandlers();
++#endif
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealmForMicrotasks();
+     WebJavaSwiftCoreDocumentRealm *ensureJavaSwiftCoreRealm(DOMWrapperWorld* = nullptr);
+     DOMWrapperWorld* javaSwiftCoreWorldForRealm(WebJavaSwiftCoreDocumentRealm *) const;
+diff --git a/Source/WebCore/page/UserContentProvider.cpp b/Source/WebCore/page/UserContentProvider.cpp
+--- a/Source/WebCore/page/UserContentProvider.cpp
++++ b/Source/WebCore/page/UserContentProvider.cpp
+@@ -32,7 +32,8 @@
+ #include "DocumentLoader.h"
+ #include "FrameDestructionObserverInlines.h"
+ #include "FrameLoader.h"
+-#include "LocalFrame.h"
++#include "Document.h"
++#include "LocalFrameInlines.h"
+ #include "Page.h"
+ 
+ #if ENABLE(CONTENT_EXTENSIONS)
+@@ -83,6 +84,14 @@
+     m_userMessageHandlerInvalidationClients.forEach([&](auto& client) {
+         client.didInvalidate(*this);
+     });
++#if PLATFORM(MAC) && ENABLE(USER_MESSAGE_HANDLERS)
++    for (Ref page : m_pages) {
++        page->forEachLocalFrame([&](LocalFrame& frame) {
++            if (RefPtr document = frame.document(); document && frame.userContentProvider() == this)
++                document->refreshJavaSwiftCoreMessageHandlers();
++        });
++    }
++#endif
+ }
+ 
+ void UserContentProvider::invalidateInjectedStyleSheetCacheInAllFramesInAllPages()
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -111,6 +111,13 @@
+ #import <wtf/Box.h>
+ #import "BaseTextInputType.h"
+ #import "JavaSwiftCoreWebKit-Swift.h"
++#if ENABLE(USER_MESSAGE_HANDLERS)
++#import "LocalFrameInlines.h"
++#import "UserContentProvider.h"
++#import "UserMessageHandlerDescriptor.h"
++#import "WebKitNamespace.h"
++#import "DocumentLoader.h"
++#endif
+ #import "RuntimeAgentUtilities.h"
+ #import "SwiftDOM/WebKitSwiftDOM-Swift.h"
+ #import "CachedResourceRequestInitiatorTypes.h"
+@@ -1074,6 +1081,68 @@
+     return nullptr;
+ }
+ 
++#if ENABLE(USER_MESSAGE_HANDLERS)
++static void updateSwiftMessageHandlers(Document& document, DOMWrapperWorld& world, WebJavaSwiftCoreDocumentRealm *realm)
++{
++    RefPtr frame = document.frame();
++    RefPtr provider = frame ? frame->userContentProvider() : nullptr;
++    if (!provider)
++        return;
++    auto *entries = [NSMutableArray array];
++    provider->forEachUserMessageHandler([&](const UserMessageHandlerDescriptor& descriptor) {
++        if (&descriptor.world() == &world)
++            [entries addObject:@[descriptor.name().string().createNSString().get(), @(descriptor.javaSwiftCoreIdentifier())]];
++    });
++    RefPtr loader = frame->loader().loaderForWebsitePolicies();
++    bool exposed = entries.count || world.allowNodeSnapshotCreation() || world.allowsJSHandleCreation()
++        || (world.isNormal() && loader && loader->allowsJSHandleCreationInPageWorld()) || provider->hasBuffersForWorld(world);
++    [realm updateMessageHandlers:entries exposed:exposed];
++}
++
++void Document::refreshJavaSwiftCoreMessageHandlers()
++{
++    if (m_javaSwiftCoreRealm && m_javaSwiftCoreBindingsConfigured)
++        updateSwiftMessageHandlers(*this, mainThreadNormalWorldSingleton(), m_javaSwiftCoreRealm.get());
++    for (auto& entry : m_isolatedJavaSwiftCoreRealms)
++        updateSwiftMessageHandlers(*this, entry.key, entry.value.get());
++}
++
++static void installSwiftMessageHandlers(Document& owner, DOMWrapperWorld& world, WebJavaSwiftCoreDocumentRealm *realm)
++{
++    WeakPtr weakDocument { owner };
++    Ref protectedWorld { world };
++    [realm configureMessageHandlersWithAccess:^BOOL {
++        RefPtr document = weakDocument.get();
++        RefPtr window = document ? document->window() : nullptr;
++        RefPtr space = window ? window->webkitNamespace() : nullptr;
++        return space && space->messageHandlers();
++    } legacy:world.allowPostLegacySynchronousMessage() post:^(uint64_t identifier, BOOL synchronous, NSArray *records, void (^reply)(NSArray *, NSString *, BOOL)) {
++        RefPtr document = weakDocument.get();
++        RefPtr frame = document ? document->frame() : nullptr;
++        if (!frame || frame->document() != document.get()) {
++            reply(nil, @"Failed same-origin check.", YES);
++            return;
++        }
++        RefPtr provider = frame->userContentProvider();
++        RefPtr<const UserMessageHandlerDescriptor> handler;
++        if (provider) {
++            provider->forEachUserMessageHandler([&](const UserMessageHandlerDescriptor& descriptor) {
++                if (descriptor.javaSwiftCoreIdentifier() == identifier && &descriptor.world() == protectedWorld.ptr())
++                    handler = &descriptor;
++            });
++        }
++        if (!handler || (synchronous && !protectedWorld->allowPostLegacySynchronousMessage())) {
++            reply(nil, nil, YES);
++            return;
++        }
++        handler->didPostJavaSwiftCoreMessage(*document, records, synchronous, [reply = makeBlockPtr(reply)](NSArray *response, const String& error) {
++            reply(response, error.isNull() ? nil : error.createNSString().get(), NO);
++        });
++    }];
++    updateSwiftMessageHandlers(owner, world, realm);
++}
++#endif
++
+ WebJavaSwiftCoreDocumentRealm *Document::ensureJavaSwiftCoreRealm(DOMWrapperWorld* requestedWorld)
+ {
+     Ref world = requestedWorld ? *requestedWorld : mainThreadNormalWorldSingleton();
+@@ -1099,6 +1168,9 @@
+             return message.isNull() ? nil : message.createNSString().autorelease();
+         }];
+     }
++#if ENABLE(USER_MESSAGE_HANDLERS)
++    installSwiftMessageHandlers(*this, world, realm.get());
++#endif
+     WeakObjCPtr weakModuleRealm { realm.get() };
+     [realm configureResolver:^NSString *(NSString *specifier, NSString *origin) {
+         RefPtr document = weakDocument.get();
+diff --git a/Source/WebKit/Shared/JavaScriptEvaluationResult.h b/Source/WebKit/Shared/JavaScriptEvaluationResult.h
+--- a/Source/WebKit/Shared/JavaScriptEvaluationResult.h
++++ b/Source/WebKit/Shared/JavaScriptEvaluationResult.h
+@@ -90,6 +90,7 @@
+ #if PLATFORM(COCOA)
+     static std::optional<JavaScriptEvaluationResult> extract(id);
+ #if PLATFORM(MAC)
++    RetainPtr<NSArray> recordsForJavaSwiftCore(WebCore::Document&);
+     static RetainPtr<NSArray> argumentsForJavaSwiftCore(Vector<std::pair<String, JavaScriptEvaluationResult>>&&, WebCore::Document&);
+     static std::optional<JavaScriptEvaluationResult> fromJavaSwiftCore(NSArray *);
+ #endif
+diff --git a/Source/WebKit/Shared/JavaScriptEvaluationResult.mm b/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
+--- a/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
++++ b/Source/WebKit/Shared/JavaScriptEvaluationResult.mm
+@@ -44,70 +44,78 @@
+ {
+     RetainPtr result = adoptNS([[NSMutableArray alloc] initWithCapacity:arguments.size()]);
+     for (auto& [name, argument] : arguments) {
+-        auto& map = argument.m_map;
+-        if (!map.contains(argument.m_root) || map.size() > 1000000)
++        auto rows = argument.recordsForJavaSwiftCore(document);
++        if (!rows)
+             return nullptr;
+-        Vector<JSObjectID> order { argument.m_root };
+-        HashMap<JSObjectID, size_t> indices;
+-        indices.add(argument.m_root, 0);
+-        for (auto id : map.keys()) {
+-            if (indices.add(id, order.size()).isNewEntry)
+-                order.append(id);
+-        }
+-        RetainPtr rows = adoptNS([[NSMutableArray alloc] initWithCapacity:order.size()]);
+-        for (auto id : order) {
+-            auto row = WTF::switchOn(map.find(id)->value, [] (EmptyType type) -> NSArray * {
+-                return @[type == EmptyType::Null ? @"null" : @"undefined"];
+-            }, [] (bool value) -> NSArray * {
+-                return @[@"boolean", @(value)];
+-            }, [] (double value) -> NSArray * {
+-                return @[@"number", @(value)];
+-            }, [] (const String& value) -> NSArray * {
+-                Vector<uint8_t> bytes;
+-                for (auto unit : StringView(value).codeUnits()) {
+-                    bytes.append(static_cast<uint8_t>(unit));
+-                    bytes.append(static_cast<uint8_t>(unit >> 8));
+-                }
+-                return @[@"string", [NSData dataWithBytes:bytes.span().data() length:bytes.size()]];
+-            }, [] (Seconds value) -> NSArray * {
+-                return @[@"date", @(value.milliseconds())];
+-            }, [&] (const Vector<JSObjectID>& array) -> NSArray * {
+-                auto *edges = [NSMutableArray arrayWithCapacity:array.size()];
+-                for (auto child : array) {
+-                    auto it = indices.find(child);
+-                    if (it == indices.end())
+-                        return nil;
+-                    [edges addObject:@(it->value)];
+-                }
+-                return @[@"array", edges];
+-            }, [&] (const ObjectMap& object) -> NSArray * {
+-                auto *edges = [NSMutableArray arrayWithCapacity:object.size() * 2];
+-                for (auto [key, child] : object) {
+-                    auto k = indices.find(key);
+-                    auto v = indices.find(child);
+-                    if (k == indices.end() || v == indices.end())
+-                        return nil;
+-                    [edges addObject:@(k->value)];
+-                    [edges addObject:@(v->value)];
+-                }
+-                return @[@"object", edges];
+-            }, [] (const UniqueRef<JSHandleInfo>&) -> NSArray * {
+-                // A JavaScriptCore handle belongs to a different realm.
+-                return @[@"undefined"];
+-            }, [&] (UniqueRef<WebCore::SerializedNode>& snapshot) -> NSArray * {
+-                Ref node = WebCore::SerializedNode::deserialize(WTF::move(snapshot.get()), document);
+-                auto identifier = node->nodeIdentifier().toRawValue();
+-                auto type = static_cast<unsigned>(node->nodeType());
+-                auto owner = makeBlockPtr([node = WTF::move(node)] { UNUSED_PARAM(node); });
+-                return @[@"node", @(identifier), @(type), owner.get()];
+-            });
+-            if (!row)
+-                return nullptr;
+-            [rows addObject:row];
+-        }
+         [result addObject:@[name.createNSString().get(), rows.get()]];
+     }
+     return result;
++}
++
++RetainPtr<NSArray> JavaScriptEvaluationResult::recordsForJavaSwiftCore(WebCore::Document& document)
++{
++    auto& map = m_map;
++    if (!map.contains(m_root) || map.size() > 1000000)
++        return nullptr;
++    Vector<JSObjectID> order { m_root };
++    HashMap<JSObjectID, size_t> indices;
++    indices.add(m_root, 0);
++    for (auto id : map.keys()) {
++        if (indices.add(id, order.size()).isNewEntry)
++            order.append(id);
++    }
++    RetainPtr rows = adoptNS([[NSMutableArray alloc] initWithCapacity:order.size()]);
++    for (auto id : order) {
++        auto row = WTF::switchOn(map.find(id)->value, [] (EmptyType type) -> NSArray * {
++            return @[type == EmptyType::Null ? @"null" : @"undefined"];
++        }, [] (bool value) -> NSArray * {
++            return @[@"boolean", @(value)];
++        }, [] (double value) -> NSArray * {
++            return @[@"number", @(value)];
++        }, [] (const String& value) -> NSArray * {
++            Vector<uint8_t> bytes;
++            for (auto unit : StringView(value).codeUnits()) {
++                bytes.append(static_cast<uint8_t>(unit));
++                bytes.append(static_cast<uint8_t>(unit >> 8));
++            }
++            return @[@"string", [NSData dataWithBytes:bytes.span().data() length:bytes.size()]];
++        }, [] (Seconds value) -> NSArray * {
++            return @[@"date", @(value.milliseconds())];
++        }, [&] (const Vector<JSObjectID>& array) -> NSArray * {
++            auto *edges = [NSMutableArray arrayWithCapacity:array.size()];
++            for (auto child : array) {
++                auto it = indices.find(child);
++                if (it == indices.end())
++                    return nil;
++                [edges addObject:@(it->value)];
++            }
++            return @[@"array", edges];
++        }, [&] (const ObjectMap& object) -> NSArray * {
++            auto *edges = [NSMutableArray arrayWithCapacity:object.size() * 2];
++            for (auto [key, child] : object) {
++                auto k = indices.find(key);
++                auto v = indices.find(child);
++                if (k == indices.end() || v == indices.end())
++                    return nil;
++                [edges addObject:@(k->value)];
++                [edges addObject:@(v->value)];
++            }
++            return @[@"object", edges];
++        }, [] (const UniqueRef<JSHandleInfo>&) -> NSArray * {
++            // A JavaScriptCore handle belongs to a different realm.
++            return @[@"undefined"];
++        }, [&] (UniqueRef<WebCore::SerializedNode>& snapshot) -> NSArray * {
++            Ref node = WebCore::SerializedNode::deserialize(WTF::move(snapshot.get()), document);
++            auto identifier = node->nodeIdentifier().toRawValue();
++            auto type = static_cast<unsigned>(node->nodeType());
++            auto owner = makeBlockPtr([node = WTF::move(node)] { UNUSED_PARAM(node); });
++            return @[@"node", @(identifier), @(type), owner.get()];
++        });
++        if (!row)
++            return nullptr;
++        [rows addObject:row];
++    }
++    return rows;
+ }
+ 
+ std::optional<JavaScriptEvaluationResult> JavaScriptEvaluationResult::fromJavaSwiftCore(NSArray *records)
+diff --git a/Source/WebKit/WebProcess/UserContent/WebUserContentController.cpp b/Source/WebKit/WebProcess/UserContent/WebUserContentController.cpp
+--- a/Source/WebKit/WebProcess/UserContent/WebUserContentController.cpp
++++ b/Source/WebKit/WebProcess/UserContent/WebUserContentController.cpp
+@@ -311,6 +311,43 @@
+     {
+     }
+ 
++#if PLATFORM(MAC)
++    uint64_t javaSwiftCoreIdentifier() const final { return m_identifier.toUInt64(); }
++
++    void didPostJavaSwiftCoreMessage(Document& document, NSArray *rows, bool synchronous, Function<void(NSArray *, const String&)>&& completion) const final
++    {
++        RefPtr frame = document.frame();
++        RefPtr webFrame = frame ? WebFrame::fromCoreFrame(*frame) : nullptr;
++        RefPtr page = webFrame ? webFrame->page() : nullptr;
++        if (!page)
++            return completion(nullptr, "The message handler's frame is no longer available."_s);
++        auto message = JavaScriptEvaluationResult::fromJavaSwiftCore(rows);
++        if (!message)
++            return completion(nullptr, "Unable to serialize the script message."_s);
++        auto info = webFrame->info();
++        if (!info.documentID)
++            info.documentID = document.identifier();
++        auto reply = [weakDocument = WeakPtr { document }, synchronous, completion = WTF::move(completion)](Expected<JavaScriptEvaluationResult, String>&& result) mutable {
++            RefPtr document = weakDocument.get();
++            if (!document || !document->frame())
++                return completion(nullptr, "The message handler's document is no longer available."_s);
++            if (!result)
++                return completion(nullptr, synchronous ? String() : result.error());
++            auto records = result->recordsForJavaSwiftCore(*document);
++            if (!records)
++                return completion(nullptr, "Unable to deserialize the script message reply."_s);
++            completion(records.get(), { });
++        };
++        Ref connection = *WebProcess::singleton().parentProcessConnection();
++        if (synchronous) {
++            auto response = connection->sendSync(Messages::WebProcessProxy::DidPostLegacySynchronousMessage(page->webPageProxyIdentifier(), m_controller->identifier(), WTF::move(info), m_identifier, *message), 0);
++            auto [result] = response.takeReplyOr(makeUnexpected(String()));
++            return reply(WTF::move(result));
++        }
++        connection->sendWithAsyncReply(Messages::WebProcessProxy::DidPostMessage(page->webPageProxyIdentifier(), m_controller->identifier(), WTF::move(info), m_identifier, *message), WTF::move(reply));
++    }
++#endif
++
+     static FrameInfoData frameInfoWithDocumentID(WebFrame& webFrame, JSC::JSGlobalObject& globalObject)
+     {
+         auto frameInfo = webFrame.info();
+@@ -463,6 +500,9 @@
+     if (messageHandlersInWorld.findIf([&](auto& pair) { return pair.first ==  userScriptMessageHandlerIdentifier; }) != notFound)
+         return;
+     messageHandlersInWorld.append(std::make_pair(userScriptMessageHandlerIdentifier, WebUserMessageHandlerDescriptorProxy::create(*this, name, world, userScriptMessageHandlerIdentifier)));
++#if PLATFORM(MAC)
++    invalidateAllRegisteredUserMessageHandlerInvalidationClients();
++#endif
+ }
+ 
+ void WebUserContentController::removeUserScriptMessageHandlerInternal(InjectedBundleScriptWorld& world, ScriptMessageHandlerIdentifier userScriptMessageHandlerIdentifier)

@@ -1,0 +1,62 @@
+diff --git a/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp b/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp
+--- a/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp
++++ b/Source/JavaScriptCore/runtime/BrowserProcessConfiguration.cpp
+@@ -53,19 +53,16 @@
+     if (!g_jscConfig.jitDisabled || g_jscConfig.vmCreationDisallowed)
+         return false;
+ 
+-    // The XPC process applied its entitlements and initialized Options before
+-    // selecting this profile. Debugger and sampler clients need engine startup.
+-    {
+-        Options::AllowUnfinalizedAccessScope scope;
+-        if (Options::enableWasmDebugger() || Options::useSuperSampler())
+-            return false;
+-    }
+-
++    // The XPC bootstrap applies the permanent entitlement policy before selecting
++    // a runtime. Keep its choice if a debugger is requested later through IPC.
++    static bool applied = false;
+     static std::once_flag once;
+     std::call_once(once, [] {
+         WTF::initialize();
+         {
+             Options::AllowUnfinalizedAccessScope scope;
++            if (Options::enableWasmDebugger() || Options::useSuperSampler() || g_jscConfig.options.isFinalized)
++                return;
+             Options::useJIT() = false;
+             Options::notifyOptionsChanged();
+         }
+@@ -75,8 +72,9 @@
+             pas_scavenger_disable_shut_down();
+ #endif
+         WTF::fastEnableMiniMode(Options::forceMiniVMMode());
++        applied = true;
+     });
+-    return true;
++    return applied;
+ }
+ 
+ } // namespace JSC
+diff --git a/Source/WebKit/WebProcess/cocoa/WebProcessCocoa.mm b/Source/WebKit/WebProcess/cocoa/WebProcessCocoa.mm
+--- a/Source/WebKit/WebProcess/cocoa/WebProcessCocoa.mm
++++ b/Source/WebKit/WebProcess/cocoa/WebProcessCocoa.mm
+@@ -58,6 +58,7 @@
+ #import "WebSystemSoundDelegate.h"
+ #import "WebsiteDataStoreParameters.h"
+ #import <CoreMedia/CMFormatDescription.h>
++#import <JavaScriptCore/InitializeThreading.h>
+ #import <JavaScriptCore/ConfigFile.h>
+ #import <JavaScriptCore/Options.h>
+ #import <WebCore/AVAssetMIMETypeCache.h>
+@@ -394,6 +395,11 @@
+         JSC::Options::AllowUnfinalizedAccessScope scope;
+         JSC::Options::enableWasmDebugger() = true;
+         JSC::Options::notifyOptionsChanged();
++#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E) && !defined(BUILDING_WITH_CMAKE)
++        // The XPC bootstrap deferred Wasm debugger registration in this profile.
++        if (g_jscConfig.jitDisabled)
++            JSC::initializeForNativeClient();
++#endif
+     }
+ #endif
+ 

@@ -1,0 +1,62 @@
+diff --git a/Source/WebCore/platform/mac/SerializedPlatformDataCueMac.mm b/Source/WebCore/platform/mac/SerializedPlatformDataCueMac.mm
+--- a/Source/WebCore/platform/mac/SerializedPlatformDataCueMac.mm
++++ b/Source/WebCore/platform/mac/SerializedPlatformDataCueMac.mm
+@@ -28,6 +28,11 @@
+ 
+ #if ENABLE(VIDEO) && ENABLE(DATACUE_VALUE)
+ 
++#if PLATFORM(MAC) && !defined(BUILDING_WITH_CMAKE)
++#import "JavaSwiftCoreWebKit-Swift.h"
++#import "SerializedScriptValue.h"
++#import <JavaScriptCore/StructuredCloneTags.h>
++#else
+ #import "JSDOMConvertBufferSource.h"
+ #import <AVFoundation/AVMetadataItem.h>
+ #import <Foundation/NSString.h>
+@@ -40,13 +45,14 @@
+ #import <JavaScriptCore/JavaScriptCore.h>
+ #import <JavaScriptCore/OpaqueJSString.h>
+ #import <objc/runtime.h>
++
++#import <pal/cocoa/AVFoundationSoftLink.h>
++#endif
+ #import <wtf/cocoa/SpanCocoa.h>
+ 
+-#import <pal/cocoa/AVFoundationSoftLink.h>
+-
+ namespace WebCore {
+ 
+-#if JSC_OBJC_API_ENABLED
++#if JSC_OBJC_API_ENABLED && (!PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE))
+ static JSValue *jsValueWithDataInContext(NSData *, JSContext *);
+ static JSValue *jsValueWithArrayInContext(NSArray *, JSContext *);
+ static JSValue *jsValueWithDictionaryInContext(NSDictionary *, JSContext *);
+@@ -72,7 +78,18 @@
+ 
+ JSC::JSValue SerializedPlatformDataCueMac::deserialize(JSC::JSGlobalObject* lexicalGlobalObject) const
+ {
+-#if JSC_OBJC_API_ENABLED
++#if PLATFORM(MAC) && !defined(BUILDING_WITH_CMAKE)
++    static_assert(JSC::ObjectTag == 2 && JSC::FalseTag == 8 && JSC::TrueTag == 9 && JSC::DoubleTag == 10
++        && JSC::StringTag == 16 && JSC::EmptyStringTag == 17 && JSC::ArrayBufferTag == 21);
++    RetainPtr dictionary = m_value.toNSDictionary();
++    if (!dictionary)
++        return JSC::jsNull();
++    RetainPtr bytes = [WebJavaSwiftCoreMediaMetadata wireBytesForDictionary:dictionary.get()];
++    if (!bytes)
++        return JSC::jsNull();
++    auto value = SerializedScriptValue::createFromWireBytes(Vector<uint8_t>(span(bytes.get())));
++    return value->deserialize(*lexicalGlobalObject, lexicalGlobalObject);
++#elif JSC_OBJC_API_ENABLED
+     auto dictionary = m_value.toNSDictionary();
+     if (!dictionary)
+         return JSC::jsNull();
+@@ -104,7 +121,7 @@
+     return m_value;
+ }
+ 
+-#if JSC_OBJC_API_ENABLED
++#if JSC_OBJC_API_ENABLED && (!PLATFORM(MAC) || defined(BUILDING_WITH_CMAKE))
+ static JSValue *jsValueWithValueInContext(id value, JSContext *context)
+ {
+     if ([value isKindOfClass:[NSString class]] || [value isKindOfClass:[NSNumber class]])

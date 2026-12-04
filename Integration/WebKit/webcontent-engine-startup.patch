@@ -1,0 +1,57 @@
+diff --git a/Source/JavaScriptCore/runtime/InitializeThreading.cpp b/Source/JavaScriptCore/runtime/InitializeThreading.cpp
+--- a/Source/JavaScriptCore/runtime/InitializeThreading.cpp
++++ b/Source/JavaScriptCore/runtime/InitializeThreading.cpp
+@@ -98,9 +98,8 @@
+ 
+ static void initializeRuntime(const ScopedLambda<void()>& optionsCustomizationCallback, InitializeInterpreter interpreter)
+ {
+-    static std::once_flag onceFlag;
+-
+-    std::call_once(onceFlag, [&] {
++    static std::once_flag processOptionsOnce;
++    std::call_once(processOptionsOnce, [&] {
+         WTF::initialize();
+         Options::initialize(optionsCustomizationCallback);
+ 
+@@ -131,6 +130,21 @@
+             pas_scavenger_disable_shut_down();
+ #endif
+ 
++        if (VM::isInMiniMode())
++            WTF::fastEnableMiniMode(Options::forceMiniVMMode());
++    });
++
++#if PLATFORM(MAC) && CPU(ARM64) && !CPU(ARM64E)
++    // XPC has already applied the permanent JIT prohibition. WebContent reads
++    // the resolved options, but native WebKit work has no C++ code to sample
++    // or execute. The first VM initializes its Wasm and trap handlers before
++    // VM construction finalizes the process signal table.
++    if (interpreter == InitializeInterpreter::No && g_jscConfig.jitDisabled && !Options::enableWasmDebugger() && !Options::useSuperSampler())
++        return;
++#endif
++
++    static std::once_flag runtimeOnce;
++    std::call_once(runtimeOnce, [interpreter] {
+         JITOperationList::populatePointersInJavaScriptCore();
+ 
+         AssemblyCommentRegistry::initialize();
+@@ -148,9 +162,6 @@
+             Wasm::Thunks::initialize();
+         }
+ #endif
+-
+-        if (VM::isInMiniMode())
+-            WTF::fastEnableMiniMode(Options::forceMiniVMMode());
+ 
+         if (Wasm::isSupported() || !Options::usePollingTraps()) {
+             if (!Options::usePollingTraps())
+@@ -189,8 +200,7 @@
+ void initializeForNativeClient()
+ {
+ #if CPU(ARM64) && !CPU(ARM64E)
+-    // Keep option finalization, VM trap setup and Wasm signal registration at
+-    // process launch. Native WebKit work does not need the LLInt opcode tables.
++    // WebKit needs the finalized process options before its first script.
+     initializeRuntime(scopedLambda<void()>([] { }), InitializeInterpreter::No);
+ #else
+     // Hardened Mach exception setup on arm64e needs presigned LLInt entry points.

@@ -1,0 +1,100 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "launcher_provenance": {
+    "jsc": {
+      "engine": "jsc",
+      "binary": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+      "binary_sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+      "argv": [
+        "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+        "--useJIT=false",
+        "--watchdog=10000",
+        "--useTemporal=1",
+        "--useShadowRealm=1",
+        "--useExplicitResourceManagement=1"
+      ],
+      "features": [
+        "ShadowRealm",
+        "Temporal",
+        "explicit-resource-management"
+      ],
+      "watchdog_ms": 10000,
+      "workers": 3,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": true,
+      "results_sha256": "7a286813803e1532ea4480b33cd26e69a61978c7f1c6b9dad13769eecf8edf8e",
+      "source": "cached_with_launcher_record"
+    },
+    "swift": {
+      "engine": "swift",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/paired/swiftjs-jsc",
+      "binary_sha256": "85aff254c610f95299a927ab6acb1f9221384a0d8941c0401f3a2bb32b46ff8e",
+      "argv": [
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/paired/swiftjs-jsc",
+        "--useJIT=false",
+        "--watchdog=10000",
+        "--useTemporal=1",
+        "--useShadowRealm=1",
+        "--useExplicitResourceManagement=1"
+      ],
+      "features": [
+        "ShadowRealm",
+        "Temporal",
+        "explicit-resource-management"
+      ],
+      "watchdog_ms": 10000,
+      "workers": 3,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": null,
+      "results_sha256": "d0e68a223ff54563fc709fff19f50b690ce9e94112c02f2e2743c0af010ff753",
+      "source": "launched"
+    }
+  },
+  "scenarios": 102362,
+  "files": 53293,
+  "swift_passed": 100890,
+  "jsc_passed": 99892,
+  "verdict_pairs": {
+    "both_pass": 99892,
+    "both_fail": 1472,
+    "swift_only_pass": 998
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 91260,
+      "both_fail": 1470,
+      "swift_only_pass": 997
+    },
+    "runtime": {
+      "both_pass": 65,
+      "swift_only_pass": 1
+    },
+    "parse": {
+      "both_pass": 8533,
+      "both_fail": 2
+    },
+    "resolution": {
+      "both_pass": 34
+    }
+  },
+  "results_sha256": {
+    "swift": "d0e68a223ff54563fc709fff19f50b690ce9e94112c02f2e2743c0af010ff753",
+    "jsc": "7a286813803e1532ea4480b33cd26e69a61978c7f1c6b9dad13769eecf8edf8e"
+  },
+  "launcher_watchdog_ms": {
+    "jsc": 10000,
+    "swift": 10000
+  },
+  "launcher_features": {
+    "jsc": [
+      "Temporal",
+      "ShadowRealm",
+      "explicit-resource-management"
+    ],
+    "swift": [
+      "Temporal",
+      "ShadowRealm",
+      "explicit-resource-management"
+    ]
+  }
+}

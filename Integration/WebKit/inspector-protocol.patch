@@ -1,0 +1,312 @@
+diff --git a/Source/JavaScriptCore/Sources.txt b/Source/JavaScriptCore/Sources.txt
+--- a/Source/JavaScriptCore/Sources.txt
++++ b/Source/JavaScriptCore/Sources.txt
+@@ -591,8 +591,6 @@
+ inspector/InjectedScriptManager.cpp
+ inspector/InjectedScriptModule.cpp
+ inspector/InspectorAgentRegistry.cpp
+-inspector/InspectorFrontendRouter.cpp
+-inspector/InspectorBackendDispatcher.cpp
+ inspector/InspectorTarget.cpp
+ inspector/JSGlobalObjectConsoleClient.cpp
+ inspector/JSGlobalObjectDebugger.cpp
+@@ -608,11 +606,6 @@
+ inspector/ScriptCallStack.cpp
+ inspector/ScriptCallStackFactory.cpp
+ inspector/ScriptFunctionCall.cpp
+-
+-// Derived Sources
+-inspector/InspectorBackendDispatchers.cpp
+-inspector/InspectorFrontendDispatchers.cpp
+-inspector/InspectorProtocolObjects.cpp
+ 
+ inspector/agents/InspectorAgent.cpp
+ inspector/agents/InspectorAuditAgent.cpp
+diff --git a/Source/JavaScriptCore/SourcesInspectorProtocol.txt b/Source/JavaScriptCore/SourcesInspectorProtocol.txt
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/SourcesInspectorProtocol.txt
+@@ -0,0 +1,5 @@
++inspector/InspectorFrontendRouter.cpp
++inspector/InspectorBackendDispatcher.cpp
++inspector/InspectorBackendDispatchers.cpp
++inspector/InspectorFrontendDispatchers.cpp
++inspector/InspectorProtocolObjects.cpp
+diff --git a/Source/JavaScriptCore/CMakeLists.txt b/Source/JavaScriptCore/CMakeLists.txt
+--- a/Source/JavaScriptCore/CMakeLists.txt
++++ b/Source/JavaScriptCore/CMakeLists.txt
+@@ -2,6 +2,7 @@
+ 
+ list(APPEND JavaScriptCore_UNIFIED_SOURCE_LIST_FILES
+     "Sources.txt"
++    "SourcesInspectorProtocol.txt"
+ )
+ 
+ set(JavaScriptCore_INCLUDE_DIRECTORIES
+diff --git a/Source/JavaScriptCore/Scripts/generate-unified-sources.sh b/Source/JavaScriptCore/Scripts/generate-unified-sources.sh
+--- a/Source/JavaScriptCore/Scripts/generate-unified-sources.sh
++++ b/Source/JavaScriptCore/Scripts/generate-unified-sources.sh
+@@ -4,7 +4,12 @@
+ 
+ ARGS=("$@")
+ 
+-cd $SRCROOT
++cd "$SRCROOT"
++
++SOURCE_LISTS=(Sources.txt SourcesCocoa.txt inspector/remote/SourcesCocoa.txt)
++if [[ "$PLATFORM_NAME" != macosx ]]; then
++    SOURCE_LISTS+=(SourcesInspectorProtocol.txt)
++fi
+ 
+ if [ -z "${BUILD_SCRIPTS_DIR}" ]; then
+     BUILD_SCRIPTS_DIR="${WTF_BUILD_SCRIPTS_DIR}"
+@@ -16,7 +21,7 @@
+ UnifiedSourceNonARCMmFileCount=5
+ 
+ if [ $# -eq 0 ]; then
+-    echo "Using unified source list files: Sources.txt, SourcesCocoa.txt, inspector/remote/SourcesCocoa.txt"
++    echo "Using unified source list files: ${SOURCE_LISTS[*]}"
+ fi
+ 
+-/usr/bin/env python3 "${BUILD_SCRIPTS_DIR}/generate-unified-source-bundles.py" --derived-sources-path "${BUILT_PRODUCTS_DIR}/DerivedSources/JavaScriptCore" --source-tree-path "${SRCROOT}" --max-cpp-bundle-count ${UnifiedSourceCppFileCount} --max-c-bundle-count ${UnifiedSourceCFileCount} --max-obj-c-bundle-count ${UnifiedSourceMmFileCount} --max-non-arc-obj-c-bundle-count ${UnifiedSourceNonARCMmFileCount} Sources.txt SourcesCocoa.txt inspector/remote/SourcesCocoa.txt "${ARGS[@]}" > /dev/null
++/usr/bin/env python3 "${BUILD_SCRIPTS_DIR}/generate-unified-source-bundles.py" --derived-sources-path "${BUILT_PRODUCTS_DIR}/DerivedSources/JavaScriptCore" --source-tree-path "${SRCROOT}" --max-cpp-bundle-count ${UnifiedSourceCppFileCount} --max-c-bundle-count ${UnifiedSourceCFileCount} --max-obj-c-bundle-count ${UnifiedSourceMmFileCount} --max-non-arc-obj-c-bundle-count ${UnifiedSourceNonARCMmFileCount} "${SOURCE_LISTS[@]}" "${ARGS[@]}" > /dev/null
+diff --git a/Source/JavaScriptCore/Configurations/WebInspectorProtocol.xcconfig b/Source/JavaScriptCore/Configurations/WebInspectorProtocol.xcconfig
+new file mode 100644
+--- /dev/null
++++ b/Source/JavaScriptCore/Configurations/WebInspectorProtocol.xcconfig
+@@ -0,0 +1,15 @@
++// Web Inspector's JSON transport and protocol objects depend only on WTF.
++#include "BaseTarget.xcconfig"
++
++PRODUCT_NAME = WebInspectorProtocol;
++EXECUTABLE_PREFIX = lib;
++SUPPORTED_PLATFORMS = macosx;
++INSTALL_PATH = /usr/lib;
++DYLIB_INSTALL_NAME_BASE = $(INSTALL_PATH);
++DYLIB_CURRENT_VERSION = 1;
++DYLIB_COMPATIBILITY_VERSION = 1;
++SKIP_INSTALL = NO;
++GENERATE_TEXT_BASED_STUBS = NO;
++GCC_PREPROCESSOR_DEFINITIONS = $(inherited) BUILDING_JavaScriptCore=1;
++HEADER_SEARCH_PATHS = "$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol" "$(SRCROOT)/inspector" "$(SRCROOT)/runtime" "$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector" $(inherited);
++OTHER_LDFLAGS = $(inherited) -lWebKitSupport -lc++;
+diff --git a/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig b/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
+--- a/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
++++ b/Source/JavaScriptCore/Configurations/JavaScriptCore.xcconfig
+@@ -106,7 +106,7 @@
+ // C++ dialect flags (-fvisibility, others inherited from CommonBase.xcconfig)
+ // are needed because JavaScriptCore / WTF private headers are only safe to use
+ // from other WebKit projects, which build with the same dialect.
+-JSC_SUPPORT_TAPI_FLAGS[sdk=macosx*] = -reexport-lWebKitSupport;
++JSC_SUPPORT_TAPI_FLAGS[sdk=macosx*] = -reexport-lWebInspectorProtocol -reexport-lWebKitSupport;
+ OTHER_TAPI_FLAGS = $(inherited) $(JSC_SUPPORT_TAPI_FLAGS) -fvisibility=hidden -exclude-private-header **/*SPI.h -extra-project-header $(SRCROOT)/API/ExtraSymbolsForTAPI.h $(OTHER_TAPI_FLAGS_STATICLIBS_$(DEPLOYMENT_LOCATION)) $(OTHER_TAPI_FLAGS_SPI_CHECKING_$(WK_AUDIT_SPI));
+ // JavaScriptCore exports libWTF.a and libbmalloc.a, so tapi needs to know about headers from those projects. The extra filelists are generated by their respective projects. In install-style builds, there is a postprocessing step done as a JavaScriptCore build phase.
+ OTHER_TAPI_FLAGS_STATICLIBS_NO = -filelist $(BUILT_PRODUCTS_DIR)/usr/local/include/bmalloc/bmalloc.json -filelist $(BUILT_PRODUCTS_DIR)/usr/local/include/wtf/WTF.json
+@@ -124,7 +124,8 @@
+ WK_NO_STATIC_INITIALIZERS_Production_NO_ = $(WK_ERROR_WHEN_LINKING_WITH_STATIC_INITIALIZERS);
+ 
+ JSC_SUPPORT_LDFLAGS = -force_load $(WTF_ARCHIVE) -force_load $(BMALLOC_ARCHIVE);
+-JSC_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebKitSupport -Wl,-reexport-lWebKitSupport;
++JSC_SUPPORT_LDFLAGS[sdk=macosx*] = $(JSC_PROTOCOL_LDFLAGS_$(TARGET_NAME)) -lWebKitSupport -Wl,-reexport-lWebKitSupport;
++JSC_PROTOCOL_LDFLAGS_JavaScriptCore = -lWebInspectorProtocol -Wl,-reexport-lWebInspectorProtocol;
+ OTHER_LDFLAGS_BASE = $(OTHER_LDFLAGS_JAVASCRIPTCORE_DEPS) -unexported_symbols_list $(SRCROOT)/unexported-libc++.txt $(JSC_SUPPORT_LDFLAGS) -force_load $(LIBJAVASCRIPTCORE_ARCHIVE) $(SOURCE_VERSION_LDFLAGS) $(WK_NO_STATIC_INITIALIZERS);
+ OTHER_LDFLAGS[sdk=embedded*] = $(inherited) $(OTHER_LDFLAGS_BASE) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS);
+ OTHER_LDFLAGS[sdk=macosx*] = $(inherited) $(OTHER_LDFLAGS_BASE) -framework CoreServices $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS);
+diff --git a/Source/WebCore/Configurations/WebCore.xcconfig b/Source/WebCore/Configurations/WebCore.xcconfig
+--- a/Source/WebCore/Configurations/WebCore.xcconfig
++++ b/Source/WebCore/Configurations/WebCore.xcconfig
+@@ -173,7 +173,7 @@
+ WEBCORE_ALLOWABLE_CLIENTS_YES = -allowable_client WebCoreTestSupport -allowable_client WebKitLegacy -allowable_client WebKit -allowable_client TestIPC -allowable_client TestWebKitAPI -allowable_client DumpRenderTree -allowable_client WebKitTestRunner $(WEBCORE_ALLOWABLE_CLIENTS_PLATFORM_$(WK_COCOA_TOUCH));
+ WEBCORE_ALLOWABLE_CLIENTS_PLATFORM_cocoatouch = -allowable_client iTunesU -allowable_client Casablanca -allowable_client Remote -allowable_client TVBooks;
+ 
+-WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebKitSupport;
++WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebInspectorProtocol -lWebKitSupport;
+ OTHER_LDFLAGS = $(inherited) $(WEBKIT_SUPPORT_LDFLAGS) $(OTHER_LDFLAGS_SHARED_CACHE) $(JSC_SEC_LD_FLAGS) -weak-lxslt -lsqlite3 -lobjc $(WEBCORE_ALLOWABLE_CLIENTS) -force_load $(BUILT_PRODUCTS_DIR)/libPAL.a -lswiftCore -framework CFNetwork -framework CoreAudio -framework CoreGraphics -framework CoreText -framework Foundation -framework IOSurface -framework ImageIO -framework Metal -framework Network -lFontParser $(OTHER_LDFLAGS_PLATFORM_$(WK_PLATFORM_NAME)) $(WK_ANGLE_LDFLAGS) $(WK_WEBGPU_LDFLAGS) $(WK_APPKIT_LDFLAGS) $(WK_APPSUPPORT_LDFLAGS) $(WK_AUDIO_UNIT_LDFLAGS) $(WK_CARBON_LDFLAGS) $(WK_CORE_UI_LDFLAGS) $(WK_DATA_DETECTORS_CORE_LDFLAGS) $(WK_GRAPHICS_SERVICES_LDFLAGS) $(WK_IOSURFACE_ACCELERATOR_LDFLAGS) $(WK_LIBWEBRTC_LDFLAGS) $(WK_MOBILE_CORE_SERVICES_LDFLAGS) $(WK_MOBILE_GESTALT_LDFLAGS) $(WK_NETWORK_EXTENSION_LDFLAGS) $(WK_SYSTEM_CONFIGURATION_LDFLAGS) $(WK_CORE_IMAGE_LDFLAGS) $(WK_URL_FORMATTING_LDFLAGS) $(WK_UNIFORM_TYPE_IDENTIFIERS_LDFLAGS) $(SOURCE_VERSION_LDFLAGS) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) $(WK_NO_STATIC_INITIALIZERS) $(WK_DEBUG_LDFLAGS) $(LLVM_PROFILE_GENERATION_OTHER_LD_FLAGS);
+ 
+ JAVASWIFTCORE_BUILD_DIR = $(SRCROOT)/../../WebKitBuild/JavaSwiftCore;
+diff --git a/Source/WebKit/Configurations/WebKit.xcconfig b/Source/WebKit/Configurations/WebKit.xcconfig
+--- a/Source/WebKit/Configurations/WebKit.xcconfig
++++ b/Source/WebKit/Configurations/WebKit.xcconfig
+@@ -317,7 +317,7 @@
+ // StagedFrameworks/WebKit.framework/Versions/A/ => StagedFrameworks/
+ RPATH_LDFLAGS_YES = -rpath @loader_path/../../..;
+ 
+-WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebKitSupport;
++WEBKIT_SUPPORT_LDFLAGS[sdk=macosx*] = -lWebInspectorProtocol -lWebKitSupport;
+ OTHER_LDFLAGS = $(inherited) $(WEBKIT_SUPPORT_LDFLAGS) -lsqlite3 -iframework $(SDK_DIR)$(SYSTEM_LIBRARY_DIR)/PrivateFrameworks $(UNEXPORTED_SYMBOL_LDFLAGS) $(FRAMEWORK_AND_LIBRARY_LDFLAGS) $(OTHER_LDFLAGS_DELAY_INIT) $(OTHER_LDFLAGS_SHARED_CACHE) $(SOURCE_VERSION_LDFLAGS) $(WK_PGO_USE_LDFLAGS) $(WK_PGO_GEN_FLAGS) $(WK_NO_STATIC_INITIALIZERS) $(RPATH_LDFLAGS);
+ 
+ OTHER_LDFLAGS_DELAY_INIT[sdk=iphone*] = -Wl,-delay_framework,CoreTelephony;
+diff --git a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+--- a/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
++++ b/Source/JavaScriptCore/JavaScriptCore.xcodeproj/project.pbxproj
+@@ -2392,6 +2392,11 @@
+ 		FFF79F9D2FB2F1B2003FF02A /* DurationArithmetic.h in Headers */ = {isa = PBXBuildFile; fileRef = FFF79F942FB2F1B2003FF02A /* DurationArithmetic.h */; settings = {ATTRIBUTES = (Private, ); }; };
+ 		FFFAF8CB2EC97B2B00042238 /* TestScripts.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FFFAF8CA2EC97B2B00042238 /* TestScripts.cpp */; };
+ 		FFFAF8CE2EC9A7C000042238 /* ExecutionHandlerTestSupport.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FFFAF8CD2EC9A7C000042238 /* ExecutionHandlerTestSupport.cpp */; };
++		4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */ = { isa = PBXBuildFile; fileRef = 99F1A6FC1B8E6D9400463B26 /* InspectorFrontendRouter.cpp */; };
++		4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */ = { isa = PBXBuildFile; fileRef = A593CF7A1840360300BFCE27 /* InspectorBackendDispatcher.cpp */; };
++		4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */ = { isa = PBXBuildFile; fileRef = A532438118568317002ED692 /* InspectorBackendDispatchers.cpp */; };
++		4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */ = { isa = PBXBuildFile; fileRef = A532438318568317002ED692 /* InspectorFrontendDispatchers.cpp */; };
++		4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */ = { isa = PBXBuildFile; fileRef = A532438518568317002ED692 /* InspectorProtocolObjects.cpp */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXBuildRule section */
+@@ -6633,6 +6638,9 @@
+ 		FFFAF8CC2EC9A7C000042238 /* ExecutionHandlerTestSupport.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ExecutionHandlerTestSupport.h; sourceTree = "<group>"; };
+ 		FFFAF8CD2EC9A7C000042238 /* ExecutionHandlerTestSupport.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ExecutionHandlerTestSupport.cpp; sourceTree = "<group>"; };
+ 		FFFAFBE02E6ABDCB006BFA2E /* WasmVirtualAddress.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = WasmVirtualAddress.cpp; sourceTree = "<group>"; };
++		4A5349500000000000000001 /* libWebInspectorProtocol.dylib */ = { isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libWebInspectorProtocol.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
++		4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */ = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configurations/WebInspectorProtocol.xcconfig; sourceTree = SOURCE_ROOT; };
++		4A5349500000000000000009 /* SourcesInspectorProtocol.txt */ = { isa = PBXFileReference; lastKnownFileType = text; path = SourcesInspectorProtocol.txt; sourceTree = SOURCE_ROOT; };
+ /* End PBXFileReference section */
+ 
+ /* Begin PBXFrameworksBuildPhase section */
+@@ -6770,6 +6778,7 @@
+ 		034768DFFF38A50411DB9C8B /* Products */ = {
+ 			isa = PBXGroup;
+ 			children = (
++				4A5349500000000000000001 /* libWebInspectorProtocol.dylib */,
+ 				0F9327591C20BCBA00CF6564 /* dynbench */,
+ 				932F5BE10822A1C700736975 /* jsc */,
+ 				0FF922CF14F46B130041A24E /* JSCLLIntOffsetsExtractor */,
+@@ -6804,6 +6813,7 @@
+ 			isa = PBXGroup;
+ 			children = (
+ 				077B972F2FD2BBE10042BC77 /* JavaScriptCore.swift */,
++				4A5349500000000000000009 /* SourcesInspectorProtocol.txt */,
+ 				530A63411FA3E31D0026A545 /* Sources.txt */,
+ 				530A63401FA3E31C0026A545 /* SourcesCocoa.txt */,
+ 				F68EBB8C0255D4C601FF60F7 /* config.h */,
+@@ -7976,6 +7986,7 @@
+ 				1C9051440BA9E8A70081E9D0 /* DebugRelease.xcconfig */,
+ 				1C9051430BA9E8A70081E9D0 /* JavaScriptCore.xcconfig */,
+ 				5DAFD6CB146B686300FBEFB4 /* JSC.xcconfig */,
++				4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */,
+ 				44F93DFD2AE71EBD00FFA37C /* libJavaScriptCore.xcconfig */,
+ 				DD8A31502F17A00000000001 /* LLIntExtractor.xcconfig */,
+ 				FEE0A12229FE250400CED5E4 /* TestExecutable.xcconfig */,
+@@ -13275,6 +13286,7 @@
+ 				DD559E612BE5BD4700C2D03E /* PBXBuildRule */,
+ 			);
+ 			dependencies = (
++				4A5349500000000000000007 /* WebInspectorProtocol */,
+ 				DDFE17040000000000000001 /* PBXTargetDependency */,
+ 				44F93E112AE7200100FFA37C /* PBXTargetDependency */,
+ 			);
+@@ -13341,6 +13353,17 @@
+ 			productName = testRegExp;
+ 			productReference = FF0F56942E33437C002A232A /* testwasmdebugger */;
+ 			productType = "com.apple.product-type.tool";
++		};
++		4A5349500000000000000008 /* WebInspectorProtocol */ = {
++			isa = PBXNativeTarget;
++			buildConfigurationList = 4A5349500000000000000005 /* Configurations for WebInspectorProtocol */;
++			buildPhases = (4A5349500000000000000004 /* Prepare Protocol Headers */, 4A5349500000000000000003 /* Protocol Sources */,);
++			buildRules = ();
++			dependencies = (4A5349500000000000000006 /* Derived protocol sources */,);
++			name = WebInspectorProtocol;
++			productName = WebInspectorProtocol;
++			productReference = 4A5349500000000000000001 /* libWebInspectorProtocol.dylib */;
++			productType = "com.apple.product-type.library.dynamic";
+ 		};
+ /* End PBXNativeTarget section */
+ 
+@@ -13382,6 +13405,7 @@
+ 				932F5BE30822A1C700736975 /* All */,
+ 				44F93E012AE71F5300FFA37C /* libJavaScriptCore */,
+ 				932F5B3E0822A1C700736975 /* JavaScriptCore */,
++				4A5349500000000000000008 /* WebInspectorProtocol */,
+ 				65FB3F6609D11E9100F49DEB /* Derived Sources */,
+ 				14BD6881215191310050DAFF /* JSCLLIntSettingsExtractor */,
+ 				0FF922C314F46B130041A24E /* JSCLLIntOffsetsExtractor */,
+@@ -13515,6 +13539,7 @@
+ 			inputPaths = (
+ 				"$(SRCROOT)/Scripts/generate-unified-sources.sh",
+ 				"$(SRCROOT)/Sources.txt",
++				"$(SRCROOT)/SourcesInspectorProtocol.txt",
+ 				"$(SRCROOT)/SourcesCocoa.txt",
+ 				"$(SRCROOT)/inspector/remote/SourcesCocoa.txt",
+ 			);
+@@ -14031,6 +14056,37 @@
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/sh;
+ 			shellScript = "Scripts/process-entitlements.sh\n";
++		};
++		4A5349500000000000000004 /* Prepare Protocol Headers */ = {
++			isa = PBXShellScriptBuildPhase;
++			buildActionMask = 2147483647;
++			files = ();
++			inputPaths = (
++				"$(SRCROOT)/runtime/JSExportMacros.h",
++				"$(SRCROOT)/inspector/InspectorBackendDispatcher.h",
++				"$(SRCROOT)/inspector/InspectorFrontendRouter.h",
++				"$(SRCROOT)/inspector/InspectorProtocolTypes.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector/InspectorProtocolObjects.h",
++				"$(SRCROOT)/inspector/InspectorFrontendChannel.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector/InspectorBackendDispatchers.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector/InspectorFrontendDispatchers.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/JavaScriptCore/inspector/InspectorAlternateBackendDispatchers.h",
++			);
++			outputPaths = (
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/JSExportMacros.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorBackendDispatcher.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorFrontendRouter.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorProtocolTypes.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorProtocolObjects.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorFrontendChannel.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorBackendDispatchers.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorFrontendDispatchers.h",
++				"$(BUILT_PRODUCTS_DIR)/DerivedSources/WebInspectorProtocol/JavaScriptCore/InspectorAlternateBackendDispatchers.h",
++			);
++			name = "Prepare Protocol Headers";
++			runOnlyForDeploymentPostprocessing = 0;
++			shellPath = /bin/sh;
++			shellScript = "set -eu\nmkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\nln -sf \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nln -sf \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\nln -sf \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\nln -sf \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\nln -sf \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\nln -sf \"$SCRIPT_INPUT_FILE_5\" \"$SCRIPT_OUTPUT_FILE_5\"\nln -sf \"$SCRIPT_INPUT_FILE_6\" \"$SCRIPT_OUTPUT_FILE_6\"\nln -sf \"$SCRIPT_INPUT_FILE_7\" \"$SCRIPT_OUTPUT_FILE_7\"\nln -sf \"$SCRIPT_INPUT_FILE_8\" \"$SCRIPT_OUTPUT_FILE_8\"\n";
+ 		};
+ /* End PBXShellScriptBuildPhase section */
+ 
+@@ -14411,6 +14467,12 @@
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
++		4A5349500000000000000003 /* Protocol Sources */ = {
++			isa = PBXSourcesBuildPhase;
++			buildActionMask = 2147483647;
++			files = (4A5349500000000000000030 /* InspectorFrontendRouter.cpp in Sources */, 4A5349500000000000000031 /* InspectorBackendDispatcher.cpp in Sources */, 4A5349500000000000000032 /* InspectorBackendDispatchers.cpp in Sources */, 4A5349500000000000000033 /* InspectorFrontendDispatchers.cpp in Sources */, 4A5349500000000000000034 /* InspectorProtocolObjects.cpp in Sources */,);
++			runOnlyForDeploymentPostprocessing = 0;
++		};
+ /* End PBXSourcesBuildPhase section */
+ 
+ /* Begin PBXTargetDependency section */
+@@ -14589,6 +14651,8 @@
+ 			target = FF0F56862E33437C002A232A /* testwasmdebugger */;
+ 			targetProxy = FF0F56972E33479D002A232A /* PBXContainerItemProxy */;
+ 		};
++		4A5349500000000000000006 /* Derived protocol sources */ = { isa = PBXTargetDependency; target = 65FB3F6609D11E9100F49DEB /* Derived Sources */; };
++		4A5349500000000000000007 /* WebInspectorProtocol */ = { isa = PBXTargetDependency; platformFilter = macos; target = 4A5349500000000000000008 /* WebInspectorProtocol */; };
+ /* End PBXTargetDependency section */
+ 
+ /* Begin XCBuildConfiguration section */
+@@ -15252,6 +15316,9 @@
+ 			};
+ 			name = Production;
+ 		};
++		4A5349500000000000000010 /* Debug */ = { isa = XCBuildConfiguration; baseConfigurationReference = 4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */; buildSettings = { }; name = Debug; };
++		4A5349500000000000000011 /* Release */ = { isa = XCBuildConfiguration; baseConfigurationReference = 4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */; buildSettings = { }; name = Release; };
++		4A5349500000000000000012 /* Production */ = { isa = XCBuildConfiguration; baseConfigurationReference = 4A5349500000000000000002 /* WebInspectorProtocol.xcconfig */; buildSettings = { }; name = Production; };
+ /* End XCBuildConfiguration section */
+ 
+ /* Begin XCConfigurationList section */
+@@ -15497,6 +15564,12 @@
+ 			defaultConfigurationIsVisible = 0;
+ 			defaultConfigurationName = Production;
+ 		};
++		4A5349500000000000000005 /* Configurations for WebInspectorProtocol */ = {
++			isa = XCConfigurationList;
++			buildConfigurations = (4A5349500000000000000010 /* Debug */, 4A5349500000000000000011 /* Release */, 4A5349500000000000000012 /* Production */,);
++			defaultConfigurationIsVisible = 0;
++			defaultConfigurationName = Release;
++		};
+ /* End XCConfigurationList section */
+ 	};
+ 	rootObject = 0867D690FE84028FC02AAC07 /* Project object */;

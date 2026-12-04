@@ -1,0 +1,88 @@
+{
+  "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+  "launcher_provenance": {
+    "swift": {
+      "engine": "swift",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/join-runtime/agent-shell",
+      "binary_sha256": "b56b20e4e26c7ce7cec2a77295ae58a4c9562de2d6669e7682a2dcc4cb051941",
+      "argv": [
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/join-runtime/agent-shell",
+        "--useJIT=false",
+        "--watchdog=10000",
+        "--useTemporal=1"
+      ],
+      "features": [
+        "Temporal"
+      ],
+      "watchdog_ms": 10000,
+      "workers": 3,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": null,
+      "results_sha256": "4e912f64a02def84210e3f20f8aee216876a99177ee0803b6c10bb193dd841b6",
+      "source": "launched"
+    },
+    "jsc": {
+      "engine": "jsc",
+      "binary": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/jsc",
+      "binary_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+      "argv": [
+        "/usr/bin/env",
+        "DYLD_FRAMEWORK_PATH=/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle",
+        "DYLD_LIBRARY_PATH=/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle",
+        "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/jsc",
+        "--useJIT=false",
+        "--watchdog=10000",
+        "--useTemporal=1"
+      ],
+      "features": [
+        "Temporal"
+      ],
+      "watchdog_ms": 10000,
+      "workers": 3,
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "jit_disabled_probe": true,
+      "results_sha256": "577106dc75dfd6102f7c2ba04986620d9af1f2f0334cba1ea9feef853232d193",
+      "framework": {
+        "path": "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/coverage-dec03/plan-audit/oracle/JavaScriptCore.framework/Versions/A/JavaScriptCore",
+        "sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+      },
+      "source": "launched"
+    }
+  },
+  "scenarios": 670,
+  "files": 335,
+  "swift_passed": 670,
+  "jsc_passed": 670,
+  "verdict_pairs": {
+    "both_pass": 670
+  },
+  "verdict_pairs_by_test_phase": {
+    "positive": {
+      "both_pass": 670
+    }
+  },
+  "results_sha256": {
+    "swift": "4e912f64a02def84210e3f20f8aee216876a99177ee0803b6c10bb193dd841b6",
+    "jsc": "577106dc75dfd6102f7c2ba04986620d9af1f2f0334cba1ea9feef853232d193"
+  },
+  "launcher_watchdog_ms": {
+    "swift": 10000,
+    "jsc": 10000
+  },
+  "launcher_features": {
+    "swift": [
+      "Temporal"
+    ],
+    "jsc": [
+      "Temporal"
+    ]
+  },
+  "test_only": [
+    "test/built-ins/Temporal/PlainDate/prototype/add",
+    "test/built-ins/Temporal/PlainDate/prototype/subtract",
+    "test/built-ins/Temporal/PlainDate/prototype/until",
+    "test/built-ins/Temporal/PlainDate/prototype/since",
+    "test/built-ins/Temporal/ZonedDateTime/prototype/add",
+    "test/built-ins/Temporal/ZonedDateTime/prototype/subtract"
+  ]
+}

@@ -1,0 +1,112 @@
+diff --git a/Source/JavaScriptCore/API/OpaqueJSPropertyNameArray.h b/Source/JavaScriptCore/API/OpaqueJSPropertyNameArray.h
+--- a/Source/JavaScriptCore/API/OpaqueJSPropertyNameArray.h
++++ b/Source/JavaScriptCore/API/OpaqueJSPropertyNameArray.h
+@@ -27,8 +27,14 @@
+ #pragma once
+ 
+ #include "OpaqueJSString.h"
++#include <wtf/ScopedLambda.h>
+ #include <wtf/ThreadSafeRefCounted.h>
+ #include <wtf/Vector.h>
++
++// The host callback receives a borrowed accumulator valid for this enumeration.
++struct OpaqueJSPropertyNameAccumulator {
++    const ScopedLambda<void(OpaqueJSString&)>& addName;
++};
+ 
+ // Each OpaqueJSString has an isolated backing string. A completed property
+ // list can outlive the creating context and can be released on another thread.
+diff --git a/Source/JavaScriptCore/API/JSCallbackObjectFunctions.h b/Source/JavaScriptCore/API/JSCallbackObjectFunctions.h
+--- a/Source/JavaScriptCore/API/JSCallbackObjectFunctions.h
++++ b/Source/JavaScriptCore/API/JSCallbackObjectFunctions.h
+@@ -36,6 +36,7 @@
+ #include "JSLock.h"
+ #include "JSObjectRef.h"
+ #include "JSString.h"
++#include "OpaqueJSPropertyNameArray.h"
+ #include "OpaqueJSString.h"
+ #include "PropertyNameArray.h"
+ #include <wtf/Vector.h>
+@@ -608,8 +609,13 @@
+     
+     for (JSClassRef jsClass = thisObject->classRef(); jsClass; jsClass = jsClass->parentClass) {
+         if (JSObjectGetPropertyNamesCallback getPropertyNames = jsClass->getPropertyNames) {
++            auto addName = scopedLambda<void(OpaqueJSString&)>([&](OpaqueJSString& name) {
++                JSLockHolder locker(vm);
++                propertyNames.add(name.identifier(&vm));
++            });
++            OpaqueJSPropertyNameAccumulator accumulator { addName };
+             JSLock::DropAllLocks dropAllLocks(globalObject);
+-            getPropertyNames(execRef, thisRef, toRef(&propertyNames));
++            getPropertyNames(execRef, thisRef, &accumulator);
+         }
+         
+         if (OpaqueJSClassStaticValuesTable* staticValues = jsClass->staticValues(globalObject)) {
+diff --git a/Source/JavaScriptCore/API/APICast.h b/Source/JavaScriptCore/API/APICast.h
+--- a/Source/JavaScriptCore/API/APICast.h
++++ b/Source/JavaScriptCore/API/APICast.h
+@@ -48,7 +48,6 @@
+ typedef const struct OpaqueJSContextGroup* JSContextGroupRef;
+ typedef const struct OpaqueJSContext* JSContextRef;
+ typedef struct OpaqueJSContext* JSGlobalContextRef;
+-typedef struct OpaqueJSPropertyNameAccumulator* JSPropertyNameAccumulatorRef;
+ typedef const struct OpaqueJSValue* JSValueRef;
+ typedef struct OpaqueJSValue* JSObjectRef;
+ 
+@@ -146,11 +145,6 @@
+     return object;
+ }
+ 
+-inline JSC::PropertyNameArrayBuilder* toJS(JSPropertyNameAccumulatorRef a)
+-{
+-    return reinterpret_cast<JSC::PropertyNameArrayBuilder*>(a);
+-}
+-
+ inline JSC::VM* toJS(JSContextGroupRef g)
+ {
+     return JSC::Integrity::audit(reinterpret_cast<JSC::VM*>(const_cast<OpaqueJSContextGroup*>(g)));
+@@ -203,11 +197,6 @@
+     return reinterpret_cast<JSGlobalContextRef>(JSC::Integrity::audit(globalObject));
+ }
+ 
+-inline JSPropertyNameAccumulatorRef toRef(JSC::PropertyNameArrayBuilder* propertyNameArrayBuilder)
+-{
+-    return reinterpret_cast<JSPropertyNameAccumulatorRef>(propertyNameArrayBuilder);
+-}
+-
+ inline JSContextGroupRef toRef(JSC::VM* g)
+ {
+     return reinterpret_cast<JSContextGroupRef>(JSC::Integrity::audit(g));
+diff --git a/Source/JavaScriptCore/API/JSObjectRef.cpp b/Source/JavaScriptCore/API/JSObjectRef.cpp
+--- a/Source/JavaScriptCore/API/JSObjectRef.cpp
++++ b/Source/JavaScriptCore/API/JSObjectRef.cpp
+@@ -788,14 +788,6 @@
+     return &OpaqueJSPropertyNameArray::create(WTF::move(names)).leakRef();
+ }
+ 
+-void JSPropertyNameAccumulatorAddName(JSPropertyNameAccumulatorRef array, JSStringRef propertyName)
+-{
+-    PropertyNameArrayBuilder* propertyNames = toJS(array);
+-    VM& vm = propertyNames->vm();
+-    JSLockHolder locker(vm);
+-    propertyNames->add(propertyName->identifier(&vm));
+-}
+-
+ JSObjectRef JSObjectGetProxyTarget(JSObjectRef objectRef)
+ {
+     JSObject* object = toJS(objectRef);
+diff --git a/Source/JavaScriptCore/API/JSStringRef.cpp b/Source/JavaScriptCore/API/JSStringRef.cpp
+--- a/Source/JavaScriptCore/API/JSStringRef.cpp
++++ b/Source/JavaScriptCore/API/JSStringRef.cpp
+@@ -117,6 +117,11 @@
+     return JSStringIsEqual(a, adoptRef(JSStringCreateWithUTF8CString(b)).get());
+ }
+ 
++void JSPropertyNameAccumulatorAddName(JSPropertyNameAccumulatorRef accumulator, JSStringRef name)
++{
++    accumulator->addName(*name);
++}
++
+ JSPropertyNameArrayRef JSPropertyNameArrayRetain(JSPropertyNameArrayRef array)
+ {
+     array->ref();

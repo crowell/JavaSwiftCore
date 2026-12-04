@@ -1,0 +1,397 @@
+diff --git a/Source/WebCore/bindings/js/ScriptController.cpp b/Source/WebCore/bindings/js/ScriptController.cpp
+index 251c3f1..7555bd4 100644
+--- a/Source/WebCore/bindings/js/ScriptController.cpp
++++ b/Source/WebCore/bindings/js/ScriptController.cpp
+@@ -1109,12 +1109,6 @@ void ScriptController::registerImportMap(const ScriptSourceCode& sourceCode, con
+     RefPtr document = m_frame->document();
+     if (!document)
+         return;
+-#if PLATFORM(MAC)
+-    if (document->usesJavaSwiftCoreForPageScripts()) {
+-        ScriptModuleLoader::registerSwiftImportMap(*document, sourceCode.source().toString(), baseURL);
+-        return;
+-    }
+-#endif
+     ImportMapLogReporter reporter(*document);
+     auto& world = mainThreadNormalWorldSingleton();
+     JSLockHolder lock(world.vm());
+@@ -1122,13 +1116,13 @@ void ScriptController::registerImportMap(const ScriptSourceCode& sourceCode, con
+         jsWindowProxy(world).window()->importMap().mergeExistingAndNewImportMaps(WTF::move(*parsed), reporter);
+ }
+ 
+-bool ScriptController::registerSpeculationRules(Node& sourceNode, const ScriptSourceCode& sourceCode, const URL& baseURL)
++bool ScriptController::registerSpeculationRules(Node& sourceNode, StringView text, const URL& baseURL)
+ {
+     RefPtr document = m_frame->document();
+     if (!document || !document->settings().speculationRulesPrefetchEnabled())
+         return false;
+ 
+-    return protect(document->speculationRules())->parseSpeculationRules(sourceNode, sourceCode.source(), baseURL, document->url());
++    return protect(document->speculationRules())->parseSpeculationRules(sourceNode, text, baseURL, document->url());
+ }
+ 
+ } // namespace WebCore
+diff --git a/Source/WebCore/bindings/js/ScriptController.h b/Source/WebCore/bindings/js/ScriptController.h
+index 04f3393..af7f8c7 100644
+--- a/Source/WebCore/bindings/js/ScriptController.h
++++ b/Source/WebCore/bindings/js/ScriptController.h
+@@ -182,7 +182,7 @@ public:
+     void reportExceptionFromScriptError(LoadableScript::Error, bool);
+ 
+     void registerImportMap(const ScriptSourceCode&, const URL& baseURL);
+-    bool registerSpeculationRules(Node&, const ScriptSourceCode&, const URL& baseURL);
++    bool registerSpeculationRules(Node&, StringView, const URL& baseURL);
+ 
+ private:
+     std::optional<ExceptionDetails> checkAppBoundScriptPolicy();
+diff --git a/Source/WebCore/bindings/js/ScriptControllerMac.mm b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+index 03f0ff2..fe77c45 100644
+--- a/Source/WebCore/bindings/js/ScriptControllerMac.mm
++++ b/Source/WebCore/bindings/js/ScriptControllerMac.mm
+@@ -941,17 +941,17 @@ String Document::evaluateJavaSwiftCoreNavigation(const String& source)
+     return result ? String(result) : String();
+ }
+ 
+-void Document::evaluateJavaSwiftCoreClassicScript(const ScriptSourceCode& sourceCode)
++void Document::evaluateJavaSwiftCoreClassicScript(StringView text, const URL& sourceURL, const TextPosition& position, CachedScriptFetcher& fetcher)
+ {
+     if (!canRunPageScript(*this))
+         return;
+     auto* realm = ensureJavaSwiftCoreRealm();
+-    auto url = sourceCode.url().string().createNSString();
++    auto url = sourceURL.string().createNSString();
+     auto origin = adoptNS([realm newScriptOrigin:url.get()]);
+-    installFetcher(*this, realm, origin.get(), sourceCode.jsSourceCode().provider()->sourceOrigin().fetcher());
+-    RetainPtr diagnostic = [realm evaluateClassicScript:sourceCode.source().createNSString().get() sourceURL:origin.get()];
++    installFetcher(*this, realm, origin.get(), &fetcher);
++    RetainPtr diagnostic = [realm evaluateClassicScript:text.createNSString().get() sourceURL:origin.get()];
+     if (diagnostic)
+-        ScriptExecutionContext::addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore: "_s, String(diagnostic.get())), sourceCode.url().string(), sourceCode.startLine(), sourceCode.startColumn());
++        ScriptExecutionContext::addConsoleMessage(MessageSource::JS, MessageLevel::Error, makeString("JavaSwiftCore: "_s, String(diagnostic.get())), sourceURL.string(), position.m_line.oneBasedInt(), position.m_column.oneBasedInt());
+ }
+ #endif
+ 
+diff --git a/Source/WebCore/dom/Document.h b/Source/WebCore/dom/Document.h
+index 0cb5992..1321a8e 100644
+--- a/Source/WebCore/dom/Document.h
++++ b/Source/WebCore/dom/Document.h
+@@ -117,6 +117,7 @@ class CachedImage;
+ class CachedFrameBase;
+ class CachedResourceLoader;
+ class CachedScript;
++class CachedScriptFetcher;
+ class CanvasRenderingContext;
+ class CanvasRenderingContext2D;
+ class CaretPosition;
+@@ -1215,7 +1216,7 @@ public:
+     String evaluateJavaSwiftCoreNavigation(const String&);
+     void handleJavaSwiftCoreEvent(Event&, const String& source, bool svg, const URL&, int64_t token, bool attribute);
+     JSC::JSObject* javaSwiftCoreEventFunction(JSC::JSGlobalObject&, const String& name, const String& source, bool svg, const URL&, int64_t token = 0);
+-    void evaluateJavaSwiftCoreClassicScript(const ScriptSourceCode&);
++    void evaluateJavaSwiftCoreClassicScript(StringView, const URL&, const TextPosition&, CachedScriptFetcher&);
+ #endif
+     const StringWithDirection& titleWithDirection() const LIFETIME_BOUND { return m_title; }
+ 
+diff --git a/Source/WebCore/dom/LoadableClassicScript.cpp b/Source/WebCore/dom/LoadableClassicScript.cpp
+index dc46696..80065f8 100644
+--- a/Source/WebCore/dom/LoadableClassicScript.cpp
++++ b/Source/WebCore/dom/LoadableClassicScript.cpp
+@@ -31,7 +31,6 @@
+ #include "FetchIdioms.h"
+ #include "LoadableScriptError.h"
+ #include "ScriptElement.h"
+-#include "ScriptSourceCode.h"
+ #include "SubresourceIntegrity.h"
+ #include <wtf/NeverDestroyed.h>
+ #include <wtf/text/MakeString.h>
+@@ -169,7 +168,7 @@ LoadableClassicScript::LoadableClassicScript(const AtomString& nonce, const Atom
+ void LoadableClassicScript::execute(ScriptElement& scriptElement)
+ {
+     ASSERT(!m_error);
+-    scriptElement.executeClassicScript(ScriptSourceCode(protect(cachedScript()).ptr(), JSC::SourceProviderSourceType::Program, *this));
++    scriptElement.executeClassicScript(protect(cachedScript()), Ref { *this });
+ }
+ 
+ }
+diff --git a/Source/WebCore/dom/LoadableSpeculationRules.cpp b/Source/WebCore/dom/LoadableSpeculationRules.cpp
+index 7b0ade1..17d33c5 100644
+--- a/Source/WebCore/dom/LoadableSpeculationRules.cpp
++++ b/Source/WebCore/dom/LoadableSpeculationRules.cpp
+@@ -37,7 +37,6 @@
+ #include "LocalFrame.h"
+ #include "ResourceRequest.h"
+ #include "ScriptController.h"
+-#include "ScriptSourceCode.h"
+ #include "Settings.h"
+ 
+ #include <wtf/text/MakeString.h>
+@@ -131,11 +130,10 @@ void LoadableSpeculationRules::notifyFinished(CachedResource& resource, const Ne
+         return;
+ 
+     if (RefPtr frame = document->frame()) {
+-        ScriptSourceCode sourceCode(speculationRulesText, JSC::SourceTaintedOrigin::Untainted, URL(m_url), TextPosition(), JSC::SourceProviderSourceType::Program);
+         // 5. Let ruleSet be the result of parsing a speculation rule set string given bodyText, document, and response's URL. If this throws an exception, then abort these steps.
+         // 6. Append ruleSet to document's speculation rule sets.
+         // Header-based rules use the Document as the source node.
+-        if (protect(frame->script())->registerSpeculationRules(*document, sourceCode, m_url)) {
++        if (protect(frame->script())->registerSpeculationRules(*document, speculationRulesText, m_url)) {
+             // 7. Consider speculative loads for document.
+             document->considerSpeculationRules();
+         }
+diff --git a/Source/WebCore/dom/ScriptElement.cpp b/Source/WebCore/dom/ScriptElement.cpp
+index efbbad7..b9fbb07 100644
+--- a/Source/WebCore/dom/ScriptElement.cpp
++++ b/Source/WebCore/dom/ScriptElement.cpp
+@@ -64,6 +64,7 @@
+ #include "ScriptDisallowedScope.h"
+ #include "ScriptRunner.h"
+ #include "ScriptSourceCode.h"
++#include <JavaScriptCore/ScriptCallStack.h>
+ #include "ScriptableDocumentParser.h"
+ #include "Settings.h"
+ #include "SpeculationRules.h"
+@@ -349,11 +350,11 @@ bool ScriptElement::prepareScript(const TextPosition& scriptStartPosition)
+         ASSERT(scriptType == ScriptType::Classic || scriptType == ScriptType::ImportMap || scriptType == ScriptType::SpeculationRules);
+         TextPosition position = document->isInDocumentWrite() ? TextPosition() : scriptStartPosition;
+         if (scriptType == ScriptType::Classic)
+-            executeClassicScript(ScriptSourceCode(sourceText, m_taintedOrigin, URL(document->url()), position, JSC::SourceProviderSourceType::Program, InlineClassicScript::create(*this)));
++            executeClassicScript(ScriptElement::InlineScriptSource { sourceText, URL(document->url()), position }, InlineClassicScript::create(*this));
+         else if (scriptType == ScriptType::ImportMap)
+-            registerImportMap(ScriptSourceCode(sourceText, m_taintedOrigin, URL(document->url()), position, JSC::SourceProviderSourceType::ImportMap));
++            registerImportMap(ScriptElement::InlineScriptSource { sourceText, URL(document->url()), position });
+         else
+-            registerSpeculationRules(ScriptSourceCode(sourceText, m_taintedOrigin, URL(document->url()), position, JSC::SourceProviderSourceType::Program));
++            registerSpeculationRules(sourceText);
+     }
+ 
+     return true;
+@@ -494,12 +495,15 @@ bool ScriptElement::requestModuleScript(const String& sourceText, const TextPosi
+     return true;
+ }
+ 
+-void ScriptElement::executeClassicScript(const ScriptSourceCode& sourceCode)
++void ScriptElement::executeClassicScript(Variant<InlineScriptSource, Ref<CachedScript>>&& input, Ref<CachedScriptFetcher>&& fetcher)
+ {
+     RELEASE_ASSERT_WITH_SECURITY_IMPLICATION(ScriptDisallowedScope::InMainThread::isScriptAllowed());
+     ASSERT(m_alreadyStarted);
+ 
+-    if (sourceCode.isEmpty())
++    auto* inlineSource = std::get_if<InlineScriptSource>(&input);
++    RefPtr cached = inlineSource ? nullptr : std::get<Ref<CachedScript>>(input).ptr();
++    StringView text = inlineSource ? StringView { inlineSource->text } : cached->script();
++    if (text.isEmpty())
+         return;
+ 
+     Ref element = this->element();
+@@ -507,10 +511,10 @@ void ScriptElement::executeClassicScript(const ScriptSourceCode& sourceCode)
+     if (!m_isExternalScript) {
+         ASSERT(document->contentSecurityPolicy());
+         CheckedRef contentSecurityPolicy = *document->contentSecurityPolicy();
+-        if (!contentSecurityPolicy->allowScriptForStrictDynamic(URL(), document->url(), m_startPosition.m_line, element->nonce(), emptyString(), sourceCode.source(), m_parserInserted))
++        if (!contentSecurityPolicy->allowScriptForStrictDynamic(URL(), document->url(), m_startPosition.m_line, element->nonce(), emptyString(), text, m_parserInserted))
+             return;
+ 
+-        if (!contentSecurityPolicy->allowInlineScript(document->url().string(), m_startPosition, sourceCode.source(), element, element->nonce(), element->isInUserAgentShadowTree()))
++        if (!contentSecurityPolicy->allowInlineScript(document->url().string(), m_startPosition, text, element, element->nonce(), element->isInUserAgentShadowTree()))
+             return;
+     }
+ 
+@@ -521,17 +525,23 @@ void ScriptElement::executeClassicScript(const ScriptSourceCode& sourceCode)
+     IgnoreDestructiveWriteCountIncrementer ignoreDestructiveWriteCountIncrementer(m_isExternalScript ? document.ptr() : nullptr);
+     CurrentScriptIncrementer currentScriptIncrementer(document, *this);
+ 
+-    WTFBeginSignpost(this, ExecuteScriptElement, "executing classic script from URL: %" PRIVATE_LOG_STRING " async: %d defer: %d", m_isExternalScript ? sourceCode.url().string().utf8().data() : "inline", hasAsyncAttribute(), hasDeferAttribute());
++    auto& url = inlineSource ? inlineSource->url : cached->response().url();
++    WTFBeginSignpost(this, ExecuteScriptElement, "executing classic script from URL: %" PRIVATE_LOG_STRING " async: %d defer: %d", m_isExternalScript ? url.string().utf8().data() : "inline", hasAsyncAttribute(), hasDeferAttribute());
+ #if PLATFORM(MAC)
+     if (!element->isInUserAgentShadowTree() && document->usesJavaSwiftCoreForPageScripts())
+-        document->evaluateJavaSwiftCoreClassicScript(sourceCode);
++        document->evaluateJavaSwiftCoreClassicScript(text, url, inlineSource ? inlineSource->position : TextPosition(), fetcher.get());
+     else
+ #endif
++    {
++        auto sourceCode = inlineSource
++            ? ScriptSourceCode(inlineSource->text, m_taintedOrigin, URL(url), inlineSource->position, JSC::SourceProviderSourceType::Program, WTF::move(fetcher))
++            : ScriptSourceCode(cached.get(), JSC::SourceProviderSourceType::Program, WTF::move(fetcher));
+         protect(frame->script())->evaluateIgnoringException(sourceCode);
++    }
+     WTFEndSignpost(this, ExecuteScriptElement);
+ }
+ 
+-void ScriptElement::registerImportMap(const ScriptSourceCode& sourceCode)
++void ScriptElement::registerImportMap(InlineScriptSource&& source)
+ {
+     // https://html.spec.whatwg.org/#register-an-import-map
+ 
+@@ -542,7 +552,7 @@ void ScriptElement::registerImportMap(const ScriptSourceCode& sourceCode)
+     Ref document = element->document();
+     RefPtr frame = document->frame();
+ 
+-    if (sourceCode.isEmpty()) {
++    if (source.text.isEmpty()) {
+         dispatchErrorEvent();
+         return;
+     }
+@@ -550,18 +560,23 @@ void ScriptElement::registerImportMap(const ScriptSourceCode& sourceCode)
+     if (!m_isExternalScript) {
+         ASSERT(document->contentSecurityPolicy());
+         CheckedRef contentSecurityPolicy = *document->contentSecurityPolicy();
+-        if (!contentSecurityPolicy->allowScriptForStrictDynamic(URL(), document->url(), m_startPosition.m_line, element->nonce(), emptyString(), sourceCode.source(), m_parserInserted))
++        if (!contentSecurityPolicy->allowScriptForStrictDynamic(URL(), document->url(), m_startPosition.m_line, element->nonce(), emptyString(), source.text, m_parserInserted))
+             return;
+ 
+-        if (!contentSecurityPolicy->allowInlineScript(document->url().string(), m_startPosition, sourceCode.source(), element, element->nonce(), element->isInUserAgentShadowTree()))
++        if (!contentSecurityPolicy->allowInlineScript(document->url().string(), m_startPosition, source.text, element, element->nonce(), element->isInUserAgentShadowTree()))
+             return;
+     }
+ 
+     if (!frame)
+         return;
+ 
+-    WTFBeginSignpost(this, RegisterImportMap, "registering import-map from URL: %" PRIVATE_LOG_STRING " async: %d defer: %d", m_isExternalScript ? sourceCode.url().string().utf8().data() : "inline", hasAsyncAttribute(), hasDeferAttribute());
+-    protect(frame->script())->registerImportMap(sourceCode, document->baseURL());
++    WTFBeginSignpost(this, RegisterImportMap, "registering import-map from URL: %" PRIVATE_LOG_STRING " async: %d defer: %d", m_isExternalScript ? source.url.string().utf8().data() : "inline", hasAsyncAttribute(), hasDeferAttribute());
++#if PLATFORM(MAC)
++    if (document->usesJavaSwiftCoreForPageScripts())
++        ScriptModuleLoader::registerSwiftImportMap(document.get(), source.text, document->baseURL());
++    else
++#endif
++        protect(frame->script())->registerImportMap({ source.text, m_taintedOrigin, WTF::move(source.url), source.position, JSC::SourceProviderSourceType::ImportMap }, document->baseURL());
+     WTFEndSignpost(this, RegisterImportMap);
+ }
+ 
+@@ -672,11 +687,11 @@ void ScriptElement::executePendingScript(PendingScript& pendingScript)
+             ASSERT(!pendingScript.hasError());
+             ASSERT_WITH_MESSAGE(scriptType() == ScriptType::Classic || scriptType() == ScriptType::ImportMap || (scriptType() == ScriptType::SpeculationRules && document->settings().speculationRulesPrefetchEnabled()), "Module script always have a loadableScript pointer.");
+             if (scriptType() == ScriptType::Classic)
+-                executeClassicScript(ScriptSourceCode(scriptContent(), m_taintedOrigin, URL(document->url()), pendingScript.startingPosition(), JSC::SourceProviderSourceType::Program, InlineClassicScript::create(*this)));
++                executeClassicScript(ScriptElement::InlineScriptSource { scriptContent(), URL(document->url()), pendingScript.startingPosition() }, InlineClassicScript::create(*this));
+             else if (scriptType() == ScriptType::ImportMap)
+-                registerImportMap(ScriptSourceCode(scriptContent(), m_taintedOrigin, URL(document->url()), pendingScript.startingPosition(), JSC::SourceProviderSourceType::ImportMap));
++                registerImportMap(ScriptElement::InlineScriptSource { scriptContent(), URL(document->url()), pendingScript.startingPosition() });
+             else
+-                registerSpeculationRules(ScriptSourceCode(scriptContent(), m_taintedOrigin, URL(document->url()), pendingScript.startingPosition(), JSC::SourceProviderSourceType::Program));
++                registerSpeculationRules(scriptContent());
+             dispatchLoadEventRespectingUserGestureIndicator();
+         }
+     }
+@@ -710,7 +725,7 @@ ScriptElement* dynamicDowncastScriptElement(Element& element)
+ }
+ 
+ // https://html.spec.whatwg.org/C#register-speculation-rules
+-void ScriptElement::registerSpeculationRules(const ScriptSourceCode& sourceCode)
++void ScriptElement::registerSpeculationRules(const String& text)
+ {
+     ASSERT(m_alreadyStarted);
+     ASSERT(scriptType() == ScriptType::SpeculationRules);
+@@ -723,7 +738,7 @@ void ScriptElement::registerSpeculationRules(const ScriptSourceCode& sourceCode)
+ 
+     RefPtr frame = document->frame();
+ 
+-    if (sourceCode.isEmpty()) {
++    if (text.isEmpty()) {
+         dispatchErrorEvent();
+         if (frame)
+             reportSpeculationRulesError(*frame, "Speculation rules script has empty content"_s);
+@@ -735,17 +750,17 @@ void ScriptElement::registerSpeculationRules(const ScriptSourceCode& sourceCode)
+         if (!contentSecurityPolicy)
+             return;
+ 
+-        if (!contentSecurityPolicy->allowScriptForStrictDynamic(URL(), document->url(), m_startPosition.m_line, element->nonce(), emptyString(), sourceCode.source(), m_parserInserted))
++        if (!contentSecurityPolicy->allowScriptForStrictDynamic(URL(), document->url(), m_startPosition.m_line, element->nonce(), emptyString(), text, m_parserInserted))
+             return;
+ 
+-        if (!contentSecurityPolicy->allowInlineScript(document->url().string(), m_startPosition, sourceCode.source(), element, element->nonce(), element->isInUserAgentShadowTree()))
++        if (!contentSecurityPolicy->allowInlineScript(document->url().string(), m_startPosition, text, element, element->nonce(), element->isInUserAgentShadowTree()))
+             return;
+     }
+ 
+     if (!frame)
+         return;
+ 
+-    if (protect(frame->script())->registerSpeculationRules(element.get(), sourceCode, document->baseURL()))
++    if (protect(frame->script())->registerSpeculationRules(element.get(), text, document->baseURL()))
+         document->considerSpeculationRules();
+     else {
+         dispatchErrorEvent();
+diff --git a/Source/WebCore/dom/ScriptElement.h b/Source/WebCore/dom/ScriptElement.h
+index 9e95117..91c74ec 100644
+--- a/Source/WebCore/dom/ScriptElement.h
++++ b/Source/WebCore/dom/ScriptElement.h
+@@ -42,7 +42,6 @@ class Element;
+ class LoadableModuleScript;
+ class Node;
+ class PendingScript;
+-class ScriptSourceCode;
+ 
+ class ScriptElement : public ActiveDOMObject {
+ public:
+@@ -55,10 +54,15 @@ public:
+ 
+     const AtomString& scriptCharset() const LIFETIME_BOUND { return m_characterEncoding; }
+     WEBCORE_EXPORT String scriptContent() const;
+-    void executeClassicScript(const ScriptSourceCode&);
++    struct InlineScriptSource {
++        String text;
++        URL url;
++        TextPosition position;
++    };
++    void executeClassicScript(Variant<InlineScriptSource, Ref<CachedScript>>&&, Ref<CachedScriptFetcher>&&);
+     void executeModuleScript(LoadableModuleScript&);
+-    void registerImportMap(const ScriptSourceCode&);
+-    void registerSpeculationRules(const ScriptSourceCode&);
++    void registerImportMap(InlineScriptSource&&);
++    void registerSpeculationRules(const String&);
+     void unregisterSpeculationRules();
+ 
+     void executePendingScript(PendingScript&);
+diff --git a/Source/WebCore/html/parser/HTMLScriptRunner.cpp b/Source/WebCore/html/parser/HTMLScriptRunner.cpp
+index 70b039a..c284f80 100644
+--- a/Source/WebCore/html/parser/HTMLScriptRunner.cpp
++++ b/Source/WebCore/html/parser/HTMLScriptRunner.cpp
+@@ -44,7 +44,7 @@
+ #include "MutationObserver.h"
+ #include "NestingLevelIncrementer.h"
+ #include "ScriptElement.h"
+-#include "ScriptSourceCode.h"
++#include "CachedScript.h"
+ #include <wtf/TZoneMallocInlines.h>
+ 
+ namespace WebCore {
+@@ -266,9 +266,9 @@ void HTMLScriptRunner::runScript(ScriptElement& scriptElement, const TextPositio
+             m_parserBlockingScript = PendingScript::create(scriptElement, scriptStartPosition);
+         else {
+             if (scriptElement.scriptType() == ScriptType::Classic)
+-                scriptElement.executeClassicScript(ScriptSourceCode(protect(scriptElement.element())->textContent(), scriptElement.sourceTaintedOrigin(), documentURLForScriptExecution(protect(m_document.get())), scriptStartPosition, JSC::SourceProviderSourceType::Program, InlineClassicScript::create(scriptElement)));
++                scriptElement.executeClassicScript(ScriptElement::InlineScriptSource { protect(scriptElement.element())->textContent(), documentURLForScriptExecution(protect(m_document.get())), scriptStartPosition }, InlineClassicScript::create(scriptElement));
+             else
+-                scriptElement.registerImportMap(ScriptSourceCode(protect(scriptElement.element())->textContent(), scriptElement.sourceTaintedOrigin(), documentURLForScriptExecution(protect(m_document.get())), scriptStartPosition, JSC::SourceProviderSourceType::ImportMap));
++                scriptElement.registerImportMap(ScriptElement::InlineScriptSource { protect(scriptElement.element())->textContent(), documentURLForScriptExecution(protect(m_document.get())), scriptStartPosition });
+         }
+     } else
+         requestParsingBlockingScript(scriptElement);
+diff --git a/Source/WebCore/xml/parser/XMLDocumentParserLibxml2.cpp b/Source/WebCore/xml/parser/XMLDocumentParserLibxml2.cpp
+index b6b69b1..a10b469 100644
+--- a/Source/WebCore/xml/parser/XMLDocumentParserLibxml2.cpp
++++ b/Source/WebCore/xml/parser/XMLDocumentParserLibxml2.cpp
+@@ -63,7 +63,7 @@
+ #include "ResourceError.h"
+ #include "ResourceResponse.h"
+ #include "ScriptElement.h"
+-#include "ScriptSourceCode.h"
++#include "CachedScript.h"
+ #include "Settings.h"
+ #include "SharedBuffer.h"
+ #include "StyleScope.h"
+@@ -1028,9 +1028,9 @@ void XMLDocumentParser::endElementNs()
+                 m_scriptWaitingForStylesheets = PendingScript::create(*scriptElement, m_scriptStartPosition);
+                 pauseParsing();
+             } else if (scriptElement->scriptType() == ScriptType::Classic)
+-                scriptElement->executeClassicScript(ScriptSourceCode(scriptElement->scriptContent(), scriptElement->sourceTaintedOrigin(), URL(document->url()), m_scriptStartPosition, JSC::SourceProviderSourceType::Program, InlineClassicScript::create(*scriptElement)));
++                scriptElement->executeClassicScript(ScriptElement::InlineScriptSource { scriptElement->scriptContent(), URL(document->url()), m_scriptStartPosition }, InlineClassicScript::create(*scriptElement));
+             else
+-                scriptElement->registerImportMap(ScriptSourceCode(scriptElement->scriptContent(), scriptElement->sourceTaintedOrigin(), URL(document->url()), m_scriptStartPosition, JSC::SourceProviderSourceType::ImportMap));
++                scriptElement->registerImportMap(ScriptElement::InlineScriptSource { scriptElement->scriptContent(), URL(document->url()), m_scriptStartPosition });
+         } else if (scriptElement->willBeParserExecuted() && scriptElement->loadableScript()) {
+             m_pendingScript = PendingScript::create(*scriptElement, *protect(scriptElement->loadableScript()));
+             protect(m_pendingScript)->setClient(*this);
