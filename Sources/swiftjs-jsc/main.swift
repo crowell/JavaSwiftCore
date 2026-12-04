@@ -74,6 +74,7 @@ func run(_ realm: JavaScriptRealm) throws {
     var expected: String?
     var mode: String?
     var module = false
+    var interactive = false
     var compact = false, canBlock = true
     var bigIntMath = false, dollarVM = false, temporal = false, resources = false, shadowRealm = false
     var asyncStackTrace = true, promiseIsPromise = false, currencyChoices = false, deferredImports = false
@@ -86,6 +87,7 @@ func run(_ realm: JavaScriptRealm) throws {
                       "--useFunctionDotArguments=true", "--maxPerThreadStackUsage=1572864"])
     while let arg = args.next() {
         if arg == "--" { break }
+        if arg == "-i" { interactive = true; continue }
         if arg == "--test262-async" { asyncTest = true; continue }
         if let separator = arg.firstIndex(of:"=") {
             let key = arg[..<separator]
@@ -180,7 +182,12 @@ func run(_ realm: JavaScriptRealm) throws {
             inputs.append(Input(contents: arg, strict: false, inline: false, module: module || arg.hasSuffix(".mjs")))
         }
     }
-    if inputs.isEmpty { fail("no script") }
+    if inputs.isEmpty, mode == nil, expected == nil, !asyncTest { interactive = true }
+    if inputs.isEmpty && !interactive { fail("no script") }
+    func outputLine(_ text: String) {
+        if interactive { writeInteractiveOutput(text + "\n") }
+        else { print(text) }
+    }
     realm.configureShellCollection(collection)
     realm.installModuleLoader(resolve: { specifier, origin in
         guard let parent = URL(string: origin) else { throw ShellFileError.specifier }
@@ -212,7 +219,7 @@ func run(_ realm: JavaScriptRealm) throws {
     }, output: {
         if $0 == "Test262:AsyncTestComplete" { asyncCompletions += 1 }
         if $0.hasPrefix("Test262:AsyncTestFailure:") { asyncFailed = true }
-        print($0)
+        outputLine($0)
     })
     for (index, input) in inputs.enumerated() {
         let source: String
@@ -234,8 +241,8 @@ func run(_ realm: JavaScriptRealm) throws {
             fail("\(part) \(result.kind): \(result.detail ?? "")")
         case "error", "throw":
             if let expected, part == "test", mode == nil, try realm.lastExceptionIsInstance(of: expected) { return }
-            if part == "prelude", expected != nil { print("Exception: prelude threw") }
-            realm.dumpLastShellException { print($0) }
+            if part == "prelude", expected != nil { outputLine("Exception: prelude threw") }
+            realm.dumpLastShellException(outputLine)
             exit(3)
         case "return": break
         default: fail("unexpected engine result")
@@ -254,6 +261,7 @@ func run(_ realm: JavaScriptRealm) throws {
     if asyncTest && (asyncFailed || asyncCompletions != 1) { fail("async test did not complete successfully exactly once") }
     if let expected { fail("missing expected \(expected)") }
     if let mode { fail("unsupported shell option \(mode)") }
+    if interactive { try runInteractive(realm) }
 }
 
 JavaScriptRealm.runOnCommandLine { realm in

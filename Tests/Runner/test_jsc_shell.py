@@ -1,5 +1,7 @@
 from pathlib import Path
 import os
+import pty
+import select
 import subprocess
 import tempfile
 import unittest
@@ -16,8 +18,78 @@ class JSCTestShell(unittest.TestCase):
                 raise FileNotFoundError(cls.shell)
             subprocess.run(["swift", "build", "--product", "swiftjs-jsc"], cwd=ROOT, check=True)
 
-    def run_shell(self, *args):
-        return subprocess.run([self.shell, *args], text=True, capture_output=True, timeout=10)
+    def run_shell(self, *args, input=None):
+        return subprocess.run([self.shell, *args], input=input, text=True, capture_output=True, timeout=10)
+
+    def test_interactive_shell_formats_values_and_keeps_state(self):
+        run = self.run_shell(input="""\
+const twice = x => x * 2;
+[1, 2, 3].map(twice)
+"hello"
+["hello", null, undefined, [6, 7]]
+42n
+Symbol("description")
+({toString() { return "object text"; }})
+let count = 0; Promise.resolve().then(() => print(++count)); 99
+count
+throw new TypeError("example")
+count
+""")
+        self.assertEqual((run.returncode, run.stdout, run.stderr), (
+            0, 'undefined\n[2,4,6]\n"hello"\n[hello,,,6,7]\n42n\n\nobject text\n'
+            '99\n1\n1\nException: TypeError: example\n1\nundefined\n\n', ""))
+
+    def test_interactive_flag_reuses_preloaded_realm_and_submits_multiline_input(self):
+        run = self.run_shell("-i", "-e", "const offset = 2", input="""\
+function add(value) {
+  return value + offset;
+}
+add(4)
+let observed = add(1)
+const observed = add(2)
+observed = add(3)
+let broken = )
+observed
+quit()
+print("after quit")
+""")
+        self.assertEqual((run.returncode, run.stdout, run.stderr), (
+            0, "undefined\n6\nundefined\nundefined\n5\nUnexpected token ')':1\n5\n", ""))
+
+    def test_interactive_eof_reports_an_incomplete_script(self):
+        run = self.run_shell(input="let answer =\n")
+        self.assertEqual((run.returncode, run.stdout, run.stderr), (
+            0, "Exception: SyntaxError: Unexpected end of script\n\n", ""))
+
+    def test_interactive_terminal_prompts_and_ctrl_d(self):
+        master, terminal = pty.openpty()
+        try:
+            with subprocess.Popen([self.shell], stdin=terminal, stdout=subprocess.PIPE) as process:
+                def expect_output(expected):
+                    descriptor = process.stdout.fileno()
+                    received = b""
+                    while len(received) < len(expected):
+                        self.assertTrue(select.select([descriptor], [], [], 5)[0], received)
+                        chunk = os.read(descriptor, len(expected) - len(received))
+                        self.assertTrue(chunk, received)
+                        received += chunk
+                    self.assertEqual(received, expected)
+
+                try:
+                    expect_output(b">>> ")
+                    os.write(master, b"[1,2,\n")
+                    expect_output(b"... ")
+                    os.write(master, b"3]\n")
+                    expect_output(b"[1,2,3]\n>>> ")
+                    os.write(master, b"\x04")
+                    self.assertEqual(process.wait(timeout=5), 0)
+                    self.assertEqual(process.stdout.read(), b"undefined\n\n")
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+        finally:
+            os.close(terminal)
+            os.close(master)
 
     def test_regex_split_terminal_match_and_species_observability(self):
         run = self.run_shell("-e", """

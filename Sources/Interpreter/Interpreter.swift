@@ -165,6 +165,7 @@ public final class JavaScriptRealm {
     var activeRealm = 0
     var shellPreferredLocale: LocaleIdentifier?
     var allowGlobalConstRedeclaration = false
+    var allowInteractiveLexicalRedeclaration = false
     var realmRecords = RealmStore()
     private let nativeProgram = ExecutableProgram()
     private var frame = Frame(executable: ExecutableProgram(), environment: .global, receiver: .undefined)
@@ -976,6 +977,7 @@ public final class JavaScriptRealm {
             for (name, kind) in program.bindings {
                 let prior = scopes[rootScope].kinds[name]
                 if (globalScript || kind == .variable), let prior, prior != .variable {
+                    if globalScript, allowInteractiveLexicalRedeclaration, kind != .variable { continue }
                     if globalScript, allowGlobalConstRedeclaration, !program.strict, kind == .constant, prior == .constant { continue }
                     let text = String(decoding:name, as:UTF16.self)
                     throw GuestThrow(value:newError("SyntaxError", message:Units("Can't create duplicate variable: '\(text)'".utf16)))
@@ -1014,6 +1016,7 @@ public final class JavaScriptRealm {
         }
         for (name, kind) in program.bindings {
             if kind == .variable { createVar(name) }
+            else if globalScript, allowInteractiveLexicalRedeclaration, let prior = scopes[lexical].kinds[name], prior != .variable { continue }
             else { scopes[lexical].kinds[name] = kind }
         }
         for code in program.declarations {
@@ -2729,6 +2732,51 @@ public final class JavaScriptRealm {
         return try isCallable(constructor) && ordinaryInstanceOf(value, constructor)
     }
 
+    // Return false when the shell should collect another line of the same script.
+    package func runInteractiveScript(_ source: String, origin: String, allowContinuation: Bool, atEOF: Bool = false,
+                                      output: @escaping (String) -> Void) throws -> Bool {
+        let previous = allowInteractiveLexicalRedeclaration
+        allowInteractiveLexicalRedeclaration = true
+        defer { allowInteractiveLexicalRedeclaration = previous }
+
+        var needsMoreInput = false
+        let result = try runScriptWithCompletion(source, origin: origin, sourceName: "", onSyntaxDiagnostic: { recovery, message, line in
+            if allowContinuation && recovery == .recoverable {
+                needsMoreInput = true
+            } else if atEOF {
+                output("Exception: SyntaxError: \(message)")
+            } else {
+                output("\(message):\(line)")
+            }
+        }) { value in
+            output(interactiveText(value, pretty: true))
+        }
+        if needsMoreInput { return false }
+        switch result.kind {
+        case "syntax": return true
+        case "throw", "error":
+            output("Exception: " + interactiveText(lastException ?? .undefined, pretty: false))
+        case "unsupported", "limit":
+            output("Exception: SwiftHarness: \(result.kind): \(result.detail ?? "")")
+        default: break
+        }
+        // JSC displays the completion before running the prompt's promise jobs.
+        try drainJobs()
+        return true
+    }
+
+    private func interactiveText(_ value: Value, pretty: Bool) -> String {
+        guard let units = try? textValue(value) else { return "" }
+        let text = String(decoding: units, as: UTF16.self)
+        guard pretty else { return text }
+        switch value {
+        case .string: return "\"" + text + "\""
+        case .bigint: return text + "n"
+        case .object(let id) where heap[id].arrayLength != nil: return "[" + text + "]"
+        default: return text
+        }
+    }
+
     public func evaluate(_ source: String, strict: Bool = false, origin: String? = nil, module: Bool = false) throws -> ScriptResult {
         try runScript(source, strict:strict, origin:origin, module:module, captureResult:true)
     }
@@ -2744,6 +2792,7 @@ public final class JavaScriptRealm {
 
     func runScriptWithCompletion(_ source: String, strict: Bool = false, origin: String? = nil, module: Bool = false,
                                  captureResult: Bool = false, sourceName: String? = nil, onClassicParseError: (() -> Void)? = nil,
+                                 onSyntaxDiagnostic: ((SyntaxRecovery, String, Int) -> Void)? = nil,
                                  completion: (Value) throws -> Void) throws -> ScriptResult {
         func result(_ kind: String, _ value: Value, error: String? = nil) throws -> ScriptResult {
             if captureResult { return try snapshot(kind, value, heap, errorName:error) }
@@ -2796,6 +2845,11 @@ public final class JavaScriptRealm {
             } catch Problem.js("SyntaxError", nil) {
                 onClassicParseError?()
                 let diagnostic = parser.syntaxDiagnostic
+                if let onSyntaxDiagnostic {
+                    let (recovery, _, _) = parser.inspectorSyntaxDiagnostic
+                    onSyntaxDiagnostic(recovery, diagnostic.message, diagnostic.line)
+                    return ScriptResult(kind:"syntax")
+                }
                 let error = newError("SyntaxError",message:Units(diagnostic.message.utf16))
                 if let id = objectID(error) {
                     heap[id].hidden("line",.number(Double(diagnostic.line)))
