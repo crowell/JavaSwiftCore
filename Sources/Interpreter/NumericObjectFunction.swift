@@ -16,7 +16,7 @@ extension MutableSpan: LoopRegisters where Element == Double {
 }
 
 struct NumericRecordField {
-    let object: Int, site: Units, register: Int
+    let object: Int, site: Units, offset: Int?, register: Int
 }
 
 // Register interpreter for numeric functions which traverse arrays of ordinary
@@ -248,7 +248,7 @@ extension NumericObjectFunction {
             updated = observed.indices.filter { outputObjects.contains(observed[$0]) }
             let writes = b.outputs.map { key,reg in
                 let site = b.fields[key.field]
-                return NumericRecordField(object:key.object,site:site,register:reg)
+                return NumericRecordField(object:key.object,site:site,offset:realm.heap.numericOffset(key.object,key:site),register:reg)
             }
             // Move all external inputs and constants before arithmetic outputs.
             var permutation = [Int](repeating:0,count:b.nodes.count), initial: [Double] = []
@@ -283,7 +283,7 @@ extension NumericObjectFunction {
             parameters = b.parameters.map { ($0.argument,permutation[$0.register]) }
             func groups(_ list: [NumericRecordField]) -> [Group] {
                 let accesses = list.map {
-                    NumericRecordField(object:$0.object,site:$0.site,register:permutation[$0.register])
+                    NumericRecordField(object:$0.object,site:$0.site,offset:$0.offset,register:permutation[$0.register])
                 }
                 return Dictionary(grouping:accesses,by: \.object).map { ($0.key,$0.value) }
             }
@@ -363,7 +363,7 @@ extension NumericObjectFunction {
             let t: Term
             if case .number = c, !realm.heap.read(id,{ $0.arrayLength != nil && site == Self.lengthKey }) {
                 let slot = add(.input(0))
-                inputs.append(NumericRecordField(object:id,site:site,register:slot)); t = .variable(slot)
+                inputs.append(NumericRecordField(object:id,site:site,offset:realm.heap.numericOffset(id,key:site),register:slot)); t = .variable(slot)
             } else { t = .fixed(c) }
             observed.insert(id); latest[key] = t
             return t

@@ -1074,3 +1074,23 @@ import Testing
         """
     #expect(try JavaScriptRealm().evaluate(script).kind == "return")
 }
+
+@Test func promotedNumericNamesKeepOrdinaryKeyOrderAndInvalidateDeletedOffsets() throws {
+    var props = PropertyStorage()
+    let x = Units("x".utf16), y = Units("y".utf16)
+    props[x] = .number(1); props[y] = .number(3)
+    let saved = props, offset = props.numericOffset(x)
+    let i = try #require(offset)
+    props[globalSlot:i] = .number(2)
+    #expect(props[x]?.same(.number(2)) == true && saved[x]?.same(.number(1)) == true)
+    props[x] = nil; props["z"] = .number(7); props[x] = .number(9)
+    #expect(props.keys == [.string(y),.string(Units("z".utf16)),.string(x)])
+    let js = """
+        const record={x:1,y:2}, obj={rows:[record]};
+        function next(dt){var a=this.rows;for(var i=0;i<a.length;++i){var b=a[i];b.x+=b.y*dt;}return a[0].x;}
+        obj.next=next;if(obj.next(2)!==5 || obj.next(1)!==7)throw "first";
+        delete record.y;record.z=100;record.y=4;
+        if(obj.next(2)!==15 || record.z!==100 || Object.keys(record).join()!=="x,z,y")throw "slot reuse";
+        """
+    #expect(try JavaScriptRealm().evaluate(js).kind == "return")
+}

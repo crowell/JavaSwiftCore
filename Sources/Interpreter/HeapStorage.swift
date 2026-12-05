@@ -198,11 +198,18 @@ final class HeapStorage {
         return true
     }
 
+    func numericOffset(_ id: Int, key: Units) -> Int? {
+        pages[id >> 8]!.slots[id & 255]!.object.values.numericOffset(key)
+    }
+
     func loadNumericRecord<R: LoopRegisters & ~Copyable & ~Escapable>(_ id: Int, fields: [NumericRecordField],
                                                                        into registers: inout R) -> Bool {
         let slot = pages[id >> 8]!.slots[id & 255]!
         for field in fields {
-            guard case .number(let n) = slot.object.values[field.site] else { return false }
+            let value: Value?
+            if let offset = field.offset { value = slot.object.values[globalSlot:offset] }
+            else { value = slot.object.values[field.site] }
+            guard case .number(let n) = value else { return false }
             registers[register:field.register] = n
         }
         return true
@@ -213,7 +220,9 @@ final class HeapStorage {
         let slot = pages[id >> 8]!.slots[id & 255]!
         slot.invalidate()
         for field in fields {
-            slot.object.values[field.site] = .number(registers[register:field.register])
+            let value = Value.number(registers[register:field.register])
+            if let offset = field.offset { slot.object.values[globalSlot:offset] = value }
+            else { slot.object.values[field.site] = value }
         }
     }
 

@@ -38,6 +38,25 @@ struct PropertyStorage {
     }
     private var globals: Globals?
 
+    // A repeatedly traversed record can reuse the indexed storage used by
+    // global bindings. Iteration still follows the original property order.
+    mutating func numericOffset(_ key: Units) -> Int? {
+        if globals == nil {
+            guard !packsIndices, named[.string(key)] != nil, order.count == named.count else { return nil }
+            var slots = Globals()
+            slots.values.reserveCapacity(order.count)
+            slots.indices.reserveCapacity(order.count)
+            for name in order {
+                guard let value = named[name] else { return nil }
+                slots.indices[name] = slots.values.count
+                slots.values.append(value)
+            }
+            globals = slots
+            named = [:]
+        }
+        return globals?.indices[.string(key)]
+    }
+
     func globalSlot(_ key: Units) -> (index: Int, layout: ReadWitness)? {
         guard let slot = globals?.indices[.string(key)], let layout = globals?.shape.observe() else { return nil }
         return (slot, layout)
