@@ -1025,3 +1025,52 @@ import Testing
         """
     #expect(try JavaScriptRealm().evaluate(script).kind == "return")
 }
+
+@Test func numericObjectLoopsForwardAliasedFieldsAndFallBackBeforeAccessors() throws {
+    let declaration = """
+        function move(scale) {
+            var items=this.items,n=items.length;
+            for (var i=0;i<n;++i) {
+                var obj=items[i];
+                obj.x += scale*Math.sqrt(obj.y);
+                obj.y += obj.x;
+            }
+            return items[0].x;
+        }
+        """
+    var parser = try Parser(Units(declaration.utf16))
+    let program = try parser.parse()
+    #expect(program.declarations.first?.body.numericObjectFunction != nil)
+    let source = declaration + """
+        const a={x:1,y:4}, group={items:[a,a],move};
+        if(group.move(1)!==3+Math.sqrt(7) || a.y!==7+(3+Math.sqrt(7))) throw "alias";
+        const seen=[], b={x:3,y:4}, c={x:2,get y(){seen.push(b.x);return 1;},set y(v){seen.push(v)}};
+        group.items=[b,c];group.move(1);
+        if(seen.join(",")!=="5,5,4" || b.y!==9) throw "getter";
+        let d={x:1,y:4}, child=Object.create(d);
+        group.items=[d,child];group.move(1);
+        if(child.x!==3+Math.sqrt(7) || d.x!==3 || d.y!==7)throw "prototype";
+        Math.sqrt=function(n){return n+1;};
+        group.items=[d];group.move(2);if(d.x!==19)throw "changed intrinsic";
+        """
+    #expect(try JavaScriptRealm().evaluate(source).kind == "return")
+}
+
+@Test func recordedNumericFieldsReloadInputsAndInvalidateOnArrayOrDescriptorChanges() throws {
+    let script = """
+        const a={x:1,y:2}, b={x:4,y:3}, g={a:[a,b]};
+        function advance(dt) {
+            var list=this.a, n=list.length;
+            for(var i=0;i<n;++i) { var v=list[i]; v.x+=dt*v.y; v.y+=1; }
+            return list[0].x;
+        }
+        g.go=advance;
+        if(g.go(1)!==3 || g.go(2)!==9 || g.go(-1)!==5 || b.x!==10)throw "changing arguments";
+        a.y=7;if(g.go(0.5)!==8.5)throw "external numeric write";
+        g.a[1]=a;if(g.go(1)!==25.5 || a.y!==10)throw "alias change";
+        let reads=0,value=2;Object.defineProperty(a,"y",{get(){reads++;return value},set(x){value=x}});
+        if(g.go(2)!==35.5 || reads!==4 || value!==4)throw "descriptor";
+        g.a=[b];if(g.go(2)!==27 || b.y!==8)throw "new array";
+        """
+    #expect(try JavaScriptRealm().evaluate(script).kind == "return")
+}

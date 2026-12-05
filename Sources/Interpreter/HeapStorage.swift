@@ -180,6 +180,43 @@ final class HeapStorage {
         return end
     }
 
+    func existingArrayElement(_ id: Int, at index: Int) -> Value? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard slot.object.arrayLength != nil, slot.object.proxy == nil, slot.object.view == nil, slot.object.indexedHost == nil,
+              slot.object.virtualGetter == nil, slot.object.accessors.isEmpty else { return nil }
+        return slot.object.values.packedElement(at:index)
+    }
+
+    func canReplaceNumericField(_ id: Int, site: Units) -> Bool {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard slot.object.arrayLength == nil, slot.object.proxy == nil, slot.object.view == nil,
+              slot.object.indexedHost == nil, slot.object.virtualGetter == nil, slot.object.argumentMap == nil,
+              slot.object.moduleBindings == nil, slot.object.deferredModule == nil, slot.object.wasmAggregate == nil,
+              slot.object.regexp == nil, slot.object.regExpPropertyWatches == nil, slot.object.boxed == nil,
+              slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty, slot.object.classDefinition == nil,
+              case .number = slot.object.values[site] else { return false }
+        return true
+    }
+
+    func loadNumericRecord<R: LoopRegisters & ~Copyable & ~Escapable>(_ id: Int, fields: [NumericRecordField],
+                                                                       into registers: inout R) -> Bool {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        for field in fields {
+            guard case .number(let n) = slot.object.values[field.site] else { return false }
+            registers[register:field.register] = n
+        }
+        return true
+    }
+
+    func storeNumericRecord<R: LoopRegisters & ~Copyable & ~Escapable>(_ id: Int, fields: [NumericRecordField],
+                                                                        from registers: borrowing R) {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        slot.invalidate()
+        for field in fields {
+            slot.object.values[field.site] = .number(registers[register:field.register])
+        }
+    }
+
     func setPackedArrayElement(_ id: Int, at index: Int, to value: Value) -> Bool {
         let slot = pages[id >> 8]!.slots[id & 255]!
         guard let length = slot.object.arrayLength, slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty,

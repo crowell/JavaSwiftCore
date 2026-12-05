@@ -152,6 +152,7 @@ struct Program {
     var activation: SimpleActivation?
     var scalarFunction: ScalarFunction?
     var localDateFunction: LocalDateFunction?
+    var numericObjectFunction: NumericObjectFunction?
 
     mutating func prepareReads() {
         branchSites.removeAll()
@@ -211,6 +212,7 @@ struct Program {
         }
         prepareReads()
         if synchronous, let activation, declarations.isEmpty {
+            numericObjectFunction = NumericObjectFunction(code,parameters:parameters,layout:activation)
             scalarFunction = ScalarFunction(code,parameters:parameters,layout:activation)
             if scalarFunction == nil { localDateFunction = LocalDateFunction(code,layout:activation,parameters:parameters) }
         }

@@ -1460,6 +1460,20 @@ public final class JavaScriptRealm {
             if construct { preparation.constructed = true } else { preparation.called = true }
         }
         let cls = heap.read(id) { $0.classDefinition }
+        if !construct, callers.count < 1018, cls == nil, !fn.function.arrow, let numeric = fn.function.body.numericObjectFunction {
+            var budget = min(instructionBudget-steps,nextPoll-steps)
+            if numeric.previousCost > budget, instructionBudget-steps > budget {
+                // Check cancellation before a previously successful call that
+                // straddles the next poll. The VM sweeps on the next dispatch.
+                try pollNativeTraversal()
+                budget = min(8192,instructionBudget-steps)
+            }
+            if let result = numeric.call(arguments,receiver:receiver,realm:self,closure:fn,budget:budget) {
+                steps += result.cost
+                push(result.value)
+                return
+            }
+        }
         if !construct, callers.count < 1018, cls == nil, let scalar = fn.function.body.scalarFunction {
             var remaining = 256
             if let value = scalar.call(arguments,in:self,closure:fn,depth:0,remaining:&remaining) {
