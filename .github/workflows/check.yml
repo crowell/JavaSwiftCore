@@ -5,6 +5,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify README graphs against the JetStream reports
+        run: python3 Tools/render_jetstream_graphs.py --check
       - run: python3 Tools/check_safety.py
       - run: swift build --build-tests
       - run: python3 -m unittest discover -s Tests/Runner

@@ -1,0 +1,332 @@
+<svg aria-labelledby="title desc" font-family="Helvetica,Arial,sans-serif" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 585" width="960" height="585" role="img">
+  <title id="title">JetStream 2.2 shell coverage</title>
+  <desc id="desc">All 62 shell workloads, with completion and isolated time target status.</desc>
+  <rect width="960" height="585" rx="9" fill="#fafbf9" stroke="#d4dede" />
+  <text x="22" y="34" fill="#172e39" font-size="23" font-weight="bold">JetStream 2.2 shell coverage</text>
+  <text x="22" y="62" fill="#172e39" font-size="16">56/62 scored on Swift    ·    62/62 scored on JSC (JIT off)    ·    Time target ≤ 1.25× JSC</text>
+  <circle cx="28" cy="93" r="6" fill="#14735a" />
+  <path d="M25 93l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
+  <text x="40" y="98" fill="#465d68" font-size="14">Met target (3)</text>
+  <path d="M190 87l6 11h-12z" fill="#a9571c" />
+  <text x="202" y="98" fill="#465d68" font-size="14">Above target (5)</text>
+  <circle cx="366" cy="93" r="4.6" fill="#38698b" />
+  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (48)</text>
+  <path d="M595 93h10" stroke="#755827" stroke-width="2" />
+  <text x="612" y="98" fill="#465d68" font-size="14">Timeout (2)</text>
+  <path d="M743 89l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
+  <text x="759" y="98" fill="#465d68" font-size="14">Error / no score (4)</text>
+  <path d="M22 112H936" stroke="#d4dede" />
+  <g data-workload="3d-cube-SP">
+    <title>3d-cube-SP · Scored, unverified</title>
+    <circle cx="28" cy="129" r="4.6" fill="#38698b" />
+    <text x="41" y="133" fill="#172e39" font-size="14">3d-cube-SP</text>
+  </g>
+  <g data-workload="3d-raytrace-SP">
+    <title>3d-raytrace-SP · Scored, unverified</title>
+    <circle cx="28" cy="150" r="4.6" fill="#38698b" />
+    <text x="41" y="154" fill="#172e39" font-size="14">3d-raytrace-SP</text>
+  </g>
+  <g data-workload="acorn-wtb">
+    <title>acorn-wtb · Scored, unverified</title>
+    <circle cx="28" cy="171" r="4.6" fill="#38698b" />
+    <text x="41" y="175" fill="#172e39" font-size="14">acorn-wtb</text>
+  </g>
+  <g data-workload="ai-astar">
+    <title>ai-astar · Scored, unverified</title>
+    <circle cx="28" cy="192" r="4.6" fill="#38698b" />
+    <text x="41" y="196" fill="#172e39" font-size="14">ai-astar</text>
+  </g>
+  <g data-workload="Air">
+    <title>Air · Scored, unverified</title>
+    <circle cx="28" cy="213" r="4.6" fill="#38698b" />
+    <text x="41" y="217" fill="#172e39" font-size="14">Air</text>
+  </g>
+  <g data-workload="async-fs">
+    <title>async-fs · Scored, unverified</title>
+    <circle cx="28" cy="234" r="4.6" fill="#38698b" />
+    <text x="41" y="238" fill="#172e39" font-size="14">async-fs</text>
+  </g>
+  <g data-workload="Babylon">
+    <title>Babylon · Scored, unverified</title>
+    <circle cx="28" cy="255" r="4.6" fill="#38698b" />
+    <text x="41" y="259" fill="#172e39" font-size="14">Babylon</text>
+  </g>
+  <g data-workload="babylon-wtb">
+    <title>babylon-wtb · Scored, unverified</title>
+    <circle cx="28" cy="276" r="4.6" fill="#38698b" />
+    <text x="41" y="280" fill="#172e39" font-size="14">babylon-wtb</text>
+  </g>
+  <g data-workload="base64-SP">
+    <title>base64-SP · Scored, unverified</title>
+    <circle cx="28" cy="297" r="4.6" fill="#38698b" />
+    <text x="41" y="301" fill="#172e39" font-size="14">base64-SP</text>
+  </g>
+  <g data-workload="Basic">
+    <title>Basic · Scored, unverified</title>
+    <circle cx="28" cy="318" r="4.6" fill="#38698b" />
+    <text x="41" y="322" fill="#172e39" font-size="14">Basic</text>
+  </g>
+  <g data-workload="Box2D">
+    <title>Box2D · Scored, unverified</title>
+    <circle cx="28" cy="339" r="4.6" fill="#38698b" />
+    <text x="41" y="343" fill="#172e39" font-size="14">Box2D</text>
+  </g>
+  <g data-workload="cdjs">
+    <title>cdjs · Scored, unverified</title>
+    <circle cx="28" cy="360" r="4.6" fill="#38698b" />
+    <text x="41" y="364" fill="#172e39" font-size="14">cdjs</text>
+  </g>
+  <g data-workload="chai-wtb">
+    <title>chai-wtb · Above target</title>
+    <path d="M28 375l6 11h-12z" fill="#a9571c" />
+    <text x="41" y="385" fill="#172e39" font-size="14">chai-wtb</text>
+  </g>
+  <g data-workload="coffeescript-wtb">
+    <title>coffeescript-wtb · Scored, unverified</title>
+    <circle cx="28" cy="402" r="4.6" fill="#38698b" />
+    <text x="41" y="406" fill="#172e39" font-size="14">coffeescript-wtb</text>
+  </g>
+  <g data-workload="crypto">
+    <title>crypto · Above target</title>
+    <path d="M28 417l6 11h-12z" fill="#a9571c" />
+    <text x="41" y="427" fill="#172e39" font-size="14">crypto</text>
+  </g>
+  <g data-workload="crypto-aes-SP">
+    <title>crypto-aes-SP · Scored, unverified</title>
+    <circle cx="28" cy="444" r="4.6" fill="#38698b" />
+    <text x="41" y="448" fill="#172e39" font-size="14">crypto-aes-SP</text>
+  </g>
+  <g data-workload="crypto-md5-SP">
+    <title>crypto-md5-SP · Scored, unverified</title>
+    <circle cx="28" cy="465" r="4.6" fill="#38698b" />
+    <text x="41" y="469" fill="#172e39" font-size="14">crypto-md5-SP</text>
+  </g>
+  <g data-workload="crypto-sha1-SP">
+    <title>crypto-sha1-SP · Scored, unverified</title>
+    <circle cx="28" cy="486" r="4.6" fill="#38698b" />
+    <text x="41" y="490" fill="#172e39" font-size="14">crypto-sha1-SP</text>
+  </g>
+  <g data-workload="date-format-tofte-SP">
+    <title>date-format-tofte-SP · Scored, unverified</title>
+    <circle cx="28" cy="507" r="4.6" fill="#38698b" />
+    <text x="41" y="511" fill="#172e39" font-size="14">date-format-tofte-SP</text>
+  </g>
+  <g data-workload="date-format-xparb-SP">
+    <title>date-format-xparb-SP · Scored, unverified</title>
+    <circle cx="28" cy="528" r="4.6" fill="#38698b" />
+    <text x="41" y="532" fill="#172e39" font-size="14">date-format-xparb-SP</text>
+  </g>
+  <g data-workload="delta-blue">
+    <title>delta-blue · Scored, unverified</title>
+    <circle cx="28" cy="549" r="4.6" fill="#38698b" />
+    <text x="41" y="553" fill="#172e39" font-size="14">delta-blue</text>
+  </g>
+  <g data-workload="earley-boyer">
+    <title>earley-boyer · Scored, unverified</title>
+    <circle cx="340" cy="129" r="4.6" fill="#38698b" />
+    <text x="353" y="133" fill="#172e39" font-size="14">earley-boyer</text>
+  </g>
+  <g data-workload="espree-wtb">
+    <title>espree-wtb · Scored, unverified</title>
+    <circle cx="340" cy="150" r="4.6" fill="#38698b" />
+    <text x="353" y="154" fill="#172e39" font-size="14">espree-wtb</text>
+  </g>
+  <g data-workload="first-inspector-code-load">
+    <title>first-inspector-code-load · Scored, unverified</title>
+    <circle cx="340" cy="171" r="4.6" fill="#38698b" />
+    <text x="353" y="175" fill="#172e39" font-size="14">first-inspector-code-load</text>
+  </g>
+  <g data-workload="FlightPlanner">
+    <title>FlightPlanner · Scored, unverified</title>
+    <circle cx="340" cy="192" r="4.6" fill="#38698b" />
+    <text x="353" y="196" fill="#172e39" font-size="14">FlightPlanner</text>
+  </g>
+  <g data-workload="float-mm.c">
+    <title>float-mm.c · Scored, unverified</title>
+    <circle cx="340" cy="213" r="4.6" fill="#38698b" />
+    <text x="353" y="217" fill="#172e39" font-size="14">float-mm.c</text>
+  </g>
+  <g data-workload="gaussian-blur">
+    <title>gaussian-blur · Met target</title>
+    <circle cx="340" cy="234" r="6" fill="#14735a" />
+    <path d="M337 234l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
+    <text x="353" y="238" fill="#172e39" font-size="14">gaussian-blur</text>
+  </g>
+  <g data-workload="gbemu">
+    <title>gbemu · Scored, unverified</title>
+    <circle cx="340" cy="255" r="4.6" fill="#38698b" />
+    <text x="353" y="259" fill="#172e39" font-size="14">gbemu</text>
+  </g>
+  <g data-workload="gcc-loops-wasm">
+    <title>gcc-loops-wasm · Scored, unverified</title>
+    <circle cx="340" cy="276" r="4.6" fill="#38698b" />
+    <text x="353" y="280" fill="#172e39" font-size="14">gcc-loops-wasm</text>
+  </g>
+  <g data-workload="hash-map">
+    <title>hash-map · Scored, unverified</title>
+    <circle cx="340" cy="297" r="4.6" fill="#38698b" />
+    <text x="353" y="301" fill="#172e39" font-size="14">hash-map</text>
+  </g>
+  <g data-workload="HashSet-wasm">
+    <title>HashSet-wasm · Scored, unverified</title>
+    <circle cx="340" cy="318" r="4.6" fill="#38698b" />
+    <text x="353" y="322" fill="#172e39" font-size="14">HashSet-wasm</text>
+  </g>
+  <g data-workload="jshint-wtb">
+    <title>jshint-wtb · Scored, unverified</title>
+    <circle cx="340" cy="339" r="4.6" fill="#38698b" />
+    <text x="353" y="343" fill="#172e39" font-size="14">jshint-wtb</text>
+  </g>
+  <g data-workload="json-parse-inspector">
+    <title>json-parse-inspector · Error / no score</title>
+    <path d="M336 356l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
+    <text x="353" y="364" fill="#172e39" font-size="14">json-parse-inspector</text>
+  </g>
+  <g data-workload="json-stringify-inspector">
+    <title>json-stringify-inspector · Scored, unverified</title>
+    <circle cx="340" cy="381" r="4.6" fill="#38698b" />
+    <text x="353" y="385" fill="#172e39" font-size="14">json-stringify-inspector</text>
+  </g>
+  <g data-workload="lebab-wtb">
+    <title>lebab-wtb · Scored, unverified</title>
+    <circle cx="340" cy="402" r="4.6" fill="#38698b" />
+    <text x="353" y="406" fill="#172e39" font-size="14">lebab-wtb</text>
+  </g>
+  <g data-workload="mandreel">
+    <title>mandreel · Timeout</title>
+    <path d="M335 423h10" stroke="#755827" stroke-width="2" />
+    <text x="353" y="427" fill="#172e39" font-size="14">mandreel</text>
+  </g>
+  <g data-workload="ML">
+    <title>ML · Scored, unverified</title>
+    <circle cx="340" cy="444" r="4.6" fill="#38698b" />
+    <text x="353" y="448" fill="#172e39" font-size="14">ML</text>
+  </g>
+  <g data-workload="multi-inspector-code-load">
+    <title>multi-inspector-code-load · Scored, unverified</title>
+    <circle cx="340" cy="465" r="4.6" fill="#38698b" />
+    <text x="353" y="469" fill="#172e39" font-size="14">multi-inspector-code-load</text>
+  </g>
+  <g data-workload="n-body-SP">
+    <title>n-body-SP · Met target</title>
+    <circle cx="340" cy="486" r="6" fill="#14735a" />
+    <path d="M337 486l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
+    <text x="353" y="490" fill="#172e39" font-size="14">n-body-SP</text>
+  </g>
+  <g data-workload="navier-stokes">
+    <title>navier-stokes · Met target</title>
+    <circle cx="340" cy="507" r="6" fill="#14735a" />
+    <path d="M337 507l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
+    <text x="353" y="511" fill="#172e39" font-size="14">navier-stokes</text>
+  </g>
+  <g data-workload="octane-code-load">
+    <title>octane-code-load · Scored, unverified</title>
+    <circle cx="340" cy="528" r="4.6" fill="#38698b" />
+    <text x="353" y="532" fill="#172e39" font-size="14">octane-code-load</text>
+  </g>
+  <g data-workload="octane-zlib">
+    <title>octane-zlib · Timeout</title>
+    <path d="M335 549h10" stroke="#755827" stroke-width="2" />
+    <text x="353" y="553" fill="#172e39" font-size="14">octane-zlib</text>
+  </g>
+  <g data-workload="OfflineAssembler">
+    <title>OfflineAssembler · Scored, unverified</title>
+    <circle cx="652" cy="129" r="4.6" fill="#38698b" />
+    <text x="665" y="133" fill="#172e39" font-size="14">OfflineAssembler</text>
+  </g>
+  <g data-workload="pdfjs">
+    <title>pdfjs · Scored, unverified</title>
+    <circle cx="652" cy="150" r="4.6" fill="#38698b" />
+    <text x="665" y="154" fill="#172e39" font-size="14">pdfjs</text>
+  </g>
+  <g data-workload="prepack-wtb">
+    <title>prepack-wtb · Above target</title>
+    <path d="M652 165l6 11h-12z" fill="#a9571c" />
+    <text x="665" y="175" fill="#172e39" font-size="14">prepack-wtb</text>
+  </g>
+  <g data-workload="quicksort-wasm">
+    <title>quicksort-wasm · Scored, unverified</title>
+    <circle cx="652" cy="192" r="4.6" fill="#38698b" />
+    <text x="665" y="196" fill="#172e39" font-size="14">quicksort-wasm</text>
+  </g>
+  <g data-workload="raytrace">
+    <title>raytrace · Scored, unverified</title>
+    <circle cx="652" cy="213" r="4.6" fill="#38698b" />
+    <text x="665" y="217" fill="#172e39" font-size="14">raytrace</text>
+  </g>
+  <g data-workload="regex-dna-SP">
+    <title>regex-dna-SP · Scored, unverified</title>
+    <circle cx="652" cy="234" r="4.6" fill="#38698b" />
+    <text x="665" y="238" fill="#172e39" font-size="14">regex-dna-SP</text>
+  </g>
+  <g data-workload="regexp">
+    <title>regexp · Scored, unverified</title>
+    <circle cx="652" cy="255" r="4.6" fill="#38698b" />
+    <text x="665" y="259" fill="#172e39" font-size="14">regexp</text>
+  </g>
+  <g data-workload="richards">
+    <title>richards · Scored, unverified</title>
+    <circle cx="652" cy="276" r="4.6" fill="#38698b" />
+    <text x="665" y="280" fill="#172e39" font-size="14">richards</text>
+  </g>
+  <g data-workload="richards-wasm">
+    <title>richards-wasm · Error / no score</title>
+    <path d="M648 293l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
+    <text x="665" y="301" fill="#172e39" font-size="14">richards-wasm</text>
+  </g>
+  <g data-workload="splay">
+    <title>splay · Error / no score</title>
+    <path d="M648 314l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
+    <text x="665" y="322" fill="#172e39" font-size="14">splay</text>
+  </g>
+  <g data-workload="stanford-crypto-aes">
+    <title>stanford-crypto-aes · Scored, unverified</title>
+    <circle cx="652" cy="339" r="4.6" fill="#38698b" />
+    <text x="665" y="343" fill="#172e39" font-size="14">stanford-crypto-aes</text>
+  </g>
+  <g data-workload="stanford-crypto-pbkdf2">
+    <title>stanford-crypto-pbkdf2 · Above target</title>
+    <path d="M652 354l6 11h-12z" fill="#a9571c" />
+    <text x="665" y="364" fill="#172e39" font-size="14">stanford-crypto-pbkdf2</text>
+  </g>
+  <g data-workload="stanford-crypto-sha256">
+    <title>stanford-crypto-sha256 · Above target</title>
+    <path d="M652 375l6 11h-12z" fill="#a9571c" />
+    <text x="665" y="385" fill="#172e39" font-size="14">stanford-crypto-sha256</text>
+  </g>
+  <g data-workload="string-unpack-code-SP">
+    <title>string-unpack-code-SP · Scored, unverified</title>
+    <circle cx="652" cy="402" r="4.6" fill="#38698b" />
+    <text x="665" y="406" fill="#172e39" font-size="14">string-unpack-code-SP</text>
+  </g>
+  <g data-workload="tagcloud-SP">
+    <title>tagcloud-SP · Scored, unverified</title>
+    <circle cx="652" cy="423" r="4.6" fill="#38698b" />
+    <text x="665" y="427" fill="#172e39" font-size="14">tagcloud-SP</text>
+  </g>
+  <g data-workload="tsf-wasm">
+    <title>tsf-wasm · Scored, unverified</title>
+    <circle cx="652" cy="444" r="4.6" fill="#38698b" />
+    <text x="665" y="448" fill="#172e39" font-size="14">tsf-wasm</text>
+  </g>
+  <g data-workload="typescript">
+    <title>typescript · Error / no score</title>
+    <path d="M648 461l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
+    <text x="665" y="469" fill="#172e39" font-size="14">typescript</text>
+  </g>
+  <g data-workload="uglify-js-wtb">
+    <title>uglify-js-wtb · Scored, unverified</title>
+    <circle cx="652" cy="486" r="4.6" fill="#38698b" />
+    <text x="665" y="490" fill="#172e39" font-size="14">uglify-js-wtb</text>
+  </g>
+  <g data-workload="UniPoker">
+    <title>UniPoker · Scored, unverified</title>
+    <circle cx="652" cy="507" r="4.6" fill="#38698b" />
+    <text x="665" y="511" fill="#172e39" font-size="14">UniPoker</text>
+  </g>
+  <g data-workload="WSL">
+    <title>WSL · Scored, unverified</title>
+    <circle cx="652" cy="528" r="4.6" fill="#38698b" />
+    <text x="665" y="532" fill="#172e39" font-size="14">WSL</text>
+  </g>
+</svg>

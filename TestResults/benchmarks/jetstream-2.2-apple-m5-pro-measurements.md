@@ -1,0 +1,72 @@
+# JetStream 2.2 measurements on Apple M5 Pro
+
+Each row gives the source revision or SHA-256 source fingerprint of the Swift build. The inventory used a 90-second deadline per process. Development runs used extended deadlines and shared the machine with other work. A paused run supplies peak RSS only. An em dash means no measurement was plotted.
+
+The 1.25× target applies to the original Swift timeouts. Its ratio uses the median wall time of three interleaved fresh processes per engine. For the remaining workloads, the graphs use the inventory or the most recently completed scored development run, preferring an uninterrupted run.
+
+[Inventory measurements](jetstream-2.2-apple-m5-pro-c7b1632.json) · [Development and verification trials](jetstream-2.2-apple-m5-pro-timeout-workloads.json)
+
+| Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
+|---|---:|---:|---:|---:|---:|---|---|---|
+| Air | 136.329 | 2.233 | 139.2 | 281.4 | — | Scored, unverified | Development | `48c16d79f438` |
+| Basic | 251.876 | 2.607 | 196.9 | 273.8 | — | Scored, unverified | Development | `8363b26ab767` |
+| ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
+| Babylon | 394.290 | 2.623 | 300.1 | 144.7 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
+| cdjs | 788.349 | 6.187 | 277.5 | 199.4 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
+| first-inspector-code-load | 79.218 | 1.045 | 7640.0 | 315.6 | — | Scored, unverified | Inventory | `c7b1632` |
+| multi-inspector-code-load | 74.918 | 0.279 | 7641.5 | 256.5 | — | Scored, unverified | Inventory | `c7b1632` |
+| Box2D | 534.927 | 5.979 | 146.0 | 65.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
+| octane-code-load | 9.236 | 0.252 | 400.1 | 72.3 | — | Scored, unverified | Inventory | `c7b1632` |
+| crypto | 330.023 | 4.026 | 95.1 | 17.4 | 81.969× | Above target | 3 per engine | `1e36207e75a2` |
+| delta-blue | 515.270 | 6.687 | 181.0 | 65.3 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
+| earley-boyer | — | 3.972 | 238.2 | 275.8 | — | Scored, unverified | Development | `0dd2cc1ae215` |
+| gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
+| mandreel | — | 66.985 | — | 163.3 | — | Timeout | Inventory | `c7b1632` |
+| navier-stokes | 3.723 | 4.074 | 27.2 | 9.3 | 0.914× | Met target | 3 per engine | `c57f857261c0` |
+| pdfjs | — | 8.383 | 376.2 | 338.2 | — | Scored, unverified | Development | `30e807e93e18` |
+| raytrace | 1253.611 | 8.859 | 221.2 | 272.4 | — | Scored, unverified | Development | `sha256:1612f9aee7fe` |
+| regexp | — | 9.329 | 186.0 | 162.9 | — | Scored, unverified | Development | `30e807e93e18` |
+| richards | — | 9.917 | 66.9 | 18.1 | — | Scored, unverified | Development | `30e807e93e18` |
+| splay | — | 4.878 | — | 306.4 | — | Error / no score | Inventory | `c7b1632` |
+| typescript | — | 15.226 | — | 130.8 | — | Error / no score | Inventory | `c7b1632` |
+| octane-zlib | — | 61.623 | — | 13.8 | — | Timeout | Inventory | `c7b1632` |
+| FlightPlanner | 127.717 | 1.333 | 692.2 | 484.6 | — | Scored, unverified | Development | `0d14d5c1b48c` |
+| OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
+| UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
+| ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
+| gaussian-blur | 22.003 | 20.337 | 49.2 | 41.2 | 1.082× | Met target | 3 per engine | `c57f857261c0` |
+| stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
+| stanford-crypto-pbkdf2 | 78.877 | 5.765 | 67.2 | 102.9 | 13.683× | Above target | 3 per engine | `d7e33a936028` |
+| stanford-crypto-sha256 | 95.284 | 6.612 | 67.6 | 98.3 | 14.410× | Above target | 3 per engine | `b0a8fd85da29` |
+| json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
+| json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |
+| async-fs | — | 12.585 | 438.0 | 45.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
+| float-mm.c | — | 352.850 | 71.2 | 9.6 | — | Scored, unverified | Development | `d022d1b2086a` |
+| hash-map | — | 13.356 | 303.3 | 85.2 | — | Scored, unverified | Development | `645ea83fdcee` |
+| 3d-cube-SP | 271.233 | 6.353 | 195.5 | 202.0 | — | Scored, unverified | Development | `sha256:6c8fa4074365` |
+| 3d-raytrace-SP | — | 8.222 | 83.5 | 85.5 | — | Scored, unverified | Development | `30e807e93e18` |
+| base64-SP | 8.261 | 6.464 | 44.6 | 274.1 | — | Scored, unverified | Inventory | `c7b1632` |
+| crypto-aes-SP | 365.673 | 8.090 | 82.1 | 189.5 | — | Scored, unverified | Development | `30e807e93e18` |
+| crypto-md5-SP | 11.472 | 13.199 | 42.3 | 43.4 | — | Scored, unverified | Inventory | `c7b1632` |
+| crypto-sha1-SP | 24.609 | 14.424 | 42.9 | 45.6 | — | Scored, unverified | Inventory | `c7b1632` |
+| date-format-tofte-SP | 450.938 | 6.981 | 267.1 | 306.6 | — | Scored, unverified | Development | `sha256:13c7d65a45f9` |
+| date-format-xparb-SP | 499.261 | 4.932 | 203.2 | 272.9 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
+| n-body-SP | 6.709 | 6.380 | 57.2 | 9.3 | 1.052× | Met target | 3 per engine | `839593f626ea` |
+| regex-dna-SP | 6.512 | 20.439 | 112.4 | 43.5 | — | Scored, unverified | Inventory | `c7b1632` |
+| string-unpack-code-SP | 73.507 | 0.926 | 124.9 | 139.7 | — | Scored, unverified | Inventory | `c7b1632` |
+| tagcloud-SP | 213.094 | 5.590 | 253.5 | 153.1 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
+| HashSet-wasm | 200.735 | 12.107 | 71.4 | 9.5 | — | Scored, unverified | Development | `77e60781a04e` |
+| tsf-wasm | 505.489 | 17.716 | 1810.3 | 362.8 | — | Scored, unverified | Development | `d03bff75ee2c` |
+| quicksort-wasm | 8.628 | 0.249 | 20.8 | 7.4 | — | Scored, unverified | Inventory | `c7b1632` |
+| gcc-loops-wasm | — | 82.867 | 49.5 | 10.3 | — | Scored, unverified | Development | `370edac3073e` |
+| richards-wasm | — | 10.539 | — | 208.2 | — | Error / no score | Inventory | `c7b1632` |
+| WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
+| acorn-wtb | 206.761 | 6.678 | 953.6 | 288.4 | — | Scored, unverified | Development | `30e807e93e18` |
+| babylon-wtb | 155.200 | 4.185 | 1523.5 | 283.0 | — | Scored, unverified | Development | `30e807e93e18` |
+| chai-wtb | 59.959 | 0.976 | 643.3 | 300.9 | 61.432× | Above target | 3 per engine | `c57f857261c0` |
+| coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
+| espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
+| jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |
+| lebab-wtb | 142.346 | 2.345 | 848.0 | 410.0 | — | Scored, unverified | Development | `71c0988cbaac` |
+| prepack-wtb | 60.952 | 1.208 | 828.9 | 340.4 | 50.447× | Above target | 3 per engine | `a43e29abf42f` |
+| uglify-js-wtb | 128.218 | 2.902 | 928.4 | 375.8 | — | Scored, unverified | Development | `91cbd7a57e2f` |

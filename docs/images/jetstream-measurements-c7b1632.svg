@@ -1,0 +1,254 @@
+<svg width="750" height="1322" preserveAspectRatio="xMinYMin meet" viewBox="0 0 750 1322" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>Wall time and maximum resident memory for completed shell workloads, grouped by the upstream driver</title>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="750" height="1322"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-1322)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0.5" y="0.5" width="749.0" height="1321.0" rx="8" ry="8" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(98%,97%,96%); fill-rule: evenodd;"/>
+			<text x="16" y="1296" style="font-family: Helvetica-Bold; font-size: 16px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2592) scale(1,-1)">Completed workloads</text>
+			<circle cx="19" cy="1278" r="3.2" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<text x="27" y="1274" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2548) scale(1,-1)">JavaSwiftCore</text>
+			<rect x="138" y="1275" width="6" height="6" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="149" y="1274" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2548) scale(1,-1)">JSC (JIT off)</text>
+			<text x="205" y="1253" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2506) scale(1,-1)">Wall time (s)</text>
+			<text x="198.745" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">0.1</text>
+			<path d="M 205,27 L 205,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="282.8313333333333" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">1</text>
+			<path d="M 285.333333,27 L 285.333333,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="360.6626666666666" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">10</text>
+			<path d="M 365.666667,27 L 365.666667,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="438.494" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">100</text>
+			<path d="M 446,27 L 446,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="494" y="1253" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2506) scale(1,-1)">Peak RSS (MiB)</text>
+			<text x="491.498" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">1</text>
+			<path d="M 494,27 L 494,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="547.496" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">10</text>
+			<path d="M 552.5,27 L 552.5,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="603.494" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">100</text>
+			<path d="M 611,27 L 611,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="659.492" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">1000</text>
+			<path d="M 669.5,27 L 669.5,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="715.49" y="1237" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,2474) scale(1,-1)">10000</text>
+			<path d="M 728,27 L 728,1234 Z" style="stroke: rgb(83%,86%,85%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="16" y="1219" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2438) scale(1,-1)">ARES</text>
+			<text x="16" y="1198" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2396) scale(1,-1)">Air</text>
+			<rect x="310.6632896569434" y="1195.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="634.5874343560819" y="1195.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="1183" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2366) scale(1,-1)">Basic</text>
+			<rect x="316.0623520015099" y="1180.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="633.8939157523383" y="1180.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="1168" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2336) scale(1,-1)">ML</text>
+			<rect x="392.08138414267574" y="1165.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="613.8514593919285" y="1165.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="1153" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2306) scale(1,-1)">Babylon</text>
+			<rect x="316.2811129974422" y="1150.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="617.6824704416352" y="1150.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="1135" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2270) scale(1,-1)">CDjs</text>
+			<text x="16" y="1114" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2228) scale(1,-1)">cdjs</text>
+			<rect x="346.2163921325333" y="1111.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="625.8307359734735" y="1111.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="1096" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2192) scale(1,-1)">Code loading</text>
+			<text x="16" y="1075" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2150) scale(1,-1)">first-inspector-code-load</text>
+			<circle cx="437.8721608824155" cy="1080.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="284.1587840878138" y="1072.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="721.1610653959156" cy="1080.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="637.5002688694176" y="1072.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="1060" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2120) scale(1,-1)">multi-inspector-code-load</text>
+			<circle cx="435.92505640485604" cy="1065.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="238.1559425369977" y="1057.8" width="5.400000000000006" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="721.1657932716253" cy="1065.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="632.2316111126983" y="1057.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="1042" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2084) scale(1,-1)">Octane</text>
+			<text x="16" y="1021" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2042) scale(1,-1)">Box2D</text>
+			<rect x="345.0244166633095" y="1018.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="597.6408634749369" y="1018.8" width="5.399999999999977" height="5.400000000000091" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="1006" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,2012) scale(1,-1)">octane-code-load</text>
+			<circle cx="362.89462678908285" cy="1011.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="234.5563176432159" y="1003.8" width="5.400000000000006" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="646.228447698403" cy="1011.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="600.0584922426865" y="1003.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="991" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1982) scale(1,-1)">crypto</text>
+			<rect x="332.30810253429786" y="988.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="563.7440475048986" y="988.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="976" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1952) scale(1,-1)">delta-blue</text>
+			<rect x="348.92887165791905" y="973.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="597.4651250071336" y="973.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="961" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1922) scale(1,-1)">earley-boyer</text>
+			<rect x="330.7564119987531" y="958.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="634.0715975537084" y="958.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="946" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1892) scale(1,-1)">gbemu</text>
+			<rect x="386.8310555996898" y="943.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="590.737337326003" y="943.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="931" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1862) scale(1,-1)">mandreel</text>
+			<rect x="429.32029086044594" y="928.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="620.7567745130963" y="928.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="916" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1832) scale(1,-1)">navier-stokes</text>
+			<rect x="333.17742827457465" y="913.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="548.1179406317173" y="913.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="901" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1802) scale(1,-1)">pdfjs</text>
+			<rect x="356.8110710536508" y="898.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="639.2557167496843" y="898.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="886" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1772) scale(1,-1)">raytrace</text>
+			<rect x="358.73910162870004" y="883.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="633.7572837303773" y="883.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="871" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1742) scale(1,-1)">regexp</text>
+			<rect x="360.5419489153156" y="868.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="620.6934840801574" y="868.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="856" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1712) scale(1,-1)">richards</text>
+			<rect x="362.6751174919106" y="853.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="564.9092638917173" y="853.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="841" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1682) scale(1,-1)">splay</text>
+			<rect x="337.91881419820817" y="838.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="636.749706293549" y="838.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="826" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1652) scale(1,-1)">typescript</text>
+			<rect x="377.634711903732" y="823.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="615.114875241668" y="823.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="811" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1622) scale(1,-1)">octane-zlib</text>
+			<rect x="426.40929507477614" y="808.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="558.0346528577653" y="808.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="793" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1586) scale(1,-1)">RexBench</text>
+			<text x="16" y="772" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1544) scale(1,-1)">FlightPlanner</text>
+			<rect x="292.664560282206" y="769.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="648.3946018011957" y="769.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="757" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1514) scale(1,-1)">OfflineAssembler</text>
+			<text x="321.0" y="757" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,1514) scale(1,-1)">—</text>
+			<text x="606.5" y="757" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,1514) scale(1,-1)">—</text>
+			<text x="16" y="742" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1484) scale(1,-1)">UniPoker</text>
+			<rect x="350.78479969417157" y="739.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="606.8837559458268" y="739.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="724" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1448) scale(1,-1)">SeaMonster</text>
+			<text x="16" y="703" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1406) scale(1,-1)">ai-astar</text>
+			<rect x="328.40293279217474" y="700.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="614.5624774820858" y="700.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="688" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1376) scale(1,-1)">gaussian-blur</text>
+			<rect x="395.27930871496386" y="685.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="585.763777768378" y="685.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="673" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1346) scale(1,-1)">stanford-crypto-aes</text>
+			<rect x="368.2925514478884" y="670.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="625.4212729830808" y="670.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="658" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1316) scale(1,-1)">stanford-crypto-pbkdf2</text>
+			<rect x="357.1953117059201" y="655.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="599.9870105477694" y="655.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="643" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1286) scale(1,-1)">stanford-crypto-sha256</text>
+			<rect x="362.17261806621826" y="640.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="599.4359501689397" y="640.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="628" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1256) scale(1,-1)">json-stringify-inspector</text>
+			<circle cx="371.5084552769004" cy="633.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="221.2451174385887" y="625.8" width="5.400000000000006" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="652.7169197021715" cy="633.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="628.4720831395232" y="625.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="613" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1226) scale(1,-1)">json-parse-inspector</text>
+			<rect x="235.64301832478088" y="610.8" width="5.400000000000006" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="636.8647457523957" y="610.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="595" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1190) scale(1,-1)">Simple</text>
+			<text x="16" y="574" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1148) scale(1,-1)">async-fs</text>
+			<rect x="370.98911239436796" y="571.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="588.4242007843194" y="571.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="559" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1118) scale(1,-1)">float-mm.c</text>
+			<text x="321.0" y="559" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,1118) scale(1,-1)">—</text>
+			<text x="606.5" y="559" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,1118) scale(1,-1)">—</text>
+			<text x="16" y="544" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1088) scale(1,-1)">hash-map</text>
+			<rect x="373.06371290017313" y="541.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="604.2176669051262" y="541.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="526" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1052) scale(1,-1)">SunSpider</text>
+			<text x="16" y="505" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,1010) scale(1,-1)">3d-cube-SP</text>
+			<rect x="347.1386343698645" y="502.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="626.1610898272123" y="502.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="490" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,980) scale(1,-1)">3d-raytrace-SP</text>
+			<rect x="356.1381685640898" y="487.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="604.3107301124483" y="487.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="475" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,950) scale(1,-1)">base64-SP</text>
+			<circle cx="359.00362082965125" cy="480.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="347.74513995525183" y="472.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="590.5003264035346" cy="480.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="633.9185475294682" y="472.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="460" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,920) scale(1,-1)">crypto-aes-SP</text>
+			<rect x="355.5727178998723" y="457.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="624.5338537374892" y="457.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="445" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,890) scale(1,-1)">crypto-md5-SP</text>
+			<circle cx="370.4589339315173" cy="450.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="372.6506788919456" y="442.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="589.1577983163829" cy="450.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="587.1059515084188" y="442.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="430" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,860) scale(1,-1)">crypto-sha1-SP</text>
+			<circle cx="397.08514352348834" cy="435.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="375.7462629886165" y="427.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="589.4746812668076" cy="435.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="588.363368331675" y="427.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="415" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,830) scale(1,-1)">date-format-tofte-SP</text>
+			<rect x="350.42777122044134" y="412.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="636.7639528975012" y="412.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="400" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,800) scale(1,-1)">date-format-xparb-SP</text>
+			<rect x="338.3052630072676" y="397.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="633.805334035402" y="397.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="385" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,770) scale(1,-1)">n-body-SP</text>
+			<rect x="365.38028165406945" y="382.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="548.3291324312788" y="382.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="370" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,740) scale(1,-1)">regex-dna-SP</text>
+			<circle cx="350.70374947143864" cy="375.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="387.9074073436694" y="367.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="613.9712418806685" cy="375.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="587.1424940924841" y="367.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="355" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,710) scale(1,-1)">string-unpack-code-SP</text>
+			<circle cx="435.26169592406984" cy="360.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="279.9524185377939" y="352.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="616.6533519047545" cy="360.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="616.7973994555653" y="352.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="340" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,680) scale(1,-1)">tagcloud-SP</text>
+			<rect x="342.6730276296618" y="337.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="619.1277892898559" y="337.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="322" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,644) scale(1,-1)">WebAssembly</text>
+			<text x="16" y="301" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,602) scale(1,-1)">HashSet-wasm</text>
+			<rect x="369.63656985704364" y="298.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="548.4968309093975" y="298.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="286" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,572) scale(1,-1)">tsf-wasm</text>
+			<rect x="382.91946614496277" y="283.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="641.0435993342842" y="283.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="271" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,542) scale(1,-1)">quicksort-wasm</text>
+			<circle cx="360.51868999840235" cy="276.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="234.1541065276761" y="268.8" width="5.400000000000006" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<circle cx="571.0837925185172" cy="276.5" r="2.8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,30%,17%); fill-rule: evenodd;"/>
+			<rect x="542.2250476849972" y="268.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="256" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,512) scale(1,-1)">gcc-loops-wasm</text>
+			<rect x="436.74316677021517" y="253.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="550.5432682756922" y="253.8" width="5.399999999999977" height="5.399999999999977" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="241" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,482) scale(1,-1)">richards-wasm</text>
+			<rect x="364.79747329219794" y="238.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="626.9257831372117" y="238.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="223" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,446) scale(1,-1)">WSL</text>
+			<text x="16" y="202" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,404) scale(1,-1)">WSL</text>
+			<text x="321.0" y="202" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,404) scale(1,-1)">—</text>
+			<text x="606.5" y="202" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,404) scale(1,-1)">—</text>
+			<text x="16" y="184" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,368) scale(1,-1)">Web Tooling</text>
+			<text x="16" y="163" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,326) scale(1,-1)">acorn-wtb</text>
+			<rect x="348.87791089310775" y="160.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="635.2102730585206" y="160.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="148" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,296) scale(1,-1)">babylon-wtb</text>
+			<rect x="332.5751993180783" y="145.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="634.7252979426944" y="145.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="133" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,266) scale(1,-1)">chai-wtb</text>
+			<rect x="299.734887663182" y="130.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="636.2789892215774" y="130.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="118" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,236) scale(1,-1)">coffeescript-wtb</text>
+			<rect x="409.9392489954644" y="115.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="635.686163708622" y="115.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="103" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,206) scale(1,-1)">espree-wtb</text>
+			<rect x="354.2039560547324" y="100.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="637.0638601688368" y="100.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="88" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,176) scale(1,-1)">jshint-wtb</text>
+			<rect x="315.1930980501448" y="85.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="643.5115760455143" y="85.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="73" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,146) scale(1,-1)">lebab-wtb</text>
+			<rect x="312.36969736148995" y="70.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="644.1459190940599" y="70.8" width="5.399999999999977" height="5.400000000000006" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="58" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,116) scale(1,-1)">prepack-wtb</text>
+			<rect x="311.8062320410962" y="55.8" width="5.399999999999977" height="5.399999999999999" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="639.7888681075817" y="55.8" width="5.399999999999977" height="5.399999999999999" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="43" style="font-family: Helvetica; font-size: 10px;fill: rgb(12%,19%,23%); stroke:none;" transform="translate(0,86) scale(1,-1)">uglify-js-wtb</text>
+			<rect x="319.80517626304845" y="40.8" width="5.399999999999977" height="5.399999999999999" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<rect x="641.9358164395901" y="40.8" width="5.399999999999977" height="5.399999999999999" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(25%,38%,47%); fill-rule: evenodd;"/>
+			<text x="16" y="12" style="font-family: Helvetica; font-size: 9px;fill: rgb(27%,35%,39%); stroke:none;" transform="translate(0,24) scale(1,-1)">Logarithmic axes. A missing mark means that engine did not return a score.</text>
+		</g>
+	</g>
+</svg>

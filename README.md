@@ -50,8 +50,32 @@ python3 Tools/test_minibrowser.py --webkit "$webkit"
 
 ## JetStream 2.2
 
+These graphs track the 62 shell workloads at their upstream iteration counts on an Apple M5 Pro with JSC's JIT disabled. Coverage counts each workload once across the tested Swift revisions. For the 48 original Swift timeouts, meeting the 1.25× target requires three interleaved fresh-process runs per engine.
+
+![JetStream workload coverage. Each named workload shows whether it scored and, where measured, whether it met the time target.](docs/images/jetstream-shell-coverage.svg)
+
+![Wall time in seconds and peak RSS in MiB for each scored Swift workload and JIT-disabled JSC. The first group shows three-run medians and the second shows single runs.](docs/images/jetstream-shell-measurements.svg)
+
+Development runs shared the machine with other work. A paused run contributes peak RSS only. [Exact measurements, run methods, and Swift revisions](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-measurements.md)
+
+<details>
+<summary>Original 90-second inventory at `c7b1632`</summary>
+
+On the Apple M5 Pro, `c7b1632` and JIT-disabled JSC both completed **10 of 62** shell workloads at the upstream iteration counts. Each process had 90 seconds.
+
+![One square per workload, grouped by benchmark family. JavaSwiftCore completed 10 of 62. JIT-disabled JSC completed 59 of 62.](docs/images/jetstream-coverage-c7b1632.svg)
+
+[Time, peak memory, and outcomes for all 62 workloads](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-c7b1632.md) · [Raw results](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-c7b1632.json)
+
+</details>
+
+<details>
+<summary>Repeated Base64 and SHA-1 measurements</summary>
+
 JavaSwiftCore (`c7b1632`) and JIT-disabled JavaScriptCore on an Apple M5 Pro. Each bar shows the median of three runs of 120 iterations.
 
 <img src="docs/images/jetstream-time.svg" width="352" alt="Wall time in seconds, Swift versus JSC. Base64, 5.90 versus 4.16. SHA-1, 17.05 versus 9.20."> <img src="docs/images/jetstream-memory.svg" width="352" alt="Peak resident memory in MiB, Swift versus JSC. Base64, 39.7 versus 274.2. SHA-1, 45.1 versus 43.5.">
 
 [Raw benchmark results](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-base64-sha1.json)
+
+</details>
