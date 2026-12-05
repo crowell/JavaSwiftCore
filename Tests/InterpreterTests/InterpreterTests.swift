@@ -969,3 +969,41 @@ import Testing
         """
     #expect(try JavaScriptRealm().evaluate(source).kind == "return")
 }
+
+@Test func codeUnitAppendBatchesPreserveBranchesAndMethodLookups() throws {
+    let fn = """
+        function scan(s, out, n, remaining, carry) {
+            var ch;
+            for(var i=0;i<n;++i) {
+                ch=s.charCodeAt(i);
+                if(ch>127 && ch<200) { out.push(255); continue; }
+                if(carry) out.push(33);
+                carry=null;
+                if(ch<128) { if((remaining-=1)<0) break; out.push(ch); }
+                else out.push(254);
+            }
+            return [i, ch, remaining, carry];
+        }
+        """
+    var parser = try Parser(Units(fn.utf16))
+    let body = try parser.parse().declarations[0].body
+    #expect(body.code.contains { if case .codeUnitAppendLoop = $0 { true } else { false } })
+    let script = fn + """
+        const a=[], text="a".repeat(700)+"éÌ"+"b".repeat(311)+"ñ";
+        let r=scan(text,a,text.length,Infinity,null);
+        if(r[0]!==1014 || r[1]!==241 || a.length!==1014 || a[699]!==97 || a[700]!==254 || a[702]!==98) throw "range";
+        const limited=[];r=scan(text,limited,text.length,380,null);
+        if(r[0]!==380 || r[2]!==-1 || limited.length!==380 || limited[379]!==97)throw "finite budget";
+        let b=[];r=scan("abc",b,3,2,true);
+        if(b.join()!=="33,97,98" || r[0]!==2 || r[1]!==99 || r[2]!==-1)throw "exit";
+        const c=[];let gets=0,hits=0;
+        Object.defineProperty(c,"push",{get(){gets++;return function(x){hits+=x}}});
+        scan("ab",c,2,Infinity,null);
+        if(gets!==2 || hits!==195 || c.length!==0)throw "accessor";
+        const d=[], saved=String.prototype.charCodeAt;
+        String.prototype.charCodeAt=function(){return 91;};
+        scan("ab",d,2,Infinity,null);String.prototype.charCodeAt=saved;
+        if(d.join()!=="91,91")throw "method";
+        """
+    #expect(try JavaScriptRealm().evaluate(script).kind == "return")
+}

@@ -2122,6 +2122,14 @@ public final class JavaScriptRealm {
         case .jump(let dest): frame.pc = dest
         case .jumpIfFalse(let dest): if !(try popValue().booleanValue(in:self)) { frame.pc = dest }
         case .fillLoop(let loop): frame.pc = fillLoop(loop) ? loop.test : loop.body
+        case .codeUnitAppendLoop(let loop):
+            let env = frame.environment
+            if env == frame.variableEnvironment, frame.handlers.isEmpty, callers.count < 1018,
+               let batch = loop.run(in:self,environment:env,budget:min(instructionBudget-steps,nextPoll-steps)) {
+                steps += batch.cost
+                if let completion = batch.completion { frame.completion = completion }
+                frame.pc = loop.test
+            } else { frame.pc = loop.body }
         case .primitiveLoop(let loop):
             let env = frame.environment
             if env == frame.variableEnvironment, callers.count < 1018, frame.handlers.isEmpty,

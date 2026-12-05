@@ -5,6 +5,7 @@ indirect enum Instruction {
     case fillLoop(ArrayFillLoop)
     case indexedNumericLoop(IndexedNumericLoop)
     case primitiveLoop(PrimitiveLoop)
+    case codeUnitAppendLoop(CodeUnitAppendLoop)
     case numericBlock(NumericBlock, original: Instruction)
     case templateObject(TemplateSite)
     case dynamicImport(deferred: Bool), importMeta
@@ -234,6 +235,8 @@ struct Program {
             if case .jump(let target) = code[i], target < i { lower = min(lower,target) }
             if case .jump(let body) = code[i], body > i, let loop = IndexedNumericLoop(code,branch:i) {
                 code[i] = .indexedNumericLoop(loop)
+            } else if case .jump(let body) = code[i], body > i, let loop = CodeUnitAppendLoop(code,branch:i) {
+                code[i] = .codeUnitAppendLoop(loop)
             } else if case .jump(let body) = code[i], body > i, let loop = PrimitiveLoop(code,branch:i) {
                 code[i] = .primitiveLoop(loop)
             }
