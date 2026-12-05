@@ -5,6 +5,7 @@ struct WasmHandler {
 struct WasmOp {
     let opcode: Int
     var numericArity: UInt8 = 0
+    var scalarPair: WasmScalarPair?
     var memoryAccess: (width: Int, signed: Bool, returnsI32: Bool)?
     var refType: WasmType?
     var functionType = 0
@@ -549,6 +550,9 @@ func decodeWasmCode(_ reader: inout WasmReader, module: WasmModuleData, signatur
             }
         }
         code.append(op)
+    }
+    for pc in code.indices where code[pc].opcode == 0x20 {
+        if let pair = WasmScalarPair(code,at:pc) { code[pc].scalarPair = pair }
     }
     return code
 }

@@ -1007,3 +1007,21 @@ import Testing
         """
     #expect(try JavaScriptRealm().evaluate(script).kind == "return")
 }
+
+@Test func fusedWasmLocalArithmeticKeepsBranchesAndTraps() throws {
+    let script = """
+        function binary(body) {
+            const mod=[0,97,115,109,1,0,0,0,1,6,1,96,1,127,1,127,3,2,1,0,
+                       7,5,1,1,102,0,0,10,body.length+2,1,body.length,...body];
+            return new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array(mod))).exports.f;
+        }
+        const count=binary([1,1,127,3,64,32,1,32,0,106,33,1,32,0,65,1,107,34,0,
+                            65,0,71,13,0,11,32,1,11]);
+        if(count(1000)!==500500 || count(1)!==1)throw "sum";
+        const divide=binary([0,65,12,32,0,65,1,107,109,11]);
+        if(divide(5)!==3)throw "normal divide";
+        let trapped=false;try{divide(1)}catch(e){trapped=e instanceof WebAssembly.RuntimeError;}
+        if(!trapped)throw "missing trap";
+        """
+    #expect(try JavaScriptRealm().evaluate(script).kind == "return")
+}

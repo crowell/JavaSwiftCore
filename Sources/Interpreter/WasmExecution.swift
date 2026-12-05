@@ -163,7 +163,22 @@ extension JavaScriptRealm {
                 if try frame.pop().index != 0 { try frame.branch(frame.code[pc].a) }
                 continue
             case 0x20:
-                frame.stack.append(frame.locals[frame.code[pc].a])
+                if let pair = frame.code[pc].scalarPair, (tick-1)&255 <= 256-pair.length {
+                    let rhs: UInt64
+                    switch pair.right {
+                    case .local(let i): rhs = frame.locals[i].raw
+                    case .constant(let n): rhs = n
+                    }
+                    let bits = try wasmNumeric(pair.operation,frame.locals[pair.left].raw,rhs)
+                    frame.pc += pair.length-1
+                    tick &+= pair.length-1
+                    switch pair.destination {
+                    case .stack: frame.stack.append(.bits(bits))
+                    case .local(let i): frame.locals[i] = .bits(bits)
+                    case .tee(let i): frame.locals[i] = .bits(bits); frame.stack.append(.bits(bits))
+                    case .branch(let depth): if UInt32(truncatingIfNeeded:bits) != 0 { try frame.branch(depth) }
+                    }
+                } else { frame.stack.append(frame.locals[frame.code[pc].a]) }
                 continue
             case 0x21:
                 frame.locals[frame.code[pc].a] = try frame.pop()
