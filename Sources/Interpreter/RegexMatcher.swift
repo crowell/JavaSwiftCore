@@ -57,6 +57,119 @@ private struct RXCompiler {
     }
 }
 
+private extension RXNode {
+    var requiresFirstCharacter: Bool {
+        switch self {
+        case .dot: return true
+        case .set(let set): return !set.mayContainStrings
+        case .sequence(let terms): return terms.first?.requiresFirstCharacter == true
+        case .choice(let branches): return branches.allSatisfy { $0.requiresFirstCharacter }
+        case .capture(_, let body), .modifiers(_, _, let body): return body.requiresFirstCharacter
+        case .repetition(let body, let minimum, _, _, _): return minimum > 0 && body.requiresFirstCharacter
+        default: return false
+        }
+    }
+}
+
+private extension RXSet {
+    var hasOnlyASCIIRanges: Bool {
+        switch self {
+        case .range(_, let upper): return upper < 128
+        case .union(let members) where members.count <= 16:
+            return members.allSatisfy {
+                if case .range(_, let upper) = $0 { return upper < 128 }
+                return false
+            }
+        default: return false
+        }
+    }
+}
+
+// An ASCII class can also match a non-ASCII point with the same case fold.
+private func rxASCIIIndex(_ point: UInt32, flags: RXFlags) -> Int? {
+    let value = point >= 128 && flags.ignoreCase ? rxFold(point, unicode: flags.unicode) : point
+    return value < 128 ? Int(value) : nil
+}
+
+private struct RXStartFilter {
+    let low: UInt64, high: UInt64
+
+    init?(_ node: RXNode, flags: RXFlags) {
+        guard case .choice(let branches) = node, branches.count <= 64 else { return nil }
+        var low: UInt64 = 0, high: UInt64 = 0
+        for branch in branches {
+            // Every alternative must consume one of these characters before
+            // it can succeed. An empty branch or an assertion uses the VM.
+            guard case .sequence(let terms) = branch, case .set(let set)? = terms.first,
+                  set.hasOnlyASCIIRanges else { return nil }
+            for i in 0..<128 where set.matches(UInt32(i), flags) {
+                if i < 64 { low |= UInt64(1) << i }
+                else { high |= UInt64(1) << (i - 64) }
+            }
+        }
+        self.low = low
+        self.high = high
+    }
+
+    func contains(_ point: UInt32, flags: RXFlags) -> Bool {
+        guard let i = rxASCIIIndex(point, flags: flags) else { return false }
+        return (i < 64 ? low : high) & (UInt64(1) << (i & 63)) != 0
+    }
+}
+
+// Shift-And tracks matched prefixes in a machine word. Each alternative occupies
+// a separate run of bits. Equal widths make the first end also the earliest start.
+private struct RXFixedSearch {
+    let width: Int
+    let starts: UInt64
+    let ends: UInt64
+    let masks: [UInt64]
+
+    init?(_ node: RXNode, flags: RXFlags) {
+        let branches: [RXNode]
+        if case .choice(let choices) = node { branches = choices } else { branches = [node] }
+        guard case .sequence(let first)? = branches.first, first.count >= 2,
+              branches.count <= UInt64.bitWidth / first.count else { return nil }
+        let width = first.count
+        var sets: [RXSet] = []
+        for branch in branches {
+            guard case .sequence(let terms) = branch, terms.count == width else { return nil }
+            for term in terms {
+                guard case .set(let set) = term, set.hasOnlyASCIIRanges else { return nil }
+                sets.append(set)
+            }
+        }
+
+        var masks = [UInt64](repeating: 0, count: 128)
+        var starts: UInt64 = 0
+        for (position, set) in sets.enumerated() {
+            let bit = UInt64(1) << position
+            if position % width == 0 { starts |= bit }
+            for ascii in masks.indices where set.matches(UInt32(ascii), flags) {
+                masks[ascii] |= bit
+            }
+        }
+        self.width = width
+        self.masks = masks
+        self.starts = starts
+        ends = starts << (width - 1)
+    }
+
+    func find<Points: RandomAccessCollection>(in points: Points, from start: Int, sticky: Bool,
+                                              flags: RXFlags) -> Range<Int>?
+    where Points.Element == UInt32, Points.Index == Int {
+        guard width <= points.endIndex - start else { return nil }
+        let end = sticky ? start + width : points.endIndex
+        var state: UInt64 = 0
+        for index in start..<end {
+            let mask = rxASCIIIndex(points[index], flags: flags).map { masks[$0] } ?? 0
+            state = ((state << 1) | starts) & mask
+            if state & ends != 0 { return (index + 1 - width)..<(index + 1) }
+        }
+        return nil
+    }
+}
+
 private struct RXState {
     var pc = 0, pos: Int
     var options: RXFlags?
@@ -72,21 +185,13 @@ private enum RXChoice {
 
 private func rxLine(_ c: UInt32) -> Bool { c <= 65535 && isLineEnd(UInt16(c)) }
 
-private func rxRun(_ code: [RXOp], input: RXInput, flags: RXFlags, backwards: Bool,
-                   initial: RXState, budget: inout Int) throws -> RXState? {
-    var choices: [RXChoice] = [.state(initial)]
-    let points = input.points, step = backwards ? -1 : 1
-    while let choice = choices.popLast() {
-        var state: RXState
-        switch choice {
-        case .state(let saved): state = saved
-        case .positions(let saved,let last,let step):
-            state = saved
-            if saved.pos != last {
-                var following = saved; following.pos += step
-                choices.append(.positions(following,last:last,step:step))
-            }
-        }
+private func rxRun<Points: RandomAccessCollection>(_ code: [RXOp], points: Points, flags: RXFlags,
+                   backwards: Bool, initial: RXState, budget: inout Int) throws -> RXState?
+where Points.Element == UInt32, Points.Index == Int {
+    var choices: [RXChoice] = []
+    let step = backwards ? -1 : 1, pointCount = points.count
+    var state = initial
+    while true {
         path: while true {
             if state.pc == code.count { return state }
             guard budget > 0, choices.count < 65_536 else { throw Problem.limit("regular expression matching work") }
@@ -102,11 +207,11 @@ private func rxRun(_ code: [RXOp], input: RXInput, flags: RXFlags, backwards: Bo
                 for n in lengths { var other = state; other.pos += step*n; choices.append(.state(other)) }
                 state.pos += step*first
             case .consume(let set):
-                guard points.indices.contains(next), set.matches(points[next],flags) else { break path }
+                guard next >= 0, next < pointCount, set.matches(points[next],flags) else { break path }
                 state.pos += step
             case .scan(let set, let minimum, let maximum, let greedy):
                 var count = 0, index = next
-                while points.indices.contains(index) && count < (maximum ?? Int.max) {
+                while index >= 0 && index < pointCount && count < (maximum ?? Int.max) {
                     if let set { if !set.matches(points[index],flags) { break } }
                     else if !flags.dotAll && rxLine(points[index]) { break }
                     guard budget > 0 else { throw Problem.limit("regular expression matching work") }
@@ -122,16 +227,16 @@ private func rxRun(_ code: [RXOp], input: RXInput, flags: RXFlags, backwards: Bo
                     choices.append(.positions(alternate,last:pos+last*step,step:delta))
                 }
             case .dot:
-                guard points.indices.contains(next), flags.dotAll || !rxLine(points[next]) else { break path }
+                guard next >= 0, next < pointCount, flags.dotAll || !rxLine(points[next]) else { break path }
                 state.pos += step
             case .anchor(let c):
                 if c == 94 {
                     guard pos == 0 || flags.multiline && rxLine(points[pos-1]) else { break path }
                 } else if c == 36 {
-                    guard pos == points.count || flags.multiline && rxLine(points[pos]) else { break path }
+                    guard pos == pointCount || flags.multiline && rxLine(points[pos]) else { break path }
                 } else {
                     let before = pos > 0 && RXSet.word.matches(points[pos-1],flags)
-                    let after = pos < points.count && RXSet.word.matches(points[pos],flags)
+                    let after = pos < pointCount && RXSet.word.matches(points[pos],flags)
                     guard (before != after) == (c == 98) else { break path }
                 }
             case .begin(let id): state.starts[id] = pos
@@ -140,7 +245,7 @@ private func rxRun(_ code: [RXOp], input: RXInput, flags: RXFlags, backwards: Bo
             case .reference(let ids):
                 guard let range = ids.lazy.compactMap({ state.captures[$0] }).first else { continue }
                 let start = backwards ? pos-range.count : pos
-                guard start >= 0, range.count <= points.count-start else { break path }
+                guard start >= 0, range.count <= pointCount-start else { break path }
                 for i in 0..<range.count {
                     let a = points[start+i], b = points[range.lowerBound+i]
                     guard a == b || flags.ignoreCase && rxFold(a,unicode:flags.unicode) == rxFold(b,unicode:flags.unicode) else { break path }
@@ -151,7 +256,7 @@ private func rxRun(_ code: [RXOp], input: RXInput, flags: RXFlags, backwards: Bo
                 var alternate = state; alternate.pc = i; choices.append(.state(alternate))
             case .look(let child, let positive, let back):
                 let probe = RXState(pos:pos,captures:state.captures)
-                let result = try rxRun(child,input:input,flags:flags,backwards:back,initial:probe,budget:&budget)
+                let result = try rxRun(child,points:points,flags:flags,backwards:back,initial:probe,budget:&budget)
                 guard (result != nil) == positive else { break path }
                 if let result { state.captures = result.captures }
             case .loop(let minimum, let maximum, let greedy, let exit, let captures):
@@ -170,50 +275,102 @@ private func rxRun(_ code: [RXOp], input: RXInput, flags: RXFlags, backwards: Bo
                 state.loops[start] = (count+1,pos); state.pc = start
             }
         }
+        guard let choice = choices.popLast() else { return nil }
+        switch choice {
+        case .state(let saved): state = saved
+        case .positions(let saved,let last,let step):
+            state = saved
+            if saved.pos != last {
+                var following = saved; following.pos += step
+                choices.append(.positions(following,last:last,step:step))
+            }
+        }
     }
-    return nil
 }
 
-struct JSRegExp {
+// Compiled programs are immutable. Each guest RegExp object owns its lastIndex.
+final class JSRegExp {
+    private enum Program {
+        case fixed(RXFixedSearch)
+        case backtracking([RXOp], RXStartFilter?)
+    }
     let pattern: Units, flags: RXFlags, names: [(Units,Int)], captureCount: Int
-    private let code: [RXOp]
+    private let program: Program
+    private let requiresFirstCharacter: Bool
     init(_ pattern: Units, _ flagText: Units, entireInput: Bool = false) throws {
         self.pattern = pattern
         flags = try RXFlags(flagText)
         guard pattern.count <= 1_048_576 else { throw RXSyntax.pattern("regular expression too large") }
         var parser = RXParser(pattern,flags)
         let node = try parser.parse()
+        requiresFirstCharacter = node.requiresFirstCharacter
         names = parser.names; captureCount = parser.captureCount
+        if !entireInput, let search = RXFixedSearch(node, flags: flags) {
+            program = .fixed(search)
+            return
+        }
         var compiler = RXCompiler(names:names,backwards:false)
         // Add boundaries to the compiled expression so an invalid raw pattern
         // cannot become valid through concatenation with a wrapper group.
         if entireInput { compiler.ops.append(.anchor(94)) }
         compiler.emit(node)
         if entireInput { compiler.ops.append(.anchor(36)) }
-        code = compiler.ops
+        program = .backtracking(compiler.ops, entireInput ? nil : RXStartFilter(node, flags: flags))
     }
 
     func match(_ text: RXInput, at offset: Int, sticky: Bool) throws -> [Range<Int>?]? {
-        guard let end = text.offsets.last, offset <= end else { return nil }
-        var lo = 0, hi = text.offsets.count
-        while lo+1 < hi {
-            let mid = (lo+hi)/2
-            if text.offsets[mid] <= offset { lo = mid } else { hi = mid }
+        switch text.storage {
+        case .units(let units): return try match(units.lazy.map(UInt32.init),offsets:nil,at:offset,sticky:sticky)
+        case .points(let points,let offsets): return try match(points,offsets:offsets,at:offset,sticky:sticky)
+        }
+    }
+
+    private func match<Points: RandomAccessCollection>(_ points: Points, offsets: [Int]?, at offset: Int,
+                                                      sticky: Bool) throws -> [Range<Int>?]?
+    where Points.Element == UInt32, Points.Index == Int {
+        let pointCount = points.count
+        guard offset <= (offsets?.last ?? pointCount) else { return nil }
+        var firstStart = max(0, offset)
+        if let offsets {
+            var lo = 0, hi = offsets.count
+            while lo+1 < hi {
+                let mid = (lo+hi)/2
+                if offsets[mid] <= offset { lo = mid } else { hi = mid }
+            }
+            firstStart = lo
+            // A consuming Unicode atom cannot start on the trail surrogate of
+            // a pair. JSC resumes a non-sticky search at the next boundary.
+            if offsets[lo] < offset && requiresFirstCharacter {
+                if sticky { return nil }
+                firstStart += 1
+            }
+        }
+        let code: [RXOp], startFilter: RXStartFilter?
+        switch program {
+        case .backtracking(let ops, let filter): (code, startFilter) = (ops, filter)
+        case .fixed(let search):
+            guard let range = search.find(in: points, from: firstStart, sticky: sticky, flags: flags) else { return nil }
+            if let offsets { return [offsets[range.lowerBound]..<offsets[range.upperBound]] }
+            return [range]
         }
         // Allow one linear scan of an accepted input in addition to the
         // bounded backtracking work. Legacy-mode indices are UTF-16 units.
-        var budget = 2_000_000 + text.points.count
-        var lastStart = sticky ? lo : text.points.count
+        var budget = 2_000_000 + pointCount
+        var lastStart = sticky ? firstStart : pointCount
         if case .anchor(94) = code.first, !flags.multiline {
-            guard lo == 0 else { return nil }
+            guard firstStart == 0 else { return nil }
             lastStart = 0
         }
-        for i in lo...lastStart {
-            if case .consume(let first) = code.first,
-               i == text.points.count || !first.matches(text.points[i], flags) { continue }
-            if let s = try rxRun(code,input:text,flags:flags,backwards:false,initial:RXState(pos:i),budget:&budget) {
+        for i in firstStart...lastStart {
+            if let startFilter {
+                guard i < pointCount, startFilter.contains(points[i], flags: flags) else { continue }
+            } else if case .consume(let first) = code.first,
+               i == pointCount || !first.matches(points[i], flags) { continue }
+            if let s = try rxRun(code,points:points,flags:flags,backwards:false,initial:RXState(pos:i),budget:&budget) {
                 return (0...captureCount).map { id in
-                    (id == 0 ? i..<s.pos : s.captures[id]).map { text.offsets[$0.lowerBound]..<text.offsets[$0.upperBound] }
+                    let capture = id == 0 ? i..<s.pos : s.captures[id]
+                    guard let offsets, let capture else { return capture }
+                    return offsets[capture.lowerBound]..<offsets[capture.upperBound]
                 }
             }
         }

@@ -25,10 +25,16 @@ package struct ShellCollectionOptions: Sendable {
 // Object identity is monotonic. Sweeping a page releases its storage while live
 // references keep their original IDs, including references in suspended frames.
 final class HeapStorage {
+    static let maximumLiveObjects = 250_000
+
     private final class Slot {
         var object: HeapObject
         var witness: ReadWitness?
         init(_ object: HeapObject) { self.object = object }
+        func invalidate() {
+            witness?.valid = false
+            witness = nil
+        }
     }
     private final class Page {
         var slots: [Slot?] = []
@@ -37,6 +43,11 @@ final class HeapStorage {
     private(set) var count = 0
     private(set) var liveCount = 0
     var nextCollection = 32_768
+    // Large arrays can dominate memory long before the object-count trigger.
+    private static let minimumPackedGrowth = 4 * 1024 * 1024 / MemoryLayout<Value>.stride
+    private var packedGrowth = 0
+    private var packedGrowthLimit = minimumPackedGrowth
+    var packedCollectionDue: Bool { packedGrowth >= packedGrowthLimit }
     var collectionRequested = false
     var collectionOptions = ShellCollectionOptions()
     private var slowAllocations: UInt32 = 0
@@ -51,6 +62,7 @@ final class HeapStorage {
     }
 
     func append(_ object: HeapObject) {
+        packedGrowth += object.values.packedCount
         let slot = count & 255
         if slot == 0 {
             pages.append(Page())
@@ -69,9 +81,120 @@ final class HeapStorage {
         get { pages[id >> 8]!.slots[id & 255]!.object }
         set {
             let slot = pages[id >> 8]!.slots[id & 255]!
-            if let witness = slot.witness { witness.valid = false; slot.witness = nil }
+            packedGrowth += max(0,newValue.values.packedCount - slot.object.values.packedCount)
+            slot.invalidate()
             slot.object = newValue
         }
+    }
+
+    enum DataLookup { case value(Value), parent(Int?), exotic }
+
+    // Read the fields at their slot. Passing the entire HeapObject to a closure
+    // can copy its property tables and retain every reference in the object.
+    func ordinaryDataLookup(_ id: Int, _ key: PropertyKey) -> DataLookup {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard slot.object.proxy == nil, slot.object.moduleBindings == nil, slot.object.deferredModule == nil,
+              slot.object.view == nil, slot.object.indexedHost == nil, slot.object.virtualGetter?.key != key,
+              slot.object.classDefinition?.pendingComputedName == nil, slot.object.argumentMap == nil,
+              slot.object.accessors[key] == nil else { return .exotic }
+        if let value = slot.object.values[key] { return .value(value) }
+        return .parent(slot.object.prototype)
+    }
+
+    func setWritableOrdinaryProperty(_ id: Int, _ key: PropertyKey, _ value: Value) -> Bool {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard slot.object.proxy == nil, slot.object.moduleBindings == nil, slot.object.deferredModule == nil,
+              slot.object.wasmAggregate == nil, slot.object.indexedHost == nil, slot.object.virtualGetter == nil,
+              slot.object.view == nil, slot.object.accessors[key] == nil,
+              slot.object.arrayLength == nil || key != Self.arrayLengthKey,
+              !slot.object.readOnly.contains(key), slot.object.values[key] != nil else { return false }
+        // An existing array element is below length. Replacing it does not
+        // grow the array, even when its length has been made read-only.
+        slot.invalidate()
+        slot.object.set(key, value)
+        return true
+    }
+
+    private static let arrayLengthKey = PropertyKey.string(Units("length".utf16))
+
+    // The borrow is confined to numeric code which cannot run a getter,
+    // allocate a guest object, or enter the interpreter. Publish the new
+    // length before returning to any code that can observe the array.
+    func withWritableDenseElements<T>(_ id: Int, _ body: (inout [Value]) -> T) -> T? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard let length = slot.object.arrayLength, slot.object.extensible,
+              slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty,
+              slot.object.proxy == nil, slot.object.view == nil, slot.object.indexedHost == nil,
+              slot.object.virtualGetter == nil, slot.object.regExpPropertyWatches == nil,
+              hasOrdinaryIndexedPrototypes(id) else { return nil }
+        slot.invalidate()
+        let result = slot.object.values.withDenseElements(length:Int(length),body)
+        let count = slot.object.values.packedCount
+        if result != nil, count != Int(length) {
+            slot.object.arrayLength = UInt32(count)
+            slot.object.values[Self.arrayLengthKey] = .number(Double(count))
+            packedGrowth += count - Int(length)
+        }
+        return result
+    }
+
+    // nil requests an ordinary lookup. A proven absent array index reads as
+    // the JavaScript value undefined, including the first read before an append.
+    func indexedValue(_ id: Int, at index: Int) -> Value? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        if let view = slot.object.view, view.kind != nil { return view.get(index) }
+        guard slot.object.arrayLength != nil, slot.object.accessors.isEmpty,
+              slot.object.proxy == nil, slot.object.virtualGetter == nil, slot.object.indexedHost == nil else { return nil }
+        if let value = slot.object.values.packedElement(at:index) { return value }
+        if index >= 0, index < Int(UInt32.max), !slot.object.values.hasSparseIndices,
+           hasOrdinaryIndexedPrototypes(id) { return .undefined }
+        return nil
+    }
+
+    func hasOrdinaryIndexedPrototypes(_ id: Int) -> Bool {
+        var next = pages[id >> 8]!.slots[id & 255]!.object.prototype
+        while let parent = next {
+            let slot = pages[parent >> 8]!.slots[parent & 255]!
+            guard slot.object.proxy == nil, slot.object.view == nil, slot.object.indexedHost == nil,
+                  slot.object.moduleBindings == nil, slot.object.deferredModule == nil, slot.object.boxed == nil,
+                  slot.object.virtualGetter == nil, slot.object.wasmAggregate == nil,
+                  !slot.object.values.hasIndexedProperties else { return false }
+            next = slot.object.prototype
+        }
+        return true
+    }
+
+    func setPackedArrayElement(_ id: Int, at index: Int, to value: Value) -> Bool {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard let length = slot.object.arrayLength, slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty,
+              slot.object.proxy == nil, slot.object.virtualGetter == nil, slot.object.indexedHost == nil,
+              slot.object.regExpPropertyWatches == nil else { return false }
+        if index < Int(length) {
+            guard slot.object.values.replacePackedElement(at:index, with:value) else { return false }
+        } else {
+            // Growing an array creates an own property. An inherited indexed
+            // setter or nonwritable property must see the ordinary [[Set]].
+            guard index == Int(length), length < UInt32.max, slot.object.extensible,
+                  hasOrdinaryIndexedPrototypes(id), slot.object.values.appendPackedElement(value, at:length) else { return false }
+            slot.object.arrayLength = length + 1
+            slot.object.values[Self.arrayLengthKey] = .number(Double(length + 1))
+            packedGrowth += 1
+        }
+        slot.invalidate()
+        return true
+    }
+
+    func read<Result>(_ id: Int, _ body: (borrowing HeapObject) -> Result) -> Result {
+        body(pages[id >> 8]!.slots[id & 255]!.object)
+    }
+
+    // The body may update the slot's Swift storage but must not execute guest code.
+    func update(_ id: Int, _ body: (inout HeapObject) -> Void) {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        let previous = slot.object.values.packedCount
+        slot.invalidate()
+        body(&slot.object)
+        packedGrowth += max(0,slot.object.values.packedCount - previous)
     }
 
     func observe(_ id: Int) -> ReadWitness {
@@ -94,11 +217,15 @@ final class HeapStorage {
     }
 
     func sweep(keeping marked: Set<Int>) {
+        var livePacked = 0
         for index in pages.indices {
             guard let page = pages[index] else { continue }
             var live = 0
             for slot in page.slots.indices where page.slots[slot] != nil {
-                if marked.contains((index << 8) + slot) { live += 1 }
+                if marked.contains((index << 8) + slot) {
+                    live += 1
+                    livePacked += page.slots[slot]!.object.values.packedCount
+                }
                 else {
                     if collectionOptions.clearFreedCells { page.slots[slot]?.object = HeapObject() }
                     page.slots[slot]?.witness?.valid = false
@@ -108,6 +235,8 @@ final class HeapStorage {
             }
             if live == 0 && (index != pages.count - 1 || count & 255 == 0) { pages[index] = nil }
         }
+        packedGrowth = 0
+        packedGrowthLimit = max(Self.minimumPackedGrowth,livePacked / 2)
         if collectionOptions.verifyHeap {
             var live = 0
             visitAllocated(before:count) { id in
@@ -120,6 +249,12 @@ final class HeapStorage {
 }
 
 final class HeapTrace {
+    private var visitedNativeCaptures: Set<ObjectIdentifier> = []
+
+    func visitNativeCaptures(_ owner: AnyObject) -> Bool {
+        visitedNativeCaptures.insert(ObjectIdentifier(owner)).inserted
+    }
+
     private(set) var marked: Set<Int> = []
     private(set) var markedRealms: Set<Int> = []
     var realms: [Int] = []
@@ -240,8 +375,9 @@ final class HeapTrace {
         // Swift closures can retain VM values through their captures. Keep the
         // entire arena on this pass if a reachable closure lacks a root list.
         if let closure = obj.nativeClosure {
-            guard let roots = closure.capturedValues else { return false }
-            roots.forEach(value)
+            guard closure.capturedValues != nil || closure.capturedRoots != nil else { return false }
+            closure.capturedValues?.forEach(value)
+            closure.capturedRoots?(self)
         }
         if let promise = obj.promise {
             for reaction in promise.reactions {

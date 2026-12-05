@@ -25,6 +25,7 @@ struct Scope {
 struct CallbackWatermark {
     let objects: Int
     let symbols: Int
+    let scopes: Int
 }
 
 private enum Completion {
@@ -135,7 +136,7 @@ public final class JavaScriptRealm {
     }
     var cleanupTasks: [Int] = []
     var runningCleanup = false
-    private var lastException: Value?
+    private(set) var lastException: Value?
     var resolveModuleURL: ((String, String) throws -> String)?
     var moduleDisplayName: ((String) -> String)?
     var preparedBrowserModules: [ModuleID: (program: Program, json: Value?)] = [:]
@@ -182,6 +183,9 @@ public final class JavaScriptRealm {
     var dateOffsets = DateHost.OffsetCache()
     var calendarYearMonths: (name:String, year:Int, months:[RegionalCalendar.Month])?
     var scalarResults = ScalarResultCache()
+    // Numeric leaf calls execute to completion without invoking guest code.
+    var numericRegisters: [Double] = []
+    private var blockRegisters: [Double] = []
     private var shellDeadline: UInt64?
     private(set) var shellFeatures = ShellFeatures()
     var lastNumericString: (units:Units, number:Double)?
@@ -454,7 +458,7 @@ public final class JavaScriptRealm {
     func directDataProperty(_ id: Int, _ key: Units) -> Value? {
         var owner: Int? = id
         while let current = owner {
-            switch heap[current].ordinaryDataLookup(key) {
+            switch heap.ordinaryDataLookup(current, .string(key)) {
             case .value(let value): return value
             case .parent(let next): owner = next
             case .exotic: return nil
@@ -493,6 +497,12 @@ public final class JavaScriptRealm {
         switch base {
         case .undefined, .null: throw Problem.js("TypeError")
         case .object(let id):
+            switch heap.ordinaryDataLookup(id, key) {
+            case .value(let value): return value
+            case .parent(let parent):
+                return try inheritedProperty(parent, key, receiver: receiver ?? base, bindingName: bindingName)
+            case .exotic: break
+            }
             if let proxy = heap[id].proxy { return try proxyOperation(proxy, "get", [key.value, receiver ?? base]) }
             nextOwner = heap[id].prototype
             observeClassName(id,key)
@@ -513,17 +523,26 @@ public final class JavaScriptRealm {
             if let n = arrayIndex(key), UInt64(n) < UInt64(s.count) { return .string([s[Int(n)]]) }
         default: nextOwner = objectID(base) ?? prototype(of:base)
         }
-        var next = nextOwner
+        return try inheritedProperty(nextOwner, key, receiver: receiver ?? base, bindingName: bindingName)
+    }
+
+    private func inheritedProperty(_ prototype: Int?, _ key: PropertyKey, receiver: Value, bindingName: String?) throws -> Value {
+        var next = prototype
         while let id = next {
-            if let p = heap[id].proxy { return try proxyOperation(p, "get", [key.value, receiver ?? base]) }
-            if let entry = heap[id].virtualGetter, entry.key == key { return try readAccessor(entry.getter, receiver:receiver ?? base) }
+            switch heap.ordinaryDataLookup(id, key) {
+            case .value(let value): return value
+            case .parent(let parent): next = parent; continue
+            case .exotic: break
+            }
+            if let p = heap[id].proxy { return try proxyOperation(p, "get", [key.value, receiver]) }
+            if let entry = heap[id].virtualGetter, entry.key == key { return try readAccessor(entry.getter, receiver:receiver) }
             if let host = heap[id].indexedHost, let index = arrayIndex(key), let value = host.item(index) { return value }
             if let v = heap[id].view, v.kind != nil, let i = numericIndex(key) { return v.get(i) }
             if heap[id].deferredModule != nil { try ensureDeferredEvaluation(id, key: key) }
             if case .string(let k) = key, let b = heap[id].moduleBindings?[k] { return try moduleValue(b) }
             if let value = heap[id].values[key] {
                 if let accessor = heap[id].accessors[key] {
-                    return try readAccessor(accessor.getter, receiver: accessor.isHostValue ? objectValue(id) : receiver ?? base)
+                    return try readAccessor(accessor.getter, receiver: accessor.isHostValue ? objectValue(id) : receiver)
                 }
                 return heap[id].argumentMap?[key]?.value ?? value
             }
@@ -539,6 +558,7 @@ public final class JavaScriptRealm {
 
     func setProperty(_ id: Int, _ key: PropertyKey, _ value: Value, throwing: Bool = false) throws {
         observeClassName(id,key)
+        if heap.setWritableOrdinaryProperty(id, key, value) { return }
         if heap[id].indexedHost != nil, arrayIndex(key) != nil {
             let success = try reflect("Reflect.set", [objectValue(id), key.value, value])
             if !success.booleanValue(in: self) && (throwing || frame.strict) { throw typeError("Cannot set indexed properties on this object") }
@@ -602,7 +622,7 @@ public final class JavaScriptRealm {
             try defineOwn(id,key,descriptor,throwing:throwing || frame.strict)
             return
         }
-        heap[id].set(key, value)
+        heap.update(id) { $0.set(key, value) }
     }
 
     typealias StackSite = (name: String, source: String, line: Int, column: Int)
@@ -741,10 +761,8 @@ public final class JavaScriptRealm {
     }
 
     private func indexedRead(_ base: Value, _ raw: Value, source: @autoclosure () -> Slice<Units>?) throws -> Value {
-        if case .object(let id) = base, case .number(let number) = raw, let index = Int(exactly:number) {
-            if let view = heap[id].view, view.kind != nil { return view.get(index) }
-            if heap[id].accessors.isEmpty, let value = heap[id].values.packedElement(at:index) { return value }
-        }
+        if case .object(let id) = base, case .number(let number) = raw, let index = Int(exactly:number),
+           let value = heap.indexedValue(id, at:index) { return value }
         guard !base.same(.null), !base.same(.undefined) else { throw nullPropertyError(base, source()) }
         return try property(base, propertyKey(raw))
     }
@@ -764,8 +782,9 @@ public final class JavaScriptRealm {
     private func read(_ operand: Operand, allowMissing: Bool = false) throws -> Value {
         switch operand {
         case .value(let v): return v
-        case .name(let name, let environment, _):
+        case .name(let name, let environment, let site):
             if let id = environment {
+                if let slot = site?.writableLocalSlot, let value = scopes[id].values[slot:slot] { return value }
                 if let alias = scopes[id].imports[Units(name.utf16)] { return try moduleValue(alias) }
                 if id == rootScope && (scopes[rootScope].kinds[name] == nil || scopes[rootScope].kinds[name] == .variable) { return try property(.object(global), Units(name.utf16)) }
                 guard let v = scopes[id].values[name] else {
@@ -793,8 +812,12 @@ public final class JavaScriptRealm {
     private func store(_ ref: Operand, _ value: Value, initialize: Bool = false) throws {
         switch ref {
         case .name(let name, let environment, let site):
+            if let id = environment, let slot = site?.writableLocalSlot {
+                scopes[id].values[slot:slot] = value
+                return
+            }
             if !initialize, let site, let index = globalSlot(site, writing:true) {
-                heap[global].values[globalSlot:index] = value
+                heap.update(global) { $0.values[globalSlot:index] = value }
                 return
             }
             if let id = environment, id != rootScope || (scopes[id].kinds[name] != nil && scopes[id].kinds[name] != .variable) {
@@ -847,10 +870,12 @@ public final class JavaScriptRealm {
             guard let id = objectID(base) else { throw InterpreterFault.invalidProgram }
             try setProperty(id, key, value)
         case .property(let base, let raw, let source):
-            if case .object(let id) = base, case .number(let number) = raw, let index = Int(exactly:number),
-               let view = heap[id].view, view.kind != nil {
-                try writeElement(view, index, value)
-                return
+            if case .object(let id) = base, case .number(let number) = raw, let index = Int(exactly:number) {
+                if heap.setPackedArrayElement(id, at:index, to:value) { return }
+                if let view = heap.read(id, { $0.view }), view.kind != nil {
+                    try writeElement(view, index, value)
+                    return
+                }
             }
             if base.same(.null) || base.same(.undefined) { throw nullPropertyError(base, frame.program.sourceAt[frame.pc-1] ?? source) }
             let key = try propertyKey(raw)
@@ -872,6 +897,9 @@ public final class JavaScriptRealm {
         }
         guard case .property(let base, let raw, let source) = ref else { return ref }
         guard !base.same(.undefined), !base.same(.null) else { throw nullPropertyError(base, source) }
+        // A primitive array index cannot run guest code during ToPropertyKey.
+        // Keeping it numeric lets both halves of a compound update use the slot.
+        if case .number(let n) = raw, let index = UInt32(exactly:n), index < UInt32.max { return ref }
         return try .property(base, propertyKey(raw).value, source)
     }
 
@@ -1100,7 +1128,7 @@ public final class JavaScriptRealm {
                 }
             }
         }
-        callbackBarriers.append((heap.count,nextSymbolID,[]))
+        callbackBarriers.append((callbackWatermark,[]))
         defer { callbackBarriers.removeLast() }
         reentries += 1
         suspendedCallStacks.append((saved, outer))
@@ -1116,7 +1144,10 @@ public final class JavaScriptRealm {
         let parent = activeRealm
         switch target {
         case .constructor(_,let id): activeRealm = id
-        case .object(let id) where heap[id].proxy == nil && heap[id].bound == nil: activeRealm = heap[id].realmID
+        case .object(let id):
+            if let owner = heap.read(id, { $0.proxy == nil && $0.bound == nil ? $0.realmID : nil }) {
+                activeRealm = owner
+            }
         default: break
         }
         defer { activeRealm = parent }
@@ -1179,6 +1210,10 @@ public final class JavaScriptRealm {
                         return
                     }
                 case "String.fromCharCode":
+                    if arguments.count == 1, case .number(let n) = arguments[0] {
+                        push(.string([UInt16(truncatingIfNeeded:uint32(n))]))
+                        return
+                    }
                     if arguments.count == 2, case .number(let a) = arguments[0], case .number(let b) = arguments[1] {
                         push(.string([UInt16(truncatingIfNeeded: uint32(a)), UInt16(truncatingIfNeeded: uint32(b))]))
                         return
@@ -1271,8 +1306,14 @@ public final class JavaScriptRealm {
                     try heap[buffer].byteStore?.replace(0..<bytes.count,with:bytes)
                     push(try makeView(buffer,offset:0,bytes:bytes.count,kind:.uint8))
                 } else {
-                    let text = String(decoding:bytes,as:UTF8.self)
-                    push(.string(text.utf8.elementsEqual(bytes) ? Units(text.utf16) : Units(bytes.map(UInt16.init))))
+                    let decoded: String?
+                    if #available(macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2, *) {
+                        decoded = String(validating:bytes,as:UTF8.self)
+                    } else {
+                        let text = String(decoding:bytes,as:UTF8.self)
+                        decoded = text.utf8.elementsEqual(bytes) ? text : nil
+                    }
+                    push(.string(decoded.map { Units($0.utf16) } ?? Units(bytes.map(UInt16.init))))
                 }
                 return
             }
@@ -1362,7 +1403,8 @@ public final class JavaScriptRealm {
             }
             return
         }
-        try invokeGuestFunction(target, receiver: receiver, arguments: arguments, construct: construct, actualTarget: actualTarget, tail: tail)
+        guard case .object(let id) = target, let fn = heap.read(id, { $0.closure }) else { throw Problem.js("TypeError") }
+        try invokeGuestFunction(id, fn, receiver:receiver, arguments:arguments, construct:construct, actualTarget:actualTarget, tail:tail)
     }
 
     private func dynamicFunction(_ name: String, arguments: [Value], constructor: Value) throws -> Value {
@@ -1406,8 +1448,8 @@ public final class JavaScriptRealm {
         return result
     }
 
-    private func invokeGuestFunction(_ target: Value, receiver: Value, arguments: [Value], construct: Bool, actualTarget: Value, tail: Bool) throws {
-        guard case .object(let id) = target, let fn = heap[id].closure else { throw Problem.js("TypeError") }
+    private func invokeGuestFunction(_ id: Int, _ fn: Closure, receiver: Value, arguments: [Value], construct: Bool, actualTarget: Value, tail: Bool) throws {
+        let target = Value.object(id)
         guard tail || callers.count < 1024 else { throw stackOverflow() }
         let preparation = fn.function.preparation
         if !(construct ? preparation.constructed : preparation.called) {
@@ -1417,7 +1459,8 @@ public final class JavaScriptRealm {
             }
             if construct { preparation.constructed = true } else { preparation.called = true }
         }
-        if !construct, callers.count < 1018, heap[id].classDefinition == nil, let scalar = fn.function.body.scalarFunction {
+        let cls = heap.read(id) { $0.classDefinition }
+        if !construct, callers.count < 1018, cls == nil, let scalar = fn.function.body.scalarFunction {
             var remaining = 256
             if let value = scalar.call(arguments,in:self,closure:fn,depth:0,remaining:&remaining) {
                 let cost = 256 - remaining
@@ -1427,7 +1470,7 @@ public final class JavaScriptRealm {
                 return
             }
         }
-        if !construct, heap[id].classDefinition == nil, let local = fn.function.body.localDateFunction,
+        if !construct, cls == nil, let local = fn.function.body.localDateFunction,
            let value = local.call(arguments,in:self,closure:fn) {
             guard local.cost <= instructionBudget - steps else { throw Problem.limit("instruction budget") }
             steps += local.cost
@@ -1438,7 +1481,6 @@ public final class JavaScriptRealm {
         if let layout = fn.function.body.activation {
             env = scopes.allocate(layout.scope(parent:fn.environment, hasWith:scopes[fn.environment].hasWith, arguments:arguments))
         } else { env = scope(fn.environment) }
-        let cls = heap[id].classDefinition
         if cls != nil && !construct {
             let name = fn.function.name
             throw typeError("Cannot call a class constructor" + (name.isEmpty ? "" : " " + name) + " without |new|")
@@ -1576,13 +1618,7 @@ public final class JavaScriptRealm {
     }
 
     func hasOrdinaryIndexedPrototypes(_ id: Int) -> Bool {
-        var proto = heap[id].prototype
-        while let parent = proto {
-            if heap[parent].proxy != nil || heap[parent].view != nil || heap[parent].indexedHost != nil || heap[parent].moduleBindings != nil || heap[parent].boxed != nil ||
-                heap[parent].values.hasIndexedProperties { return false }
-            proto = heap[parent].prototype
-        }
-        return true
+        heap.hasOrdinaryIndexedPrototypes(id)
     }
 
     private var callRedirectDepth = 0
@@ -1621,6 +1657,16 @@ public final class JavaScriptRealm {
     }
 
     private func call(_ count: Int, construct: Bool) throws {
+        // prepareCall already resolved the method before the argument ran. A
+        // primitive code-unit read needs neither an argument array nor a realm switch.
+        if count == 1, !construct, frame.stack.count >= 2,
+           case .value(.number(let index)) = frame.stack.last,
+           case .callee(.constructor("String.prototype.charCodeAt", _), .string(let text), _) = frame.stack[frame.stack.count - 2] {
+            let result = stringCodeUnit(text, at:index)
+            frame.stack.removeLast()
+            frame.stack[frame.stack.count - 1] = .value(result)
+            return
+        }
         let args = try popArguments(count)
         guard case .callee(let target, let receiver, let direct) = try pop() else { throw InterpreterFault.invalidProgram }
         let invalidNew: Bool
@@ -1645,6 +1691,14 @@ public final class JavaScriptRealm {
             }
         }
         let tail = !direct && !callers.isEmpty && canTailCall(frame)
+        if !construct, case .object(let id) = target, let fn = heap.read(id, { object -> Closure? in
+            guard object.realmID == activeRealm, object.proxy == nil, object.bound == nil,
+                  object.nativeClosure == nil, !object.masqueradesAsUndefined else { return nil }
+            return object.closure
+        }) {
+            try invokeGuestFunction(id, fn, receiver:receiver, arguments:args, construct:false, actualTarget:.undefined, tail:tail)
+            return
+        }
         try invoke(target, receiver: receiver, arguments: args, construct: construct, directEval: direct, tail: tail)
     }
 
@@ -1767,16 +1821,30 @@ public final class JavaScriptRealm {
     }
 
     // Both fused instructions leave the original read/prepare at its branch target.
-    private func resolvedIdentifier(_ name: String, key: Units) throws -> (value: Value, receiver: Value) {
+    private func resolvedIdentifier(_ name: String, key: Units, site: GlobalName? = nil) throws -> (value: Value, receiver: Value) {
         var env: ScopeHandle? = frame.environment
+        if let cached = site?.cached, case .local(let start) = frame.environment,
+           cached.origin === start, cached.realm === realmRecords[activeRealm], cached.bindings.valid, cached.properties.valid,
+           let value = heap.read(global, { $0.values[globalSlot:cached.slot] }) {
+            frame.pc += 1
+            return (value, .undefined)
+        }
+        func globalData() -> Value? {
+            // The walk reached the global object without crossing a with
+            // environment. Remember the location, and reread its live value.
+            if let site, case .local(let start) = frame.environment,
+               let slot = rememberGlobalSlot(site, realm:realmRecords[activeRealm], origin:start) {
+                return heap.read(global) { $0.values[globalSlot:slot] }
+            }
+            return heap.read(global) { $0.accessors[key] == nil ? $0.values[key] : nil }
+        }
         while let id = env {
             let record = scopes[id]
             if record.withBase != nil { break }
             if let kind = record.kinds[key] {
                 if id == rootScope && kind == .variable {
                     frame.pc += 1
-                    if heap[global].accessors.isEmpty || heap[global].accessors[key] == nil,
-                       let value = heap[global].values[key] { return (value, .undefined) }
+                    if let value = globalData() { return (value, .undefined) }
                     return (try property(.object(global),key), .undefined)
                 }
                 if let value = record.values[key], record.imports[key] == nil {
@@ -1787,7 +1855,7 @@ public final class JavaScriptRealm {
             }
             env = record.parent
         }
-        if env == nil, heap[global].accessors[key] == nil, let value = heap[global].values[key] {
+        if env == nil, let value = globalData() {
             frame.pc += 1
             return (value, .undefined)
         }
@@ -1803,17 +1871,36 @@ public final class JavaScriptRealm {
         if let cached = site.cached, cached.realm === realm, cached.bindings.valid, cached.properties.valid {
             return !writing || cached.writable ? cached.slot : nil
         }
-        let key = site.key
-        let kind = scopes[realm.scope].kinds[key]
-        guard kind == nil || kind == .variable, heap[realm.global].accessors[key] == nil,
-              let (slot, properties) = heap[realm.global].values.globalSlot(key) else { return nil }
-        let writable = !heap[realm.global].readOnly.contains(key)
-        site.cached = GlobalName.Resolution(realm: realm, slot: slot, writable: writable, bindings: scopes.shapeWatch.observe(), properties: properties)
-        return !writing || writable ? slot : nil
+        let kind = scopes[realm.scope].kinds[site.key]
+        guard kind == nil || kind == .variable,
+              let slot = rememberGlobalSlot(site, realm:realm, origin:nil) else { return nil }
+        return !writing || site.cached?.writable == true ? slot : nil
+    }
+
+    private func rememberGlobalSlot(_ site: GlobalName, realm: RealmRecord, origin: ScopeSlot?) -> Int? {
+        heap.read(realm.global) { object in
+            let key = site.key
+            guard object.accessors[key] == nil, let (slot, properties) = object.values.globalSlot(key) else { return nil }
+            site.cached = GlobalName.Resolution(realm:realm, origin:origin, slot:slot, writable:!object.readOnly.contains(key),
+                                                bindings:scopes.shapeWatch.observe(), properties:properties)
+            return slot
+        }
     }
 
     private func step(_ opInstruction: Instruction) throws {
         switch opInstruction {
+        case .numericBlock(let block, let original):
+            let env = frame.environment
+            // Keep the safepoint delay bounded even when calls are inlined.
+            let available = min(4096,instructionBudget - steps + 1)
+            if env == frame.variableEnvironment, callers.count < 1018,
+               let plan = block.evaluate(in:self, environment:env, values:scopes[env].values,
+                                         registers:&blockRegisters, budget:available) {
+                for write in plan.writes { scopes[env].values[slot:write.slot] = .number(blockRegisters[write.register]) }
+                if let r = plan.completion { frame.completion = .number(blockRegisters[r]) }
+                frame.pc = block.end
+                steps += plan.cost - 1
+            } else { try step(original) }
         case .regex(let re): push(makeRegExp(re))
         case .push(let v): push(v)
         case .shellBuiltinValue(let name, let fallback):
@@ -1825,13 +1912,17 @@ public final class JavaScriptRealm {
             push(fallback)
         case .name(let s): frame.stack.append(try identifierReference(s))
         case .bindingReference(let name, let site):
-            if globalSlot(site) != nil { frame.stack.append(.name(name, rootScope, site)) }
-            else { frame.stack.append(try identifierReference(name, key:site.key, startingAt:frame.environment)) }
+            if let slot = site.writableLocalSlot, frame.environment == frame.variableEnvironment,
+               scopes[frame.environment].values[slot:slot] != nil {
+                frame.stack.append(.name(name, frame.environment, site))
+            } else if site.writableLocalSlot == nil, globalSlot(site) != nil {
+                frame.stack.append(.name(name, rootScope, site))
+            } else { frame.stack.append(try identifierReference(name, key:site.key, startingAt:frame.environment)) }
         case .readIdentifier(let name, let site):
             if let slot = globalSlot(site), let value = heap[global].values[globalSlot:slot] {
                 frame.pc += 1
                 push(value)
-            } else { push(try resolvedIdentifier(name, key:site.key).value) }
+            } else { push(try resolvedIdentifier(name, key:site.key, site:site).value) }
         case .localValue(let name, let key, let slot):
             if frame.environment == frame.variableEnvironment, let value = scopes[frame.environment].values[slot:slot] {
                 frame.pc += 1
@@ -1849,12 +1940,12 @@ public final class JavaScriptRealm {
                 frame.stack.append(.callee(value,.undefined,directEval:name == "eval"))
                 return
             }
-            let binding = try resolvedIdentifier(name, key:key)
+            let binding = try resolvedIdentifier(name, key:key, site:site)
             frame.stack.append(.callee(binding.value, binding.receiver, directEval:name == "eval"))
         case .updateIdentifier(let name, let site, let delta, let prefix, let slot):
             if let index = globalSlot(site, writing: true), case .number(let n) = heap[global].values[globalSlot:index] {
                 let next = Value.number(n + Double(delta))
-                heap[global].values[globalSlot:index] = next
+                heap.update(global) { $0.values[globalSlot:index] = next }
                 frame.pc += 1
                 push(prefix ? next : .number(n))
                 return
@@ -1935,9 +2026,13 @@ public final class JavaScriptRealm {
             let second = try pop(), first = try pop()
             frame.stack.append(second); frame.stack.append(first)
         case .storeName(let name, let site):
-            if case .value(let value) = frame.stack.last, let index = globalSlot(site, writing: true) {
+            if let slot = site.writableLocalSlot, frame.environment == frame.variableEnvironment,
+               scopes[frame.environment].values[slot:slot] != nil, case .value(let value) = frame.stack.last {
                 frame.stack.removeLast()
-                heap[global].values[globalSlot:index] = value
+                scopes[frame.environment].values[slot:slot] = value
+            } else if case .value(let value) = frame.stack.last, let index = globalSlot(site, writing: true) {
+                frame.stack.removeLast()
+                heap.update(global) { $0.values[globalSlot:index] = value }
             } else { try store(identifierReference(name, key:site.key, startingAt:frame.environment), popValue()) }
         case .discard: _ = try pop()
         case .clearCompletion: frame.completion = .undefined
@@ -1985,6 +2080,19 @@ public final class JavaScriptRealm {
             let key = try popValue(), base = try popValue(), pc = frame.pc - 1
             frame.pc += 1
             push(try indexedRead(base,key,source:frame.program.sourceAt[pc]))
+        case .indexedReadForUpdate:
+            let key = try popValue(), base = try popValue(), pc = frame.pc - 1
+            frame.pc += 1
+            if case .object(let id) = base, case .number(let n) = key, let i = UInt32(exactly:n), i < UInt32.max,
+               let value = heap.indexedValue(id, at:Int(i)) {
+                // Keep the receiver and key across the RHS, never the storage slot.
+                frame.stack.append(.property(base,key,nil))
+                push(value)
+            } else {
+                let ref = try readWriteReference(.property(base,key,frame.program.sourceAt[pc]))
+                frame.stack.append(ref)
+                push(try read(ref))
+            }
         case .property:
             let key = try popValue(), base = try popValue()
             frame.stack.append(.property(base, key, frame.program.sourceAt[frame.pc-1]))
@@ -2014,6 +2122,15 @@ public final class JavaScriptRealm {
         case .jump(let dest): frame.pc = dest
         case .jumpIfFalse(let dest): if !(try popValue().booleanValue(in:self)) { frame.pc = dest }
         case .fillLoop(let loop): frame.pc = fillLoop(loop) ? loop.test : loop.body
+        case .indexedNumericLoop(let loop):
+            let env = frame.environment
+            if env == frame.variableEnvironment,
+               let result = loop.run(in:self, environment:env, budget:min(instructionBudget-steps,nextPoll-steps)) {
+                scopes[env].values[slot:result.counterSlot] = .number(result.counter)
+                frame.completion = .number(result.completion)
+                steps += result.cost
+                frame.pc = loop.test
+            } else { frame.pc = loop.body }
         case .templateObject(let site): push(try templateObject(site))
         case .dynamicImport(let deferred):
             let options = try popValue(), specifier = try popValue()
@@ -2457,13 +2574,20 @@ public final class JavaScriptRealm {
         guard reentries == callbackBarriers.count,
               reentries == suspendedCallStacks.count + suspendedModuleCallers.count,
               joining.isEmpty, proxyDepth == 0, callRedirectDepth == 0 else { return }
+        // A long promise job may enter guest code many times before returning
+        // to the queue. Protect the job's native captures at guest safepoints.
+        var watermark = watermark
+        if watermark == nil, let job = collectingPromiseJob, reentries > job.depth {
+            watermark = job.watermark
+        }
         if watermark == nil {
             guard jobDrainDepth == 0, jobs.isEmpty else { return }
         } else if jobDrainDepth != 1 { return }
         heap.collectionRequested = false
         collectionBarrierDepth = nil
         heap.nextCollection = heap.count + max(32_768, heap.liveCount / 2)
-        let trace = HeapTrace(retainedSymbolsThrough:max(callbackBarriers.last?.symbols ?? 0, watermark?.symbols ?? 0))
+        let retainedSymbols = callbackBarriers.reduce(watermark?.symbols ?? 0) { max($0, $1.watermark.symbols) }
+        let trace = HeapTrace(retainedSymbolsThrough:retainedSymbols)
         if watermark != nil {
             for case let job? in jobs.dropFirst(jobCursor) {
                 guard let roots = job.roots else { return }
@@ -2476,11 +2600,12 @@ public final class JavaScriptRealm {
         }
         // Native callers can hold pre-entry values in Swift locals until a callback
         // or microtask checkpoint returns, including across nested module evaluation.
-        let retained = max(callbackBarriers.last?.objects ?? 0, watermark?.objects ?? 0)
+        let retained = callbackBarriers.reduce(watermark?.objects ?? 0) { max($0, $1.watermark.objects) }
         if retained > 0 {
             heap.visitAllocated(before:retained) { trace.object($0) }
-            scopes.visitRecords(visitScope)
         }
+        let retainedScopes = callbackBarriers.reduce(watermark?.scopes ?? 0) { max($0, $1.watermark.scopes) }
+        if retainedScopes > 0 { scopes.visitRecords(before:retainedScopes,visitScope) }
         for barrier in callbackBarriers { barrier.roots.forEach(trace.value) }
         for (parents, saved) in suspendedCallStacks {
             parents.forEach(trace.frame); trace.frame(saved)
@@ -2527,7 +2652,7 @@ public final class JavaScriptRealm {
                 visitScope(scopes[env])
             }
             while let id = trace.objects.popLast() {
-                guard trace.visit(heap[id],id:id) else { return }
+                guard heap.read(id, { trace.visit($0,id:id) }) else { return }
                 if case .suspended(let saved,_) = generators[id] { trace.frame(saved) }
                 if let gen = asyncGenerators[id] {
                     if case .suspended(let saved,_) = gen.state { trace.frame(saved) }
@@ -2574,8 +2699,16 @@ public final class JavaScriptRealm {
     private var nextPoll = 8192
     private var steps = 0 { didSet { if steps < oldValue { nextPoll = 8192 } } }
     private var reentries = 0
-    private var callbackBarriers: [(objects:Int,symbols:Int,roots:[Value])] = []
+    private var callbackBarriers: [(watermark:CallbackWatermark,roots:[Value])] = []
     private var collectionBarrierDepth: Int?
+    private var collectingPromiseJob: (watermark: CallbackWatermark, depth: Int)?
+
+    func runPromiseJob(_ job: QueuedPromiseJob) throws {
+        let previous = collectingPromiseJob
+        collectingPromiseJob = (callbackWatermark, reentries)
+        defer { collectingPromiseJob = previous }
+        try job.run(self)
+    }
 
     private func execute() throws {
         let savedRealm = activeRealm
@@ -2602,7 +2735,7 @@ public final class JavaScriptRealm {
                 nextPoll = steps + 8192
                 if browserTerminationRequested?() == true { throw Problem.limit("worker terminated") }
                 if let shellDeadline, Self.shellClockNanoseconds >= shellDeadline { throw Problem.limit("shell watchdog") }
-                if heap.count >= heap.nextCollection || heap.timedCollectionDue() { collectObjects() }
+                if heap.count >= heap.nextCollection || heap.packedCollectionDue || heap.timedCollectionDue() { collectObjects() }
             }
             // A native loop may enter another guest callback before the outer
             // VM executes a single instruction. Only repeat its conservative
@@ -2612,7 +2745,10 @@ public final class JavaScriptRealm {
             }
             guard steps <= instructionBudget else { throw Problem.limit("instruction budget") }
             guard scopes.count <= 250_000 else { throw Problem.limit("scope limit") }
-            guard heap.liveCount <= 250_000 else { throw Problem.limit("object limit") }
+            if heap.liveCount > HeapStorage.maximumLiveObjects {
+                collectObjects()
+                guard heap.liveCount <= HeapStorage.maximumLiveObjects else { throw Problem.limit("object limit") }
+            }
             let op = frame.program.code[frame.pc]
             frame.pc += 1
             do { try step(op) }
@@ -2627,15 +2763,16 @@ public final class JavaScriptRealm {
     // Intrinsic operations (e.g. getters and Array.map) may re-enter guest code.
     // Save the outer frames so abrupt completion returns to the invoking instruction.
     var callbackWatermark: CallbackWatermark {
-        CallbackWatermark(objects:heap.count,symbols:nextSymbolID)
+        CallbackWatermark(objects:heap.count,symbols:nextSymbolID,scopes:scopes.nextAllocation)
     }
 
     func withCallbackFrame<T>(hostRoots: [Value]? = nil, watermark: CallbackWatermark? = nil, _ body: () throws -> T) throws -> T {
         guard reentries < callbackNestingLimit else { throw stackOverflow() }
         if let watermark, let hostRoots {
-            callbackBarriers.append((watermark.objects,watermark.symbols,hostRoots))
-        } else if let hostRoots, reentries == 0 { callbackBarriers.append((0,0,hostRoots)) }
-        else { callbackBarriers.append((heap.count,nextSymbolID,[])) }
+            callbackBarriers.append((watermark,hostRoots))
+        } else if let hostRoots, reentries == 0 {
+            callbackBarriers.append((CallbackWatermark(objects:0,symbols:0,scopes:0),hostRoots))
+        } else { callbackBarriers.append((callbackWatermark,[])) }
         defer { callbackBarriers.removeLast() }
         reentries += 1
         let outer = frame, saved = callers
@@ -2886,7 +3023,7 @@ public final class JavaScriptRealm {
     func runModuleBody(_ m: ModuleRecord) throws -> Int? {
         guard reentries < 32 else { throw Problem.limit("module execution depth") }
         let saved = frame, parents = callers
-        callbackBarriers.append((heap.count, nextSymbolID, []))
+        callbackBarriers.append((callbackWatermark,[]))
         suspendedModuleCallers.append((parents, saved))
         reentries += 1
         defer {
@@ -3025,7 +3162,7 @@ extension JavaScriptRealm {
     private func initializeParameters(_ program: Program, arguments: [Value], enclosingVars: ScopeHandle) throws {
         guard reentries < 32 else { throw Problem.limit("nested parameter evaluation") }
         let outer = frame, saved = callers
-        callbackBarriers.append((heap.count,nextSymbolID,[]))
+        callbackBarriers.append((callbackWatermark,[]))
         defer { callbackBarriers.removeLast() }
         reentries += 1
         suspendedCallStacks.append((saved, outer))

@@ -125,7 +125,7 @@ final class WasmMemory {
         buffer = realm.wrapBuffer(ByteStore(wasmShared:backing,fixed:backing.count))
     }
     func storage(_ realm: JavaScriptRealm) throws -> ByteStore {
-        guard let store = realm.heap[buffer].byteStore, !store.detached else { throw InterpreterFault.invalidProgram }
+        guard let store = realm.heap.read(buffer, { $0.byteStore }), !store.detached else { throw InterpreterFault.invalidProgram }
         if let backing = store.backing, store.maximum == nil, store.count != backing.count {
             let replacement = ByteStore(wasmShared:backing,fixed:backing.count)
             buffer = realm.wrapBuffer(replacement)

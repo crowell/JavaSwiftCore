@@ -209,6 +209,33 @@ struct Units: RandomAccessCollection, MutableCollection, RangeReplaceableCollect
         self = sliced(0..<bounds.lowerBound) + Units(replacement) + sliced(bounds.upperBound..<count)
     }
 
+    static func codeUnitIndex(_ position: Double, count: Int) -> Int? {
+        let n = position.isNaN ? 0 : position.rounded(.towardZero)
+        return n >= 0 && n < Double(count) ? Int(n) : nil
+    }
+
+    // A sequential scan of a rope can reuse its current UTF-16 leaf. The
+    // offset is in code units, including when a surrogate crosses two leaves.
+    struct Reader {
+        let text: Units
+        private var leaf: ArraySlice<UInt16> = []
+        private var start = 0, end = 0, offset = 0
+
+        init(_ text: Units) { self.text = text }
+
+        mutating func codeUnit(at position: Double) -> Double {
+            guard let i = Units.codeUnitIndex(position,count:text.count) else { return .nan }
+            if i < start || i >= end {
+                let (data,local,available) = text.tree?.run(at:i) ?? (text.flat[...],i,text.count-i)
+                leaf = data
+                start = i
+                end = i + Swift.min(available,data.count-local)
+                offset = data.startIndex + local
+            }
+            return Double(leaf[offset + (i-start)])
+        }
+    }
+
     private func compare(_ other: Units) -> Int {
         if tree != nil && tree === other.tree { return 0 }
         let end = Swift.min(count,other.count)
@@ -241,7 +268,11 @@ struct Units: RandomAccessCollection, MutableCollection, RangeReplaceableCollect
     func hash(into hasher: inout Hasher) {
         hasher.combine(count)
         if count <= 256 {
-            for unit in self { hasher.combine(unit) }
+            if tree == nil {
+                for unit in flat { hasher.combine(unit) }
+            } else {
+                for unit in self { hasher.combine(unit) }
+            }
         } else {
             hasher.combine((tree?.fingerprint ?? UTF16Fingerprint(flat[...])).hash)
         }

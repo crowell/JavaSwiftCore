@@ -1,0 +1,899 @@
+{
+  "start_time_utc": "2026-12-04T23:44:54+00:00",
+  "host": {
+    "architecture": "arm64",
+    "macos": "27.2.1",
+    "chip": "Apple M5 Pro",
+    "ram_bytes": 68719476736
+  },
+  "swift_toolchain": "6.4.2",
+  "baseline_report": "jetstream-2.2-apple-m5-pro-a38a9b3.json",
+  "baseline_swift_revision": "a38a9b355e0a89e170d3ffa7b9d067fe67214adb",
+  "optimized_source": "Release build from the base revision with the interpreter optimization changes applied",
+  "jsc_framework_version": "22625.2.8.11.9",
+  "background_activity": "Test262 and other project verification ran concurrently",
+  "base_revision": "09f44c60112270d19b6f8a5418b44a89362a59f9",
+  "jetstream_revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+  "shell_flags": [
+    "--useJIT=false",
+    "--watchdog=0"
+  ],
+  "jsc_jit_options": {
+    "useJIT": 0,
+    "useBaselineJIT": 0,
+    "useDFGJIT": 0,
+    "useFTLJIT": 0,
+    "useRegExpJIT": 0,
+    "useBBQJIT": 0,
+    "useOMGJIT": 0
+  },
+  "process_timeout_seconds": 120,
+  "shell_sha256": {
+    "baseline_swift": "aed9e0478d4e2c4d047cc6db0a6704ebf02b1494b4196971386895b224ad10bc",
+    "optimized_swift": "f5e1ff8ecb3f459b16b91e3b7fc4ebfde0ca255de123ba0d3e24c28f091dfa8a",
+    "jsc": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73"
+  },
+  "results": {
+    "json-stringify-inspector": {
+      "name": "json-stringify-inspector",
+      "iterations_override": null,
+      "runs": [
+        {
+          "baseline_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 98.65615199999999,
+            "peak_rss_bytes": 938524672,
+            "cpu_seconds": 76.115227,
+            "score": 1.113,
+            "workload_scores": {
+              "json-stringify-inspector": 1.113
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "optimized_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 26.257407166999997,
+            "peak_rss_bytes": 513703936,
+            "cpu_seconds": 21.583717,
+            "score": 6.453,
+            "workload_scores": {
+              "json-stringify-inspector": 6.453
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.3110075000000023,
+            "peak_rss_bytes": 227229696,
+            "cpu_seconds": 0.211038,
+            "score": 324.093,
+            "workload_scores": {
+              "json-stringify-inspector": 324.093
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.24381979100000706,
+            "peak_rss_bytes": 239386624,
+            "cpu_seconds": 0.20432399999999998,
+            "score": 577.676,
+            "workload_scores": {
+              "json-stringify-inspector": 577.676
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "optimized_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 28.751046083999995,
+            "peak_rss_bytes": 501563392,
+            "cpu_seconds": 21.870942000000003,
+            "score": 6.539,
+            "workload_scores": {
+              "json-stringify-inspector": 6.539
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "baseline_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 77.815262625,
+            "peak_rss_bytes": 944439296,
+            "cpu_seconds": 75.125652,
+            "score": 1.559,
+            "workload_scores": {
+              "json-stringify-inspector": 1.559
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          }
+        }
+      ]
+    },
+    "quicksort-wasm": {
+      "name": "quicksort-wasm",
+      "iterations_override": null,
+      "runs": [
+        {
+          "baseline_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 16.013687750000003,
+            "peak_rss_bytes": 20627456,
+            "cpu_seconds": 15.861210999999999,
+            "score": 22.865,
+            "workload_scores": {
+              "quicksort-wasm": 22.865
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "optimized_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 12.793611749999997,
+            "peak_rss_bytes": 21315584,
+            "cpu_seconds": 12.634855,
+            "score": 31.343,
+            "workload_scores": {
+              "quicksort-wasm": 31.343
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.25224291600000015,
+            "peak_rss_bytes": 7897088,
+            "cpu_seconds": 0.24806599999999998,
+            "score": 326.164,
+            "workload_scores": {
+              "quicksort-wasm": 326.164
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.2554521249999766,
+            "peak_rss_bytes": 7962624,
+            "cpu_seconds": 0.25084599999999996,
+            "score": 323.423,
+            "workload_scores": {
+              "quicksort-wasm": 323.423
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "optimized_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 12.330268957999976,
+            "peak_rss_bytes": 21151744,
+            "cpu_seconds": 12.265471,
+            "score": 31.926,
+            "workload_scores": {
+              "quicksort-wasm": 31.926
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "baseline_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.653103124999973,
+            "peak_rss_bytes": 20742144,
+            "cpu_seconds": 15.567863,
+            "score": 23.127,
+            "workload_scores": {
+              "quicksort-wasm": 23.127
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          }
+        }
+      ]
+    },
+    "richards-5": {
+      "name": "richards",
+      "iterations_override": 5,
+      "runs": [
+        {
+          "baseline_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 88.22015075000002,
+            "peak_rss_bytes": 35045376,
+            "cpu_seconds": 87.732051,
+            "score": 0.284,
+            "workload_scores": {
+              "richards": 0.284
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "optimized_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 63.82834637499997,
+            "peak_rss_bytes": 34668544,
+            "cpu_seconds": 63.419208,
+            "score": 0.393,
+            "workload_scores": {
+              "richards": 0.393
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.3905023750000396,
+            "peak_rss_bytes": 8404992,
+            "cpu_seconds": 0.385547,
+            "score": 66.667,
+            "workload_scores": {
+              "richards": 66.667
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.39299766700003147,
+            "peak_rss_bytes": 8404992,
+            "cpu_seconds": 0.38757099999999994,
+            "score": 65.934,
+            "workload_scores": {
+              "richards": 65.934
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "optimized_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 53.78610004199999,
+            "peak_rss_bytes": 34832384,
+            "cpu_seconds": 53.252908,
+            "score": 0.466,
+            "workload_scores": {
+              "richards": 0.466
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "baseline_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 95.76581975000005,
+            "peak_rss_bytes": 35078144,
+            "cpu_seconds": 95.00059999999999,
+            "score": 0.259,
+            "workload_scores": {
+              "richards": 0.259
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          }
+        }
+      ]
+    },
+    "Air-5": {
+      "name": "Air",
+      "iterations_override": 5,
+      "runs": [
+        {
+          "baseline_swift": {
+            "status": "incomplete",
+            "exit_code": 2,
+            "wall_seconds": 7.028126791999966,
+            "peak_rss_bytes": 836714496,
+            "cpu_seconds": 6.977075999999999,
+            "score": null,
+            "workload_scores": {},
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+          },
+          "optimized_swift": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.796189832999971,
+            "peak_rss_bytes": 221265920,
+            "cpu_seconds": 15.663162,
+            "score": 1.613,
+            "workload_scores": {
+              "Air": 1.613
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.19041458399999556,
+            "peak_rss_bytes": 47366144,
+            "cpu_seconds": 0.184883,
+            "score": 144.984,
+            "workload_scores": {
+              "Air": 144.984
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          }
+        }
+      ]
+    }
+  },
+  "full_iteration_60_second_spot_checks": {
+    "Air": {
+      "status": "timeout",
+      "exit_code": -9,
+      "wall_seconds": 60.01414420799999,
+      "peak_rss_bytes": 218660864,
+      "cpu_seconds": 42.556834,
+      "score": null,
+      "workload_scores": {},
+      "started_workloads": [],
+      "diagnostic": null
+    },
+    "Basic": {
+      "status": "timeout",
+      "exit_code": -9,
+      "wall_seconds": 60.02029633300003,
+      "peak_rss_bytes": 470614016,
+      "cpu_seconds": 56.731848,
+      "score": null,
+      "workload_scores": {},
+      "started_workloads": [],
+      "diagnostic": null
+    },
+    "3d-cube-SP": {
+      "status": "timeout",
+      "exit_code": -9,
+      "wall_seconds": 60.011545334000004,
+      "peak_rss_bytes": 145719296,
+      "cpu_seconds": 43.788173,
+      "score": null,
+      "workload_scores": {},
+      "started_workloads": [],
+      "diagnostic": null
+    },
+    "json-parse-inspector": {
+      "status": "incomplete",
+      "exit_code": 2,
+      "wall_seconds": 17.859402624999973,
+      "peak_rss_bytes": 836386816,
+      "cpu_seconds": 11.805633,
+      "score": null,
+      "workload_scores": {},
+      "started_workloads": [
+        "json-parse-inspector"
+      ],
+      "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+    },
+    "FlightPlanner": {
+      "status": "timeout",
+      "exit_code": -9,
+      "wall_seconds": 60.02289787500001,
+      "peak_rss_bytes": 584548352,
+      "cpu_seconds": 52.28832,
+      "score": null,
+      "workload_scores": {},
+      "started_workloads": [],
+      "diagnostic": null
+    },
+    "acorn-wtb": {
+      "status": "timeout",
+      "exit_code": -9,
+      "wall_seconds": 60.02289454100003,
+      "peak_rss_bytes": 464977920,
+      "cpu_seconds": 48.886794,
+      "score": null,
+      "workload_scores": {},
+      "started_workloads": [],
+      "diagnostic": null
+    }
+  },
+  "json_parse_limit": {
+    "maximum_live_objects": 250000,
+    "live_objects_at_failure": 264443
+  },
+  "test262": {
+    "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+    "scenarios": 102362,
+    "files": 53293,
+    "matching_verdicts": 102362,
+    "verdict_pairs": {
+      "both_pass": 86966,
+      "both_fail": 15396
+    },
+    "swift": {
+      "source": "launched",
+      "binary_sha256": "948cd52c1244fd22a887aba913343d0adc4acc9711f3cf4ef1dec9b807c6bcf2",
+      "watchdog_ms": 0,
+      "results_sha256": "8b00905bfc0fd930805e0acd30d14181d8a889df37867dcb2dfc89cbe681b7ca"
+    },
+    "jsc": {
+      "source": "cached_with_launcher_record",
+      "binary_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+      "watchdog_ms": 0,
+      "jit_disabled_probe": true,
+      "results_sha256": "346514b87503368dd943af27acdea788379f9e333ea2352d49439a38481d8157"
+    },
+    "jsc_framework_sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+  },
+  "live_jit_disabled_corpus": {
+    "scenarios": 312,
+    "matching_results": 312
+  },
+  "swift_release_unit_tests": 75,
+  "shell_runner_tests": 79,
+  "swift_strict_memory_safety_check": "passed",
+  "optimized_default_suite": {
+    "process_timeout_seconds": 120,
+    "result": {
+      "status": "timeout",
+      "exit_code": -9,
+      "wall_seconds": 120.020970417,
+      "peak_rss_bytes": 479133696,
+      "cpu_seconds": 118.396982,
+      "score": null,
+      "workload_scores": {},
+      "started_workloads": [],
+      "diagnostic": null
+    }
+  },
+  "live_wasm_no_jit_stress": {
+    "configurations": 1079,
+    "verdict_pairs": {
+      "both_pass": 856,
+      "jsc_only_pass": 219,
+      "both_fail": 4
+    },
+    "lockdown_verdict_pairs": {},
+    "output_of_paired_passes": {
+      "same": 856
+    },
+    "passes_with_same_exit_and_output": 856,
+    "all_plans_passed_with_same_exit_and_output": false
+  },
+  "regexp_followup": {
+    "binary_sha256": "106c8b6276d05722b81558925d5c9603c5517c8b17312ba04d8d00f612a434ca",
+    "source_change": "Direct RegExp access to long UTF-16 inputs in legacy mode",
+    "wsl_tokenizer": {
+      "workload": "JetStream WSL standard-library tokenizer",
+      "sources": [
+        "WSL/OriginKind.js",
+        "WSL/LexerToken.js",
+        "WSL/Lexer.js",
+        "WSL/StandardLibrary.js"
+      ],
+      "auxiliary_script": "const lexer = new Lexer('StandardLibrary', 'native', 27, standardLibrary);\nlet count = 0, checksum = 0;\nfor (let token; (token = lexer.next());) {\n    ++count;\n    for (let i = 0; i < token.text.length; ++i)\n        checksum = (Math.imul(31, checksum) + token.text.charCodeAt(i)) >>> 0;\n}\nprint(JSON.stringify({source_units: standardLibrary.length, tokens: count, checksum}));",
+      "process_timeout_seconds": 120,
+      "runs": {
+        "prior_swift": [
+          {
+            "wall_seconds": 120.008612541,
+            "cpu_seconds": 100.106135,
+            "peak_rss_bytes": 165183488,
+            "exit_code": -9,
+            "status": "timeout",
+            "output": null,
+            "diagnostic": null
+          }
+        ],
+        "swift": [
+          {
+            "wall_seconds": 4.100906875,
+            "cpu_seconds": 4.05904,
+            "peak_rss_bytes": 159875072,
+            "exit_code": 0,
+            "status": "complete",
+            "output": {
+              "source_units": 81486,
+              "tokens": 30136,
+              "checksum": 1665155654
+            },
+            "diagnostic": null
+          },
+          {
+            "wall_seconds": 11.880261625,
+            "cpu_seconds": 6.212740999999999,
+            "peak_rss_bytes": 163577856,
+            "exit_code": 0,
+            "status": "complete",
+            "output": {
+              "source_units": 81486,
+              "tokens": 30136,
+              "checksum": 1665155654
+            },
+            "diagnostic": null
+          }
+        ],
+        "jsc": [
+          {
+            "wall_seconds": 36.544774000000004,
+            "cpu_seconds": 36.360569999999996,
+            "peak_rss_bytes": 27492352,
+            "exit_code": 0,
+            "status": "complete",
+            "output": {
+              "source_units": 81486,
+              "tokens": 30136,
+              "checksum": 1665155654
+            },
+            "diagnostic": null
+          },
+          {
+            "wall_seconds": 107.463582875,
+            "cpu_seconds": 60.15882,
+            "peak_rss_bytes": 27525120,
+            "exit_code": 0,
+            "status": "complete",
+            "output": {
+              "source_units": 81486,
+              "tokens": 30136,
+              "checksum": 1665155654
+            },
+            "diagnostic": null
+          }
+        ]
+      }
+    },
+    "default_suite": {
+      "process_timeout_seconds": 120,
+      "result": {
+        "process_timeout_seconds": 120,
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 120.02058975,
+        "cpu_seconds": 80.338133,
+        "peak_rss_bytes": 572719104,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "WSL"
+        ],
+        "last_output": "Running WSL:"
+      }
+    },
+    "isolated_regexp_and_wsl": {
+      "process_timeout_seconds": 60,
+      "result": {
+        "WSL": {
+          "status": "timeout",
+          "exit_code": -9,
+          "wall_seconds": 60.019874875,
+          "peak_rss_bytes": 403357696,
+          "cpu_seconds": 58.997158999999996,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [],
+          "diagnostic": null
+        },
+        "regex-dna-SP": {
+          "status": "timeout",
+          "exit_code": -9,
+          "wall_seconds": 60.013576291999996,
+          "peak_rss_bytes": 78413824,
+          "cpu_seconds": 42.293622,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [],
+          "diagnostic": null
+        },
+        "regexp": {
+          "status": "timeout",
+          "exit_code": -9,
+          "wall_seconds": 60.025354375000006,
+          "peak_rss_bytes": 231669760,
+          "cpu_seconds": 36.850485,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [],
+          "diagnostic": null
+        }
+      }
+    },
+    "isolated_confirmation": {
+      "process_timeout_seconds": 60,
+      "result": {
+        "quicksort-wasm": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 11.591214583,
+          "peak_rss_bytes": 21479424,
+          "cpu_seconds": 11.440528,
+          "score": 26.895,
+          "workload_scores": {
+            "quicksort-wasm": 26.895
+          },
+          "started_workloads": [
+            "quicksort-wasm"
+          ],
+          "diagnostic": null
+        },
+        "json-stringify-inspector": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 27.550983000000002,
+          "peak_rss_bytes": 566689792,
+          "cpu_seconds": 20.816824,
+          "score": 6.04,
+          "workload_scores": {
+            "json-stringify-inspector": 6.04
+          },
+          "started_workloads": [
+            "json-stringify-inspector"
+          ],
+          "diagnostic": null
+        },
+        "richards:5": {
+          "status": "timeout",
+          "exit_code": -9,
+          "wall_seconds": 60.014999083,
+          "peak_rss_bytes": 26656768,
+          "cpu_seconds": 34.389138,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [],
+          "diagnostic": null
+        },
+        "Air:5": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 25.046631875000003,
+          "peak_rss_bytes": 224362496,
+          "cpu_seconds": 15.565562,
+          "score": 1.016,
+          "workload_scores": {
+            "Air": 1.016
+          },
+          "started_workloads": [
+            "Air"
+          ],
+          "diagnostic": null
+        }
+      }
+    },
+    "richards_confirmation": {
+      "process_timeout_seconds": 120,
+      "result": {
+        "richards:5": {
+          "status": "timeout",
+          "exit_code": -9,
+          "wall_seconds": 120.015881875,
+          "peak_rss_bytes": 33505280,
+          "cpu_seconds": 67.35905699999999,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [],
+          "diagnostic": null
+        }
+      }
+    },
+    "richards_confirmation_after_stress": {
+      "process_timeout_seconds": 180,
+      "result": {
+        "richards:5": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 64.148918583,
+          "peak_rss_bytes": 34865152,
+          "cpu_seconds": 63.341384000000005,
+          "score": 0.389,
+          "workload_scores": {
+            "richards": 0.389
+          },
+          "started_workloads": [
+            "richards"
+          ],
+          "diagnostic": null
+        }
+      }
+    },
+    "test262": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "files": 53293,
+      "matching_verdicts": 102362,
+      "verdict_pairs": {
+        "both_pass": 86966,
+        "both_fail": 15396
+      },
+      "results_sha256": {
+        "swift": "2078554ddaafe6888d160dfcd779abfaa4cea1533fe3001cd3a0b18bff1681c6",
+        "jsc": "346514b87503368dd943af27acdea788379f9e333ea2352d49439a38481d8157"
+      },
+      "native_result_source": "cached_with_launcher_record"
+    },
+    "wasm_no_jit_stress": {
+      "configurations": 1079,
+      "verdict_pairs": {
+        "both_pass": 840,
+        "jsc_only_pass": 235,
+        "both_fail": 4
+      },
+      "lockdown_verdict_pairs": {},
+      "output_of_paired_passes": {
+        "same": 840
+      },
+      "passes_with_same_exit_and_output": 840,
+      "all_plans_passed_with_same_exit_and_output": false
+    },
+    "wasm_no_jit_timeout_reruns": [
+      {
+        "plan": 51,
+        "case": "wasm.yaml/wasm/stress/simple-inline-exception-inlinee-catch-with-tag-arg.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 250,
+        "case": "wasm.yaml/wasm/stress/stress-JSWebAssemblyInstance-allocations.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 57,
+        "case": "wasm.yaml/wasm/stress/tail-call-cross-instance-restore.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 83,
+        "case": "wasm.yaml/wasm/stress/simple-inline-exception-inlinee-catch-with-delegate-catch.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 113,
+        "case": "wasm.yaml/wasm/stress/simd-instructions-load-store.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 131,
+        "case": "wasm.yaml/wasm/stress/osr-entry-many-locals-f64.js.wasm-no-jit",
+        "exit_code": 124,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 247,
+        "case": "wasm.yaml/wasm/stress/simple-inline-exception-inlinee-catch-with-delegate.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 323,
+        "case": "wasm.yaml/wasm/stress/lower-stack-args-huge-frame.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 372,
+        "case": "wasm.yaml/wasm/stress/osr-entry-many-stacks-f64.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 468,
+        "case": "wasm.yaml/wasm/stress/simd-instructions-calls.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 424,
+        "case": "wasm.yaml/wasm/stress/osr-entry-many-locals-f32.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 505,
+        "case": "wasm.yaml/wasm/js-api/export-arity.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 536,
+        "case": "wasm.yaml/wasm/js-api/Instance.imports.exports.unicode.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 677,
+        "case": "wasm.yaml/wasm/gc/struct-new-default-v128.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 974,
+        "case": "wasm.yaml/wasm/v8/regress/regress-9759.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      },
+      {
+        "plan": 404,
+        "case": "wasm.yaml/wasm/stress/wasm-js-multi-value-exception-in-iterator.js.wasm-no-jit",
+        "exit_code": 0,
+        "same_output_as_previous_pass": true
+      }
+    ],
+    "wasm_no_jit_solo_rerun": {
+      "plan": 131,
+      "case": "wasm.yaml/wasm/stress/osr-entry-many-locals-f64.js.wasm-no-jit",
+      "exit_code": 0,
+      "wall_seconds": 17.555787292,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "live_jit_disabled_corpus": {
+      "scenarios": 312,
+      "matching_results": 312
+    },
+    "swift_strict_memory_safety_check": "passed",
+    "swift_release_unit_tests": 75,
+    "shell_runner_tests": 80
+  }
+}

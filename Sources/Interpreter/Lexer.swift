@@ -62,6 +62,14 @@ private func hex(_ c: UInt16) -> UInt16? {
 }
 
 struct Lexer {
+    private static let singleSymbols: [String?] = {
+        var symbols = [String?](repeating: nil, count: 128)
+        for character in "()[].;,:+-*/%!<>=?&|^~" {
+            if let ascii = character.asciiValue { symbols[Int(ascii)] = String(character) }
+        }
+        return symbols
+    }()
+
     private static let operators: [UInt16: [(String, Units)]] = {
         var grouped: [UInt16: [(String, Units)]] = [:]
         for op in [">>>=", "**=", ">>>", ">>=", "<<=", "&&=", "||=", "??=", "&=", "|=", "^=", "===", "!==", "**", "++", "--", "==", "!=", "=>", "<=", ">=", "&&", "||",
@@ -193,9 +201,9 @@ struct Lexer {
             if let op = Self.operators[c]?.first(where: { units[i...].starts(with: $0.1) && !($0.0 == "?." && decimal(peek(2))) })?.0 {
                 i += op.utf16.count
                 token = .symbol(op)
-            } else if "()[].;,:+-*/%!<>=?&|^~".utf16.contains(c) {
+            } else if c < 128, let symbol = Self.singleSymbols[Int(c)] {
                 i += 1
-                token = .symbol(ascii(start))
+                token = .symbol(symbol)
             } else {
                 throw Problem.js("SyntaxError")
             }
@@ -317,10 +325,20 @@ struct Lexer {
                 try digits(10, required: true)
             }
         }
-        let text = units[start..<i].filter { $0 != 95 }
+        let end = i
         let bigint = peek() == 110
         if bigint { i += 1 }
         guard !letter(peek()), !decimal(peek()), integer || !bigint else { throw Problem.js("SyntaxError") }
+        // Each decimal integer with at most 15 digits is exactly representable.
+        if integer && !bigint && radix == 10 && end - start <= 15 {
+            var value: UInt64 = 0
+            for index in start..<end {
+                let digit = units[index]
+                if digit != 95 { value = value * 10 + UInt64(digit - 48) }
+            }
+            return .number(Double(value))
+        }
+        let text = units[start..<end].filter { $0 != 95 }
         if bigint || radix != 10 {
             guard let n = try BigInteger.parse(Units(text)) else { throw Problem.js("SyntaxError") }
             return bigint ? .bigint(n) : .number(Double(n.string()) ?? .infinity)
@@ -346,17 +364,25 @@ struct Lexer {
 
     private mutating func string(quote: UInt16) throws -> Units {
         i += 1
+        let start = i
+        var segment = i
         var result: Units = []
         while i < units.count {
             let c = units[i]
             i += 1
-            if c == quote { return result }
+            if c == quote {
+                if segment == start { return units.sliced(start..<(i-1)) }
+                result.append(contentsOf:units[segment..<(i-1)])
+                return result
+            }
             if c == 10 || c == 13 {
                 tokenFailure = (.irrecoverable, tokenStart, i - 1)
                 throw Problem.js("SyntaxError")
             }
-            if c != 92 { result.append(c); continue }
+            if c != 92 { continue }
+            result.append(contentsOf:units[segment..<(i-1)])
             try escape(into: &result, template: false)
+            segment = i
         }
         throw Problem.js("SyntaxError")
     }

@@ -185,6 +185,8 @@ func arrayIndex(_ units: Units) -> UInt32? {
 }
 
 final class Closure {
+    var linkedNumeric: NumericFunction.Linked?
+    var numericLinkDelay = 1
     var dateGuards: LocalDateFunction.Guards?
     var lastScalarInput: ScalarArguments?
     var scalarResult: (input: ScalarArguments, value: Value, cost: Int, reads: ScalarReads)?
@@ -217,10 +219,13 @@ struct BoundFunction {
 final class NativeClosure {
     let body: (JavaScriptRealm, Value, [Value]) throws -> Value
     let capturedValues: [Value]?
+    let capturedRoots: ((HeapTrace) -> Void)?
 
-    init(_ body: @escaping (JavaScriptRealm, Value, [Value]) throws -> Value, capturedValues: [Value]?) {
+    init(_ body: @escaping (JavaScriptRealm, Value, [Value]) throws -> Value, capturedValues: [Value]?,
+         capturedRoots: ((HeapTrace) -> Void)?) {
         self.body = body
         self.capturedValues = capturedValues
+        self.capturedRoots = capturedRoots
     }
 }
 
@@ -242,15 +247,6 @@ final class HostIndexedProperties {
 typealias RegExpPropertyWatch = (keys: Set<PropertyKey>, changes: MutationWatch, watchesParent: Bool)
 
 struct HeapObject {
-    enum DataLookup { case value(Value), parent(Int?), exotic }
-    // The hot read path borrows one object and returns just the selected value.
-    func ordinaryDataLookup(_ key: Units) -> DataLookup {
-        guard proxy == nil, moduleBindings == nil, view == nil, indexedHost == nil, virtualGetter?.key != .string(key), classDefinition?.pendingComputedName == nil,
-              argumentMap == nil, accessors[key] == nil else { return .exotic }
-        if let value = values[key] { return .value(value) }
-        return .parent(prototype)
-    }
-
     var indexedHost: HostIndexedProperties?
     var virtualGetter: (key: PropertyKey, getter: Value)?
     var childNodeList: Value?
@@ -391,7 +387,7 @@ struct HeapObject {
 }
 
 func uint32(_ n: Double) -> UInt32 {
-    if let small = Int32(exactly:n) { return UInt32(bitPattern:small) }
+    if let integer = Int64(exactly:n) { return UInt32(truncatingIfNeeded:integer) }
     guard n.isFinite else { return 0 }
     let residue = n.rounded(.towardZero).truncatingRemainder(dividingBy: 4294967296)
     return UInt32(residue < 0 ? residue + 4294967296 : residue)

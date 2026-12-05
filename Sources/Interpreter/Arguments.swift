@@ -33,6 +33,11 @@ struct SimpleActivation {
         }
         return Scope(parent:parent, hasWith:hasWith, kinds:kinds, values:values)
     }
+
+    func writableSlot(for key: Units) -> Int? {
+        let kind = kinds[key]
+        return kind == .variable || kind == .mutable ? slots[key] : nil
+    }
 }
 
 struct ScopeValues {

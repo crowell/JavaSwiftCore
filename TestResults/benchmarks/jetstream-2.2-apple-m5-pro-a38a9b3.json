@@ -1,0 +1,2344 @@
+{
+  "start_time_utc": "2026-12-04T22:38:53+00:00",
+  "host": {
+    "architecture": "arm64",
+    "macos": "27.2.1",
+    "chip": "Apple M5 Pro",
+    "ram_bytes": 68719476736
+  },
+  "swift": {
+    "revision": "a38a9b355e0a89e170d3ffa7b9d067fe67214adb",
+    "sha256": "aed9e0478d4e2c4d047cc6db0a6704ebf02b1494b4196971386895b224ad10bc"
+  },
+  "jsc": {
+    "framework_version": "22625.2.8.11.9",
+    "shell_sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+    "jit_options": {
+      "useJIT": 0,
+      "useBaselineJIT": 0,
+      "useDFGJIT": 0,
+      "useFTLJIT": 0,
+      "useRegExpJIT": 0,
+      "useBBQJIT": 0,
+      "useOMGJIT": 0
+    }
+  },
+  "jetstream": {
+    "revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+    "default_workloads": [
+      "Air",
+      "Basic",
+      "ML",
+      "Babylon",
+      "cdjs",
+      "first-inspector-code-load",
+      "multi-inspector-code-load",
+      "Box2D",
+      "octane-code-load",
+      "crypto",
+      "delta-blue",
+      "earley-boyer",
+      "gbemu",
+      "mandreel",
+      "navier-stokes",
+      "pdfjs",
+      "raytrace",
+      "regexp",
+      "richards",
+      "splay",
+      "typescript",
+      "octane-zlib",
+      "FlightPlanner",
+      "OfflineAssembler",
+      "UniPoker",
+      "ai-astar",
+      "gaussian-blur",
+      "stanford-crypto-aes",
+      "stanford-crypto-pbkdf2",
+      "stanford-crypto-sha256",
+      "json-stringify-inspector",
+      "json-parse-inspector",
+      "async-fs",
+      "float-mm.c",
+      "hash-map",
+      "3d-cube-SP",
+      "3d-raytrace-SP",
+      "base64-SP",
+      "crypto-aes-SP",
+      "crypto-md5-SP",
+      "crypto-sha1-SP",
+      "date-format-tofte-SP",
+      "date-format-xparb-SP",
+      "n-body-SP",
+      "regex-dna-SP",
+      "string-unpack-code-SP",
+      "tagcloud-SP",
+      "HashSet-wasm",
+      "tsf-wasm",
+      "quicksort-wasm",
+      "gcc-loops-wasm",
+      "richards-wasm",
+      "WSL",
+      "acorn-wtb",
+      "babylon-wtb",
+      "chai-wtb",
+      "coffeescript-wtb",
+      "espree-wtb",
+      "jshint-wtb",
+      "lebab-wtb",
+      "prepack-wtb",
+      "uglify-js-wtb"
+    ],
+    "selected_workloads": [
+      "Air",
+      "Basic",
+      "ML",
+      "Babylon",
+      "cdjs",
+      "first-inspector-code-load",
+      "multi-inspector-code-load",
+      "Box2D",
+      "octane-code-load",
+      "crypto",
+      "delta-blue",
+      "earley-boyer",
+      "gbemu",
+      "mandreel",
+      "navier-stokes",
+      "pdfjs",
+      "raytrace",
+      "regexp",
+      "richards",
+      "splay",
+      "typescript",
+      "octane-zlib",
+      "FlightPlanner",
+      "OfflineAssembler",
+      "UniPoker",
+      "ai-astar",
+      "gaussian-blur",
+      "stanford-crypto-aes",
+      "stanford-crypto-pbkdf2",
+      "stanford-crypto-sha256",
+      "json-stringify-inspector",
+      "json-parse-inspector",
+      "async-fs",
+      "float-mm.c",
+      "hash-map",
+      "3d-cube-SP",
+      "3d-raytrace-SP",
+      "base64-SP",
+      "crypto-aes-SP",
+      "crypto-md5-SP",
+      "crypto-sha1-SP",
+      "date-format-tofte-SP",
+      "date-format-xparb-SP",
+      "n-body-SP",
+      "regex-dna-SP",
+      "string-unpack-code-SP",
+      "tagcloud-SP",
+      "HashSet-wasm",
+      "tsf-wasm",
+      "quicksort-wasm",
+      "gcc-loops-wasm",
+      "richards-wasm",
+      "WSL",
+      "acorn-wtb",
+      "babylon-wtb",
+      "chai-wtb",
+      "coffeescript-wtb",
+      "espree-wtb",
+      "jshint-wtb",
+      "lebab-wtb",
+      "prepack-wtb",
+      "uglify-js-wtb"
+    ]
+  },
+  "profile": "isolated",
+  "process_timeout_seconds": 60.0,
+  "shell_flags": [
+    "--useJIT=false",
+    "--watchdog=0"
+  ],
+  "results": {
+    "Air": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 2.1046782079999997,
+        "peak_rss_bytes": 295092224,
+        "cpu_seconds": 2.102744,
+        "score": 242.877,
+        "workload_scores": {
+          "Air": 242.877
+        },
+        "started_workloads": [
+          "Air"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 4.379159207999999,
+        "peak_rss_bytes": 832831488,
+        "cpu_seconds": 4.337623000000001,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "Air"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "Basic": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 6.642278416999999,
+        "peak_rss_bytes": 726646784,
+        "cpu_seconds": 6.569549,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "Basic"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 2.706983166999999,
+        "peak_rss_bytes": 287096832,
+        "cpu_seconds": 2.699917,
+        "score": 218.577,
+        "workload_scores": {
+          "Basic": 218.577
+        },
+        "started_workloads": [
+          "Basic"
+        ],
+        "diagnostic": null
+      }
+    },
+    "ML": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 24.237853417,
+        "peak_rss_bytes": 125845504,
+        "cpu_seconds": 24.128521000000003,
+        "score": 12.023,
+        "workload_scores": {
+          "ML": 12.023
+        },
+        "started_workloads": [
+          "ML"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 13.192976999999999,
+        "peak_rss_bytes": 676511744,
+        "cpu_seconds": 13.096314000000001,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "ML"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "Babylon": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 14.014710375,
+        "peak_rss_bytes": 604700672,
+        "cpu_seconds": 13.904511,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "Babylon"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 2.42142637500001,
+        "peak_rss_bytes": 171196416,
+        "cpu_seconds": 2.429509,
+        "score": 235.373,
+        "workload_scores": {
+          "Babylon": 235.373
+        },
+        "started_workloads": [
+          "Babylon"
+        ],
+        "diagnostic": null
+      }
+    },
+    "cdjs": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.025668875000008,
+        "peak_rss_bytes": 208093184,
+        "cpu_seconds": 6.0248360000000005,
+        "score": 48.793,
+        "workload_scores": {
+          "cdjs": 48.793
+        },
+        "started_workloads": [
+          "cdjs"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 5.203224416000012,
+        "peak_rss_bytes": 632848384,
+        "cpu_seconds": 5.177169,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "cdjs"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "first-inspector-code-load": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.067717749999986,
+        "peak_rss_bytes": 4671209472,
+        "cpu_seconds": 59.842194,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 1.0514914999999974,
+        "peak_rss_bytes": 330924032,
+        "cpu_seconds": 1.043795,
+        "score": 561.93,
+        "workload_scores": {
+          "first-inspector-code-load": 561.93
+        },
+        "started_workloads": [
+          "first-inspector-code-load"
+        ],
+        "diagnostic": null
+      }
+    },
+    "multi-inspector-code-load": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 0.2780481659999907,
+        "peak_rss_bytes": 268959744,
+        "cpu_seconds": 0.27635699999999996,
+        "score": 869.758,
+        "workload_scores": {
+          "multi-inspector-code-load": 869.758
+        },
+        "started_workloads": [
+          "multi-inspector-code-load"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.059666042,
+        "peak_rss_bytes": 4680761344,
+        "cpu_seconds": 59.854455,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "Box2D": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 42.520215291,
+        "peak_rss_bytes": 629391360,
+        "cpu_seconds": 42.419809,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "Box2D"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 5.511220750000007,
+        "peak_rss_bytes": 73089024,
+        "cpu_seconds": 5.522081999999999,
+        "score": 103.762,
+        "workload_scores": {
+          "Box2D": 103.762
+        },
+        "started_workloads": [
+          "Box2D"
+        ],
+        "diagnostic": null
+      }
+    },
+    "octane-code-load": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 0.21976845899999375,
+        "peak_rss_bytes": 76005376,
+        "cpu_seconds": 0.22633299999999998,
+        "score": 2085.472,
+        "workload_scores": {
+          "octane-code-load": 2085.472
+        },
+        "started_workloads": [
+          "octane-code-load"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 12.022331874999963,
+        "peak_rss_bytes": 1508163584,
+        "cpu_seconds": 11.986696,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "octane-code-load"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "crypto": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00742366600002,
+        "peak_rss_bytes": 28049408,
+        "cpu_seconds": 59.84623199999999,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 4.009284958000023,
+        "peak_rss_bytes": 18137088,
+        "cpu_seconds": 3.986344,
+        "score": 144.741,
+        "workload_scores": {
+          "crypto": 144.741
+        },
+        "started_workloads": [
+          "crypto"
+        ],
+        "diagnostic": null
+      }
+    },
+    "delta-blue": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.127192459000014,
+        "peak_rss_bytes": 72368128,
+        "cpu_seconds": 6.134749,
+        "score": 102.283,
+        "workload_scores": {
+          "delta-blue": 102.283
+        },
+        "started_workloads": [
+          "delta-blue"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 39.80462754199999,
+        "peak_rss_bytes": 589791232,
+        "cpu_seconds": 39.685216000000004,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "delta-blue"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "earley-boyer": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 6.284279916999992,
+        "peak_rss_bytes": 540180480,
+        "cpu_seconds": 6.265045,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "earley-boyer"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 3.8990292500000123,
+        "peak_rss_bytes": 289161216,
+        "cpu_seconds": 3.909173,
+        "score": 148.443,
+        "workload_scores": {
+          "earley-boyer": 148.443
+        },
+        "started_workloads": [
+          "earley-boyer"
+        ],
+        "diagnostic": null
+      }
+    },
+    "gbemu": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 19.63634499999995,
+        "peak_rss_bytes": 52510720,
+        "cpu_seconds": 19.639547,
+        "score": 28.432,
+        "workload_scores": {
+          "gbemu": 28.432
+        },
+        "started_workloads": [
+          "gbemu"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.01198770799999,
+        "peak_rss_bytes": 274874368,
+        "cpu_seconds": 59.615173999999996,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "mandreel": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.01075854199996,
+        "peak_rss_bytes": 286195712,
+        "cpu_seconds": 59.597066,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00917133400003,
+        "peak_rss_bytes": 170590208,
+        "cpu_seconds": 59.599475000000005,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "mandreel"
+        ],
+        "diagnostic": "Running mandreel:"
+      }
+    },
+    "navier-stokes": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 4.080790499999921,
+        "peak_rss_bytes": 9912320,
+        "cpu_seconds": 4.065696,
+        "score": 141.433,
+        "workload_scores": {
+          "navier-stokes": 141.433
+        },
+        "started_workloads": [
+          "navier-stokes"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00871083300001,
+        "peak_rss_bytes": 98516992,
+        "cpu_seconds": 59.727484000000004,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "pdfjs": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 31.39856066699997,
+        "peak_rss_bytes": 928120832,
+        "cpu_seconds": 31.226944,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "pdfjs"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.843708124999921,
+        "peak_rss_bytes": 354680832,
+        "cpu_seconds": 6.898182,
+        "score": 82.013,
+        "workload_scores": {
+          "pdfjs": 82.013
+        },
+        "started_workloads": [
+          "pdfjs"
+        ],
+        "diagnostic": null
+      }
+    },
+    "raytrace": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 7.4982769580000195,
+        "peak_rss_bytes": 285507584,
+        "cpu_seconds": 7.453347,
+        "score": 75.948,
+        "workload_scores": {
+          "raytrace": 75.948
+        },
+        "started_workloads": [
+          "raytrace"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 3.4379536249999774,
+        "peak_rss_bytes": 653426688,
+        "cpu_seconds": 3.400245,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "raytrace"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "regexp": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 13.996539417000008,
+        "peak_rss_bytes": 773898240,
+        "cpu_seconds": 13.8782,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "regexp"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 7.0067617089999885,
+        "peak_rss_bytes": 226361344,
+        "cpu_seconds": 6.98442,
+        "score": 79.914,
+        "workload_scores": {
+          "regexp": 79.914
+        },
+        "started_workloads": [
+          "regexp"
+        ],
+        "diagnostic": null
+      }
+    },
+    "richards": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 7.1583731250000255,
+        "peak_rss_bytes": 18841600,
+        "cpu_seconds": 7.145296999999999,
+        "score": 82.193,
+        "workload_scores": {
+          "richards": 82.193
+        },
+        "started_workloads": [
+          "richards"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00756383300006,
+        "peak_rss_bytes": 34750464,
+        "cpu_seconds": 59.619648,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "splay": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 3.9618000840000605,
+        "peak_rss_bytes": 596131840,
+        "cpu_seconds": 3.93534,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "splay"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 3.656074999999987,
+        "peak_rss_bytes": 321191936,
+        "cpu_seconds": 3.832831,
+        "score": 144.439,
+        "workload_scores": {
+          "splay": 144.439
+        },
+        "started_workloads": [
+          "splay"
+        ],
+        "diagnostic": null
+      }
+    },
+    "typescript": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 10.507123167000032,
+        "peak_rss_bytes": 223641600,
+        "cpu_seconds": 10.678799,
+        "score": 7.001,
+        "workload_scores": {
+          "typescript": 7.001
+        },
+        "started_workloads": [
+          "typescript"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 29.817931584000007,
+        "peak_rss_bytes": 926531584,
+        "cpu_seconds": 29.647186,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "typescript"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "octane-zlib": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.0079462089999,
+        "peak_rss_bytes": 41615360,
+        "cpu_seconds": 59.725047,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00582266599997,
+        "peak_rss_bytes": 13418496,
+        "cpu_seconds": 59.808048,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "octane-zlib"
+        ],
+        "diagnostic": "Running octane-zlib:"
+      }
+    },
+    "FlightPlanner": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 1.2958727079999335,
+        "peak_rss_bytes": 507904000,
+        "cpu_seconds": 1.3098560000000001,
+        "score": 474.029,
+        "workload_scores": {
+          "FlightPlanner": 474.029
+        },
+        "started_workloads": [
+          "FlightPlanner"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.032087125000089145,
+        "peak_rss_bytes": 30556160,
+        "cpu_seconds": 0.030389,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./RexBench/FlightPlanner/waypoints.js"
+      }
+    },
+    "OfflineAssembler": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 22.70332329200005,
+        "peak_rss_bytes": 2797027328,
+        "cpu_seconds": 22.634509,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "OfflineAssembler"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.007895416999986,
+        "peak_rss_bytes": 45056000,
+        "cpu_seconds": 59.918553,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "OfflineAssembler"
+        ],
+        "diagnostic": "Running OfflineAssembler:"
+      }
+    },
+    "UniPoker": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.138492875000111,
+        "peak_rss_bytes": 112771072,
+        "cpu_seconds": 6.147117,
+        "score": 96.015,
+        "workload_scores": {
+          "UniPoker": 96.015
+        },
+        "started_workloads": [
+          "UniPoker"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 48.34051204100001,
+        "peak_rss_bytes": 667942912,
+        "cpu_seconds": 48.195629999999994,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "UniPoker"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "ai-astar": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.01332750000006,
+        "peak_rss_bytes": 599228416,
+        "cpu_seconds": 59.872147,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 3.169080582999868,
+        "peak_rss_bytes": 143867904,
+        "cpu_seconds": 3.233291,
+        "score": 187.364,
+        "workload_scores": {
+          "ai-astar": 187.364
+        },
+        "started_workloads": [
+          "ai-astar"
+        ],
+        "diagnostic": null
+      }
+    },
+    "gaussian-blur": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 21.196141458000056,
+        "peak_rss_bytes": 43155456,
+        "cpu_seconds": 21.170118,
+        "score": 28.417,
+        "workload_scores": {
+          "gaussian-blur": 28.417
+        },
+        "started_workloads": [
+          "gaussian-blur"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00587395799994,
+        "peak_rss_bytes": 20692992,
+        "cpu_seconds": 59.871014,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "stanford-crypto-aes": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 47.47042645800002,
+        "peak_rss_bytes": 786251776,
+        "cpu_seconds": 47.369279,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "stanford-crypto-aes"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 7.932001792000165,
+        "peak_rss_bytes": 289701888,
+        "cpu_seconds": 7.950851,
+        "score": 74.666,
+        "workload_scores": {
+          "stanford-crypto-aes": 74.666
+        },
+        "started_workloads": [
+          "stanford-crypto-aes"
+        ],
+        "diagnostic": null
+      }
+    },
+    "stanford-crypto-pbkdf2": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 5.868391375000101,
+        "peak_rss_bytes": 105267200,
+        "cpu_seconds": 5.873962,
+        "score": 100.5,
+        "workload_scores": {
+          "stanford-crypto-pbkdf2": 100.5
+        },
+        "started_workloads": [
+          "stanford-crypto-pbkdf2"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 26.347345958000005,
+        "peak_rss_bytes": 584859648,
+        "cpu_seconds": 26.287758,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "stanford-crypto-pbkdf2"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "stanford-crypto-sha256": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 26.02580499999999,
+        "peak_rss_bytes": 584892416,
+        "cpu_seconds": 25.971382000000002,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "stanford-crypto-sha256"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.648896125000192,
+        "peak_rss_bytes": 103038976,
+        "cpu_seconds": 6.636139999999999,
+        "score": 89.359,
+        "workload_scores": {
+          "stanford-crypto-sha256": 89.359
+        },
+        "started_workloads": [
+          "stanford-crypto-sha256"
+        ],
+        "diagnostic": null
+      }
+    },
+    "json-stringify-inspector": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 0.1207758749999357,
+        "peak_rss_bytes": 231964672,
+        "cpu_seconds": 0.12468,
+        "score": 1352.48,
+        "workload_scores": {
+          "json-stringify-inspector": 1352.48
+        },
+        "started_workloads": [
+          "json-stringify-inspector"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 51.5386524999999,
+        "peak_rss_bytes": 929939456,
+        "cpu_seconds": 51.257760000000005,
+        "score": 2.181,
+        "workload_scores": {
+          "json-stringify-inspector": 2.181
+        },
+        "started_workloads": [
+          "json-stringify-inspector"
+        ],
+        "diagnostic": null
+      }
+    },
+    "json-parse-inspector": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 12.004527332999942,
+        "peak_rss_bytes": 1102954496,
+        "cpu_seconds": 11.95992,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "json-parse-inspector"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 0.21023733300012282,
+        "peak_rss_bytes": 318160896,
+        "cpu_seconds": 0.224518,
+        "score": 606.73,
+        "workload_scores": {
+          "json-parse-inspector": 606.73
+        },
+        "started_workloads": [
+          "json-parse-inspector"
+        ],
+        "diagnostic": null
+      }
+    },
+    "async-fs": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 9.451686999999993,
+        "peak_rss_bytes": 47955968,
+        "cpu_seconds": 9.404782,
+        "score": 20.109,
+        "workload_scores": {
+          "async-fs": 20.109
+        },
+        "started_workloads": [
+          "async-fs"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.013456542000085,
+        "peak_rss_bytes": 403161088,
+        "cpu_seconds": 59.809077,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "float-mm.c": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00641658399991,
+        "peak_rss_bytes": 42041344,
+        "cpu_seconds": 59.877489,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00532420900004,
+        "peak_rss_bytes": 9306112,
+        "cpu_seconds": 59.764673,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "float-mm.c"
+        ],
+        "diagnostic": "Running float-mm.c:"
+      }
+    },
+    "hash-map": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 10.900807083000018,
+        "peak_rss_bytes": 106659840,
+        "cpu_seconds": 10.875142,
+        "score": 53.673,
+        "workload_scores": {
+          "hash-map": 53.673
+        },
+        "started_workloads": [
+          "hash-map"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.01143808300003,
+        "peak_rss_bytes": 422297600,
+        "cpu_seconds": 59.90269,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "3d-cube-SP": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 14.753744291999965,
+        "peak_rss_bytes": 611024896,
+        "cpu_seconds": 14.714089,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "3d-cube-SP"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 4.899377292000054,
+        "peak_rss_bytes": 268386304,
+        "cpu_seconds": 4.909299,
+        "score": 117.976,
+        "workload_scores": {
+          "3d-cube-SP": 117.976
+        },
+        "started_workloads": [
+          "3d-cube-SP"
+        ],
+        "diagnostic": null
+      }
+    },
+    "3d-raytrace-SP": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.36156512499997,
+        "peak_rss_bytes": 109789184,
+        "cpu_seconds": 6.375502,
+        "score": 92.96,
+        "workload_scores": {
+          "3d-raytrace-SP": 92.96
+        },
+        "started_workloads": [
+          "3d-raytrace-SP"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 20.32491341700006,
+        "peak_rss_bytes": 608043008,
+        "cpu_seconds": 20.291551,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "3d-raytrace-SP"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "base64-SP": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00496687500004,
+        "peak_rss_bytes": 296402944,
+        "cpu_seconds": 59.868396,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 4.209036292000064,
+        "peak_rss_bytes": 287473664,
+        "cpu_seconds": 4.211942,
+        "score": 138.382,
+        "workload_scores": {
+          "base64-SP": 138.382
+        },
+        "started_workloads": [
+          "base64-SP"
+        ],
+        "diagnostic": null
+      }
+    },
+    "crypto-aes-SP": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 4.9971130409999205,
+        "peak_rss_bytes": 289652736,
+        "cpu_seconds": 5.013928,
+        "score": 115.651,
+        "workload_scores": {
+          "crypto-aes-SP": 115.651
+        },
+        "started_workloads": [
+          "crypto-aes-SP"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 12.309167333000005,
+        "peak_rss_bytes": 612597760,
+        "cpu_seconds": 12.273601999999999,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "crypto-aes-SP"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "crypto-md5-SP": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00838183299993,
+        "peak_rss_bytes": 40927232,
+        "cpu_seconds": 59.766655,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 8.524973499999987,
+        "peak_rss_bytes": 45449216,
+        "cpu_seconds": 8.528899000000001,
+        "score": 69.073,
+        "workload_scores": {
+          "crypto-md5-SP": 69.073
+        },
+        "started_workloads": [
+          "crypto-md5-SP"
+        ],
+        "diagnostic": null
+      }
+    },
+    "crypto-sha1-SP": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 10.064584999999852,
+        "peak_rss_bytes": 45547520,
+        "cpu_seconds": 10.047435,
+        "score": 58.051,
+        "workload_scores": {
+          "crypto-sha1-SP": 58.051
+        },
+        "started_workloads": [
+          "crypto-sha1-SP"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00839499999984,
+        "peak_rss_bytes": 37732352,
+        "cpu_seconds": 59.812554999999996,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "date-format-tofte-SP": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 3.0965295830001196,
+        "peak_rss_bytes": 748371968,
+        "cpu_seconds": 3.082176,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "date-format-tofte-SP"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 4.451127125000085,
+        "peak_rss_bytes": 321552384,
+        "cpu_seconds": 4.471042,
+        "score": 125.285,
+        "workload_scores": {
+          "date-format-tofte-SP": 125.285
+        },
+        "started_workloads": [
+          "date-format-tofte-SP"
+        ],
+        "diagnostic": null
+      }
+    },
+    "date-format-xparb-SP": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 3.178926625000031,
+        "peak_rss_bytes": 285999104,
+        "cpu_seconds": 3.1999769999999996,
+        "score": 180.079,
+        "workload_scores": {
+          "date-format-xparb-SP": 180.079
+        },
+        "started_workloads": [
+          "date-format-xparb-SP"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 5.586136499999839,
+        "peak_rss_bytes": 745799680,
+        "cpu_seconds": 5.564965,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "date-format-xparb-SP"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "n-body-SP": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00589550000018,
+        "peak_rss_bytes": 22970368,
+        "cpu_seconds": 59.833281,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.6288295840001865,
+        "peak_rss_bytes": 9928704,
+        "cpu_seconds": 6.598705,
+        "score": 87.986,
+        "workload_scores": {
+          "n-body-SP": 87.986
+        },
+        "started_workloads": [
+          "n-body-SP"
+        ],
+        "diagnostic": null
+      }
+    },
+    "regex-dna-SP": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 11.439531582999962,
+        "peak_rss_bytes": 45449216,
+        "cpu_seconds": 11.433307000000001,
+        "score": 52.008,
+        "workload_scores": {
+          "regex-dna-SP": 52.008
+        },
+        "started_workloads": [
+          "regex-dna-SP"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00734625000018,
+        "peak_rss_bytes": 157302784,
+        "cpu_seconds": 59.863355000000006,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "string-unpack-code-SP": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.01436029200022,
+        "peak_rss_bytes": 601604096,
+        "cpu_seconds": 59.763389,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 0.5736197090000132,
+        "peak_rss_bytes": 146554880,
+        "cpu_seconds": 0.572733,
+        "score": 791.011,
+        "workload_scores": {
+          "string-unpack-code-SP": 791.011
+        },
+        "started_workloads": [
+          "string-unpack-code-SP"
+        ],
+        "diagnostic": null
+      }
+    },
+    "tagcloud-SP": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 3.1266306659999827,
+        "peak_rss_bytes": 270041088,
+        "cpu_seconds": 3.144326,
+        "score": 181.494,
+        "workload_scores": {
+          "tagcloud-SP": 181.494
+        },
+        "started_workloads": [
+          "tagcloud-SP"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 13.04870149999988,
+        "peak_rss_bytes": 1775976448,
+        "cpu_seconds": 13.021265,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "tagcloud-SP"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      }
+    },
+    "HashSet-wasm": {
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00670858300009,
+        "peak_rss_bytes": 47513600,
+        "cpu_seconds": 59.929646000000005,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 7.352713207999841,
+        "peak_rss_bytes": 9994240,
+        "cpu_seconds": 7.344073000000001,
+        "score": 41.265,
+        "workload_scores": {
+          "HashSet-wasm": 41.265
+        },
+        "started_workloads": [
+          "HashSet-wasm"
+        ],
+        "diagnostic": null
+      }
+    },
+    "tsf-wasm": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 12.375441250000222,
+        "peak_rss_bytes": 389971968,
+        "cpu_seconds": 12.364674,
+        "score": 25.969,
+        "workload_scores": {
+          "tsf-wasm": 25.969
+        },
+        "started_workloads": [
+          "tsf-wasm"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.01016887500009,
+        "peak_rss_bytes": 231211008,
+        "cpu_seconds": 59.917126,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "quicksort-wasm": {
+      "swift": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 9.78311183300002,
+        "peak_rss_bytes": 19578880,
+        "cpu_seconds": 9.769642,
+        "score": 35.824,
+        "workload_scores": {
+          "quicksort-wasm": 35.824
+        },
+        "started_workloads": [
+          "quicksort-wasm"
+        ],
+        "diagnostic": null
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 0.16335587499997928,
+        "peak_rss_bytes": 7847936,
+        "cpu_seconds": 0.161099,
+        "score": 404.226,
+        "workload_scores": {
+          "quicksort-wasm": 404.226
+        },
+        "started_workloads": [
+          "quicksort-wasm"
+        ],
+        "diagnostic": null
+      }
+    },
+    "gcc-loops-wasm": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 47.96531787499998,
+        "peak_rss_bytes": 10829824,
+        "cpu_seconds": 47.845394000000006,
+        "score": 13.183,
+        "workload_scores": {
+          "gcc-loops-wasm": 13.183
+        },
+        "started_workloads": [
+          "gcc-loops-wasm"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00614104200031,
+        "peak_rss_bytes": 42614784,
+        "cpu_seconds": 59.855637,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "richards-wasm": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 2,
+        "wall_seconds": 3.8221992499998123,
+        "peak_rss_bytes": 609959936,
+        "cpu_seconds": 3.812885,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "richards-wasm"
+        ],
+        "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.432005874999959,
+        "peak_rss_bytes": 285016064,
+        "cpu_seconds": 6.451391,
+        "score": 62.407,
+        "workload_scores": {
+          "richards-wasm": 62.407
+        },
+        "started_workloads": [
+          "richards-wasm"
+        ],
+        "diagnostic": null
+      }
+    },
+    "WSL": {
+      "jsc": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.00568470899998,
+        "peak_rss_bytes": 55246848,
+        "cpu_seconds": 60.02259,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [
+          "WSL"
+        ],
+        "diagnostic": "Running WSL:"
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 60.01032374999977,
+        "peak_rss_bytes": 361414656,
+        "cpu_seconds": 59.899537,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    },
+    "acorn-wtb": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.029485166000085883,
+        "peak_rss_bytes": 29278208,
+        "cpu_seconds": 0.026755999999999995,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 2.700223916000141,
+        "peak_rss_bytes": 408502272,
+        "cpu_seconds": 2.725654,
+        "score": 11.477,
+        "workload_scores": {
+          "acorn-wtb": 11.477
+        },
+        "started_workloads": [
+          "acorn-wtb"
+        ],
+        "diagnostic": null
+      }
+    },
+    "babylon-wtb": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 1.6324149170000055,
+        "peak_rss_bytes": 317505536,
+        "cpu_seconds": 1.643801,
+        "score": 22.508,
+        "workload_scores": {
+          "babylon-wtb": 22.508
+        },
+        "started_workloads": [
+          "babylon-wtb"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.029860083000130544,
+        "peak_rss_bytes": 31637504,
+        "cpu_seconds": 0.027062,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      }
+    },
+    "chai-wtb": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.02857991699966078,
+        "peak_rss_bytes": 29442048,
+        "cpu_seconds": 0.02635,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 0.9728055420000601,
+        "peak_rss_bytes": 315916288,
+        "cpu_seconds": 0.9807179999999999,
+        "score": 54.645,
+        "workload_scores": {
+          "chai-wtb": 54.645
+        },
+        "started_workloads": [
+          "chai-wtb"
+        ],
+        "diagnostic": null
+      }
+    },
+    "coffeescript-wtb": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 21.02915800000028,
+        "peak_rss_bytes": 316145664,
+        "cpu_seconds": 21.157086,
+        "score": 1.218,
+        "workload_scores": {
+          "coffeescript-wtb": 1.218
+        },
+        "started_workloads": [
+          "coffeescript-wtb"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.02954708400011441,
+        "peak_rss_bytes": 32948224,
+        "cpu_seconds": 0.027277999999999997,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      }
+    },
+    "espree-wtb": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.029334083999856375,
+        "peak_rss_bytes": 29458432,
+        "cpu_seconds": 0.027025999999999998,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 3.6588415000001078,
+        "peak_rss_bytes": 402407424,
+        "cpu_seconds": 3.681509,
+        "score": 7.926,
+        "workload_scores": {
+          "espree-wtb": 7.926
+        },
+        "started_workloads": [
+          "espree-wtb"
+        ],
+        "diagnostic": null
+      }
+    },
+    "jshint-wtb": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 1.0755821660000038,
+        "peak_rss_bytes": 432095232,
+        "cpu_seconds": 1.0875,
+        "score": 46.089,
+        "workload_scores": {
+          "jshint-wtb": 46.089
+        },
+        "started_workloads": [
+          "jshint-wtb"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.029365374999997584,
+        "peak_rss_bytes": 33243136,
+        "cpu_seconds": 0.027084,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      }
+    },
+    "lebab-wtb": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.02994699999999284,
+        "peak_rss_bytes": 29605888,
+        "cpu_seconds": 0.027152999999999997,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 1.2958859579998716,
+        "peak_rss_bytes": 441466880,
+        "cpu_seconds": 1.304932,
+        "score": 32.293,
+        "workload_scores": {
+          "lebab-wtb": 32.293
+        },
+        "started_workloads": [
+          "lebab-wtb"
+        ],
+        "diagnostic": null
+      }
+    },
+    "prepack-wtb": {
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 1.2714622919997964,
+        "peak_rss_bytes": 357056512,
+        "cpu_seconds": 1.2874789999999998,
+        "score": 33.123,
+        "workload_scores": {
+          "prepack-wtb": 33.123
+        },
+        "started_workloads": [
+          "prepack-wtb"
+        ],
+        "diagnostic": null
+      },
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.03032816700033436,
+        "peak_rss_bytes": 29409280,
+        "cpu_seconds": 0.027880999999999996,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      }
+    },
+    "uglify-js-wtb": {
+      "swift": {
+        "status": "incomplete",
+        "exit_code": 0,
+        "wall_seconds": 0.029370249999828957,
+        "peak_rss_bytes": 29278208,
+        "cpu_seconds": 0.026784,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": "JetStream2 failed: Error: Could not open file: ./web-tooling-benchmark/cli.js"
+      },
+      "jsc": {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 1.5157859169999028,
+        "peak_rss_bytes": 483753984,
+        "cpu_seconds": 1.527946,
+        "score": 25.282,
+        "workload_scores": {
+          "uglify-js-wtb": 25.282
+        },
+        "started_workloads": [
+          "uglify-js-wtb"
+        ],
+        "diagnostic": null
+      }
+    }
+  },
+  "five_iteration_profile": {
+    "start_time_utc": "2026-12-04T23:09:25+00:00",
+    "host": {
+      "architecture": "arm64",
+      "macos": "27.2.1",
+      "chip": "Apple M5 Pro",
+      "ram_bytes": 68719476736
+    },
+    "swift": {
+      "revision": "a38a9b355e0a89e170d3ffa7b9d067fe67214adb",
+      "sha256": "aed9e0478d4e2c4d047cc6db0a6704ebf02b1494b4196971386895b224ad10bc"
+    },
+    "jsc": {
+      "framework_version": "22625.2.8.11.9",
+      "shell_sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+      "jit_options": {
+        "useJIT": 0,
+        "useBaselineJIT": 0,
+        "useDFGJIT": 0,
+        "useFTLJIT": 0,
+        "useRegExpJIT": 0,
+        "useBBQJIT": 0,
+        "useOMGJIT": 0
+      }
+    },
+    "jetstream": {
+      "revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+      "default_workloads": [
+        "Air",
+        "Basic",
+        "ML",
+        "Babylon",
+        "cdjs",
+        "first-inspector-code-load",
+        "multi-inspector-code-load",
+        "Box2D",
+        "octane-code-load",
+        "crypto",
+        "delta-blue",
+        "earley-boyer",
+        "gbemu",
+        "mandreel",
+        "navier-stokes",
+        "pdfjs",
+        "raytrace",
+        "regexp",
+        "richards",
+        "splay",
+        "typescript",
+        "octane-zlib",
+        "FlightPlanner",
+        "OfflineAssembler",
+        "UniPoker",
+        "ai-astar",
+        "gaussian-blur",
+        "stanford-crypto-aes",
+        "stanford-crypto-pbkdf2",
+        "stanford-crypto-sha256",
+        "json-stringify-inspector",
+        "json-parse-inspector",
+        "async-fs",
+        "float-mm.c",
+        "hash-map",
+        "3d-cube-SP",
+        "3d-raytrace-SP",
+        "base64-SP",
+        "crypto-aes-SP",
+        "crypto-md5-SP",
+        "crypto-sha1-SP",
+        "date-format-tofte-SP",
+        "date-format-xparb-SP",
+        "n-body-SP",
+        "regex-dna-SP",
+        "string-unpack-code-SP",
+        "tagcloud-SP",
+        "HashSet-wasm",
+        "tsf-wasm",
+        "quicksort-wasm",
+        "gcc-loops-wasm",
+        "richards-wasm",
+        "WSL",
+        "acorn-wtb",
+        "babylon-wtb",
+        "chai-wtb",
+        "coffeescript-wtb",
+        "espree-wtb",
+        "jshint-wtb",
+        "lebab-wtb",
+        "prepack-wtb",
+        "uglify-js-wtb"
+      ],
+      "selected_workloads": [
+        "3d-cube-SP",
+        "richards",
+        "navier-stokes",
+        "crypto-md5-SP",
+        "async-fs",
+        "json-parse-inspector",
+        "cdjs"
+      ]
+    },
+    "profile": "isolated",
+    "iteration_override": 5,
+    "process_timeout_seconds": 60.0,
+    "shell_flags": [
+      "--useJIT=false",
+      "--watchdog=0"
+    ],
+    "results": {
+      "3d-cube-SP": {
+        "jsc": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 0.22208579100000003,
+          "peak_rss_bytes": 42811392,
+          "cpu_seconds": 0.22073099999999998,
+          "score": 117.274,
+          "workload_scores": {
+            "3d-cube-SP": 117.274
+          },
+          "started_workloads": [
+            "3d-cube-SP"
+          ],
+          "diagnostic": null
+        },
+        "swift": {
+          "status": "incomplete",
+          "exit_code": 2,
+          "wall_seconds": 15.803482082999999,
+          "peak_rss_bytes": 611745792,
+          "cpu_seconds": 15.667066,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [
+            "3d-cube-SP"
+          ],
+          "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+        }
+      },
+      "richards": {
+        "swift": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 56.82223487500001,
+          "peak_rss_bytes": 34504704,
+          "cpu_seconds": 56.621893,
+          "score": 0.441,
+          "workload_scores": {
+            "richards": 0.441
+          },
+          "started_workloads": [
+            "richards"
+          ],
+          "diagnostic": null
+        },
+        "jsc": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 0.30441783300000225,
+          "peak_rss_bytes": 8192000,
+          "cpu_seconds": 0.301861,
+          "score": 85.228,
+          "workload_scores": {
+            "richards": 85.228
+          },
+          "started_workloads": [
+            "richards"
+          ],
+          "diagnostic": null
+        }
+      },
+      "navier-stokes": {
+        "jsc": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 0.1836775420000123,
+          "peak_rss_bytes": 9650176,
+          "cpu_seconds": 0.181261,
+          "score": 147.059,
+          "workload_scores": {
+            "navier-stokes": 147.059
+          },
+          "started_workloads": [
+            "navier-stokes"
+          ],
+          "diagnostic": null
+        },
+        "swift": {
+          "status": "timeout",
+          "exit_code": -9,
+          "wall_seconds": 60.00825995799998,
+          "peak_rss_bytes": 98926592,
+          "cpu_seconds": 59.810693,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [],
+          "diagnostic": null
+        }
+      },
+      "crypto-md5-SP": {
+        "swift": {
+          "status": "timeout",
+          "exit_code": -9,
+          "wall_seconds": 60.007988790999974,
+          "peak_rss_bytes": 38993920,
+          "cpu_seconds": 59.852743,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [],
+          "diagnostic": null
+        },
+        "jsc": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 0.3720392079999897,
+          "peak_rss_bytes": 16252928,
+          "cpu_seconds": 0.36933699999999997,
+          "score": 68.973,
+          "workload_scores": {
+            "crypto-md5-SP": 68.973
+          },
+          "started_workloads": [
+            "crypto-md5-SP"
+          ],
+          "diagnostic": null
+        }
+      },
+      "async-fs": {
+        "jsc": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 1.1762106669999923,
+          "peak_rss_bytes": 20692992,
+          "cpu_seconds": 1.167777,
+          "score": 21.454,
+          "workload_scores": {
+            "async-fs": 21.454
+          },
+          "started_workloads": [
+            "async-fs"
+          ],
+          "diagnostic": null
+        },
+        "swift": {
+          "status": "timeout",
+          "exit_code": -9,
+          "wall_seconds": 60.00897387500001,
+          "peak_rss_bytes": 403062784,
+          "cpu_seconds": 59.84777,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [],
+          "diagnostic": null
+        }
+      },
+      "json-parse-inspector": {
+        "swift": {
+          "status": "incomplete",
+          "exit_code": 2,
+          "wall_seconds": 12.010614208000021,
+          "peak_rss_bytes": 1103904768,
+          "cpu_seconds": 11.97022,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [
+            "json-parse-inspector"
+          ],
+          "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+        },
+        "jsc": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 0.09517408299996077,
+          "peak_rss_bytes": 162332672,
+          "cpu_seconds": 0.104268,
+          "score": 638.591,
+          "workload_scores": {
+            "json-parse-inspector": 638.591
+          },
+          "started_workloads": [
+            "json-parse-inspector"
+          ],
+          "diagnostic": null
+        }
+      },
+      "cdjs": {
+        "jsc": {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 0.5004501249999862,
+          "peak_rss_bytes": 43597824,
+          "cpu_seconds": 0.500397,
+          "score": 50.799,
+          "workload_scores": {
+            "cdjs": 50.799
+          },
+          "started_workloads": [
+            "cdjs"
+          ],
+          "diagnostic": null
+        },
+        "swift": {
+          "status": "incomplete",
+          "exit_code": 2,
+          "wall_seconds": 5.140223665999997,
+          "peak_rss_bytes": 632471552,
+          "cpu_seconds": 5.125888,
+          "score": null,
+          "workload_scores": {},
+          "started_workloads": [
+            "cdjs"
+          ],
+          "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")"
+        }
+      }
+    }
+  },
+  "default_suite": {
+    "measurement_tool": "macOS /usr/bin/time -l",
+    "results": {
+      "jsc": {
+        "status": "timeout",
+        "score": null,
+        "workload_scores": {
+          "WSL": 0.148,
+          "UniPoker": 95.383,
+          "uglify-js-wtb": 24.305,
+          "typescript": 7.232,
+          "tsf-wasm": 19.861,
+          "tagcloud-SP": 170.937,
+          "string-unpack-code-SP": 930.219,
+          "stanford-crypto-sha256": 90.112,
+          "stanford-crypto-pbkdf2": 94.901,
+          "stanford-crypto-aes": 74.271,
+          "splay": 167.807,
+          "richards-wasm": 35.296,
+          "richards": 86.234,
+          "regexp": 84.353,
+          "regex-dna-SP": 52.843,
+          "raytrace": 86.346,
+          "quicksort-wasm": 283.069,
+          "prepack-wtb": 31.986,
+          "pdfjs": 87.068
+        },
+        "started_workloads": [
+          "WSL",
+          "UniPoker",
+          "uglify-js-wtb",
+          "typescript",
+          "tsf-wasm",
+          "tagcloud-SP",
+          "string-unpack-code-SP",
+          "stanford-crypto-sha256",
+          "stanford-crypto-pbkdf2",
+          "stanford-crypto-aes",
+          "splay",
+          "richards-wasm",
+          "richards",
+          "regexp",
+          "regex-dna-SP",
+          "raytrace",
+          "quicksort-wasm",
+          "prepack-wtb",
+          "pdfjs",
+          "OfflineAssembler"
+        ],
+        "wall_seconds": 1800.43,
+        "cpu_seconds": 1795.88,
+        "peak_rss_bytes": 1355022336,
+        "stdout": "Starting JetStream2\nRunning WSL:\n    Stdlib: 0.055\n    Tests: 0.398\n    Score: 0.148\n    Wall time: 1:43.121\nRunning UniPoker:\n    Startup: 98.039\n    Worst Case: 90.090\n    Average: 98.250\n    Score: 95.383\n    Wall time: 0:06.109\nRunning uglify-js-wtb:\n    Startup: 24.272\n    Worst Case: 23.810\n    Average: 24.845\n    Score: 24.305\n    Wall time: 0:01.541\nRunning typescript:\n    Startup: 7.353\n    Worst Case: 6.954\n    Average: 7.398\n    Score: 7.232\n    Wall time: 0:10.150\nRunning tsf-wasm:\n    Startup: 1000\n    Run time: 0.394\n    Score: 19.861\nRunning tagcloud-SP:\n    Startup: 178.571\n    Worst Case: 149.254\n    Average: 187.402\n    Score: 170.937\n    Wall time: 0:03.204\nRunning string-unpack-code-SP:\n    Startup: 714.286\n    Worst Case: 1000\n    Average: 1126.894\n    Score: 930.219\n    Wall time: 0:00.536\nRunning stanford-crypto-sha256:\n    Startup: 96.154\n    Worst Case: 80.321\n    Average: 94.745\n    Score: 90.112\n    Wall time: 0:06.332\nRunning stanford-crypto-pbkdf2:\n    Startup: 89.286\n    Worst Case: 93.458\n    Average: 102.427\n    Score: 94.901\n    Wall time: 0:05.866\nRunning stanford-crypto-aes:\n    Startup: 80.645\n    Worst Case: 66.667\n    Average: 76.204\n    Score: 74.271\n    Wall time: 0:07.875\nRunning splay:\n    Startup: 178.571\n    Worst Case: 149.254\n    Average: 177.294\n    Score: 167.807\n    Wall time: 0:03.429\nRunning richards-wasm:\n    Startup: 1666.667\n    Run time: 0.747\n    Score: 35.296\nRunning richards:\n    Startup: 87.719\n    Worst Case: 83.682\n    Average: 87.359\n    Score: 86.234\n    Wall time: 0:06.868\nRunning regexp:\n    Startup: 90.909\n    Worst Case: 73.801\n    Average: 89.460\n    Score: 84.353\n    Wall time: 0:06.776\nRunning regex-dna-SP:\n    Startup: 54.348\n    Worst Case: 49.875\n    Average: 54.437\n    Score: 52.843\n    Wall time: 0:11.022\nRunning raytrace:\n    Startup: 89.286\n    Worst Case: 80.645\n    Average: 89.406\n    Score: 86.346\n    Wall time: 0:06.711\nRunning quicksort-wasm:\n    Startup: 2500\n    Run time: 32.051\n    Score: 283.069\nRunning prepack-wtb:\n    Startup: 29.940\n    Worst Case: 32.680\n    Average: 33.445\n    Score: 31.986\n    Wall time: 0:01.253\nRunning pdfjs:\n    Startup: 86.207\n    Worst Case: 80.645\n    Average: 94.942\n    Score: 87.068\n    Wall time: 0:06.357\nRunning OfflineAssembler:\n",
+        "time_output": "time: command terminated abnormally\n     1800.43 real      1781.90 user        13.98 sys\n          1355022336  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n               83179  page reclaims\n                  13  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   1  voluntary context switches\n             1531421  involuntary context switches\n      51750307348497  instructions retired\n       7310770894923  cycles elapsed\n           396608952  peak memory footprint\ntime: signal: Invalid argument\n",
+        "deadline_seconds": 1800
+      },
+      "swift": {
+        "status": "incomplete",
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "wall_seconds": 0.16,
+        "cpu_seconds": 0.16,
+        "peak_rss_bytes": 159334400,
+        "stdout": "JetStream2 failed: Error: Could not open file: ./RexBench/FlightPlanner/waypoints.js\n",
+        "time_output": "        0.16 real         0.13 user         0.03 sys\n           159334400  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                9970  page reclaims\n                  12  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 300  involuntary context switches\n          3065780268  instructions retired\n           636317257  cycles elapsed\n            86262576  peak memory footprint\n"
+      }
+    },
+    "swift_preload_failure": {
+      "file": "RexBench/FlightPlanner/waypoints.js",
+      "file_bytes": 12210905,
+      "shell_input_limit_bytes": 8388608
+    }
+  }
+}

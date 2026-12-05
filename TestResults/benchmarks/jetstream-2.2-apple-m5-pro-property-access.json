@@ -1,0 +1,857 @@
+{
+  "date_utc": "2026-12-05T03:27:03+00:00",
+  "macos": "27.2.1",
+  "chip": "Apple M5 Pro",
+  "swift_version": "6.4.2",
+  "jetstream_revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+  "workspace_base": "09f44c60112270d19b6f8a5418b44a89362a59f9",
+  "jsc_version": "22625.2.8.11.9",
+  "shell_flags": [
+    "--useJIT=false",
+    "--watchdog=0"
+  ],
+  "jsc_jit_options": {
+    "useJIT": 0,
+    "useBaselineJIT": 0,
+    "useDFGJIT": 0,
+    "useFTLJIT": 0,
+    "useRegExpJIT": 0,
+    "useBBQJIT": 0,
+    "useOMGJIT": 0
+  },
+  "timeout_seconds": 160,
+  "shell_sha256": {
+    "before": "0e0b8cae2b2ae893e0e026dca12db1f18e6dca06578453306ff89b21f42d8c54",
+    "after": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+    "jsc": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73"
+  },
+  "runs": {
+    "quicksort-wasm": {
+      "iterations_override": null,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.780025834,
+            "peak_rss_bytes": 20742144,
+            "cpu_seconds": 8.160397,
+            "score": 38.932,
+            "workload_scores": {
+              "quicksort-wasm": 38.932
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.613032958,
+            "peak_rss_bytes": 20529152,
+            "cpu_seconds": 5.344792,
+            "score": 68.461,
+            "workload_scores": {
+              "quicksort-wasm": 68.461
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.16469716600000162,
+            "peak_rss_bytes": 7454720,
+            "cpu_seconds": 0.16238,
+            "score": 402.911,
+            "workload_scores": {
+              "quicksort-wasm": 402.911
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.16101525000000017,
+            "peak_rss_bytes": 7389184,
+            "cpu_seconds": 0.158894,
+            "score": 406.894,
+            "workload_scores": {
+              "quicksort-wasm": 406.894
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.352986375,
+            "peak_rss_bytes": 20660224,
+            "cpu_seconds": 5.337954,
+            "score": 48.5,
+            "workload_scores": {
+              "quicksort-wasm": 48.5
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 7.876241499999999,
+            "peak_rss_bytes": 20447232,
+            "cpu_seconds": 7.852474999999999,
+            "score": 56.491,
+            "workload_scores": {
+              "quicksort-wasm": 56.491
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.413137875000004,
+            "peak_rss_bytes": 20447232,
+            "cpu_seconds": 5.3758230000000005,
+            "score": 48.22,
+            "workload_scores": {
+              "quicksort-wasm": 48.22
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.16568916699999647,
+            "peak_rss_bytes": 7454720,
+            "cpu_seconds": 0.16350399999999998,
+            "score": 402.911,
+            "workload_scores": {
+              "quicksort-wasm": 402.911
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          },
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 7.873055833999999,
+            "peak_rss_bytes": 20447232,
+            "cpu_seconds": 7.831437,
+            "score": 39.958,
+            "workload_scores": {
+              "quicksort-wasm": 39.958
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 7.876241499999999,
+          "cpu_seconds": 7.852474999999999,
+          "peak_rss_bytes": 20447232
+        },
+        "after": {
+          "wall_seconds": 5.413137875000004,
+          "cpu_seconds": 5.344792,
+          "peak_rss_bytes": 20529152
+        },
+        "jsc": {
+          "wall_seconds": 0.16469716600000162,
+          "cpu_seconds": 0.16238,
+          "peak_rss_bytes": 7454720
+        }
+      },
+      "wall_speedup": 1.4550232567279646
+    },
+    "json-stringify-inspector": {
+      "iterations_override": null,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.457407292,
+            "peak_rss_bytes": 444956672,
+            "cpu_seconds": 13.423397999999999,
+            "score": 13.439,
+            "workload_scores": {
+              "json-stringify-inspector": 13.439
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.280912209,
+            "peak_rss_bytes": 439189504,
+            "cpu_seconds": 8.253353,
+            "score": 16.826,
+            "workload_scores": {
+              "json-stringify-inspector": 16.826
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.1091975000000005,
+            "peak_rss_bytes": 231702528,
+            "cpu_seconds": 0.113199,
+            "score": 1464.583,
+            "workload_scores": {
+              "json-stringify-inspector": 1464.583
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.10826979200000153,
+            "peak_rss_bytes": 231620608,
+            "cpu_seconds": 0.111811,
+            "score": 1541.805,
+            "workload_scores": {
+              "json-stringify-inspector": 1541.805
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.282809749999998,
+            "peak_rss_bytes": 446709760,
+            "cpu_seconds": 8.247126999999999,
+            "score": 16.947,
+            "workload_scores": {
+              "json-stringify-inspector": 16.947
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.145540707999999,
+            "peak_rss_bytes": 456196096,
+            "cpu_seconds": 13.090694000000001,
+            "score": 13.949,
+            "workload_scores": {
+              "json-stringify-inspector": 13.949
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.225066499999997,
+            "peak_rss_bytes": 443809792,
+            "cpu_seconds": 8.195593,
+            "score": 17.064,
+            "workload_scores": {
+              "json-stringify-inspector": 17.064
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.11269958299999416,
+            "peak_rss_bytes": 231768064,
+            "cpu_seconds": 0.115463,
+            "score": 1455.652,
+            "workload_scores": {
+              "json-stringify-inspector": 1455.652
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          },
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.026921416999997,
+            "peak_rss_bytes": 455770112,
+            "cpu_seconds": 12.972646,
+            "score": 13.847,
+            "workload_scores": {
+              "json-stringify-inspector": 13.847
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 13.145540707999999,
+          "cpu_seconds": 13.090694000000001,
+          "peak_rss_bytes": 455770112
+        },
+        "after": {
+          "wall_seconds": 8.280912209,
+          "cpu_seconds": 8.247126999999999,
+          "peak_rss_bytes": 443809792
+        },
+        "jsc": {
+          "wall_seconds": 0.1091975000000005,
+          "cpu_seconds": 0.113199,
+          "peak_rss_bytes": 231702528
+        }
+      },
+      "wall_speedup": 1.5874507996489735
+    },
+    "richards": {
+      "iterations_override": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 38.52303241600001,
+            "peak_rss_bytes": 34226176,
+            "cpu_seconds": 38.350741,
+            "score": 0.652,
+            "workload_scores": {
+              "richards": 0.652
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 29.698758833,
+            "peak_rss_bytes": 34373632,
+            "cpu_seconds": 29.619267,
+            "score": 0.839,
+            "workload_scores": {
+              "richards": 0.839
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.2878435420000187,
+            "peak_rss_bytes": 7913472,
+            "cpu_seconds": 0.28583,
+            "score": 90.94,
+            "workload_scores": {
+              "richards": 90.94
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.28927691699999514,
+            "peak_rss_bytes": 7995392,
+            "cpu_seconds": 0.28726,
+            "score": 89.552,
+            "workload_scores": {
+              "richards": 89.552
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 29.413968875000023,
+            "peak_rss_bytes": 34291712,
+            "cpu_seconds": 29.334188,
+            "score": 0.851,
+            "workload_scores": {
+              "richards": 0.851
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 38.73957758400002,
+            "peak_rss_bytes": 34275328,
+            "cpu_seconds": 38.535607000000006,
+            "score": 0.645,
+            "workload_scores": {
+              "richards": 0.645
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 30.159642125000005,
+            "peak_rss_bytes": 34209792,
+            "cpu_seconds": 30.072993,
+            "score": 0.828,
+            "workload_scores": {
+              "richards": 0.828
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.2896972919999712,
+            "peak_rss_bytes": 7995392,
+            "cpu_seconds": 0.287086,
+            "score": 89.552,
+            "workload_scores": {
+              "richards": 89.552
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          },
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 39.09205862500005,
+            "peak_rss_bytes": 34308096,
+            "cpu_seconds": 38.956326,
+            "score": 0.639,
+            "workload_scores": {
+              "richards": 0.639
+            },
+            "started_workloads": [
+              "richards"
+            ],
+            "diagnostic": null
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 38.73957758400002,
+          "cpu_seconds": 38.535607000000006,
+          "peak_rss_bytes": 34275328
+        },
+        "after": {
+          "wall_seconds": 29.698758833,
+          "cpu_seconds": 29.619267,
+          "peak_rss_bytes": 34291712
+        },
+        "jsc": {
+          "wall_seconds": 0.28927691699999514,
+          "cpu_seconds": 0.287086,
+          "peak_rss_bytes": 7995392
+        }
+      },
+      "wall_speedup": 1.3044173933947112
+    },
+    "Air": {
+      "iterations_override": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 9.213106625000023,
+            "peak_rss_bytes": 193773568,
+            "cpu_seconds": 9.175723,
+            "score": 2.77,
+            "workload_scores": {
+              "Air": 2.77
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.735267582999995,
+            "peak_rss_bytes": 210337792,
+            "cpu_seconds": 8.684989,
+            "score": 2.917,
+            "workload_scores": {
+              "Air": 2.917
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.10302100000001246,
+            "peak_rss_bytes": 47022080,
+            "cpu_seconds": 0.101967,
+            "score": 270.187,
+            "workload_scores": {
+              "Air": 270.187
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.10503329199997324,
+            "peak_rss_bytes": 47153152,
+            "cpu_seconds": 0.10304999999999999,
+            "score": 264.73,
+            "workload_scores": {
+              "Air": 264.73
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.541425584000024,
+            "peak_rss_bytes": 199245824,
+            "cpu_seconds": 8.515789,
+            "score": 2.977,
+            "workload_scores": {
+              "Air": 2.977
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          },
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 9.176461208000035,
+            "peak_rss_bytes": 200065024,
+            "cpu_seconds": 9.151646999999999,
+            "score": 2.779,
+            "workload_scores": {
+              "Air": 2.779
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          }
+        },
+        {
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.31786766700003,
+            "peak_rss_bytes": 191889408,
+            "cpu_seconds": 8.302611,
+            "score": 3.057,
+            "workload_scores": {
+              "Air": 3.057
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.10158045800000082,
+            "peak_rss_bytes": 47235072,
+            "cpu_seconds": 0.10060599999999999,
+            "score": 275.321,
+            "workload_scores": {
+              "Air": 275.321
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          },
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 10.169797167000013,
+            "peak_rss_bytes": 185614336,
+            "cpu_seconds": 10.145918,
+            "score": 2.501,
+            "workload_scores": {
+              "Air": 2.501
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 9.213106625000023,
+          "cpu_seconds": 9.175723,
+          "peak_rss_bytes": 193773568
+        },
+        "after": {
+          "wall_seconds": 8.541425584000024,
+          "cpu_seconds": 8.515789,
+          "peak_rss_bytes": 199245824
+        },
+        "jsc": {
+          "wall_seconds": 0.10302100000001246,
+          "cpu_seconds": 0.101967,
+          "peak_rss_bytes": 47153152
+        }
+      },
+      "wall_speedup": 1.0786380486950804
+    }
+  },
+  "method": "Each isolated workload used the upstream cli.js in a new process, with three interleaved trials per engine. Wall time includes startup. Peak RSS is the macOS wait4 process maximum. The profilers ran outside the timed trials. The full compatibility suites started after the timed trials.",
+  "profile": {
+    "baseline_richards_instruments": {
+      "template": "Time Profiler",
+      "samples_with_stack": 5115,
+      "samples_with_heap_object_copy": 848,
+      "samples_with_heap_object_copy_under_ordinary_property_get_closure": 483
+    },
+    "macos_sample_before_after": {
+      "richards": {
+        "before": {
+          "JavaScriptRealm.step(_:)": 1405,
+          "HeapObject_copies": 164,
+          "HeapObject_copies_under_property": 110
+        },
+        "after": {
+          "JavaScriptRealm.step(_:)": 1383,
+          "HeapObject_copies": 37
+        }
+      },
+      "quicksort-wasm": {
+        "before": {
+          "JavaScriptRealm.step(_:)": 1338,
+          "JavaScriptRealm.wasmRun(_:_:)": 1248,
+          "WasmOp_copies": 184
+        },
+        "after": {
+          "JavaScriptRealm.step(_:)": 1403,
+          "JavaScriptRealm.wasmRun(_:_:)": 1288,
+          "WasmOp_copies": 112
+        }
+      }
+    }
+  },
+  "test262": {
+    "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+    "files": 53293,
+    "scenarios": 102362,
+    "matching_verdicts": 102362,
+    "verdict_pairs": {
+      "both_pass": 86966,
+      "both_fail": 15396
+    },
+    "launcher_watchdog_ms": {
+      "swift": 0,
+      "jsc": 0
+    },
+    "results_sha256": {
+      "swift": "95e8742293500132d4578ba251d758782c00db7275bdc36598ed6f2a7682a2b3",
+      "jsc": "640af37df446f1cfd56fc611914ad230c99b1cf9ecd4cb4f495f9ca5197414f7"
+    },
+    "tested_swift_sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+    "verified_native_jit_disabled": true,
+    "jsc_binary_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+    "jsc_framework_sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3",
+    "oracle": "Both shells executed in this run against the pinned WebKit checkout."
+  },
+  "optimized_sources_sha256": {
+    "Sources/Interpreter/HeapStorage.swift": "cef124ccecbc4244101f21a5a29a4251a4262596344941442df5e1a8b036354b",
+    "Sources/Interpreter/Interpreter.swift": "96aad34c500481efcf27bde0a1693e423b38e7eac8676588bf2851cc6f286102",
+    "Sources/Interpreter/Lexer.swift": "d9194a3999000ef0ef577d5403fb543348917caf211ed2c2a773dcea192ddad5",
+    "Sources/Interpreter/LocalDateFunction.swift": "f64b38586565625ad7422d848de7f561d8cf2b79894551d3e6c5568de692d3ba",
+    "Sources/Interpreter/Value.swift": "1f2c8ac18be3786dd591f4e406378ff9177d1f4fec3769199dde08ebf295a274",
+    "Sources/Interpreter/WasmExecution.swift": "d5f2122fef3ab4b6fc2179b0d981183a18f2af9012ae4ac6aa1269179f4dae0d"
+  },
+  "regression_checks": {
+    "swift_release_tests": 78,
+    "runner_tests": 80,
+    "live_jsc_corpus_matches": 312
+  },
+  "source_safety_audit": {
+    "findings_on_optimized_files": 0,
+    "preexisting_findings_by_file": {
+      "Sources/Interpreter/WebKitJavaScriptCoreFacade.swift": 39,
+      "Sources/Interpreter/WebKitTestContext.swift": 25,
+      "Tests/InterpreterTests/WebKitTestContextTests.swift": 12,
+      "Integration/WebKit/DOM/WebCoreBindings.swift": 11,
+      "Sources/Interpreter/WebKitNoJSCInspectorThunks.swift": 62
+    }
+  },
+  "wasm_no_jit_stress": {
+    "reference": "verified cached native WebKit run with identical 30-second limits and 12 workers",
+    "batch": {
+      "configurations": 1079,
+      "verdict_pairs": {
+        "both_pass": 849,
+        "jsc_only_pass": 226,
+        "both_fail": 4
+      },
+      "lockdown_verdict_pairs": {},
+      "output_of_paired_passes": {
+        "same": 849
+      },
+      "passes_with_same_exit_and_output": 849,
+      "all_plans_passed_with_same_exit_and_output": false
+    },
+    "reruns": {
+      "previous_batch_passes": 840,
+      "new_batch_passes": 849,
+      "previous_batch_pass_to_current_fail": [],
+      "current_batch_pass_to_previous_fail": [
+        "wasm.yaml/wasm/stress/simple-inline-exception-inlinee-catch-with-tag-arg.js.wasm-no-jit",
+        "wasm.yaml/wasm/stress/simple-inline-exception-inlinee-catch-with-delegate-catch.js.wasm-no-jit",
+        "wasm.yaml/wasm/stress/osr-entry-many-locals-f64.js.wasm-no-jit",
+        "wasm.yaml/wasm/stress/osr-entry-many-stacks-f32.js.wasm-no-jit",
+        "wasm.yaml/wasm/stress/simple-inline-exception-inlinee-catch-with-delegate.js.wasm-no-jit",
+        "wasm.yaml/wasm/stress/osr-entry-many-stacks-f64.js.wasm-no-jit",
+        "wasm.yaml/wasm/stress/osr-entry-many-locals-f32.js.wasm-no-jit",
+        "wasm.yaml/wasm/v8/regress/regress-9759.js.wasm-no-jit",
+        "wasm.yaml/wasm/stress/wasm-js-multi-value-exception-in-iterator.js.wasm-no-jit"
+      ],
+      "reruns": [
+        {
+          "case": "wasm.yaml/wasm/stress/tail-call-cross-instance-restore.js.wasm-no-jit",
+          "batch_exit": "124",
+          "rerun_exit": 0,
+          "wall_seconds": 15.659153834,
+          "matches_previous_passing_output": true
+        },
+        {
+          "case": "wasm.yaml/wasm/stress/stress-JSWebAssemblyInstance-allocations.js.wasm-no-jit",
+          "batch_exit": "124",
+          "rerun_exit": 0,
+          "wall_seconds": 15.332508875,
+          "matches_previous_passing_output": true
+        },
+        {
+          "case": "wasm.yaml/wasm/stress/simd-instructions-load-store.js.wasm-no-jit",
+          "batch_exit": "124",
+          "rerun_exit": 0,
+          "wall_seconds": 20.227857583000002,
+          "matches_previous_passing_output": true
+        },
+        {
+          "case": "wasm.yaml/wasm/stress/lower-stack-args-huge-frame.js.wasm-no-jit",
+          "batch_exit": "124",
+          "rerun_exit": 0,
+          "wall_seconds": 18.356706375,
+          "matches_previous_passing_output": true
+        },
+        {
+          "case": "wasm.yaml/wasm/stress/simd-instructions-calls.js.wasm-no-jit",
+          "batch_exit": "124",
+          "rerun_exit": 0,
+          "wall_seconds": 15.185813875000001,
+          "matches_previous_passing_output": true
+        },
+        {
+          "case": "wasm.yaml/wasm/js-api/export-arity.js.wasm-no-jit",
+          "batch_exit": "124",
+          "rerun_exit": 0,
+          "wall_seconds": 16.921914666999996,
+          "matches_previous_passing_output": true
+        },
+        {
+          "case": "wasm.yaml/wasm/js-api/Instance.imports.exports.unicode.js.wasm-no-jit",
+          "batch_exit": "124",
+          "rerun_exit": 0,
+          "wall_seconds": 15.754136916999997,
+          "matches_previous_passing_output": true
+        },
+        {
+          "case": "wasm.yaml/wasm/gc/struct-new-default-v128.js.wasm-no-jit",
+          "batch_exit": "124",
+          "rerun_exit": 0,
+          "wall_seconds": 18.497548708000004,
+          "matches_previous_passing_output": true
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,6 @@
 private let rxFlagNames = ["hasIndices","global","ignoreCase","multiline","dotAll","unicode","unicodeSets","sticky"]
 let regexStringMethods = ["match","matchAll","search","replace","replaceAll","split"]
+let regexStringBuiltins = Dictionary(uniqueKeysWithValues: regexStringMethods.map { ("String.prototype." + $0, $0) })
 final class RXIterator {
     let regex: Value, text: Units, global: Bool, unicode: Bool
     var inputCache = RXMatchInput()

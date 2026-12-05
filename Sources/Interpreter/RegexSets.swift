@@ -42,8 +42,9 @@ extension RXSet {
         }
     }
 
-    func lengths(_ points: [UInt32], _ pos: Int, backwards: Bool, flags: RXFlags) -> Set<Int> {
-        let idx = backwards ? pos-1 : pos, valid = points.indices.contains(idx)
+    func lengths<Points: RandomAccessCollection>(_ points: Points, _ pos: Int, backwards: Bool, flags: RXFlags) -> Set<Int>
+    where Points.Element == UInt32, Points.Index == Int {
+        let idx = backwards ? pos-1 : pos, valid = idx >= 0 && idx < points.count
         switch self {
         case .strings(let strings):
             var lengths: Set<Int> = strings.empty ? [0] : []

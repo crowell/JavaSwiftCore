@@ -25,23 +25,38 @@ struct RXFlags {
 }
 
 struct RXInput {
+    enum Storage {
+        case units(Units)
+        case points([UInt32], offsets: [Int]?)
+    }
     let unicode: Bool
-    let points: [UInt32]
-    let offsets: [Int]
+    let storage: Storage
+    var patternPoints: [UInt32] {
+        switch storage {
+        case .units(let text): return text.map(UInt32.init)
+        case .points(let points,_): return points
+        }
+    }
     init(_ text: Units, unicode: Bool) {
         self.unicode = unicode
+        if !unicode {
+            // Prefix matches on long strings may inspect only a few units.
+            // Legacy matching can use those units and their offsets directly.
+            storage = text.count >= 4096 ? .units(text) : .points(text.map(UInt32.init),offsets:nil)
+            return
+        }
         var points: [UInt32] = [], offsets: [Int] = [], i = 0
         while i < text.count {
             offsets.append(i)
             var c = UInt32(text[i]); i += 1
-            if unicode, (0xd800...0xdbff).contains(c), i < text.count, (0xdc00...0xdfff).contains(text[i]) {
+            if (0xd800...0xdbff).contains(c), i < text.count, (0xdc00...0xdfff).contains(text[i]) {
                 c = 0x10000 + (c-0xd800)*1024 + UInt32(text[i])-0xdc00
                 i += 1
             }
             points.append(c)
         }
         offsets.append(i)
-        self.points = points; self.offsets = offsets
+        storage = .points(points,offsets:offsets)
     }
 }
 
@@ -59,6 +74,11 @@ private let rxCaseEquivalents = rxFoldTable(rxFoldPairs)
 private let rxLegacyEquivalents = rxFoldTable(rxLegacyFoldPairs)
 
 func rxFold(_ c: UInt32, unicode: Bool) -> UInt32 {
+    if c < 128 {
+        if unicode && (65...90).contains(c) { return c + 32 }
+        if !unicode && (97...122).contains(c) { return c - 32 }
+        return c
+    }
     let table = unicode ? rxCaseEquivalents : rxLegacyEquivalents
     return table.fold[c] ?? c
 }
@@ -80,6 +100,11 @@ indirect enum RXSet {
         case .range(let lo,let hi):
             if c >= lo && c <= hi { return true }
             guard f.ignoreCase else { return false }
+            if c < 128 && hi < 128 {
+                guard (65...90).contains(c) || (97...122).contains(c) else { return false }
+                let otherCase = c ^ 32
+                return lo <= otherCase && otherCase <= hi
+            }
             let folded = rxFold(c,unicode:f.unicode)
             if lo == hi { return folded == rxFold(lo,unicode:f.unicode) }
             if folded >= lo && folded <= hi { return true }
@@ -148,7 +173,7 @@ struct RXParser {
     private let total: Int
     init(_ text: Units, _ flags: RXFlags) {
         self.flags = flags
-        let chars = RXInput(text,unicode:flags.unicode).points
+        let chars = RXInput(text,unicode:flags.unicode).patternPoints
         pattern = chars
         var n = 0, j = 0, classDepth = 0, named = false
         let nestedClasses = flags.units.contains(118)

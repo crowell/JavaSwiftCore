@@ -5,16 +5,18 @@
 struct ScalarFunction {
     private enum Op {
         case argument(Int), binding(Units), member(Units), call(Int), literal(Value), binary(NumericOperation), not
-        case readLocal(Int), storeLocal(Int), initializeLiteral(Int, Value), discard, stringIndex
+        case readLocal(Int), storeLocal(Int), initializeLiteral(Int, Value), discard, stringIndex, complement
         case skip, jump(Int), whenFalse(Int), shortCircuit(String,Int), finish, fallback
     }
     private let ops: [Op]
     private let localCount: Int
     private let cachePrimitives: Bool
     private let hasCalls: Bool
+    let numeric: NumericFunction?
 
     init?(_ code: [Instruction], parameters: Parameters, layout: SimpleActivation) {
         guard code.count <= 256 else { return nil }
+        numeric = NumericFunction(code, parameters:parameters, layout:layout)
         let names = parameters.names.map { Units($0.utf16) }
         var localSlots: [Units:Int] = [:]
         func variable(_ name: Units) -> Int? {
@@ -48,6 +50,7 @@ struct ScalarFunction {
             case .call(let count,false) where (0...8).contains(count): return .call(count)
             case .arithmetic(let operation): return .binary(operation)
             case .unary("!"): return .not
+            case .unary("~"): return .complement
             case .jump(let dest) where dest > i: return .jump(dest)
             case .jumpIfFalse(let dest) where dest > i: return .whenFalse(dest)
             case .shortCircuit(let name,let dest) where dest > i: return .shortCircuit(name,dest)
@@ -72,7 +75,7 @@ struct ScalarFunction {
             default: reachable.insert(i+1)
             }
         }
-        guard canReturn || reachable.contains(translated.count) else { return nil }
+        guard canReturn || reachable.contains(translated.count) || numeric != nil else { return nil }
         hasCalls = translated.contains { if case .call = $0 { true } else { false } }
         ops = translated
         localCount = localSlots.count
@@ -91,6 +94,11 @@ struct ScalarFunction {
 
     func call(_ arguments: [Value], in realm: JavaScriptRealm, closure: Closure, depth: Int, remaining: inout Int,
               reads callerReads: ScalarReads? = nil) -> Value? {
+        if let plan = numeric?.executable(in:realm, closure:closure, depth:depth, budget:remaining, reads:callerReads),
+           plan.cost <= remaining, let value = plan.call(arguments, registers:&realm.numericRegisters) {
+            remaining -= plan.cost
+            return value
+        }
         let key = cachePrimitives || (hasCalls && callerReads == nil) ? ScalarArguments(arguments) : nil
         if cachePrimitives, let key, let (value, cost) = realm.scalarResults.result(closure.function.executable, input:key) {
             guard cost <= remaining else { return nil }
@@ -196,6 +204,9 @@ struct ScalarFunction {
             case .not:
                 guard let v = stack.popLast() else { return nil }
                 stack.append(.bool(!v.booleanValue(in:realm)))
+            case .complement:
+                guard case .number(let n) = stack.popLast() else { return nil }
+                stack.append(.number(Double(~Int32(bitPattern:uint32(n)))))
             case .whenFalse(let dest):
                 guard let v = stack.popLast() else { return nil }
                 if !v.booleanValue(in:realm) { pc = dest }

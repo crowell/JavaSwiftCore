@@ -4,6 +4,8 @@ struct WasmHandler {
 }
 struct WasmOp {
     let opcode: Int
+    var numericArity: UInt8 = 0
+    var memoryAccess: (width: Int, signed: Bool, returnsI32: Bool)?
     var refType: WasmType?
     var functionType = 0
     var a = 0, b = 0, memory = 0, bits: UInt64 = 0, high: UInt64 = 0
@@ -159,6 +161,7 @@ func decodeWasmCode(_ reader: inout WasmReader, module: WasmModuleData, signatur
         }
         var op = WasmOp(opcode:opcode)
         if let numeric = wasmNumericType(opcode) {
+            op.numericArity = UInt8(numeric.arity)
             for _ in 0..<numeric.arity { _ = try pop(numeric.input) }
             stack.append(numeric.output)
         } else if opcode >= 0xfe0000, let atomic = WasmAtomic(opcode-0xfe0000) {
@@ -191,6 +194,7 @@ func decodeWasmCode(_ reader: inout WasmReader, module: WasmModuleData, signatur
             try popTypes(Array(repeating:.i64,count:opcode <= 0xfc14 ? 4 : 2))
             stack += [.i64,.i64]
         } else if let memory = wasmMemoryType(opcode) {
+            op.memoryAccess = (memory.width, memory.signed, memory.type == .i32)
             try memoryArgument(&op,width:memory.width)
             if opcode >= 0x36 { _ = try pop(memory.type) }
             _ = try pop(.i32)

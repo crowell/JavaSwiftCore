@@ -17,18 +17,18 @@ struct Input {
 
 enum ShellFileError: Error { case limit, encoding, specifier, open }
 
-func readData(_ url: URL) throws -> Data {
+func readData(_ url: URL, limit: Int = maximumShellScriptBytes) throws -> Data {
     let file: FileHandle
     do { file = try FileHandle(forReadingFrom:url) }
     catch { throw ShellFileError.open }
     defer { try? file.close() }
     var data = Data()
-    while data.count <= maximumShellScriptBytes {
-        let size = min(65_536, maximumShellScriptBytes + 1 - data.count)
+    while data.count <= limit {
+        let size = min(65_536, limit + 1 - data.count)
         guard let chunk = try file.read(upToCount: size), !chunk.isEmpty else { break }
         data.append(chunk)
     }
-    guard data.count <= maximumShellScriptBytes else { throw ShellFileError.limit }
+    guard data.count <= limit else { throw ShellFileError.limit }
     return data
 }
 
@@ -210,7 +210,10 @@ func run(_ realm: JavaScriptRealm) throws {
     realm.installTestShell(arguments: Array(IteratorSequence(args)), compact:compact, canBlock:canBlock, watchdogMilliseconds:watchdogMilliseconds, bigIntMath:bigIntMath, dollarVM:dollarVM, temporal:temporal, resources:resources, shadowRealm:shadowRealm, promiseIsPromise:promiseIsPromise, currencyChoices:currencyChoices, deferredImports:deferredImports, iteratorMethods:iteratorMethods, asyncStackTrace:asyncStackTrace, onQuit:{ exit(0) }, readBytes: { path, origin in
         guard !path.isEmpty, !path.utf8.contains(0) else { throw ShellFileError.specifier }
         let parent = origin.flatMap(URL.init(string:))?.deletingLastPathComponent()
-        return try Array(readData(URL(fileURLWithPath:path,relativeTo:parent).standardizedFileURL))
+        // readFile also serves data files. Bound those reads separately from
+        // top-level script evaluation and use the shell's string budget.
+        return try Array(readData(URL(fileURLWithPath:path,relativeTo:parent).standardizedFileURL,
+                                  limit: 32 * 1_048_576))
     }, readScript: { path, origin in
         guard !path.isEmpty, !path.utf8.contains(0) else { throw ShellFileError.specifier }
         let parent = origin.flatMap(URL.init(string:))?.deletingLastPathComponent()

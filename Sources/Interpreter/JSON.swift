@@ -159,13 +159,18 @@ private struct JSONReader {
 
 }
 
-private func quoteJSON(_ s: Units) -> Units {
-    let hex = Units("0123456789abcdef".utf16)
-    var out: Units = [34], i = 0
+private let jsonEscapeHex = Array("0123456789abcdef".utf16)
+
+private func appendJSONQuoted(_ s: Units, to out: inout [UInt16]) {
+    out.append(34)
+    var i = 0
     while i < s.count {
         let c = s[i]
         if (0xd800...0xdbff).contains(c), i+1 < s.count, (0xdc00...0xdfff).contains(s[i+1]) {
-            out += s[i...i+1]; i += 2; continue
+            out.append(c)
+            out.append(s[i+1])
+            i += 2
+            continue
         }
         i += 1
         switch c {
@@ -175,12 +180,13 @@ private func quoteJSON(_ s: Units) -> Units {
         case 10: out += [92,110]
         case 12: out += [92,102]
         case 13: out += [92,114]
-        case 0...31,0xd800...0xdfff: out += [92,117,hex[Int(c >> 12)],hex[Int(c >> 8 & 15)],hex[Int(c >> 4 & 15)],hex[Int(c & 15)]]
+        case 0...31,0xd800...0xdfff:
+            out += [92,117,jsonEscapeHex[Int(c >> 12)],jsonEscapeHex[Int(c >> 8 & 15)],
+                    jsonEscapeHex[Int(c >> 4 & 15)],jsonEscapeHex[Int(c & 15)]]
         default: out.append(c)
         }
     }
     out.append(34)
-    return out
 }
 
 // Object keys and array lengths are captured on entry. Values are read as the
@@ -359,17 +365,19 @@ extension JavaScriptRealm {
 
         var frames: [JSONWriteFrame] = []
         var active: Set<Int> = []
-        var output: Units = [], indent: Units = []
+        var output: [UInt16] = []
+        var indent: Units = []
         var holder = jsonHolder(value), key: Units = []
         let limit = stringUnitLimit
         while true {
             let v = try transformed(holder, key)
             var child: JSONWriteFrame?
             let token: Units?
+            var quoted = false
             switch v {
             case .undefined, .symbol, .constructor: token = nil
             case .bigint: throw typeError("JSON.stringify cannot serialize BigInt.")
-            case .string(let s): token = quoteJSON(s)
+            case .string(let s): token = s; quoted = true
             case .number(let n) where !n.isFinite: token = Units("null".utf16)
             case .object(let id):
                 if isCallable(v) { token = nil }
@@ -389,20 +397,27 @@ extension JavaScriptRealm {
             default: token = try v.text()
             }
 
+            let emit: Bool
             if let i = frames.indices.last {
-                if token != nil || frames[i].array {
+                emit = token != nil || frames[i].array
+                if emit {
                     if frames[i].emitted { output.append(44) }
                     frames[i].emitted = true
-                    if !gap.isEmpty { output.append(10); output += indent }
+                    if !gap.isEmpty { output.append(10); output.append(contentsOf:indent) }
                     if !frames[i].array {
-                        output += quoteJSON(key)
+                        appendJSONQuoted(key, to:&output)
                         output.append(58)
                         if !gap.isEmpty { output.append(32) }
                     }
-                    output += token ?? Units("null".utf16)
                 }
-            } else if let token { output += token }
-            else { return .undefined }
+            } else {
+                guard token != nil else { return .undefined }
+                emit = true
+            }
+            if emit {
+                if quoted, let token { appendJSONQuoted(token, to:&output) }
+                else { output.append(contentsOf:token ?? Units("null".utf16)) }
+            }
             if let child { frames.append(child); indent += gap }
             guard output.count <= limit else { throw Problem.limit("serialized JSON size") }
 
@@ -418,12 +433,12 @@ extension JavaScriptRealm {
                 active.remove(finished.object)
                 if !gap.isEmpty {
                     indent.removeLast(gap.count)
-                    if finished.emitted { output.append(10); output += indent }
+                    if finished.emitted { output.append(10); output.append(contentsOf:indent) }
                 }
                 output.append(finished.array ? 93 : 125)
                 guard output.count <= limit else { throw Problem.limit("serialized JSON size") }
             }
-            if frames.isEmpty { return .string(output) }
+            if frames.isEmpty { return .string(Units(output)) }
         }
     }
 }

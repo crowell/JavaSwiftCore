@@ -18,8 +18,8 @@ class JSCTestShell(unittest.TestCase):
                 raise FileNotFoundError(cls.shell)
             subprocess.run(["swift", "build", "--product", "swiftjs-jsc"], cwd=ROOT, check=True)
 
-    def run_shell(self, *args, input=None):
-        return subprocess.run([self.shell, *args], input=input, text=True, capture_output=True, timeout=10)
+    def run_shell(self, *args, input=None, timeout=10):
+        return subprocess.run([self.shell, *args], input=input, text=True, capture_output=True, timeout=timeout)
 
     def test_interactive_shell_formats_values_and_keeps_state(self):
         run = self.run_shell(input="""\
@@ -91,6 +91,29 @@ print("after quit")
             os.close(terminal)
             os.close(master)
 
+    def test_collection_during_a_promise_job_keeps_current_and_queued_values(self):
+        run = self.run_shell("--watchdog=0", "-e", """
+            let release;
+            const later = new Promise(resolve => { release = resolve; });
+            Promise.all([{label: "aggregate"}, later]).then(values => print(values[0].label));
+            Promise.resolve({ label: "current" }).then(value => {
+                const saved = { label: "queued" };
+                Promise.resolve().then(() => print(saved.label, value.label));
+                loadString("let i = 0; while (i++ < 140000) { const item = {index: i}; item.get = () => item; }");
+                print(value.label);
+                release();
+            });
+        """, timeout=30)
+        self.assertEqual((run.returncode, run.stdout, run.stderr), (0, "current\nqueued current\naggregate\n", ""))
+
+    def test_shell_data_reads_support_inputs_larger_than_the_script_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "large.js"
+            source.write_bytes(b" " * (9 * 1048576))
+            run = self.run_shell("-e", "print(readFile(arguments[0]).length)", "--", source)
+            self.assertEqual((run.returncode, run.stdout, run.stderr), (0, "9437184\n", ""))
+            self.assertEqual(self.run_shell(source).returncode, 2)
+
     def test_regex_split_terminal_match_and_species_observability(self):
         run = self.run_shell("-e", """
             const r = /$/; r.lastIndex = 8;
@@ -103,6 +126,20 @@ print("after quit")
             print(JSON.stringify("baac".split(new Trace("(a)"))),seen.join(","));
         """)
         self.assertEqual((run.returncode,run.stdout),(0,'["abc"] abc 8\n["b","a","","a","c"] 0,1,2,3\n'))
+
+    def test_regex_long_input_preserves_utf16_indices(self):
+        run = self.run_shell("-e", r"""
+            const text = "q".repeat(8192) + "\uD83D\uDE00\uD800!";
+            const legacy = /(?<=q)(.)(.)(?=\uD800)/dy;
+            const unicode = /(?<=q)(.)(?=\uD800)/duy;
+            legacy.lastIndex = unicode.lastIndex = 8192;
+            for (const pattern of [legacy, unicode]) {
+                const match = pattern.exec(text);
+                print(JSON.stringify(match.indices), pattern.lastIndex);
+            }
+        """)
+        self.assertEqual((run.returncode, run.stdout, run.stderr), (
+            0, "[[8192,8194],[8192,8193],[8193,8194]] 8194\n[[8192,8194],[8192,8194]] 8194\n", ""))
 
     def test_shell_random_seed_is_per_realm(self):
         run = self.run_shell("-e", """

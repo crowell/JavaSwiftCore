@@ -1,0 +1,1282 @@
+{
+  "date_utc": "2026-12-05T06:26:20.556172+00:00",
+  "chip": "Apple M5 Pro",
+  "macos": "27.2.1",
+  "architecture": "arm64",
+  "workspace_base": "09f44c60112270d19b6f8a5418b44a89362a59f9",
+  "swift_version": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "jetstream_revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+  "jsc_framework_version": "22625.2.8.11.9",
+  "jsc_options": {
+    "useJIT": 0,
+    "useBaselineJIT": 0,
+    "useDFGJIT": 0,
+    "useFTLJIT": 0,
+    "useRegExpJIT": 0,
+    "useBBQJIT": 0,
+    "useOMGJIT": 0
+  },
+  "flags": [
+    "--useJIT=false",
+    "--watchdog=0"
+  ],
+  "shell_sha256": {
+    "before": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+    "after": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+    "jsc": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73"
+  },
+  "method": "Unmodified JetStream 2.2 cli.js with one selected workload per fresh process. Reduced runs use the official five-iteration override. Wall time includes startup. macOS wait4 supplies CPU and peak process RSS in bytes. The first baseline trial ran before the build. Subsequent trials varied engine order. Native timings, CPU profiling and compatibility checks ran separately.",
+  "sources_sha256": {
+    "Sources/Interpreter/Interpreter.swift": {
+      "before": "92f10342b272b97dc0173897d8fba6026e6a0a624d0a0e0213c172fb3a36fe67",
+      "after": "e8b4aedfffd0dc9e72a43e25f493915ff5296f84163ea5bc86d3c9e14b2cc0a4"
+    },
+    "Sources/Interpreter/NumericFunction.swift": {
+      "before": null,
+      "after": "f6c02717268ea6c7e619ae1608e5038169e4b5cddc7a62814b5cbfe57bf2ca45"
+    },
+    "Sources/Interpreter/PropertyStorage.swift": {
+      "before": "6671169dcff4e5a1a8c3ca5f0c15ff9e40b3e023889601e6dca923756f1babb2",
+      "after": "84395294bfbc367560c48e1b4ade10dbb89ca43853f4aa38dab03fee16f7a2b2"
+    },
+    "Sources/Interpreter/ScalarFunction.swift": {
+      "before": "bf2d2b1300cb3bd60a2171aff2e4a871c078ba3dd227cf768c9f6dd619cff6a8",
+      "after": "0cabe270afa1be1e6df68b7a0dde5a73a111f66e0982e41b8b57d208e5a1e0b6"
+    }
+  },
+  "workloads": [
+    {
+      "name": "crypto-md5-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 38.602443041,
+            "peak_rss_bytes": 33914880,
+            "cpu_seconds": 38.354302000000004,
+            "score": 0.65,
+            "workload_scores": {
+              "crypto-md5-SP": 0.65
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 11.769341208,
+            "peak_rss_bytes": 32735232,
+            "cpu_seconds": 11.753991999999998,
+            "score": 2.124,
+            "workload_scores": {
+              "crypto-md5-SP": 2.124
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.382149667,
+            "peak_rss_bytes": 15974400,
+            "cpu_seconds": 0.37710299999999997,
+            "score": 67.048,
+            "workload_scores": {
+              "crypto-md5-SP": 67.048
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 38.160472666,
+            "peak_rss_bytes": 32980992,
+            "cpu_seconds": 38.127103,
+            "score": 0.656,
+            "workload_scores": {
+              "crypto-md5-SP": 0.656
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 11.8847205,
+            "peak_rss_bytes": 32505856,
+            "cpu_seconds": 11.870661,
+            "score": 2.11,
+            "workload_scores": {
+              "crypto-md5-SP": 2.11
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.38573216699999996,
+            "peak_rss_bytes": 15876096,
+            "cpu_seconds": 0.382637,
+            "score": 66.38,
+            "workload_scores": {
+              "crypto-md5-SP": 66.38
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 39.885836417,
+            "peak_rss_bytes": 33865728,
+            "cpu_seconds": 39.606291,
+            "score": 0.63,
+            "workload_scores": {
+              "crypto-md5-SP": 0.63
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 11.692230875,
+            "peak_rss_bytes": 32505856,
+            "cpu_seconds": 11.658404,
+            "score": 2.142,
+            "workload_scores": {
+              "crypto-md5-SP": 2.142
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.37172216599999997,
+            "peak_rss_bytes": 15941632,
+            "cpu_seconds": 0.36894799999999994,
+            "score": 69.134,
+            "workload_scores": {
+              "crypto-md5-SP": 69.134
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 38.602443041,
+          "cpu_seconds": 38.354302000000004,
+          "peak_rss_bytes": 33865728,
+          "score": 0.65
+        },
+        "after": {
+          "wall_seconds": 11.769341208,
+          "cpu_seconds": 11.753991999999998,
+          "peak_rss_bytes": 32505856,
+          "score": 2.124
+        },
+        "jsc": {
+          "wall_seconds": 0.382149667,
+          "cpu_seconds": 0.37710299999999997,
+          "peak_rss_bytes": 15941632,
+          "score": 67.048
+        }
+      },
+      "speedup": 3.2799153630417885
+    },
+    {
+      "name": "crypto-sha1-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 37.412983166,
+            "peak_rss_bytes": 29933568,
+            "cpu_seconds": 37.102779,
+            "score": 0.67,
+            "workload_scores": {
+              "crypto-sha1-SP": 0.67
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 16.480242625,
+            "peak_rss_bytes": 29163520,
+            "cpu_seconds": 16.453422,
+            "score": 1.518,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.518
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.421533166,
+            "peak_rss_bytes": 15564800,
+            "cpu_seconds": 0.417122,
+            "score": 61.226,
+            "workload_scores": {
+              "crypto-sha1-SP": 61.226
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 36.551671584000005,
+            "peak_rss_bytes": 29687808,
+            "cpu_seconds": 36.469796,
+            "score": 0.685,
+            "workload_scores": {
+              "crypto-sha1-SP": 0.685
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 16.467551584,
+            "peak_rss_bytes": 28917760,
+            "cpu_seconds": 16.450796,
+            "score": 1.521,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.521
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.40588458299999997,
+            "peak_rss_bytes": 15532032,
+            "cpu_seconds": 0.403375,
+            "score": 62.789,
+            "workload_scores": {
+              "crypto-sha1-SP": 62.789
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 34.760216833,
+            "peak_rss_bytes": 28966912,
+            "cpu_seconds": 34.719247,
+            "score": 0.719,
+            "workload_scores": {
+              "crypto-sha1-SP": 0.719
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.914783042,
+            "peak_rss_bytes": 29343744,
+            "cpu_seconds": 15.872114999999999,
+            "score": 1.578,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.578
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.410555041,
+            "peak_rss_bytes": 15466496,
+            "cpu_seconds": 0.407463,
+            "score": 61.896,
+            "workload_scores": {
+              "crypto-sha1-SP": 61.896
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 36.551671584000005,
+          "cpu_seconds": 36.469796,
+          "peak_rss_bytes": 29687808,
+          "score": 0.685
+        },
+        "after": {
+          "wall_seconds": 16.467551584,
+          "cpu_seconds": 16.450796,
+          "peak_rss_bytes": 29163520,
+          "score": 1.521
+        },
+        "jsc": {
+          "wall_seconds": 0.410555041,
+          "cpu_seconds": 0.407463,
+          "peak_rss_bytes": 15532032,
+          "score": 61.896
+        }
+      },
+      "speedup": 2.219617858644748
+    },
+    {
+      "name": "base64-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.633128749999997,
+            "peak_rss_bytes": 297959424,
+            "cpu_seconds": 13.613847,
+            "score": 1.84,
+            "workload_scores": {
+              "base64-SP": 1.84
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.353740417000001,
+            "peak_rss_bytes": 300154880,
+            "cpu_seconds": 13.334401999999999,
+            "score": 1.879,
+            "workload_scores": {
+              "base64-SP": 1.879
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.19097508300000002,
+            "peak_rss_bytes": 42450944,
+            "cpu_seconds": 0.190601,
+            "score": 140.265,
+            "workload_scores": {
+              "base64-SP": 140.265
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.689824792,
+            "peak_rss_bytes": 297877504,
+            "cpu_seconds": 13.674840999999999,
+            "score": 1.836,
+            "workload_scores": {
+              "base64-SP": 1.836
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.12987725,
+            "peak_rss_bytes": 298008576,
+            "cpu_seconds": 13.118706999999999,
+            "score": 1.913,
+            "workload_scores": {
+              "base64-SP": 1.913
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.196532917,
+            "peak_rss_bytes": 42549248,
+            "cpu_seconds": 0.195231,
+            "score": 133.994,
+            "workload_scores": {
+              "base64-SP": 133.994
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.580847375,
+            "peak_rss_bytes": 298172416,
+            "cpu_seconds": 13.531333,
+            "score": 1.847,
+            "workload_scores": {
+              "base64-SP": 1.847
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.025870000000001,
+            "peak_rss_bytes": 300564480,
+            "cpu_seconds": 12.985664,
+            "score": 1.919,
+            "workload_scores": {
+              "base64-SP": 1.919
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.185771125,
+            "peak_rss_bytes": 42434560,
+            "cpu_seconds": 0.185106,
+            "score": 144.244,
+            "workload_scores": {
+              "base64-SP": 144.244
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 13.633128749999997,
+          "cpu_seconds": 13.613847,
+          "peak_rss_bytes": 297959424,
+          "score": 1.84
+        },
+        "after": {
+          "wall_seconds": 13.12987725,
+          "cpu_seconds": 13.118706999999999,
+          "peak_rss_bytes": 300154880,
+          "score": 1.913
+        },
+        "jsc": {
+          "wall_seconds": 0.19097508300000002,
+          "cpu_seconds": 0.190601,
+          "peak_rss_bytes": 42450944,
+          "score": 140.265
+        }
+      },
+      "speedup": 1.0383287284730707
+    },
+    {
+      "name": "quicksort-wasm",
+      "iterations": 120,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.485895959000004,
+            "peak_rss_bytes": 20545536,
+            "cpu_seconds": 5.470636000000001,
+            "score": 47.887,
+            "workload_scores": {
+              "quicksort-wasm": 47.887
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.610181791,
+            "peak_rss_bytes": 20463616,
+            "cpu_seconds": 5.6023179999999995,
+            "score": 47.351,
+            "workload_scores": {
+              "quicksort-wasm": 47.351
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.171525167,
+            "peak_rss_bytes": 7438336,
+            "cpu_seconds": 0.168721,
+            "score": 394.055,
+            "workload_scores": {
+              "quicksort-wasm": 394.055
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.561662750000001,
+            "peak_rss_bytes": 20856832,
+            "cpu_seconds": 5.550874,
+            "score": 47.569,
+            "workload_scores": {
+              "quicksort-wasm": 47.569
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.599609290999999,
+            "peak_rss_bytes": 20512768,
+            "cpu_seconds": 5.58512,
+            "score": 47.398,
+            "workload_scores": {
+              "quicksort-wasm": 47.398
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.174416083,
+            "peak_rss_bytes": 7421952,
+            "cpu_seconds": 0.17066299999999998,
+            "score": 390.434,
+            "workload_scores": {
+              "quicksort-wasm": 390.434
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.39419925,
+            "peak_rss_bytes": 20103168,
+            "cpu_seconds": 5.388002,
+            "score": 68.295,
+            "workload_scores": {
+              "quicksort-wasm": 68.295
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "764da90e72789695f9d70647607143c2833c8d20dc0f9e1fbc8e8ea0c3e0f2fc",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.478450958,
+            "peak_rss_bytes": 20545536,
+            "cpu_seconds": 5.473343,
+            "score": 67.76,
+            "workload_scores": {
+              "quicksort-wasm": 67.76
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.164591875,
+            "peak_rss_bytes": 7487488,
+            "cpu_seconds": 0.161652,
+            "score": 402.911,
+            "workload_scores": {
+              "quicksort-wasm": 402.911
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 5.485895959000004,
+          "cpu_seconds": 5.470636000000001,
+          "peak_rss_bytes": 20545536,
+          "score": 47.887
+        },
+        "after": {
+          "wall_seconds": 5.599609290999999,
+          "cpu_seconds": 5.58512,
+          "peak_rss_bytes": 20512768,
+          "score": 47.398
+        },
+        "jsc": {
+          "wall_seconds": 0.171525167,
+          "cpu_seconds": 0.168721,
+          "peak_rss_bytes": 7438336,
+          "score": 394.055
+        }
+      },
+      "speedup": 0.9796926310228892
+    }
+  ],
+  "profiling": {
+    "method": "macOS sample, 3 seconds at 1 ms intervals, starting 1.5 seconds after launch, default iteration counts; inclusive interpreter-thread samples.",
+    "workloads": {
+      "base64-SP": {
+        "before": {
+          "thread_samples": 2296,
+          "inclusive_samples": {
+            "JavaScriptRealm.invokeGuestFunction(": 0,
+            "JavaScriptRealm.resolvedIdentifier(": 305,
+            "JavaScriptRealm.resume(": 0,
+            "ScopeStorage.allocate(": 0,
+            "NumericFunction.call(": 0,
+            "ScalarFunction.call(": 0,
+            "ScalarFunction.evaluate(": 0,
+            "JavaScriptRealm.scalarBinding(": 0
+          }
+        },
+        "after": {
+          "thread_samples": 2292,
+          "inclusive_samples": {
+            "JavaScriptRealm.invokeGuestFunction(": 1,
+            "JavaScriptRealm.resolvedIdentifier(": 157,
+            "JavaScriptRealm.resume(": 0,
+            "ScopeStorage.allocate(": 0,
+            "NumericFunction.call(": 0,
+            "ScalarFunction.call(": 1,
+            "ScalarFunction.evaluate(": 1,
+            "JavaScriptRealm.scalarBinding(": 0
+          }
+        }
+      },
+      "crypto-md5-SP": {
+        "before": {
+          "thread_samples": 2308,
+          "inclusive_samples": {
+            "JavaScriptRealm.invokeGuestFunction(": 560,
+            "JavaScriptRealm.resolvedIdentifier(": 333,
+            "JavaScriptRealm.resume(": 203,
+            "ScopeStorage.allocate(": 139,
+            "NumericFunction.call(": 0,
+            "ScalarFunction.call(": 192,
+            "ScalarFunction.evaluate(": 175,
+            "JavaScriptRealm.scalarBinding(": 76
+          }
+        },
+        "after": {
+          "thread_samples": 2104,
+          "inclusive_samples": {
+            "JavaScriptRealm.invokeGuestFunction(": 760,
+            "JavaScriptRealm.resolvedIdentifier(": 199,
+            "JavaScriptRealm.resume(": 1,
+            "ScopeStorage.allocate(": 1,
+            "NumericFunction.call(": 44,
+            "ScalarFunction.call(": 747,
+            "ScalarFunction.evaluate(": 740,
+            "JavaScriptRealm.scalarBinding(": 206
+          }
+        }
+      },
+      "crypto-sha1-SP": {
+        "before": {
+          "thread_samples": 2208,
+          "inclusive_samples": {
+            "JavaScriptRealm.invokeGuestFunction(": 450,
+            "JavaScriptRealm.resolvedIdentifier(": 376,
+            "JavaScriptRealm.resume(": 146,
+            "ScopeStorage.allocate(": 94,
+            "NumericFunction.call(": 0,
+            "ScalarFunction.call(": 156,
+            "ScalarFunction.evaluate(": 115,
+            "JavaScriptRealm.scalarBinding(": 0
+          }
+        },
+        "after": {
+          "thread_samples": 2284,
+          "inclusive_samples": {
+            "JavaScriptRealm.invokeGuestFunction(": 260,
+            "JavaScriptRealm.resolvedIdentifier(": 370,
+            "JavaScriptRealm.resume(": 33,
+            "ScopeStorage.allocate(": 27,
+            "NumericFunction.call(": 40,
+            "ScalarFunction.call(": 163,
+            "ScalarFunction.evaluate(": 86,
+            "JavaScriptRealm.scalarBinding(": 0
+          }
+        }
+      }
+    }
+  },
+  "native_comparison": {
+    "message_blocks": 5000000,
+    "verified_sha1_digest": "622e36896cf2e0992bbae48e9d5f48f33fa156cb",
+    "trials": [
+      {
+        "cpp": {
+          "wall_seconds": 0.846099958,
+          "cpu_seconds": 0.6665519999999999,
+          "peak_rss_bytes": 1900544
+        },
+        "swift": {
+          "wall_seconds": 0.810821417,
+          "cpu_seconds": 0.634961,
+          "peak_rss_bytes": 2195456
+        }
+      },
+      {
+        "swift": {
+          "wall_seconds": 0.631648125,
+          "cpu_seconds": 0.629739,
+          "peak_rss_bytes": 2195456
+        },
+        "cpp": {
+          "wall_seconds": 0.652883916,
+          "cpu_seconds": 0.650854,
+          "peak_rss_bytes": 1900544
+        }
+      },
+      {
+        "cpp": {
+          "wall_seconds": 0.669961,
+          "cpu_seconds": 0.668279,
+          "peak_rss_bytes": 1900544
+        },
+        "swift": {
+          "wall_seconds": 0.624645625,
+          "cpu_seconds": 0.6228039999999999,
+          "peak_rss_bytes": 2195456
+        }
+      },
+      {
+        "swift": {
+          "wall_seconds": 0.632750083,
+          "cpu_seconds": 0.630806,
+          "peak_rss_bytes": 2195456
+        },
+        "cpp": {
+          "wall_seconds": 0.658305917,
+          "cpu_seconds": 0.656034,
+          "peak_rss_bytes": 1900544
+        }
+      },
+      {
+        "cpp": {
+          "wall_seconds": 0.672774166,
+          "cpu_seconds": 0.669489,
+          "peak_rss_bytes": 1900544
+        },
+        "swift": {
+          "wall_seconds": 0.628256625,
+          "cpu_seconds": 0.626448,
+          "peak_rss_bytes": 2195456
+        }
+      },
+      {
+        "swift": {
+          "wall_seconds": 0.627499416,
+          "cpu_seconds": 0.625522,
+          "peak_rss_bytes": 2195456
+        },
+        "cpp": {
+          "wall_seconds": 0.656248041,
+          "cpu_seconds": 0.6544449999999999,
+          "peak_rss_bytes": 1900544
+        }
+      },
+      {
+        "cpp": {
+          "wall_seconds": 0.654604833,
+          "cpu_seconds": 0.6529699999999999,
+          "peak_rss_bytes": 1900544
+        },
+        "swift": {
+          "wall_seconds": 0.637656,
+          "cpu_seconds": 0.6344019999999999,
+          "peak_rss_bytes": 2195456
+        }
+      }
+    ],
+    "sources": {
+      "swift": "// Hash a 20-byte digest repeatedly, one SHA-1 message block per iteration.\nlet rounds = Int(CommandLine.arguments[1])!\nfunc rotate(_ x: UInt32, _ n: Int) -> UInt32 {\n    (x << n) | (x >> (32 - n))\n}\nfunc chain(_ count: Int) -> [UInt32] {\n    var w = [UInt32](repeating: 0, count: 80)\n    w[5] = 0x80000000\n    w[15] = 160\n    for _ in 0..<count {\n        for i in 16..<80 { w[i] = rotate(w[i-3] ^ w[i-8] ^ w[i-14] ^ w[i-16], 1) }\n        var a: UInt32 = 0x67452301, b: UInt32 = 0xefcdab89, c: UInt32 = 0x98badcfe\n        var d: UInt32 = 0x10325476, e: UInt32 = 0xc3d2e1f0\n        for i in 0..<80 {\n            let f: UInt32, k: UInt32\n            if i < 20 { f = (b & c) | ((~b) & d); k = 0x5a827999 }\n            else if i < 40 { f = b ^ c ^ d; k = 0x6ed9eba1 }\n            else if i < 60 { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc }\n            else { f = b ^ c ^ d; k = 0xca62c1d6 }\n            let t = rotate(a,5) &+ f &+ e &+ w[i] &+ k\n            e = d; d = c; c = rotate(b,30); b = a; a = t\n        }\n        w[0] = a &+ 0x67452301; w[1] = b &+ 0xefcdab89; w[2] = c &+ 0x98badcfe\n        w[3] = d &+ 0x10325476; w[4] = e &+ 0xc3d2e1f0\n    }\n    return Array(w.prefix(5))\n}\nprint(chain(rounds).map { String($0) }.joined(separator:\" \"))\n",
+      "cpp": "#include <array>\n#include <bit>\n#include <cstdint>\n#include <cstdio>\n#include <cstdlib>\nusing word = std::uint32_t;\nint main(int argc, char** argv) {\n    if (argc != 2) return 1;\n    const int rounds = std::atoi(argv[1]);\n    std::array<word,80> w{};\n    w[5] = 0x80000000; w[15] = 160;\n    for (int iteration = 0; iteration < rounds; ++iteration) {\n        for (int i = 16; i < 80; ++i) w[i] = std::rotl(w[i-3] ^ w[i-8] ^ w[i-14] ^ w[i-16],1);\n        word a = 0x67452301, b = 0xefcdab89, c = 0x98badcfe, d = 0x10325476, e = 0xc3d2e1f0;\n        for (int i = 0; i < 80; ++i) {\n            word f,k;\n            if (i < 20) { f = (b & c) | ((~b) & d); k = 0x5a827999; }\n            else if (i < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; }\n            else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }\n            else { f = b ^ c ^ d; k = 0xca62c1d6; }\n            word t = std::rotl(a,5) + f + e + w[i] + k;\n            e = d; d = c; c = std::rotl(b,30); b = a; a = t;\n        }\n        w[0] = a + 0x67452301; w[1] = b + 0xefcdab89; w[2] = c + 0x98badcfe;\n        w[3] = d + 0x10325476; w[4] = e + 0xc3d2e1f0;\n    }\n    std::printf(\"%u %u %u %u %u\\n\",w[0],w[1],w[2],w[3],w[4]);\n}\n"
+    },
+    "executable_sha256": {
+      "swift": "29d882177125ed9e6511cc04ba3666b2adb880ac9626d3e7e3d7fe152f5d64af",
+      "cpp": "2409b8986daff06be1aeba40c8c368a573b18810ce76a88ca7f5a59f79009be2"
+    },
+    "flags": {
+      "swift": [
+        "-O",
+        "-strict-memory-safety",
+        "-warnings-as-errors"
+      ],
+      "cpp": [
+        "-std=c++20",
+        "-O3"
+      ]
+    },
+    "method": "Fresh processes, alternating order; wall time includes startup and printing the final digest. Both implementations compute 80 SHA-1 rounds on the same chained 20-byte messages. Python hashlib independently verifies the full digest.",
+    "medians": {
+      "cpp": {
+        "wall_seconds": 0.658305917,
+        "cpu_seconds": 0.656034,
+        "peak_rss_bytes": 1900544
+      },
+      "swift": {
+        "wall_seconds": 0.631648125,
+        "cpu_seconds": 0.629739,
+        "peak_rss_bytes": 2195456
+      }
+    },
+    "clang_version": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.2.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin"
+  },
+  "default_md5": {
+    "after": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 274.09444020899997,
+      "peak_rss_bytes": 378732544,
+      "cpu_seconds": 273.526901,
+      "score": 2.158,
+      "workload_scores": {
+        "crypto-md5-SP": 2.158
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "after",
+      "sha256": "6c826255f32636f38816b7067f148ac76f37d4da94e8d0b6492c90f675d35482",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": null,
+      "timeout_seconds": 600
+    },
+    "jsc": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 8.314448375,
+      "peak_rss_bytes": 45252608,
+      "cpu_seconds": 8.326674,
+      "score": 71.212,
+      "workload_scores": {
+        "crypto-md5-SP": 71.212
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "jsc",
+      "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": null,
+      "timeout_seconds": 600
+    }
+  },
+  "numeric_path_only_diagnostic": {
+    "crypto-md5-SP": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 12.873064375,
+      "peak_rss_bytes": 32440320,
+      "cpu_seconds": 12.643259,
+      "score": 1.983,
+      "workload_scores": {
+        "crypto-md5-SP": 1.983
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "leaf",
+      "sha256": "878004b8cf9209c0d24eabb0a09caed43681d6d0baa2fc4868a774aae942dd74",
+      "repetition": 0,
+      "workload": "crypto-md5-SP",
+      "iteration_override": 5,
+      "timeout_seconds": 150
+    },
+    "crypto-sha1-SP": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 20.878286875,
+      "peak_rss_bytes": 29196288,
+      "cpu_seconds": 20.860045,
+      "score": 1.2,
+      "workload_scores": {
+        "crypto-sha1-SP": 1.2
+      },
+      "started_workloads": [
+        "crypto-sha1-SP"
+      ],
+      "diagnostic": null,
+      "engine": "leaf",
+      "sha256": "878004b8cf9209c0d24eabb0a09caed43681d6d0baa2fc4868a774aae942dd74",
+      "repetition": 0,
+      "workload": "crypto-sha1-SP",
+      "iteration_override": 5,
+      "timeout_seconds": 150
+    }
+  },
+  "test262": {
+    "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+    "scenarios": 102362,
+    "files": 53293,
+    "matching_verdicts": 102362,
+    "verdict_pairs": {
+      "both_pass": 86966,
+      "both_fail": 15396
+    },
+    "launcher_watchdog_ms": {
+      "jsc": 0,
+      "swift": 0
+    },
+    "results_sha256": {
+      "swift": "10b6eca68e885474ef49821c4ee9d73029a4cf2148088a7ac6b4fba2cf024445",
+      "jsc": "640af37df446f1cfd56fc611914ad230c99b1cf9ecd4cb4f495f9ca5197414f7"
+    },
+    "reference": "Cached and hash-verified JIT-disabled WebKit JSC verdicts on the same pinned suite.",
+    "jsc_shell_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+    "jsc_framework_sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+  },
+  "checks": {
+    "release_tests_passed": 84,
+    "runner_tests_passed": 80,
+    "live_jsc_corpus_matched": 312,
+    "changed_source_safety_findings": 0,
+    "unchanged_workspace_safety_findings": 149,
+    "live_jsc_differential": {
+      "jsc": {
+        "sha256": "4daef1fd99d59f5876ff89ac19b5be20b29b6ba4ca3a45473123c41ea433e9d2",
+        "count": 11091,
+        "differences": 0
+      },
+      "before": {
+        "sha256": "4daef1fd99d59f5876ff89ac19b5be20b29b6ba4ca3a45473123c41ea433e9d2",
+        "count": 11091,
+        "differences": 0
+      },
+      "after": {
+        "sha256": "4daef1fd99d59f5876ff89ac19b5be20b29b6ba4ca3a45473123c41ea433e9d2",
+        "count": 11091,
+        "differences": 0
+      }
+    }
+  }
+}

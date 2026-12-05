@@ -97,17 +97,12 @@ private final class AgentMemory: SharedByteStorage {
             return previous
         }
     }
-    private static func bits(_ bytes: BytePages,_ offset: Int,_ width: Int,_ little: Bool) -> UInt64 {
-        var result: UInt64 = 0
-        for i in 0..<width { result |= UInt64(bytes.read(at:offset+i)) << (8*(little ? i : width-i-1)) }
-        return result
-    }
     func read(at offset: Int, width: Int, little: Bool) -> UInt64 {
-        state.withLock { Self.bits($0.bytes,offset,width,little) }
+        state.withLock { $0.bytes.read(at:offset,width:width,little:little) }
     }
     func update(at offset: Int, width: Int, little: Bool, _ transform: (UInt64) -> UInt64?) throws -> UInt64 {
         try state.withLock { state in
-            let old = Self.bits(state.bytes,offset,width,little)
+            let old = state.bytes.read(at:offset,width:width,little:little)
             if let bits = transform(old) { try state.bytes.write(bits,at:offset,width:width,little:little,charge:Self.charge) }
             return old
         }
@@ -115,7 +110,7 @@ private final class AgentMemory: SharedByteStorage {
 
     func beginWait(at offset: Int, width: Int, expected: UInt64, timeout: Double) throws -> WaitRegistration {
         try state.withLock { state in
-            if Self.bits(state.bytes,offset,width,true) != expected { return .immediate("not-equal") }
+            if state.bytes.read(at:offset,width:width,little:true) != expected { return .immediate("not-equal") }
             if timeout == 0 { return .immediate("timed-out") }
             state.waiters.removeAll { $0.ticket.poll() != nil }
             guard state.waiters.count < 100_000 else { throw Problem.limit("atomic waiters") }

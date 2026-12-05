@@ -1,0 +1,3936 @@
+{
+  "date_utc": "2026-12-05T16:48:23.462207+00:00",
+  "chip": "Apple M5 Pro",
+  "macos": "27.2.1",
+  "architecture": "arm64",
+  "workspace_base": "09f44c60112270d19b6f8a5418b44a89362a59f9",
+  "swift_version": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "jetstream_revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+  "jsc_framework_version": "22625.2.8.11.9",
+  "jsc_options": {
+    "useJIT": 0,
+    "useBaselineJIT": 0,
+    "useDFGJIT": 0,
+    "useFTLJIT": 0,
+    "useRegExpJIT": 0,
+    "useBBQJIT": 0,
+    "useOMGJIT": 0
+  },
+  "flags": [
+    "--useJIT=false",
+    "--watchdog=0"
+  ],
+  "shell_sha256": {
+    "before": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+    "after": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+    "jsc": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73"
+  },
+  "method": "Unmodified JetStream 2.2 CLI on Apple Silicon. One workload per fresh process. Five iterations use the upstream override. Default MD5 used 120 iterations, one run per engine. Short workload results are medians of three interleaved trials per engine. Wall time is end-to-end elapsed time including startup. CPU time and peak RSS in bytes come from Darwin wait4. Profiling, building, and compatibility runs were separate from timed processes. Timed runs held a temporary system-sleep assertion. Only uninterrupted trials contribute to medians.",
+  "call_counts_per_md5_hash": {
+    "counts": {
+      "charCodeAt": 15824,
+      "charAt": 32,
+      "md5_ff": 3968,
+      "md5_gg": 3968,
+      "md5_hh": 3968,
+      "md5_ii": 3968,
+      "md5_cmn": 15872,
+      "safe_add": 64480,
+      "bit_rol": 15872
+    },
+    "method": "Counted selected functions by wrapping the original targets in system JIT-disabled JSC for one invocation of upstream SunSpider/crypto-md5.js run() with digest verification. Wrappers were used only in this diagnostic."
+  },
+  "sources_sha256": {
+    "Sources/Interpreter/Interpreter.swift": {
+      "before": "4fd03f8c5fb74f2dd26ad87132d071200d3e91487268363202aea882a5a65beb",
+      "after": "ff62d3903d2b49596c4b0c46add5564a02dab75b5d132237a648e21101e68df0"
+    },
+    "Sources/Interpreter/Intrinsics.swift": {
+      "before": "b6ac8538546e769bfaee56fab05c51c80b629d4c5c5fc8fd6378e1fa3497db10",
+      "after": "ed69a7b4db9e51ebde1839ec4da6cee34d87dca8764c30be004e1c2b84e10442"
+    }
+  },
+  "workloads": [
+    {
+      "name": "crypto-md5-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.543269083,
+            "peak_rss_bytes": 32571392,
+            "cpu_seconds": 6.535898,
+            "score": 3.843,
+            "workload_scores": {
+              "crypto-md5-SP": 3.843
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 6.548
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.231303291,
+            "peak_rss_bytes": 33308672,
+            "cpu_seconds": 6.2045509999999995,
+            "score": 4.043,
+            "workload_scores": {
+              "crypto-md5-SP": 4.043
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 6.236
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.368578709,
+            "peak_rss_bytes": 16252928,
+            "cpu_seconds": 0.366154,
+            "score": 69.31,
+            "workload_scores": {
+              "crypto-md5-SP": 69.31
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 0.37
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.566652667,
+            "peak_rss_bytes": 32899072,
+            "cpu_seconds": 6.557494999999999,
+            "score": 3.815,
+            "workload_scores": {
+              "crypto-md5-SP": 3.815
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 6.572
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.8882284579999995,
+            "peak_rss_bytes": 33144832,
+            "cpu_seconds": 5.880679,
+            "score": 4.261,
+            "workload_scores": {
+              "crypto-md5-SP": 4.261
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 5.894
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.36487066700000004,
+            "peak_rss_bytes": 16269312,
+            "cpu_seconds": 0.362235,
+            "score": 70.426,
+            "workload_scores": {
+              "crypto-md5-SP": 70.426
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 0.366
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.582024458,
+            "peak_rss_bytes": 32440320,
+            "cpu_seconds": 6.574198999999999,
+            "score": 3.812,
+            "workload_scores": {
+              "crypto-md5-SP": 3.812
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 6.587
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.948398375,
+            "peak_rss_bytes": 32833536,
+            "cpu_seconds": 5.9382340000000005,
+            "score": 4.222,
+            "workload_scores": {
+              "crypto-md5-SP": 4.222
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 5.954
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.372825959,
+            "peak_rss_bytes": 16252928,
+            "cpu_seconds": 0.36897800000000003,
+            "score": 68.986,
+            "workload_scores": {
+              "crypto-md5-SP": 68.986
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 0.374
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 6.566652667,
+          "cpu_seconds": 6.557494999999999,
+          "peak_rss_bytes": 32571392,
+          "score": 3.815
+        },
+        "after": {
+          "wall_seconds": 5.948398375,
+          "cpu_seconds": 5.9382340000000005,
+          "peak_rss_bytes": 33144832,
+          "score": 4.222
+        },
+        "jsc": {
+          "wall_seconds": 0.368578709,
+          "cpu_seconds": 0.366154,
+          "peak_rss_bytes": 16252928,
+          "score": 69.31
+        }
+      },
+      "speedup": 1.1039362620026267
+    },
+    {
+      "name": "crypto-sha1-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 14.928415209,
+            "peak_rss_bytes": 29212672,
+            "cpu_seconds": 14.916062,
+            "score": 1.68,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.68
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 14.933
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 14.338136583,
+            "peak_rss_bytes": 29786112,
+            "cpu_seconds": 14.311416,
+            "score": 1.74,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.74
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 14.343
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.410821083,
+            "peak_rss_bytes": 15826944,
+            "cpu_seconds": 0.408148,
+            "score": 62.378,
+            "workload_scores": {
+              "crypto-sha1-SP": 62.378
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 0.412
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 14.853607375000001,
+            "peak_rss_bytes": 29229056,
+            "cpu_seconds": 14.834374,
+            "score": 1.689,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.689
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 14.859
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 14.479953,
+            "peak_rss_bytes": 29687808,
+            "cpu_seconds": 14.447097,
+            "score": 1.727,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.727
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 14.485
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.406318375,
+            "peak_rss_bytes": 15876096,
+            "cpu_seconds": 0.403796,
+            "score": 62.789,
+            "workload_scores": {
+              "crypto-sha1-SP": 62.789
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 0.407
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.073351917,
+            "peak_rss_bytes": 29982720,
+            "cpu_seconds": 15.00847,
+            "score": 1.667,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.667
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 15.079
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 14.463906750000001,
+            "peak_rss_bytes": 29409280,
+            "cpu_seconds": 14.437244,
+            "score": 1.725,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.725
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 14.469
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.407577375,
+            "peak_rss_bytes": 15794176,
+            "cpu_seconds": 0.405026,
+            "score": 63.161,
+            "workload_scores": {
+              "crypto-sha1-SP": 63.161
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 0.408
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 14.928415209,
+          "cpu_seconds": 14.916062,
+          "peak_rss_bytes": 29229056,
+          "score": 1.68
+        },
+        "after": {
+          "wall_seconds": 14.463906750000001,
+          "cpu_seconds": 14.437244,
+          "peak_rss_bytes": 29687808,
+          "score": 1.727
+        },
+        "jsc": {
+          "wall_seconds": 0.407577375,
+          "cpu_seconds": 0.405026,
+          "peak_rss_bytes": 15826944,
+          "score": 62.789
+        }
+      },
+      "speedup": 1.0321150064798363
+    },
+    {
+      "name": "base64-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 12.994207167,
+            "peak_rss_bytes": 298663936,
+            "cpu_seconds": 12.971672,
+            "score": 1.93,
+            "workload_scores": {
+              "base64-SP": 1.93
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 12.999
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 10.523318709,
+            "peak_rss_bytes": 303333376,
+            "cpu_seconds": 10.513892,
+            "score": 2.392,
+            "workload_scores": {
+              "base64-SP": 2.392
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 10.529
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.19285404099999998,
+            "peak_rss_bytes": 42876928,
+            "cpu_seconds": 0.19267499999999999,
+            "score": 135.991,
+            "workload_scores": {
+              "base64-SP": 135.991
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 0.194
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.994505333,
+            "peak_rss_bytes": 298991616,
+            "cpu_seconds": 13.702194,
+            "score": 1.823,
+            "workload_scores": {
+              "base64-SP": 1.823
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 14.0
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 10.938245042,
+            "peak_rss_bytes": 303742976,
+            "cpu_seconds": 10.903382,
+            "score": 2.306,
+            "workload_scores": {
+              "base64-SP": 2.306
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 10.943
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.201636125,
+            "peak_rss_bytes": 42876928,
+            "cpu_seconds": 0.20128999999999997,
+            "score": 130.496,
+            "workload_scores": {
+              "base64-SP": 130.496
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 0.202
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 12.911802333999999,
+            "peak_rss_bytes": 297795584,
+            "cpu_seconds": 12.901302,
+            "score": 1.946,
+            "workload_scores": {
+              "base64-SP": 1.946
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 12.917
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 11.056452666,
+            "peak_rss_bytes": 303267840,
+            "cpu_seconds": 11.009089999999999,
+            "score": 2.272,
+            "workload_scores": {
+              "base64-SP": 2.272
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 11.062
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.18864062499999998,
+            "peak_rss_bytes": 42811392,
+            "cpu_seconds": 0.188334,
+            "score": 139.571,
+            "workload_scores": {
+              "base64-SP": 139.571
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 0.189
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 12.994207167,
+          "cpu_seconds": 12.971672,
+          "peak_rss_bytes": 298663936,
+          "score": 1.93
+        },
+        "after": {
+          "wall_seconds": 10.938245042,
+          "cpu_seconds": 10.903382,
+          "peak_rss_bytes": 303333376,
+          "score": 2.306
+        },
+        "jsc": {
+          "wall_seconds": 0.19285404099999998,
+          "cpu_seconds": 0.19267499999999999,
+          "peak_rss_bytes": 42876928,
+          "score": 135.991
+        }
+      },
+      "speedup": 1.1879608764573881
+    },
+    {
+      "name": "quicksort-wasm",
+      "iterations": null,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.433904334,
+            "peak_rss_bytes": 20676608,
+            "cpu_seconds": 5.4270760000000005,
+            "score": 48.121,
+            "workload_scores": {
+              "quicksort-wasm": 48.121
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.439
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.417853834,
+            "peak_rss_bytes": 20463616,
+            "cpu_seconds": 5.411924,
+            "score": 68.149,
+            "workload_scores": {
+              "quicksort-wasm": 68.149
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.423
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.16952675,
+            "peak_rss_bytes": 7782400,
+            "cpu_seconds": 0.166955,
+            "score": 395.285,
+            "workload_scores": {
+              "quicksort-wasm": 395.285
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 0.17
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.604873040999999,
+            "peak_rss_bytes": 20856832,
+            "cpu_seconds": 5.586174,
+            "score": 47.381,
+            "workload_scores": {
+              "quicksort-wasm": 47.381
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.61
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.553690584,
+            "peak_rss_bytes": 21053440,
+            "cpu_seconds": 5.530192,
+            "score": 47.608,
+            "workload_scores": {
+              "quicksort-wasm": 47.608
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.559
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.17633320800000002,
+            "peak_rss_bytes": 7766016,
+            "cpu_seconds": 0.17262499999999997,
+            "score": 389.249,
+            "workload_scores": {
+              "quicksort-wasm": 389.249
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 0.177
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.545603042,
+            "peak_rss_bytes": 20938752,
+            "cpu_seconds": 5.5222739999999995,
+            "score": 47.63,
+            "workload_scores": {
+              "quicksort-wasm": 47.63
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.551
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.524246834,
+            "peak_rss_bytes": 20774912,
+            "cpu_seconds": 5.509989999999999,
+            "score": 47.725,
+            "workload_scores": {
+              "quicksort-wasm": 47.725
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.529
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.17034970900000002,
+            "peak_rss_bytes": 7782400,
+            "cpu_seconds": 0.16763599999999998,
+            "score": 395.285,
+            "workload_scores": {
+              "quicksort-wasm": 395.285
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 0.171
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 5.545603042,
+          "cpu_seconds": 5.5222739999999995,
+          "peak_rss_bytes": 20856832,
+          "score": 47.63
+        },
+        "after": {
+          "wall_seconds": 5.524246834,
+          "cpu_seconds": 5.509989999999999,
+          "peak_rss_bytes": 20774912,
+          "score": 47.725
+        },
+        "jsc": {
+          "wall_seconds": 0.17034970900000002,
+          "cpu_seconds": 0.16763599999999998,
+          "peak_rss_bytes": 7782400,
+          "score": 395.285
+        }
+      },
+      "speedup": 1.00386590401221
+    }
+  ],
+  "profiling": {
+    "method": "macOS sample, three seconds at 1 ms intervals starting 1.5 seconds after launch of the full MD5 workload. Inclusive counts cover each named frame at most once per interpreter-thread stack. Call categories are disjoint and count the innermost bytecode step so an outer eval cannot absorb nested work. The detail records the deepest identified realm method. Inlined frames may be attributed to a caller.",
+    "md5": {
+      "original": {
+        "inclusive_beneath_innermost_call": {
+          "JavaScriptRealm.invokeInRealm": 208,
+          "JavaScriptRealm.invokeGuestFunction": 145,
+          "NumericFunction.call": 85,
+          "JavaScriptRealm.native": 71,
+          "JavaScriptRealm.popArguments": 52,
+          "JavaScriptRealm.stringMethod": 26
+        },
+        "detail": [
+          [
+            "numeric register evaluation",
+            "invokeGuestFunction Interpreter.swift:1467",
+            85
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1467",
+            42
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1354",
+            23
+          ],
+          [
+            "other call and operand dispatch",
+            "call unattributed",
+            23
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1257",
+            22
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1640",
+            18
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1230",
+            15
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1252",
+            14
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1268",
+            14
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:376",
+            13
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm unattributed",
+            13
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1633",
+            12
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:0",
+            11
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1694",
+            9
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1685",
+            9
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:367",
+            8
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction unattributed",
+            8
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1639",
+            8
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1226",
+            7
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:370",
+            6
+          ],
+          [
+            "collecting arguments",
+            "popArguments unattributed",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "pop Interpreter.swift:0",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1686",
+            6
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:1000",
+            5
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:366",
+            5
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:0",
+            4
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:996",
+            4
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:365",
+            4
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:371",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "push Interpreter.swift:917",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1208",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1358",
+            4
+          ],
+          [
+            "string builtin",
+            "textValue Intrinsics.swift:247",
+            3
+          ],
+          [
+            "string builtin",
+            "stringMethod unattributed",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "push Interpreter.swift:0",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1286",
+            3
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1484",
+            3
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:995",
+            2
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:377",
+            2
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:363",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1399",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1234",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1273",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1296",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1346",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1453",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1471",
+            2
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1641",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1662",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1663",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "step",
+            2
+          ],
+          [
+            "string builtin",
+            "objectID Interpreter.swift:406",
+            1
+          ],
+          [
+            "string builtin",
+            "primitive Intrinsics.swift:211",
+            1
+          ],
+          [
+            "string builtin",
+            "textValue unattributed",
+            1
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:987",
+            1
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:998",
+            1
+          ],
+          [
+            "other native invocation work",
+            "textValue unattributed",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:0",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1322",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "scalarBinding LocalDateFunction.swift:224",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1455",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1509",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1691",
+            1
+          ],
+          [
+            "collecting arguments",
+            "pop Interpreter.swift:0",
+            1
+          ],
+          [
+            "collecting arguments",
+            "pop Interpreter.swift:909",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:0",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1627",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1636",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "pop Interpreter.swift:910",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1661",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "canTailCall Interpreter.swift:1602",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1643",
+            1
+          ]
+        ],
+        "leaves": [
+          [
+            "numeric register evaluation",
+            "specialized NumericFunction.call",
+            53
+          ],
+          [
+            "other call and operand dispatch",
+            "_stringCompareInternal",
+            46
+          ],
+          [
+            "numeric register evaluation",
+            "uint32",
+            26
+          ],
+          [
+            "other call and operand dispatch",
+            "Hasher.combine",
+            13
+          ],
+          [
+            "other call and operand dispatch",
+            "_stringCompareFastUTF8",
+            12
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_beginAccess",
+            12
+          ],
+          [
+            "other guest invocation work",
+            "swift_retain",
+            11
+          ],
+          [
+            "collecting arguments",
+            "JavaScriptRealm.popArguments",
+            10
+          ],
+          [
+            "other native invocation work",
+            "_stringCompareInternal",
+            9
+          ],
+          [
+            "other guest invocation work",
+            "NumericOperation.evaluate",
+            8
+          ],
+          [
+            "other native invocation work",
+            "_platform_memcmp",
+            7
+          ],
+          [
+            "other call and operand dispatch",
+            "_findStringSwitchCase",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_release",
+            6
+          ],
+          [
+            "numeric register evaluation",
+            "NumericOperation.evaluate",
+            6
+          ],
+          [
+            "other guest invocation work",
+            "swift_release",
+            6
+          ],
+          [
+            "collecting arguments",
+            "tiny_malloc_from_free_list",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "_platform_memmove",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.call",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "_stringCompareWithSmolCheck",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "Hasher._finalize",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_free_no_lock",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.invokeInRealm",
+            5
+          ],
+          [
+            "other guest invocation work",
+            "swift_beginAccess",
+            5
+          ],
+          [
+            "collecting arguments",
+            "outlined copy of Value",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "free_tiny",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.pop",
+            5
+          ],
+          [
+            "string builtin",
+            "swift_retain",
+            4
+          ],
+          [
+            "other native invocation work",
+            "Hasher.combine",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "String.hash",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized Set.contains",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized Sequence<>.contains",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_free_list_add_ptr",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined copy of Value",
+            4
+          ],
+          [
+            "other guest invocation work",
+            "<deduplicated_symbol>",
+            4
+          ],
+          [
+            "collecting arguments",
+            "malloc_type_malloc",
+            4
+          ],
+          [
+            "collecting arguments",
+            "swift_beginAccess",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined consume of Value",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_bridgeObjectRelease",
+            4
+          ],
+          [
+            "other native invocation work",
+            "_StringGuts._slowRoundDownToNearestCharacter",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_malloc_from_free_list",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_malloc_should_clear",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "get_tiny_previous_free_msize",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_arrayDestroy",
+            3
+          ],
+          [
+            "other guest invocation work",
+            "swift_bridgeObjectRelease",
+            3
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_beginAccess",
+            3
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$swift_beginAccess",
+            3
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native",
+            3
+          ],
+          [
+            "collecting arguments",
+            "swift_endAccess",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "_free",
+            3
+          ],
+          [
+            "string builtin",
+            "DYLD-STUB$$swift_bridgeObjectRelease",
+            2
+          ],
+          [
+            "string builtin",
+            "swift_release",
+            2
+          ],
+          [
+            "string builtin",
+            "UTF16Tree.run",
+            2
+          ],
+          [
+            "string builtin",
+            "_platform_memcmp",
+            2
+          ],
+          [
+            "string builtin",
+            "outlined consume of Value",
+            2
+          ],
+          [
+            "string builtin",
+            "outlined copy of Value",
+            2
+          ],
+          [
+            "string builtin",
+            "_stringCompareInternal",
+            2
+          ],
+          [
+            "other native invocation work",
+            "String.hasSuffix",
+            2
+          ],
+          [
+            "other native invocation work",
+            "_stringCompareFastUTF8",
+            2
+          ],
+          [
+            "other native invocation work",
+            "DYLD-STUB$$Hasher.init",
+            2
+          ],
+          [
+            "other native invocation work",
+            "specialized __RawDictionaryStorage.find<A>",
+            2
+          ],
+          [
+            "other native invocation work",
+            "???",
+            2
+          ],
+          [
+            "other native invocation work",
+            "_stringCompareWithSmolCheck",
+            2
+          ],
+          [
+            "other native invocation work",
+            "String.hasPrefix",
+            2
+          ],
+          [
+            "other native invocation work",
+            "JavaScriptRealm.native",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized Hasher.init",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$_stringCompareWithSmolCheck",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "rack_get_thread_index",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_free_list_remove_ptr",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.push",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "ScalarReads.valid",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "ScalarFunction.evaluate",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "ScalarFunction.call",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "JavaScriptRealm.invokeGuestFunction",
+            2
+          ],
+          [
+            "collecting arguments",
+            "tiny_malloc_should_clear",
+            2
+          ],
+          [
+            "collecting arguments",
+            "swift_allocObject",
+            2
+          ],
+          [
+            "collecting arguments",
+            "<deduplicated_symbol>",
+            2
+          ],
+          [
+            "collecting arguments",
+            "swift_isUniquelyReferenced_nonNull_native",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "swift::RefCounts<swift::RefCountBitsT<",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "<deduplicated_symbol>",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_beginAccess",
+            2
+          ],
+          [
+            "string builtin",
+            "JavaScriptRealm.objectID",
+            1
+          ],
+          [
+            "string builtin",
+            "DYLD-STUB$$swift_release",
+            1
+          ],
+          [
+            "string builtin",
+            "DYLD-STUB$$String.hasSuffix",
+            1
+          ],
+          [
+            "string builtin",
+            "_StringGuts.isOnUnicodeScalarBoundary",
+            1
+          ],
+          [
+            "string builtin",
+            "_stringCompareFastUTF8",
+            1
+          ],
+          [
+            "string builtin",
+            "JavaScriptRealm.stringMethod",
+            1
+          ],
+          [
+            "string builtin",
+            "DYLD-STUB$$_stringCompareWithSmolCheck",
+            1
+          ],
+          [
+            "string builtin",
+            "String.hasSuffix",
+            1
+          ],
+          [
+            "other native invocation work",
+            "JavaScriptRealm.textValue",
+            1
+          ],
+          [
+            "other native invocation work",
+            "String.hash",
+            1
+          ],
+          [
+            "other native invocation work",
+            "Hasher._finalize",
+            1
+          ],
+          [
+            "other native invocation work",
+            "_StringGuts.isOnUnicodeScalarBoundary",
+            1
+          ],
+          [
+            "other native invocation work",
+            "DYLD-STUB$$String.hasSuffix",
+            1
+          ],
+          [
+            "other native invocation work",
+            "DYLD-STUB$$_stringCompareWithSmolCheck",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$Hasher._finalize",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "Hasher.init",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "set_tiny_meta_header_in_use",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "???",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift::swift_slowAllocTyped",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_allocObject",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_bridgeObjectRetain",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "???",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_bridgeObjectRetain",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "type metadata accessor for TimeZone",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "free_tiny",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "JavaScriptRealm.scalarBinding",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "malloc_size",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "tiny_malloc_should_clear",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "tiny_free_list_add_ptr",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "swift_allocObject",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "___chkstk_darwin",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_endAccess",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "tiny_malloc_from_free_list",
+            1
+          ],
+          [
+            "collecting arguments",
+            "set_tiny_meta_header_in_use",
+            1
+          ],
+          [
+            "collecting arguments",
+            "_platform_memset",
+            1
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$swift_allocObject",
+            1
+          ],
+          [
+            "collecting arguments",
+            "tiny_size",
+            1
+          ],
+          [
+            "collecting arguments",
+            "outlined consume of Value",
+            1
+          ],
+          [
+            "collecting arguments",
+            "__swift_instantiateConcreteTypeFromMangledNameV2",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift::TargetMetadata<swift::InProcess>::getTypeContextDescriptor",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "_swift_release_dealloc",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "_szone_free",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "_ContiguousArrayStorage.__deallocating_deinit",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized Array._customRemoveLast",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_release",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized JavaScriptRealm.canTailCall",
+            1
+          ]
+        ],
+        "sha256": "b16276521580bd9f0c7d4acb5151806024788d821563a9edec6188f77ac70e3c",
+        "inclusive": {
+          "interpreter_thread": 2080,
+          "JavaScriptRealm.invokeGuestFunction": 145,
+          "JavaScriptRealm.popValue": 136,
+          "NumericFunction.call": 85,
+          "JavaScriptRealm.popArguments": 52,
+          "JavaScriptRealm.store": 37,
+          "JavaScriptRealm.stringMethod": 26,
+          "HeapStorage.setPackedArrayElement": 18,
+          "HeapStorage.indexedValue": 18,
+          "HeapStorage.ordinaryDataLookup": 17,
+          "JavaScriptRealm.indexedRead": 13,
+          "JavaScriptRealm.readWriteReference": 9,
+          "HeapStorage.hasOrdinaryIndexedPrototypes": 3,
+          "JavaScriptRealm.setProperty": 2,
+          "JavaScriptRealm.defineOwn": 2
+        },
+        "innermost_bytecode": {
+          "call": 480,
+          "unattributed bytecode": 430,
+          "localValue": 276,
+          "outside bytecode step": 186,
+          "arithmetic": 177,
+          "memberValue": 142,
+          "identifierCallee": 99,
+          "assign": 92,
+          "readForUpdate": 30,
+          "regex": 29,
+          "indexedReadForUpdate": 27,
+          "update": 27,
+          "indexedValue": 22,
+          "readIdentifier": 18,
+          "complete": 15,
+          "bindingReference": 12,
+          "jumpIfFalse": 7,
+          "discard": 6,
+          "finishReturn": 3,
+          "jump": 2
+        },
+        "within_call_bytecode": {
+          "other call and operand dispatch": 212,
+          "numeric register evaluation": 85,
+          "other guest invocation work": 60,
+          "collecting arguments": 52,
+          "other native invocation work": 45,
+          "string builtin": 26
+        },
+        "description": "The 480 call samples in the previous indexed-assignment release profile."
+      },
+      "before": {
+        "inclusive_beneath_innermost_call": {
+          "JavaScriptRealm.invokeInRealm": 213,
+          "JavaScriptRealm.invokeGuestFunction": 169,
+          "JavaScriptRealm.native": 83,
+          "NumericFunction.call": 77,
+          "JavaScriptRealm.popArguments": 64,
+          "JavaScriptRealm.stringMethod": 50
+        },
+        "detail": [
+          [
+            "numeric register evaluation",
+            "invokeGuestFunction Interpreter.swift:1467",
+            77
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1467",
+            69
+          ],
+          [
+            "other call and operand dispatch",
+            "call unattributed",
+            28
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:1000",
+            25
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1354",
+            24
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1257",
+            24
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm unattributed",
+            20
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1639",
+            20
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1640",
+            17
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1268",
+            16
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:0",
+            15
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1252",
+            13
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:376",
+            9
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction unattributed",
+            9
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:0",
+            8
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1685",
+            7
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:370",
+            6
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:371",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1230",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1694",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "step",
+            6
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:996",
+            5
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:366",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1346",
+            5
+          ],
+          [
+            "collecting arguments",
+            "pop Interpreter.swift:0",
+            5
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1633",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1686",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1273",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1691",
+            4
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1484",
+            4
+          ],
+          [
+            "collecting arguments",
+            "pop Interpreter.swift:909",
+            4
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1641",
+            4
+          ],
+          [
+            "string builtin",
+            "primitive Intrinsics.swift:211",
+            3
+          ],
+          [
+            "string builtin",
+            "textValue unattributed",
+            3
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:998",
+            3
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:377",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1208",
+            3
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1636",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1662",
+            3
+          ],
+          [
+            "string builtin",
+            "objectID Interpreter.swift:406",
+            2
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:367",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:0",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1332",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "push Interpreter.swift:0",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1160",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1286",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1296",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1471",
+            2
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1632",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "pop Interpreter.swift:0",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "canTailCall Interpreter.swift:1602",
+            2
+          ],
+          [
+            "string builtin",
+            "stringMethod Intrinsics.swift:986",
+            1
+          ],
+          [
+            "other native invocation work",
+            "textValue unattributed",
+            1
+          ],
+          [
+            "other native invocation work",
+            "native Intrinsics.swift:365",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1226",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1262",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "invokeInRealm Interpreter.swift:1358",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:0",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1453",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1455",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1464",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1465",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1470",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1499",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1504",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments unattributed",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:0",
+            1
+          ],
+          [
+            "collecting arguments",
+            "pop Interpreter.swift:908",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "pop unattributed",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1663",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1643",
+            1
+          ]
+        ],
+        "leaves": [
+          [
+            "numeric register evaluation",
+            "specialized NumericFunction.call",
+            50
+          ],
+          [
+            "other call and operand dispatch",
+            "_stringCompareInternal",
+            35
+          ],
+          [
+            "numeric register evaluation",
+            "uint32",
+            17
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_beginAccess",
+            16
+          ],
+          [
+            "other call and operand dispatch",
+            "Hasher.combine",
+            15
+          ],
+          [
+            "other guest invocation work",
+            "swift_beginAccess",
+            15
+          ],
+          [
+            "collecting arguments",
+            "JavaScriptRealm.popArguments",
+            14
+          ],
+          [
+            "other guest invocation work",
+            "NumericOperation.evaluate",
+            12
+          ],
+          [
+            "string builtin",
+            "swift_release",
+            11
+          ],
+          [
+            "numeric register evaluation",
+            "NumericOperation.evaluate",
+            9
+          ],
+          [
+            "other guest invocation work",
+            "<deduplicated_symbol>",
+            9
+          ],
+          [
+            "other guest invocation work",
+            "swift_retain",
+            9
+          ],
+          [
+            "other call and operand dispatch",
+            "free_tiny",
+            8
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.invokeInRealm",
+            8
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_arrayDestroy",
+            7
+          ],
+          [
+            "other call and operand dispatch",
+            "_szone_free",
+            7
+          ],
+          [
+            "other call and operand dispatch",
+            "_findStringSwitchCase",
+            7
+          ],
+          [
+            "other guest invocation work",
+            "swift_release",
+            7
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_bridgeObjectRelease",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "<deduplicated_symbol>",
+            6
+          ],
+          [
+            "other guest invocation work",
+            "JavaScriptRealm.invokeGuestFunction",
+            6
+          ],
+          [
+            "collecting arguments",
+            "swift_beginAccess",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_free_no_lock",
+            6
+          ],
+          [
+            "string builtin",
+            "swift_retain",
+            5
+          ],
+          [
+            "string builtin",
+            "UTF16Tree.run",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "_swift_release_dealloc",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_release",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$_stringCompareWithSmolCheck",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "_stringCompareFastUTF8",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "_stringCompareWithSmolCheck",
+            5
+          ],
+          [
+            "other guest invocation work",
+            "ScalarReads.valid",
+            5
+          ],
+          [
+            "collecting arguments",
+            "tiny_malloc_from_free_list",
+            5
+          ],
+          [
+            "collecting arguments",
+            "<deduplicated_symbol>",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_beginAccess",
+            5
+          ],
+          [
+            "string builtin",
+            "_StringGuts.isOnUnicodeScalarBoundary",
+            4
+          ],
+          [
+            "other native invocation work",
+            "String.hasSuffix",
+            4
+          ],
+          [
+            "other native invocation work",
+            "Hasher.combine",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_free_list_add_ptr",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized Set.contains",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "Hasher._finalize",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined consume of Value",
+            4
+          ],
+          [
+            "string builtin",
+            "DYLD-STUB$$swift_retain",
+            3
+          ],
+          [
+            "string builtin",
+            "_platform_memcmp",
+            3
+          ],
+          [
+            "string builtin",
+            "String.hasSuffix",
+            3
+          ],
+          [
+            "other native invocation work",
+            "_platform_memcmp",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "swift::TargetMetadata<swift::InProcess>::getTypeContextDescriptor",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized Sequence<>.contains",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_endAccess",
+            3
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_bridgeObjectRelease",
+            3
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_bridgeObjectRetain",
+            3
+          ],
+          [
+            "other guest invocation work",
+            "ScalarFunction.call",
+            3
+          ],
+          [
+            "collecting arguments",
+            "set_tiny_meta_header_in_use",
+            3
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.call",
+            3
+          ],
+          [
+            "string builtin",
+            "outlined copy of UTF16Tree.Contents",
+            2
+          ],
+          [
+            "string builtin",
+            "DYLD-STUB$$swift_release",
+            2
+          ],
+          [
+            "string builtin",
+            "_StringGuts._slowRoundDownToNearestCharacter",
+            2
+          ],
+          [
+            "string builtin",
+            "JavaScriptRealm.objectID",
+            2
+          ],
+          [
+            "string builtin",
+            "DYLD-STUB$$_stringCompareWithSmolCheck",
+            2
+          ],
+          [
+            "string builtin",
+            "_stringCompareInternal",
+            2
+          ],
+          [
+            "other native invocation work",
+            "_stringCompareInternal",
+            2
+          ],
+          [
+            "other native invocation work",
+            "String.hash",
+            2
+          ],
+          [
+            "other native invocation work",
+            "_StringGuts.isOnGraphemeClusterBoundary",
+            2
+          ],
+          [
+            "other native invocation work",
+            "_StringGuts._slowRoundDownToNearestCharacter",
+            2
+          ],
+          [
+            "other native invocation work",
+            "_stringCompareWithSmolCheck",
+            2
+          ],
+          [
+            "other native invocation work",
+            "JavaScriptRealm.native",
+            2
+          ],
+          [
+            "other native invocation work",
+            "String.hasPrefix",
+            2
+          ],
+          [
+            "other native invocation work",
+            "DYLD-STUB$$_stringCompareWithSmolCheck",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "_free",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_deallocClassInstance",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "set_tiny_meta_header_in_use",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_malloc_from_free_list",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_malloc_should_clear",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "swift::swift_slowAllocTyped",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized Hasher.init",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined copy of Value",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_beginAccess",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "swift_endAccess",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "outlined consume of Value",
+            2
+          ],
+          [
+            "collecting arguments",
+            "tiny_free_list_add_ptr",
+            2
+          ],
+          [
+            "collecting arguments",
+            "rack_get_thread_index",
+            2
+          ],
+          [
+            "collecting arguments",
+            "tiny_malloc_should_clear",
+            2
+          ],
+          [
+            "collecting arguments",
+            "malloc_type_malloc",
+            2
+          ],
+          [
+            "collecting arguments",
+            "swift::swift_slowAllocTyped",
+            2
+          ],
+          [
+            "collecting arguments",
+            "swift_isUniquelyReferenced_nonNull_native",
+            2
+          ],
+          [
+            "collecting arguments",
+            "specialized Array._customRemoveLast",
+            2
+          ],
+          [
+            "collecting arguments",
+            "swift_allocObject",
+            2
+          ],
+          [
+            "collecting arguments",
+            "swift_endAccess",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "_platform_memmove",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized JavaScriptRealm.canTailCall",
+            2
+          ],
+          [
+            "string builtin",
+            "swift_unknownObjectRetain",
+            1
+          ],
+          [
+            "string builtin",
+            "swift_unknownObjectRelease",
+            1
+          ],
+          [
+            "string builtin",
+            "swift_bridgeObjectRelease",
+            1
+          ],
+          [
+            "string builtin",
+            "JavaScriptRealm.stringMethod",
+            1
+          ],
+          [
+            "other native invocation work",
+            "JavaScriptRealm.textValue",
+            1
+          ],
+          [
+            "other native invocation work",
+            "_stringCompareFastUTF8",
+            1
+          ],
+          [
+            "other native invocation work",
+            "DYLD-STUB$$Hasher.init",
+            1
+          ],
+          [
+            "other native invocation work",
+            "specialized Hasher.init",
+            1
+          ],
+          [
+            "other native invocation work",
+            "Hasher._finalize",
+            1
+          ],
+          [
+            "other native invocation work",
+            "???",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_free_list_remove_ptr",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_initStaticObject",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "String.hash",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$String.hash",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "Hasher.init",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "_platform_memset",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "___chkstk_darwin",
+            1
+          ],
+          [
+            "numeric register evaluation",
+            "swift_isUniquelyReferenced_nonNull_native",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_release",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "swift_bridgeObjectRelease",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "getEnumTagSinglePayload for TimeZone",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "ScalarFunction.evaluate",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "???",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "_platform_memmove",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "specialized Array.replaceSubrange<A>",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "swift_bridgeObjectRetain",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "outlined copy of ScalarFunction?",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "_szone_free",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "free_tiny",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "destroy for Frame",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "outlined copy of Value",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "tiny_free_list_add_ptr",
+            1
+          ],
+          [
+            "collecting arguments",
+            "_platform_memset",
+            1
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$malloc_size",
+            1
+          ],
+          [
+            "collecting arguments",
+            "tiny_size",
+            1
+          ],
+          [
+            "collecting arguments",
+            "malloc_size",
+            1
+          ],
+          [
+            "collecting arguments",
+            "__swift_instantiateConcreteTypeFromMangledNameV2",
+            1
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$swift_arrayInitWithCopy",
+            1
+          ],
+          [
+            "collecting arguments",
+            "swift_bridgeObjectRelease",
+            1
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$_platform_memset",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.pop",
+            1
+          ],
+          [
+            "collecting arguments",
+            "outlined consume of Value",
+            1
+          ],
+          [
+            "collecting arguments",
+            "JavaScriptRealm.pop",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "get_tiny_previous_free_msize",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$memcpy",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_bridgeObjectRelease",
+            1
+          ]
+        ],
+        "sha256": "541d37e8e4fc7b26bc748e10b48941975686ef01f5003861badab7f32a8cba81",
+        "inclusive": {
+          "interpreter_thread": 2260,
+          "JavaScriptRealm.invokeGuestFunction": 169,
+          "JavaScriptRealm.popValue": 131,
+          "NumericFunction.call": 77,
+          "JavaScriptRealm.popArguments": 64,
+          "JavaScriptRealm.stringMethod": 50,
+          "JavaScriptRealm.store": 36,
+          "HeapStorage.ordinaryDataLookup": 29,
+          "HeapStorage.setPackedArrayElement": 19,
+          "JavaScriptRealm.readWriteReference": 19,
+          "HeapStorage.indexedValue": 15,
+          "JavaScriptRealm.indexedRead": 9,
+          "HeapStorage.hasOrdinaryIndexedPrototypes": 5
+        },
+        "innermost_bytecode": {
+          "call": 526,
+          "unattributed bytecode": 504,
+          "localValue": 314,
+          "outside bytecode step": 200,
+          "memberValue": 161,
+          "arithmetic": 158,
+          "identifierCallee": 115,
+          "assign": 67,
+          "readForUpdate": 49,
+          "update": 44,
+          "indexedReadForUpdate": 24,
+          "regex": 20,
+          "readIdentifier": 19,
+          "indexedValue": 19,
+          "complete": 11,
+          "bindingReference": 10,
+          "discard": 6,
+          "jumpIfFalse": 5,
+          "finishReturn": 4,
+          "jump": 4
+        },
+        "within_call_bytecode": {
+          "other call and operand dispatch": 210,
+          "other guest invocation work": 92,
+          "numeric register evaluation": 77,
+          "collecting arguments": 64,
+          "string builtin": 50,
+          "other native invocation work": 33
+        },
+        "description": "Fresh sample of the same baseline executable, collected for this comparison."
+      },
+      "after": {
+        "inclusive_beneath_innermost_call": {
+          "JavaScriptRealm.invokeGuestFunction": 179,
+          "NumericFunction.call": 100,
+          "JavaScriptRealm.popArguments": 48,
+          "JavaScriptRealm.stringCodeUnit": 19
+        },
+        "detail": [
+          [
+            "numeric register evaluation",
+            "invokeGuestFunction Interpreter.swift:1467",
+            100
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1467",
+            62
+          ],
+          [
+            "other call and operand dispatch",
+            "call unattributed",
+            45
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1639",
+            21
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1640",
+            18
+          ],
+          [
+            "other call and operand dispatch",
+            "stringCodeUnit Intrinsics.swift:989",
+            17
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction unattributed",
+            7
+          ],
+          [
+            "other call and operand dispatch",
+            "step",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:0",
+            6
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1672",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1695",
+            4
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1464",
+            3
+          ],
+          [
+            "collecting arguments",
+            "popArguments unattributed",
+            3
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1643",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1669",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1696",
+            3
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1457",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1701",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "stringCodeUnit unattributed",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "pop Interpreter.swift:0",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "scalarBinding LocalDateFunction.swift:223",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "scalarProperty LocalDateFunction.swift:208",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:0",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1453",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "invokeGuestFunction Interpreter.swift:1471",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:0",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1632",
+            1
+          ],
+          [
+            "collecting arguments",
+            "popArguments Interpreter.swift:1635",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "pop unattributed",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1664",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1665",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1666",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "call Interpreter.swift:1668",
+            1
+          ]
+        ],
+        "leaves": [
+          [
+            "numeric register evaluation",
+            "specialized NumericFunction.call",
+            64
+          ],
+          [
+            "numeric register evaluation",
+            "uint32",
+            26
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_beginAccess",
+            16
+          ],
+          [
+            "other guest invocation work",
+            "NumericOperation.evaluate",
+            14
+          ],
+          [
+            "other guest invocation work",
+            "swift_retain",
+            13
+          ],
+          [
+            "other guest invocation work",
+            "swift_beginAccess",
+            12
+          ],
+          [
+            "collecting arguments",
+            "JavaScriptRealm.popArguments",
+            12
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_release",
+            11
+          ],
+          [
+            "numeric register evaluation",
+            "NumericOperation.evaluate",
+            9
+          ],
+          [
+            "other guest invocation work",
+            "swift_release",
+            7
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_retain",
+            7
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_retain",
+            6
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_beginAccess",
+            6
+          ],
+          [
+            "collecting arguments",
+            "swift_beginAccess",
+            6
+          ],
+          [
+            "other guest invocation work",
+            "<deduplicated_symbol>",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined consume of Value",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_arrayDestroy",
+            5
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_free_no_lock",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_retain",
+            4
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.call",
+            4
+          ],
+          [
+            "collecting arguments",
+            "<deduplicated_symbol>",
+            3
+          ],
+          [
+            "collecting arguments",
+            "outlined copy of Value",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "_szone_free",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined copy of UTF16Tree.Contents",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined consume of Operand",
+            3
+          ],
+          [
+            "other call and operand dispatch",
+            "<deduplicated_symbol>",
+            3
+          ],
+          [
+            "other guest invocation work",
+            "ScalarReads.valid",
+            2
+          ],
+          [
+            "other guest invocation work",
+            "JavaScriptRealm.invokeGuestFunction",
+            2
+          ],
+          [
+            "collecting arguments",
+            "set_tiny_meta_header_in_use",
+            2
+          ],
+          [
+            "collecting arguments",
+            "tiny_malloc_from_free_list",
+            2
+          ],
+          [
+            "collecting arguments",
+            "malloc_type_malloc",
+            2
+          ],
+          [
+            "collecting arguments",
+            "szone_size",
+            2
+          ],
+          [
+            "collecting arguments",
+            "malloc_size",
+            2
+          ],
+          [
+            "collecting arguments",
+            "swift_bridgeObjectRelease",
+            2
+          ],
+          [
+            "collecting arguments",
+            "specialized _ArrayBuffer._consumeAndCreateNew",
+            2
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$swift_beginAccess",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "swift::TargetMetadata<swift::InProcess>::getTypeContextDescriptor",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_unknownObjectRetain",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_bridgeObjectRelease",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_bridgeObjectRetain",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined copy of Operand",
+            2
+          ],
+          [
+            "other call and operand dispatch",
+            "_platform_memmove",
+            2
+          ],
+          [
+            "numeric register evaluation",
+            "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "swift_getEnumTagSinglePayloadGeneric",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "tiny_malloc_should_clear",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "Units.hash",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "tiny_free_no_lock",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "_platform_memmove",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_bridgeObjectRetain",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "ScalarFunction.call",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "swift_bridgeObjectRelease",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "DYLD-STUB$$swift_bridgeObjectRelease",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "outlined consume of NumericFunction?",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "outlined copy of ScalarFunction?",
+            1
+          ],
+          [
+            "other guest invocation work",
+            "___chkstk_darwin",
+            1
+          ],
+          [
+            "collecting arguments",
+            "tiny_free_list_add_ptr",
+            1
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$_platform_memset",
+            1
+          ],
+          [
+            "collecting arguments",
+            "_platform_memset",
+            1
+          ],
+          [
+            "collecting arguments",
+            "rack_get_thread_index",
+            1
+          ],
+          [
+            "collecting arguments",
+            "tiny_malloc_should_clear",
+            1
+          ],
+          [
+            "collecting arguments",
+            "szone_malloc_should_clear",
+            1
+          ],
+          [
+            "collecting arguments",
+            "DYLD-STUB$$swift_arrayInitWithCopy",
+            1
+          ],
+          [
+            "collecting arguments",
+            "swift_endAccess",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "tiny_free_list_remove_ptr",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "_ContiguousArrayStorage.__deallocating_deinit",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "_free",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_deallocClassInstance",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "_swift_release_dealloc",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift::RefCounts<swift::RefCountBitsT<",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_release",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized JavaScriptRealm.stringCodeUnit",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "JavaScriptRealm.pop",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_endAccess",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_endAccess",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_isUniquelyReferenced_nonNull_native",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "swift_bridgeObjectRelease",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "DYLD-STUB$$swift_beginAccess",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "destroy for Operand",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "_stringCompareWithSmolCheck",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "specialized Array._customRemoveLast",
+            1
+          ],
+          [
+            "other call and operand dispatch",
+            "outlined init with copy of Operand",
+            1
+          ]
+        ],
+        "sha256": "075dde34aa35fea305af5f915f327d5cf40159f0710ab41cb649dd578d050900",
+        "inclusive": {
+          "interpreter_thread": 2173,
+          "JavaScriptRealm.invokeGuestFunction": 179,
+          "JavaScriptRealm.popValue": 136,
+          "NumericFunction.call": 100,
+          "JavaScriptRealm.popArguments": 48,
+          "HeapStorage.ordinaryDataLookup": 43,
+          "JavaScriptRealm.store": 43,
+          "JavaScriptRealm.readWriteReference": 24,
+          "HeapStorage.setPackedArrayElement": 20,
+          "HeapStorage.indexedValue": 19,
+          "JavaScriptRealm.indexedRead": 8,
+          "HeapStorage.hasOrdinaryIndexedPrototypes": 6,
+          "JavaScriptRealm.setProperty": 1
+        },
+        "innermost_bytecode": {
+          "unattributed bytecode": 526,
+          "call": 326,
+          "localValue": 301,
+          "outside bytecode step": 200,
+          "memberValue": 191,
+          "arithmetic": 191,
+          "identifierCallee": 123,
+          "assign": 78,
+          "update": 48,
+          "readForUpdate": 44,
+          "regex": 40,
+          "readIdentifier": 24,
+          "indexedReadForUpdate": 22,
+          "indexedValue": 21,
+          "complete": 11,
+          "bindingReference": 10,
+          "discard": 7,
+          "jump": 7,
+          "jumpIfFalse": 3
+        },
+        "within_call_bytecode": {
+          "numeric register evaluation": 100,
+          "other call and operand dispatch": 99,
+          "other guest invocation work": 79,
+          "collecting arguments": 48
+        },
+        "description": "Sample of the optimized release executable."
+      }
+    }
+  },
+  "default_md5": {
+    "before": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 162.92082012499998,
+      "peak_rss_bytes": 380223488,
+      "cpu_seconds": 162.257892,
+      "score": 3.576,
+      "workload_scores": {
+        "crypto-md5-SP": 3.576
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "before",
+      "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": null,
+      "timeout_seconds": 600,
+      "calendar_elapsed_seconds": 162.932
+    },
+    "after": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 141.847805958,
+      "peak_rss_bytes": 379289600,
+      "cpu_seconds": 141.468655,
+      "score": 4.122,
+      "workload_scores": {
+        "crypto-md5-SP": 4.122
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "after",
+      "sha256": "3759edd8818538cd632905d09679f62d96954c73dc7821e6efa43aa699fa9765",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": null,
+      "timeout_seconds": 600,
+      "calendar_elapsed_seconds": 141.853
+    },
+    "jsc": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 8.57215625,
+      "peak_rss_bytes": 45432832,
+      "cpu_seconds": 8.573597,
+      "score": 68.259,
+      "workload_scores": {
+        "crypto-md5-SP": 68.259
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "jsc",
+      "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": null,
+      "timeout_seconds": 600,
+      "calendar_elapsed_seconds": 8.573
+    }
+  },
+  "unfiltered_suite": {
+    "deadline_seconds": 120.0,
+    "workload_count": 62,
+    "results": {
+      "jsc": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 120.01656495799999,
+        "peak_rss_bytes": 648871936,
+        "cpu_seconds": 120.619758,
+        "score": null,
+        "workload_scores": {
+          "WSL": 0.151,
+          "UniPoker": 95.237,
+          "uglify-js-wtb": 24.579,
+          "typescript": 7.297
+        },
+        "started_workloads": [
+          "WSL",
+          "UniPoker",
+          "uglify-js-wtb",
+          "typescript",
+          "tsf-wasm"
+        ],
+        "diagnostic": "Running tsf-wasm:"
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 120.016157,
+        "peak_rss_bytes": 815218688,
+        "cpu_seconds": 119.883464,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    }
+  },
+  "target": {
+    "definition": "MD5 elapsed time at most 1.2 times JIT-disabled system JSC on the same workload.",
+    "seconds_at_default_iterations": 10.286587500000001,
+    "observed_ratio": 16.54750588079866,
+    "additional_speedup_needed": 13.789588233998884,
+    "additional_elapsed_time_reduction_required": 0.9274815184448763
+  },
+  "default_md5_change": {
+    "elapsed_time_reduction": 0.12934512698151057,
+    "speedup": 1.1485607339830093,
+    "peak_rss_change_bytes": -933888,
+    "peak_rss_ratio_to_jsc": 8.348359177785792
+  },
+  "test262": {
+    "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+    "scenarios": 102362,
+    "files": 53293,
+    "matching_verdicts": 102362,
+    "verdict_pairs": {
+      "both_pass": 86966,
+      "both_fail": 15396
+    },
+    "launcher_watchdog_ms": {
+      "jsc": 0,
+      "swift": 0
+    },
+    "results_sha256": {
+      "swift": "0dec1682c8fc86b0b2865ca44d89ac43efa6d77b8310cc007f26b5a96385425d",
+      "jsc": "640af37df446f1cfd56fc611914ad230c99b1cf9ecd4cb4f495f9ca5197414f7"
+    },
+    "reference": "Cached and hash-verified JIT-disabled WebKit JSC verdicts on the same pinned suite.",
+    "jsc_shell_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+    "jsc_framework_sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+  },
+  "checks": {
+    "release_tests_passed": 89,
+    "runner_tests_passed": 80,
+    "live_jsc_corpus_matched": 312,
+    "changed_source_safety_findings": 0,
+    "unchanged_workspace_safety_findings": 149,
+    "live_jsc_differential": {
+      "jsc": {
+        "sha256": "93a3c60db73321125afd9fb02dca90075cfb1f8f6fc135740941fe68ab134a87",
+        "count": 5394,
+        "differences": 0
+      },
+      "before": {
+        "sha256": "93a3c60db73321125afd9fb02dca90075cfb1f8f6fc135740941fe68ab134a87",
+        "count": 5394,
+        "differences": 0
+      },
+      "after": {
+        "sha256": "93a3c60db73321125afd9fb02dca90075cfb1f8f6fc135740941fe68ab134a87",
+        "count": 5394,
+        "differences": 0
+      }
+    },
+    "differential_source_sha256": "cb2576225aba105ce7a6baea543b5765c72caa1ed92d8d85de8b825c8b0b51ce",
+    "differential_description": "Each of 5,394 JSON output records compares calls or coercions across UTF-16 inputs, numeric boundaries, boxed strings, overwritten methods, proxies, and cross-realm targets. All three binaries ran the same script."
+  }
+}

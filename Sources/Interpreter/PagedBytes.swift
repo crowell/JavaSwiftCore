@@ -32,8 +32,30 @@ struct BytePages: Sendable {
         pages[offset / Self.width]?[offset % Self.width] ?? 0
     }
 
+    func read(at offset: Int, width: Int, little: Bool) -> UInt64 {
+        let inside = offset % Self.width
+        if width <= Self.width - inside {
+            guard let page = pages[offset / Self.width] else { return 0 }
+            return ByteStore.read(page,inside,width,little)
+        }
+        var result: UInt64 = 0
+        for i in 0..<width {
+            result |= UInt64(read(at:offset+i)) << (8 * (little ? i : width-i-1))
+        }
+        return result
+    }
+
     mutating func write(_ bits: UInt64, at offset: Int, width: Int, little: Bool, charge: (Int) throws -> Void) throws {
         let first = offset / Self.width, last = (offset + width - 1) / Self.width
+        if first == last {
+            if pages[first] == nil {
+                let storedBits = width < 8 ? bits & ((1 << (8 * width)) - 1) : bits
+                guard storedBits != 0 else { return }
+                try charge(Self.width)
+            }
+            ByteStore.write(&pages[first, default: Self.zero],bits,offset % Self.width,width,little)
+            return
+        }
         var needed = 0
         // A DataView write can touch two pages. Charge both before changing either.
         for index in first...last where pages[index] == nil {
@@ -116,7 +138,9 @@ final class PagedBytes {
         else { owner?.releaseBytes(-delta) }
     }
     func chunks(in range: Range<Int>) -> [Chunk] { storage.chunks(in:range) }
-    func read(at offset: Int) -> UInt8 { storage.read(at:offset) }
+    func read(at offset: Int, width: Int, little: Bool) -> UInt64 {
+        storage.read(at:offset,width:width,little:little)
+    }
     func write(_ bits: UInt64, at offset: Int, width: Int, little: Bool) throws {
         try storage.write(bits,at:offset,width:width,little:little,charge:charge)
     }

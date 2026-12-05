@@ -367,9 +367,17 @@ extension JavaScriptRealm {
         if name == "RegExp" || name.hasPrefix("RegExp.") || name == "RegExpStringIterator.prototype.next" {
             return try regexNative(name, receiver, args, construct: construct)
         }
-        if name.hasPrefix("String.prototype."), let method = name.split(separator: ".").last, regexStringMethods.contains(String(method)) {
-            return try regexString(String(method), receiver, args)
+        if name.hasPrefix("String.prototype.") {
+            switch name {
+            case "String.prototype.toString", "String.prototype.valueOf":
+                return try nativeScalar(name, receiver, args, construct:construct)
+            case "String.prototype.[Symbol.iterator]": return try iteratorMethod(name, receiver)
+            default:
+                if let method = regexStringBuiltins[name] { return try regexString(method, receiver, args) }
+                return try stringMethod(name, receiver, args)
+            }
         }
+        if name.hasPrefix("Math.") { return try mathMethod(name, args) }
         return try nativeBuiltin(name, receiver, args, construct: construct)
     }
 
@@ -474,7 +482,7 @@ extension JavaScriptRealm {
         if name == "Symbol" || name.hasPrefix("Symbol.") || name == "get description" {
             return try symbolMethod(name, receiver, a, construct: construct)
         }
-        if ["Iterator.prototype.[Symbol.iterator]", "String.prototype.[Symbol.iterator]", "ArrayIterator.prototype.next",
+        if ["Iterator.prototype.[Symbol.iterator]", "ArrayIterator.prototype.next",
             "StringIterator.prototype.next", "Array.prototype.keys", "Array.prototype.values", "Array.prototype.entries"].contains(name) {
             return try iteratorMethod(name, receiver)
         }
@@ -958,8 +966,6 @@ extension JavaScriptRealm {
             }
             return .string(result)
         default:
-            if name.hasPrefix("String.prototype.") { return try stringMethod(name, receiver, args) }
-            if name.hasPrefix("Math.") { return try mathMethod(name, args) }
             throw Problem.unsupported("intrinsic \(name)")
         }
     }
@@ -977,6 +983,11 @@ extension JavaScriptRealm {
         return n < 0 ? count + n : n
     }
 
+    func stringCodeUnit(_ text: Units, at position: Double) -> Value {
+        guard let index = Units.codeUnitIndex(position,count:text.count) else { return .number(.nan) }
+        return .number(Double(text[index]))
+    }
+
     private func stringMethod(_ name: String, _ receiver: Value, _ args: [Value]) throws -> Value {
         guard !receiver.same(.null) && !receiver.same(.undefined) else {
             switch name {
@@ -986,14 +997,14 @@ extension JavaScriptRealm {
             }
         }
         let text = try textValue(receiver), count = text.count
-        let method = String(name.dropFirst("String.prototype.".count))
-        if extraStrings.contains(method) { return try extraString(method, text, args) }
         let a = args.first ?? .undefined, b = args.count > 1 ? args[1] : .undefined
         switch name {
-        case "String.prototype.charAt", "String.prototype.at", "String.prototype.charCodeAt":
+        case "String.prototype.charCodeAt":
+            return try stringCodeUnit(text, at:numberValue(a))
+        case "String.prototype.charAt", "String.prototype.at":
             let i = try name.hasSuffix(".at") ? relativeIndex(a, count: count) : integer(a)
-            if i < 0 || i >= count { return name.hasSuffix("CodeAt") ? .number(.nan) : (name.hasSuffix(".at") ? .undefined : .string([])) }
-            return name.hasSuffix("CodeAt") ? .number(Double(text[i])) : .string([text[i]])
+            if i < 0 || i >= count { return name.hasSuffix(".at") ? .undefined : .string([]) }
+            return .string([text[i]])
         case "String.prototype.trim", "String.prototype.trimStart", "String.prototype.trimEnd":
             let start = name.hasSuffix("End") ? 0 : text.firstIndex(where: { !isJSSpace($0) }) ?? count
             let end = name.hasSuffix("Start") ? count : (text.lastIndex(where: { !isJSSpace($0) }).map { $0+1 } ?? 0)
@@ -1024,6 +1035,7 @@ extension JavaScriptRealm {
             }
             return .string(repeatedUnits(text, length:Int(d)*count))
         default:
+            if let method = extraStringBuiltins[name] { return try extraString(method, text, args) }
             if ["String.prototype.startsWith","String.prototype.endsWith","String.prototype.includes"].contains(name), try isRegExp(a) {
                 throw typeError("Argument to " + name + " cannot be a RegExp")
             }
@@ -1126,7 +1138,7 @@ func intrinsicArity(_ name: String) -> Int {
     if ["Object.prototype.__defineGetter__", "Object.prototype.__defineSetter__", "FinalizationRegistry.prototype.register", "JSON.parse"].contains(name) { return 2 }
     if name == "%ThrowTypeError%" || name == "Function.prototype.toString" || name.hasPrefix("Function.prototype.get ") || name == "TestShell.OSRExit" { return 0 }
     if name == "JSON.stringify" { return 3 }
-    if name.hasPrefix("String.prototype."), let method = name.split(separator: ".").last, extraStrings.contains(String(method)) {
+    if let method = extraStringBuiltins[name] {
         if method == "substr" { return 2 }
         return ["anchor","fontcolor","fontsize","link","codePointAt","padStart","padEnd","lastIndexOf","localeCompare"].contains(method) ? 1 : 0
     }

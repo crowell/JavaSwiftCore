@@ -147,8 +147,10 @@ extension JavaScriptRealm {
         if let length = heap[id].arrayLength {
             if let i = arrayIndex(key), i >= length {
                 guard !heap[id].readOnly.contains(lengthKey) else { return try reject("Attempting to define numeric property on array with non-writable length property.") }
-                heap[id].arrayLength = i + 1
-                heap[id].set(lengthKey, .number(Double(i) + 1))
+                heap.update(id) { object in
+                    object.arrayLength = i + 1
+                    object.set(lengthKey, .number(Double(i) + 1))
+                }
             }
             if key == lengthKey, case .number(let n) = nextValue, UInt32(n) < length {
                 let actual = heap[id].truncateIndices(to: UInt32(n))
@@ -161,25 +163,27 @@ extension JavaScriptRealm {
             }
             if key == lengthKey, case .number(let n) = nextValue { heap[id].arrayLength = UInt32(n) }
         }
-        if (desc.isAccessor || desc.writable == false), let cell = heap[id].argumentMap?.removeValue(forKey: key) {
-            if let nextValue { cell.value = nextValue }
-        }
-        if desc.isAccessor {
-            var updated = pair ?? Accessor()
-            if let g = desc.getter { updated.getter = g }
-            if let s = desc.setter { updated.setter = s }
-            heap[id].set(key, .undefined)
-            heap[id].accessors[key] = updated
-            heap[id].readOnly.remove(key)
-        } else if desc.isData || previous == nil {
-            heap[id].set(key, nextValue ?? (pair == nil ? previous : nil) ?? .undefined)
-            let writable = desc.writable ?? (previous != nil && pair == nil && !heap[id].readOnly.contains(key))
-            if writable { heap[id].readOnly.remove(key) } else { heap[id].readOnly.insert(key) }
-        }
-        for (attribute, field) in [(desc.enumerable, \HeapObject.nonEnumerable), (desc.configurable, \HeapObject.permanent)] {
-            if let enabled = attribute {
-                if enabled { heap[id][keyPath: field].remove(key) } else { heap[id][keyPath: field].insert(key) }
-            } else if previous == nil { heap[id][keyPath: field].insert(key) }
+        heap.update(id) { object in
+            if (desc.isAccessor || desc.writable == false), let cell = object.argumentMap?.removeValue(forKey:key) {
+                if let nextValue { cell.value = nextValue }
+            }
+            if desc.isAccessor {
+                var updated = pair ?? Accessor()
+                if let g = desc.getter { updated.getter = g }
+                if let s = desc.setter { updated.setter = s }
+                object.set(key, .undefined)
+                object.accessors[key] = updated
+                object.readOnly.remove(key)
+            } else if desc.isData || previous == nil {
+                object.set(key, nextValue ?? (pair == nil ? previous : nil) ?? .undefined)
+                let writable = desc.writable ?? (previous != nil && pair == nil && !object.readOnly.contains(key))
+                if writable { object.readOnly.remove(key) } else { object.readOnly.insert(key) }
+            }
+            for (attribute, field) in [(desc.enumerable, \HeapObject.nonEnumerable), (desc.configurable, \HeapObject.permanent)] {
+                if let enabled = attribute {
+                    if enabled { object[keyPath:field].remove(key) } else { object[keyPath:field].insert(key) }
+                } else if previous == nil { object[keyPath:field].insert(key) }
+            }
         }
         return true
     }

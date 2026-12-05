@@ -3,14 +3,19 @@
 final class GlobalName {
     struct Resolution {
         weak var realm: RealmRecord?
+        weak var origin: ScopeSlot?
         let slot: Int
         let writable: Bool
         let bindings: ReadWitness
         let properties: ReadWitness
     }
     let key: Units
+    let writableLocalSlot: Int?
     var cached: Resolution?
-    init(_ key: Units) { self.key = key }
+    init(_ key: Units, writableLocalSlot: Int? = nil) {
+        self.key = key
+        self.writableLocalSlot = writableLocalSlot
+    }
 }
 
 // Packed array elements use implicit integer keys. Named properties and sparse
@@ -18,10 +23,12 @@ final class GlobalName {
 struct PropertyStorage {
     private let packsIndices: Bool
     private var packed: [Value]
+    var packedCount: Int { packed.count }
     private var holes: Set<Int> = []
     private var named: [PropertyKey:Value] = [:]
     private var order: [PropertyKey] = []
     private var namedIndexCount = 0
+    var hasSparseIndices: Bool { namedIndexCount != 0 }
     var hasIndexedProperties: Bool { packed.count > holes.count || namedIndexCount != 0 }
     private struct Globals {
         let shape = MutationWatch()
@@ -56,9 +63,26 @@ struct PropertyStorage {
         return packed
     }
 
+    mutating func withDenseElements<T>(length: Int, _ body: (inout [Value]) -> T) -> T? {
+        guard packsIndices, packed.count == length, holes.isEmpty, !hasSparseIndices else { return nil }
+        return body(&packed)
+    }
+
     func packedElement(at index: Int) -> Value? {
         guard packed.indices.contains(index), !holes.contains(index) else { return nil }
         return packed[index]
+    }
+
+    mutating func replacePackedElement(at index: Int, with value: Value) -> Bool {
+        guard packed.indices.contains(index), !holes.contains(index) else { return false }
+        packed[index] = value
+        return true
+    }
+
+    mutating func appendPackedElement(_ value: Value, at length: UInt32) -> Bool {
+        guard packsIndices, packed.count == Int(length) else { return false }
+        packed.append(value)
+        return true
     }
 
     mutating func appendLiteralElements(_ elements: [Value], at length: UInt32) -> Bool {

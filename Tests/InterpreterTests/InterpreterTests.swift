@@ -49,6 +49,230 @@ import Testing
     #expect(try evaluate("local").name == "ReferenceError")
 }
 
+@Test func charCodeAtUsesTheResolvedMethodAndUTF16Index() throws {
+    let result = try evaluate(#"""
+        const text = "A\uD800\uDC00\uDFFF";
+        const original = String.prototype.charCodeAt;
+        const proto = String.prototype;
+        proto.readUnit = original;
+        for (const [index, expected] of [[NaN,65], [-0.9,65], [1.9,0xD800],
+                [2,0xDC00], [3,0xDFFF], [4,NaN], [Infinity,NaN], [-Infinity,NaN]]) {
+            if (!Object.is(text.readUnit(index), expected)) throw "index";
+        }
+        function replace() { proto.readUnit = () => 17; return 0; }
+        if (text.readUnit(replace()) !== 65 || text.readUnit(0) !== 17) throw "lookup order";
+        if (!Number.isNaN("".charCodeAt(0)) || text.charCodeAt() !== 65) throw "empty";
+        const events = [];
+        const receiver = {toString() { events.push("receiver"); return text; }};
+        const index = {valueOf() { events.push("index"); return 2; }};
+        if (original.call(receiver,index) !== 0xDC00 || events.join() !== "receiver,index") throw "coercion";
+        try { text.charCodeAt(1n); throw "bigint"; } catch (e) { if (!(e instanceof TypeError)) throw e; }
+        try { new text.charCodeAt(0); throw "construct"; } catch (e) { if (!(e instanceof TypeError)) throw e; }
+        """#)
+    #expect(result.kind == "return")
+}
+
+@Test func numericLeafRegistersPreserveOperandValuesAndCoercion() throws {
+    let source = "function f(x,y) { var original = x * y; x = x + 1; const bits = ~y; return (original - x) + bits; }"
+    var parser = try Parser(Units(source.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    let layout = try #require(fn.body.activation)
+    let numeric = try #require(NumericFunction(fn.body.code, parameters:fn.parameters, layout:layout))
+    var registers = [Double]()
+    #expect(numeric.call([.number(3), .number(4)], registers:&registers)?.same(.number(3)) == true)
+    #expect(numeric.call([.number(3), .string([52])], registers:&registers) == nil)
+    let result = try evaluate(source + """
+        const calls = [];
+        const boxed = {valueOf() { calls.push(1); return 4; }};
+        if (f(3,boxed) !== 3 || calls.length !== 2) throw "coercion";
+        if (!Number.isNaN(f(3))) throw "missing argument";
+        function neg(x) { return -x; }
+        if (!Object.is(neg(0), -0) || !Object.is(neg(-0), 0)) throw "zero";
+        if (neg(1n) !== -1n) throw "BigInt";
+        function erased(x) { x = 1; return x + 2; }
+        if (erased(boxed) !== 3 || calls.length !== 2) throw "unused argument";
+        function immutable(x) { const n = x + 1; n = 3; return n; }
+        try { immutable(1); throw "const"; } catch (e) { if (!(e instanceof TypeError)) throw e; }
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func nestedNumericCallsTrackEachCalleeAndPreserveCoercionOrder() throws {
+    let realm = JavaScriptRealm()
+    let warm = try realm.evaluate("""
+        globalThis.step = function(x) { return x + 1; };
+        function mix(x, y) { return step(x) * step(y); }
+        function top(x) { return mix(x, x + 1) - 1; }
+        for (let i = 0; i < 80; ++i)
+            if (top(i) !== (i + 1) * (i + 2) - 1) throw 'warm';
+        """)
+    #expect(warm.kind == "return")
+    let target = try #require(realm.directDataProperty(realm.global, Units("top".utf16)))
+    let id = try #require(realm.objectID(target))
+    #expect(realm.heap[id].closure?.linkedNumeric != nil)
+    let changed = try realm.evaluate("""
+        step = x => x - 2;
+        if (top(4) !== 5) throw 'replaced nested callee';
+        const events = [];
+        Object.defineProperty(globalThis, 'step', {configurable: true,
+            get() { events.push('get'); return x => +x + 1; }});
+        const boxed = {valueOf() { events.push('value'); return 3; }};
+        if (mix(boxed, boxed) !== 16 || events.join() !== 'get,value,get,value') throw 'accessor order';
+        Object.defineProperty(globalThis, 'step', {configurable: true, writable: true,
+            value: new Proxy(x => x, {apply(_, receiver, args) { return -args[0]; }})});
+        if (top(3) !== 11) throw 'proxy';
+        step = function(x) { return this.base + x; }.bind({base: 5});
+        if (top(3) !== 71) throw 'bound receiver';
+        step = x => -x;
+        for (let i = 0; i < 80; ++i) mix(i, i + 1);
+        if (mix(2n, -3n) !== -6n || !Number.isNaN(mix(2))) throw 'argument type';
+        """)
+    #expect(changed.kind == "return")
+}
+
+@Test func nestedNumericCallsUseTheDefiningClosureAndObserveEvalShadowing() throws {
+    let result = try evaluate("""
+        function factory(step) {
+            return function calc(x) { return step(step(x)); };
+        }
+        const plus = factory(x => x + 1), times = factory(x => x * 2);
+        function step(x) { return x - 1; }
+        function shadow() {
+            function calc(x) { return step(step(x)); }
+            for (let i = 0; i < 80; i++) {
+                if (plus(i) !== i + 2 || times(i) !== i * 4 || calc(i) !== i - 2) throw 'closure';
+            }
+            eval("var step = x => x + 5");
+            if (calc(1) !== 11) throw 'shadow';
+        }
+        shadow();
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func nestedGlobalReadsTrackTheResolvingEnvironmentAndPropertyLayout() throws {
+    let result = try evaluate("""
+        var value = 2;
+        function run() {
+            let total = 0;
+            for (var i = 0; i < 4; i++) {
+                if (i === 1) globalThis.value = 3;
+                if (i === 2) eval("var value = 11");
+                total += value;
+            }
+            return total;
+        }
+        if (run() !== 27 || run() !== 28) throw "shadow or new activation";
+        globalThis.dynamicKey = 1;
+        function repeat(change) {
+            let first;
+            for (var i = 0; i < 2; i++) {
+                var live = dynamicKey;
+                if (i) return [first, live];
+                first = live;
+                change();
+            }
+        }
+        let calls = 0;
+        const pair = repeat(() => {
+            delete globalThis.dynamicKey;
+            Object.defineProperty(globalThis, "dynamicKey", {get() { return ++calls + 7; }});
+        });
+        if (pair.join() !== "1,8" || calls !== 1) throw "accessor";
+        function fromWith(o) { with(o) { return value; } }
+        if (fromWith({}) !== 3 || fromWith({value:12}) !== 12) throw "with";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func assignmentsKeepTheResolvedBindingAcrossCallbacksAndShadowing() throws {
+    let result = try evaluate("""
+        function run(x) {
+            function change() { x = 40; return 3; }
+            x += change();
+            { let x = 7; x *= 2; if (x !== 14) throw "block"; }
+            const obj = {x:10};
+            with (obj) { x += 1; }
+            if (x !== 5 || obj.x !== 11) throw "binding";
+            try { uninitialized = 1; } catch (e) { if (e instanceof ReferenceError) return x; }
+            let uninitialized;
+        }
+        function mapped(x) { x = 12; return arguments[0]; }
+        if (run(2) !== 5 || mapped(3) !== 12) throw "assignment";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func overwritingArrayElementsRespectsDescriptorsAndHoles() throws {
+    let result = try evaluate("""
+        "use strict";
+        const a = [1, , 3];
+        let receiver;
+        const proto = Object.create(Array.prototype, {1:{set(v) { receiver = this; }}});
+        Object.setPrototypeOf(a, proto);
+        Object.defineProperty(a, "length", {writable:false});
+        Object.seal(a);
+        a[0] = 9;
+        a[1] = 8;
+        if (a[0] !== 9 || receiver !== a || Object.hasOwn(a, 1)) throw "element";
+        Object.defineProperty(a, 2, {writable:false});
+        for (const key of [2, 3, "length"]) {
+            try { a[key] = 10; } catch (e) { if (e instanceof TypeError) continue; }
+            throw key;
+        }
+        if (a.length !== 3 || a[2] !== 3) throw "descriptor";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func numericArrayUpdatesRecheckTheReceiverAfterTheRightHandSide() throws {
+    let result = try evaluate("""
+        "use strict";
+        const a = [];
+        for (let i = 0; i < 128; ++i) a[i >> 2] |= 1 << (i % 4);
+        if (a.length !== 32 || a.some(x => x !== 15)) throw "packed";
+        const events = [];
+        function replace() {
+            Object.defineProperty(a, "0", {set(v) { events.push(v); }, configurable:true});
+            return 2;
+        }
+        if ((a[-0] += replace()) !== 17 || events.join() !== "17") throw "setter after read";
+        const proto = Object.create(Array.prototype, {
+            32: {get() { events.push("get"); return 7; }, set(v) { events.push(v); }}
+        });
+        Object.setPrototypeOf(a, proto);
+        if (++a[32] !== 8 || Object.hasOwn(a,32) || a.length !== 32) throw "inherited";
+        if (events.join() !== "17,get,8") throw "events";
+        const b = [9];
+        function freezeLength() { b.length = 0; Object.defineProperty(b,"length",{writable:false}); return 2; }
+        try { b[0] += freezeLength(); throw "write"; }
+        catch (e) { if (!(e instanceof TypeError) || b.length !== 0) throw e; }
+        const sparse = [];
+        sparse[500] = 23;
+        sparse[499] |= 6;
+        sparse[4294967295] = 11;
+        if (sparse[500]++ !== 23 || sparse[500] !== 24 || sparse[499] !== 6 ||
+            ++sparse[4294967295] !== 12 || sparse.length !== 501) throw "sparse";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func packedStoresInvalidateHeapReadWitnessesAndPreserveDescriptors() throws {
+    let realm = JavaScriptRealm()
+    let id = try #require(realm.objectID(realm.makeArray([.number(1)])))
+    let beforeReplace = realm.heap.observe(id)
+    #expect(realm.heap.setPackedArrayElement(id, at:0, to:.number(3)))
+    #expect(!beforeReplace.valid)
+    let beforeAppend = realm.heap.observe(id)
+    #expect(realm.heap.setPackedArrayElement(id, at:1, to:.undefined))
+    #expect(!beforeAppend.valid)
+    #expect(realm.heap[id].arrayLength == 2)
+    #expect(realm.heap[id].values["length"]?.same(.number(2)) == true)
+    #expect(realm.heap[id].values["1"]?.same(.undefined) == true)
+    #expect(realm.heap[id].permanent.contains(.string(Units("length".utf16))))
+    #expect(!realm.heap.setPackedArrayElement(id, at:5, to:.null))
+}
+
 @Test func unsupportedSyntaxAndResourceLimitsHaveSeparateOutcomes() throws {
     #expect(try evaluate("import.meta").name == "SyntaxError")
     #expect(try evaluate("let f = () => 1; f()").kind == "return")
@@ -544,4 +768,126 @@ import Testing
         if (!Iterator.prototype.includes.call(iterator, NaN) || closed !== 1) throw "lost match";
         """)
     #expect(result.kind == "return")
+}
+
+@Test func numericBlocksCommitInOrderAndResumeAtAnObservableRead() throws {
+    let source = """
+        function series(data, rounds) {
+            var a=1, b=2, c=3;
+            for (var i=0; i<rounds; i++) {
+                a = add(a, data[i]);
+                b = add(b, a);
+                c = add(c, b);
+            }
+            return [a,b,c].join();
+        }
+        """
+    var parser = try Parser(Units(source.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    #expect(fn.body.code.contains { if case .numericBlock = $0 { true } else { false } })
+    let result = try evaluate(source + """
+        let reads=0;
+        function add(x,y) { return x+y; }
+        if (series([2,3,4],3) !== "10,21,40") throw "numbers";
+        const data=[2,3,4];
+        Object.defineProperty(data,1,{get() { reads++; add=(x,y)=>x-y; return 3; }});
+        // The target of the first call at i=1 is resolved before its argument.
+        if (series(data,3) !== "2,-3,12" || reads !== 1) throw "lookup order";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func numericIndexedLoopsResumeBeforeTheFirstObservableElement() throws {
+    let source = """
+        function accumulate(a, text, stride) {
+            for (var i=0; i<text.length*stride; i+=stride)
+                a[i/stride] |= text.charCodeAt(i/stride);
+            return i;
+        }
+        """
+    var parser = try Parser(Units(source.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    #expect(fn.body.code.contains { if case .indexedNumericLoop = $0 { true } else { false } })
+    let result = try evaluate(source + """
+        const a = [];
+        if (accumulate(a,"abc",2)!==6 || a.join()!=="97,98,99") throw "packed";
+        const log = [];
+        const p = Object.create(Array.prototype);
+        Object.defineProperty(p,2,{get(){ log.push("get"); return 8; },set(v){ log.push(v); }});
+        const b = [1,2]; Object.setPrototypeOf(b,p);
+        if (accumulate(b,"abc",3)!==9 || b.length!==2 || log.join()!=="get,107") throw "prototype";
+        const c = [0, {valueOf(){ log.push("convert"); return 1; }}];
+        if (accumulate(c,"abc",1)!==3 || c.join()!=="97,99,99" || log.join()!=="get,107,convert") throw "partial";
+        const d = [0,0,0]; Object.defineProperty(d,1,{writable:false});
+        if (accumulate(d,"abc",1)!==3 || d.join()!=="97,0,99") throw "descriptor";
+        String.prototype.charCodeAt = function(i) { log.push(i); return 7; };
+        const e=[]; accumulate(e,"xy",1);
+        if (e.join()!=="7,7" || log.slice(-2).join()!=="0,1") throw "override";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func splitWordAdditionKeepsConversionsAndOriginalCost() throws {
+    let source = """
+        function sum(x,y) {
+            var lo=(x&255)+(y&255);
+            var hi=(x>>8)+(y>>8)+(lo>>8);
+            return (hi<<8)|(lo&255);
+        }
+        """
+    var parser = try Parser(Units(source.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    let plan = try #require(fn.body.scalarFunction?.numeric)
+    var registers: [Double] = []
+    #expect(plan.call([.number(4294967295),.number(2)], registers:&registers)?.same(.number(1)) == true)
+    #expect(registers.count == 3 && plan.cost > registers.count)
+    let result = try evaluate(source + """
+        const values=[0,-1,0xffffffff,2147483648,0.9,-1.8,1e22,Infinity,NaN];
+        for (const a of values) for (const b of values)
+            if (sum(a,b) !== (((a|0)+(b|0))|0)) throw "sum";
+        let calls=0; const obj={valueOf(){return ++calls;}};
+        if (sum(obj,4)!==5 || calls!==2) throw "coercion";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func packedArrayGrowthCanScheduleCollectionBeforeTheObjectLimit() {
+    let heap = HeapStorage()
+    let size = 4*1024*1024 / MemoryLayout<Value>.stride
+    heap.append(HeapObject(arrayLength:UInt32(size),values:PropertyStorage(packed:Array(repeating:.undefined,count:size))))
+    #expect(heap.packedCollectionDue && heap.count < heap.nextCollection)
+    heap.sweep(keeping:[0])
+    #expect(!heap.packedCollectionDue)
+    #expect(heap.indexedValue(0,at:size-1)?.same(.undefined) == true)
+}
+
+@Test func linkedNumericBlocksRecheckNestedHelperBindings() throws {
+    let result = try evaluate("""
+        function leaf(x) { return x+1; }
+        function twice(x) { return leaf(leaf(x)); }
+        function walk(x) {
+            var y=0;
+            for (var i=0;i<6;i++) {
+                x=twice(x);
+                y=y+x;
+                if (i===2) leaf=function(x) { return x-1; };
+            }
+            return [x,y].join();
+        }
+        if (walk(0)!=="0,18") throw "cached helper";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func numericStringReaderTracksLeafOffsetsInBothDirections() {
+    let left = Units(Array(repeating:UInt16(0xD800),count:3000))
+    let right: Units = [0xDFFF, 0x62, 0]
+    let text = (left + right).repeated(to:15_016)
+    var reader = Units.Reader(text)
+    for i in Array(0..<text.count) + [4,5,3000,2999,3001,6003,0] {
+        #expect(reader.codeUnit(at:Double(i)+0.25) == Double(text[i]))
+    }
+    #expect(reader.codeUnit(at:-0.9) == Double(text[0]))
+    #expect(reader.codeUnit(at:.nan) == Double(text[0]))
+    #expect(reader.codeUnit(at:Double(text.count)).isNaN)
 }

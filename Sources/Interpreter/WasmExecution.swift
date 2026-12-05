@@ -28,10 +28,15 @@ private final class WasmFrame {
     }
     func branch(_ depth: Int) throws {
         guard labels.indices.contains(depth) else { throw InterpreterFault.invalidProgram }
-        let label = labels[labels.count-1-depth], values = try take(label.branchArity)
-        guard label.height <= stack.count else { throw InterpreterFault.invalidProgram }
-        stack.removeLast(stack.count-label.height)
-        stack.append(contentsOf:values)
+        let label = labels[labels.count-1-depth]
+        let firstResult = stack.count - label.branchArity
+        guard label.height <= firstResult else { throw InterpreterFault.invalidProgram }
+        if label.height < firstResult {
+            for result in 0..<label.branchArity {
+                stack[label.height+result] = stack[firstResult+result]
+            }
+            stack.removeLast(firstResult-label.height)
+        }
         labels.removeLast(depth)
         pc = label.opcode == 3 ? label.start+1 : label.end
     }
@@ -138,14 +143,58 @@ extension JavaScriptRealm {
         while let frame = frames.last {
             if tick & 255 == 0 { try pollNativeTraversal() }
             tick &+= 1
-            guard frame.code.indices.contains(frame.pc) else { throw InterpreterFault.invalidProgram }
-            let pc = frame.pc, op = frame.code[pc], code = op.opcode, instance = frame.instance
+            let pc = frame.pc
+            guard frame.code.indices.contains(pc) else { throw InterpreterFault.invalidProgram }
             frame.pc += 1
-            if let n = wasmNumericType(code) {
-                let b = n.arity == 2 ? try frame.pop().raw : 0, a = try frame.pop().raw
-                frame.stack.append(try .bits(wasmNumeric(code,a,b)))
+            // Most instructions use only scalar fields. Copying the full op
+            // here would retain its signature, labels and exception handlers.
+            let code = frame.code[pc].opcode, arity = frame.code[pc].numericArity
+            if arity != 0 {
+                let b = arity == 2 ? try frame.pop().raw : 0
+                guard let index = frame.stack.indices.last else { throw InterpreterFault.invalidProgram }
+                frame.stack[index] = try .bits(wasmNumeric(code,frame.stack[index].raw,b))
                 continue
             }
+            switch code {
+            case 0x0c:
+                try frame.branch(frame.code[pc].a)
+                continue
+            case 0x0d:
+                if try frame.pop().index != 0 { try frame.branch(frame.code[pc].a) }
+                continue
+            case 0x20:
+                frame.stack.append(frame.locals[frame.code[pc].a])
+                continue
+            case 0x21:
+                frame.locals[frame.code[pc].a] = try frame.pop()
+                continue
+            case 0x22:
+                guard let value = frame.stack.last else { throw InterpreterFault.invalidProgram }
+                frame.locals[frame.code[pc].a] = value
+                continue
+            case 0x41...0x44:
+                frame.stack.append(.bits(frame.code[pc].bits))
+                continue
+            default: break
+            }
+            if let access = frame.code[pc].memoryAccess {
+                guard let memory = heap.read(frame.instance.memories[frame.code[pc].memory], { $0.wasmMemory }) else { throw InterpreterFault.invalidProgram }
+                let store = try memory.storage(self), value = code >= 0x36 ? try frame.pop().raw : 0
+                let offset = try frame.pop().index + frame.code[pc].b
+                _ = try wasmRange(offset,access.width,limit:store.count,message:"Out of bounds memory access")
+                if code >= 0x36 { try store.write(value,at:offset,width:access.width,little:true) }
+                else {
+                    var bits = store.read(at:offset,width:access.width,little:true)
+                    if access.signed {
+                        let shift = 64-access.width*8
+                        bits = UInt64(bitPattern:Int64(bitPattern:bits<<shift)>>shift)
+                        if access.returnsI32 { bits &= 0xffff_ffff }
+                    }
+                    frame.stack.append(.bits(bits))
+                }
+                continue
+            }
+            let op = frame.code[pc], instance = frame.instance
             if code >= 0xfe0000, let atomic = WasmAtomic(code-0xfe0000) {
                 if atomic.action == .fence { continue }
                 guard let memory = heap[instance.memories[op.memory]].wasmMemory else { throw InterpreterFault.invalidProgram }
@@ -178,23 +227,6 @@ extension JavaScriptRealm {
                         let p = a.multipliedFullWidth(by:b)
                         frame.stack += [.bits(p.low),.bits(p.high)]
                     }
-                }
-                continue
-            }
-            if let access = wasmMemoryType(code) {
-                guard let memory = heap[instance.memories[op.memory]].wasmMemory else { throw InterpreterFault.invalidProgram }
-                let store = try memory.storage(self), value = code >= 0x36 ? try frame.pop().raw : 0
-                let offset = try frame.pop().index + op.b
-                _ = try wasmRange(offset,access.width,limit:store.count,message:"Out of bounds memory access")
-                if code >= 0x36 { try store.write(value,at:offset,width:access.width,little:true) }
-                else {
-                    var bits = store.read(at:offset,width:access.width,little:true)
-                    if access.signed {
-                        let shift = 64-access.width*8
-                        bits = UInt64(bitPattern:Int64(bitPattern:bits<<shift)>>shift)
-                        if access.type == .i32 { bits &= 0xffff_ffff }
-                    }
-                    frame.stack.append(.bits(bits))
                 }
                 continue
             }
@@ -232,8 +264,6 @@ extension JavaScriptRealm {
             case 0x0b:
                 guard frame.labels.popLast() != nil else { throw InterpreterFault.invalidProgram }
                 if frame.labels.isEmpty { let values = try frame.take(frame.resultCount); removeFrame(); deliver(values) }
-            case 0x0c: try frame.branch(op.a)
-            case 0x0d: if try frame.pop().index != 0 { try frame.branch(op.a) }
             case 0x0e:
                 let selector = try frame.pop().index
                 try frame.branch(selector < op.labels.count ? op.labels[selector] : op.a)
@@ -263,11 +293,6 @@ extension JavaScriptRealm {
             case 0x1b,0x1c:
                 let cond = try frame.pop().index, second = try frame.pop(), first = try frame.pop()
                 frame.stack.append(cond == 0 ? second : first)
-            case 0x20: frame.stack.append(frame.locals[op.a])
-            case 0x21,0x22:
-                let v = try frame.pop()
-                frame.locals[op.a] = v
-                if code == 0x22 { frame.stack.append(v) }
             case 0x23,0x24:
                 guard let g = heap[instance.globals[op.a]].wasmGlobal else { throw InterpreterFault.invalidProgram }
                 if code == 0x23 { frame.stack.append(g.value) } else { g.value = try frame.pop() }
@@ -284,7 +309,6 @@ extension JavaScriptRealm {
                     let n = try m.grow(frame.pop().index,realm:self)
                     frame.stack.append(.bits(n.map(UInt64.init) ?? 0xffff_ffff))
                 }
-            case 0x41...0x44: frame.stack.append(.bits(op.bits))
             case 0xd0: frame.stack.append(.reference(.null))
             case 0xd1: frame.stack.append(try .bits(frame.pop().isNull ? 1 : 0))
             case 0xd2: frame.stack.append(.reference(instance.functions[op.a]))

@@ -20,16 +20,23 @@ final class ScopeSlot: Hashable {
 
 final class ScopeStorage {
     private final class Record {
+        let allocation: Int
         var scope: Scope
-        init(_ scope: Scope) { self.scope = scope }
+        init(_ scope: Scope, allocation: Int) {
+            self.scope = scope
+            self.allocation = allocation
+        }
     }
     let shapeWatch = MutationWatch()
     private var records: [Record?]
     init() {
         var root = Scope(parent:nil)
         root.shapeWatch = shapeWatch
-        records = [Record(root)]
+        records = [Record(root, allocation: 0)]
     }
+    // Slot indices are reused. The allocation number lets collection identify
+    // scopes that already existed when native code entered a callback.
+    private(set) var nextAllocation = 1
     private var retired: [Int] = []
     private var free: [Int] = []
     var compact = false
@@ -50,15 +57,17 @@ final class ScopeStorage {
         var scope = value
         scope.shapeWatch = shapeWatch
         if retired.count >= (compact ? 8 : 128) { collect() }
+        let record = Record(scope, allocation:nextAllocation)
+        nextAllocation += 1
         let index: Int
-        if let reusable = free.popLast() { records[reusable] = Record(scope); index = reusable }
-        else { index = records.count; records.append(Record(scope)) }
+        if let reusable = free.popLast() { records[reusable] = record; index = reusable }
+        else { index = records.count; records.append(record) }
         return .local(ScopeSlot(index,arena:self))
     }
     fileprivate func retire(_ index: Int) { retired.append(index) }
 
-    func visitRecords(_ visit: (Scope) -> Void) {
-        for case let record? in records { visit(record.scope) }
+    func visitRecords(before allocation: Int, _ visit: (Scope) -> Void) {
+        for case let record? in records where record.allocation < allocation { visit(record.scope) }
     }
 
     func collect(trim: Bool = false) {

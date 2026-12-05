@@ -116,6 +116,7 @@ func uriTransform(_ method: String, _ text: Units) throws -> Units {
 private let htmlTags = ["anchor":"a","big":"big","blink":"blink","bold":"b","fixed":"tt","fontcolor":"font","fontsize":"font","italics":"i","link":"a","small":"small","strike":"strike","sub":"sub","sup":"sup"]
 private let htmlAttributes = ["anchor":"name","fontcolor":"color","fontsize":"size","link":"href"]
 let extraStrings = ["codePointAt","isWellFormed","toWellFormed","lastIndexOf","padStart","padEnd","normalize","toLowerCase","toUpperCase","toLocaleLowerCase","toLocaleUpperCase","localeCompare","substr"] + htmlTags.keys.sorted()
+let extraStringBuiltins = Dictionary(uniqueKeysWithValues: extraStrings.map { ("String.prototype." + $0, $0) })
 
 extension JavaScriptRealm {
     func installTextOperations() {

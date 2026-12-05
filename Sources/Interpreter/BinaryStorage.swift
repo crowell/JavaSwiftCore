@@ -161,11 +161,7 @@ final class ByteStore {
     }
     func read(at offset: Int, width: Int, little: Bool) -> UInt64 {
         if let backing { return backing.read(at:offset,width:width,little:little) }
-        if let paged {
-            var bits: UInt64 = 0
-            for i in 0..<width { bits |= UInt64(paged.read(at: offset+i)) << (8 * (little ? i : width-i-1)) }
-            return bits
-        }
+        if let paged { return paged.read(at:offset,width:width,little:little) }
         return Self.read(local,offset,width,little)
     }
     func write(_ bits: UInt64, at offset: Int, width: Int, little: Bool) throws {

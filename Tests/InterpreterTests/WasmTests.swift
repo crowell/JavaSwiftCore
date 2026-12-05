@@ -50,6 +50,21 @@ import Testing
     #expect(result.kind == "return")
 }
 
+@Test func wasmStorageReadsAndWritesAcrossPageBoundaries() throws {
+    let result = try evaluate("""
+        const view = new DataView(new WebAssembly.Memory({initial: 1}).buffer);
+        if (view.getUint32(4094, true) !== 0) throw 'unallocated pages';
+        view.setUint32(4094, 0x11223344, true);
+        if (view.getUint32(4094) !== 0x44332211) throw 'cross-page byte order';
+        if (view.getUint32(4096, true) !== 0x1122) throw 'single-page read';
+        view.setUint16(4096, 0x5566);
+        if (view.getUint32(4094, true) !== 0x66553344) throw 'overlapping write';
+        view.setUint32(8192, 0);
+        if (view.getUint32(8192, true) !== 0) throw 'zero write';
+        """)
+    #expect(result.kind == "return")
+}
+
 @Test func wasmCompilationConsultsLiveBrowserPolicy() throws {
     let realm = JavaScriptRealm()
     var blocked: String? = "policy denies wasm"

@@ -1,0 +1,1474 @@
+{
+  "date_utc": "2026-12-05T16:06:12.520712+00:00",
+  "chip": "Apple M5 Pro",
+  "macos": "27.2.1",
+  "architecture": "arm64",
+  "workspace_base": "09f44c60112270d19b6f8a5418b44a89362a59f9",
+  "swift_version": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "jetstream_revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+  "jsc_framework_version": "22625.2.8.11.9",
+  "jsc_options": {
+    "useJIT": 0,
+    "useBaselineJIT": 0,
+    "useDFGJIT": 0,
+    "useFTLJIT": 0,
+    "useRegExpJIT": 0,
+    "useBBQJIT": 0,
+    "useOMGJIT": 0
+  },
+  "flags": [
+    "--useJIT=false",
+    "--watchdog=0"
+  ],
+  "shell_sha256": {
+    "before": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+    "after": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+    "jsc": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73"
+  },
+  "method": "Unmodified JetStream 2.2 CLI on Apple Silicon. One workload per fresh process. Five iterations use the upstream override. Default MD5 used 120 iterations, one run per engine. Short workload results are medians of three interleaved trials per engine. Wall time is end-to-end elapsed time including startup. CPU time and peak RSS in bytes come from Darwin wait4. Profiling, building, and compatibility runs were separate from timed processes. Timed runs held a temporary system-sleep assertion. Only uninterrupted trials contribute to medians.",
+  "sources_sha256": {
+    "Sources/Interpreter/HeapStorage.swift": {
+      "before": "444d23bffe2cd54c24032c8132ce775f55e08b3172440b94fc0cfae028acc4a6",
+      "after": "31fc87e654f422d2d7dd68d36e7deec809935aceac0d30e1863b13ab8ec84d60"
+    },
+    "Sources/Interpreter/Interpreter.swift": {
+      "before": "e8b4aedfffd0dc9e72a43e25f493915ff5296f84163ea5bc86d3c9e14b2cc0a4",
+      "after": "4fd03f8c5fb74f2dd26ad87132d071200d3e91487268363202aea882a5a65beb"
+    },
+    "Sources/Interpreter/Parser.swift": {
+      "before": "e46297cdf506b85505e959f6c58f6791b26d1819ac59de3955028d9d702ebea7",
+      "after": "b382ee3fa49578eab47deb0b13bf833fdb062feaac7b1049445282ac0bff5301"
+    },
+    "Sources/Interpreter/PropertyStorage.swift": {
+      "before": "84395294bfbc367560c48e1b4ade10dbb89ca43853f4aa38dab03fee16f7a2b2",
+      "after": "939bf3ab28e9c868b38f85e4c78ae0c8f361cab3420e2b4447f00d91e1bc1a9f"
+    }
+  },
+  "workloads": [
+    {
+      "name": "crypto-md5-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.130213709,
+            "peak_rss_bytes": 32931840,
+            "cpu_seconds": 8.107349,
+            "score": 3.075,
+            "workload_scores": {
+              "crypto-md5-SP": 3.075
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 8.136
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.666245167,
+            "peak_rss_bytes": 32866304,
+            "cpu_seconds": 6.646232,
+            "score": 3.756,
+            "workload_scores": {
+              "crypto-md5-SP": 3.756
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 6.672
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.384299042,
+            "peak_rss_bytes": 16269312,
+            "cpu_seconds": 0.376178,
+            "score": 67.426,
+            "workload_scores": {
+              "crypto-md5-SP": 67.426
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 0.385
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.310878333000002,
+            "peak_rss_bytes": 32948224,
+            "cpu_seconds": 8.276493,
+            "score": 3.018,
+            "workload_scores": {
+              "crypto-md5-SP": 3.018
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 8.316
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.747205459000001,
+            "peak_rss_bytes": 32735232,
+            "cpu_seconds": 6.737181,
+            "score": 3.719,
+            "workload_scores": {
+              "crypto-md5-SP": 3.719
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 6.753
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.382101209,
+            "peak_rss_bytes": 16203776,
+            "cpu_seconds": 0.379033,
+            "score": 67.418,
+            "workload_scores": {
+              "crypto-md5-SP": 67.418
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 0.383
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.125259415999999,
+            "peak_rss_bytes": 32948224,
+            "cpu_seconds": 8.109717999999999,
+            "score": 3.085,
+            "workload_scores": {
+              "crypto-md5-SP": 3.085
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 8.13
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.760832792,
+            "peak_rss_bytes": 32817152,
+            "cpu_seconds": 6.740977,
+            "score": 3.718,
+            "workload_scores": {
+              "crypto-md5-SP": 3.718
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 6.766
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.40701550000000003,
+            "peak_rss_bytes": 16302080,
+            "cpu_seconds": 0.40059199999999995,
+            "score": 62.923,
+            "workload_scores": {
+              "crypto-md5-SP": 62.923
+            },
+            "started_workloads": [
+              "crypto-md5-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "crypto-md5-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 240,
+            "calendar_elapsed_seconds": 0.408
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 8.130213709,
+          "cpu_seconds": 8.109717999999999,
+          "peak_rss_bytes": 32948224,
+          "score": 3.075
+        },
+        "after": {
+          "wall_seconds": 6.747205459000001,
+          "cpu_seconds": 6.737181,
+          "peak_rss_bytes": 32817152,
+          "score": 3.719
+        },
+        "jsc": {
+          "wall_seconds": 0.384299042,
+          "cpu_seconds": 0.379033,
+          "peak_rss_bytes": 16269312,
+          "score": 67.418
+        }
+      },
+      "speedup": 1.2049749719945497
+    },
+    {
+      "name": "crypto-sha1-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 16.648447125,
+            "peak_rss_bytes": 29556736,
+            "cpu_seconds": 16.619768999999998,
+            "score": 1.505,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.505
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 16.654
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.66852775,
+            "peak_rss_bytes": 29638656,
+            "cpu_seconds": 15.606043999999999,
+            "score": 1.607,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.607
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 15.674
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.415592542,
+            "peak_rss_bytes": 15761408,
+            "cpu_seconds": 0.413112,
+            "score": 61.16,
+            "workload_scores": {
+              "crypto-sha1-SP": 61.16
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 0.417
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 17.645009166999998,
+            "peak_rss_bytes": 29392896,
+            "cpu_seconds": 17.585195,
+            "score": 1.415,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.415
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 17.65
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.341477875,
+            "peak_rss_bytes": 29147136,
+            "cpu_seconds": 15.305378,
+            "score": 1.635,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.635
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 15.347
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.422079209,
+            "peak_rss_bytes": 15892480,
+            "cpu_seconds": 0.4173,
+            "score": 60.859,
+            "workload_scores": {
+              "crypto-sha1-SP": 60.859
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 0.423
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 16.841714083,
+            "peak_rss_bytes": 29622272,
+            "cpu_seconds": 16.800763,
+            "score": 1.482,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.482
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 16.847
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.306410958,
+            "peak_rss_bytes": 29425664,
+            "cpu_seconds": 15.282275,
+            "score": 1.639,
+            "workload_scores": {
+              "crypto-sha1-SP": 1.639
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 15.312
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.425421708,
+            "peak_rss_bytes": 15925248,
+            "cpu_seconds": 0.42156599999999994,
+            "score": 60.25,
+            "workload_scores": {
+              "crypto-sha1-SP": 60.25
+            },
+            "started_workloads": [
+              "crypto-sha1-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "crypto-sha1-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 140,
+            "calendar_elapsed_seconds": 0.426
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 16.841714083,
+          "cpu_seconds": 16.800763,
+          "peak_rss_bytes": 29556736,
+          "score": 1.482
+        },
+        "after": {
+          "wall_seconds": 15.341477875,
+          "cpu_seconds": 15.305378,
+          "peak_rss_bytes": 29425664,
+          "score": 1.635
+        },
+        "jsc": {
+          "wall_seconds": 0.422079209,
+          "cpu_seconds": 0.4173,
+          "peak_rss_bytes": 15892480,
+          "score": 60.859
+        }
+      },
+      "speedup": 1.0977895493656928
+    },
+    {
+      "name": "base64-SP",
+      "iterations": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.5710005,
+            "peak_rss_bytes": 298172416,
+            "cpu_seconds": 13.526767000000001,
+            "score": 1.853,
+            "workload_scores": {
+              "base64-SP": 1.853
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 13.576
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.463620792,
+            "peak_rss_bytes": 299745280,
+            "cpu_seconds": 13.419946,
+            "score": 1.864,
+            "workload_scores": {
+              "base64-SP": 1.864
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 13.469
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.191871291,
+            "peak_rss_bytes": 42762240,
+            "cpu_seconds": 0.191588,
+            "score": 138.889,
+            "workload_scores": {
+              "base64-SP": 138.889
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 0.193
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 14.007109290999999,
+            "peak_rss_bytes": 300793856,
+            "cpu_seconds": 13.89213,
+            "score": 1.784,
+            "workload_scores": {
+              "base64-SP": 1.784
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 14.012
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.585417,
+            "peak_rss_bytes": 299073536,
+            "cpu_seconds": 13.530401999999999,
+            "score": 1.847,
+            "workload_scores": {
+              "base64-SP": 1.847
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 13.591
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.200425959,
+            "peak_rss_bytes": 42909696,
+            "cpu_seconds": 0.199344,
+            "score": 133.931,
+            "workload_scores": {
+              "base64-SP": 133.931
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 0.201
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.619384708,
+            "peak_rss_bytes": 301350912,
+            "cpu_seconds": 13.545889,
+            "score": 1.843,
+            "workload_scores": {
+              "base64-SP": 1.843
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 13.625
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.595502167000001,
+            "peak_rss_bytes": 298352640,
+            "cpu_seconds": 13.560366,
+            "score": 1.847,
+            "workload_scores": {
+              "base64-SP": 1.847
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 13.601
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.194634667,
+            "peak_rss_bytes": 42762240,
+            "cpu_seconds": 0.19372799999999998,
+            "score": 136.993,
+            "workload_scores": {
+              "base64-SP": 136.993
+            },
+            "started_workloads": [
+              "base64-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "base64-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 100,
+            "calendar_elapsed_seconds": 0.196
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 13.619384708,
+          "cpu_seconds": 13.545889,
+          "peak_rss_bytes": 300793856,
+          "score": 1.843
+        },
+        "after": {
+          "wall_seconds": 13.585417,
+          "cpu_seconds": 13.530401999999999,
+          "peak_rss_bytes": 299073536,
+          "score": 1.847
+        },
+        "jsc": {
+          "wall_seconds": 0.194634667,
+          "cpu_seconds": 0.19372799999999998,
+          "peak_rss_bytes": 42762240,
+          "score": 136.993
+        }
+      },
+      "speedup": 1.0025003066155422
+    },
+    {
+      "name": "quicksort-wasm",
+      "iterations": null,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.584272417,
+            "peak_rss_bytes": 20496384,
+            "cpu_seconds": 5.568938,
+            "score": 47.466,
+            "workload_scores": {
+              "quicksort-wasm": 47.466
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.59
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.641946417,
+            "peak_rss_bytes": 20627456,
+            "cpu_seconds": 5.630219,
+            "score": 47.22,
+            "workload_scores": {
+              "quicksort-wasm": 47.22
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.647
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.171294167,
+            "peak_rss_bytes": 7782400,
+            "cpu_seconds": 0.168373,
+            "score": 395.285,
+            "workload_scores": {
+              "quicksort-wasm": 395.285
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 0.172
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.794439167,
+            "peak_rss_bytes": 20824064,
+            "cpu_seconds": 5.745812,
+            "score": 46.589,
+            "workload_scores": {
+              "quicksort-wasm": 46.589
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.801
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.6272315829999995,
+            "peak_rss_bytes": 20561920,
+            "cpu_seconds": 5.618548,
+            "score": 66.863,
+            "workload_scores": {
+              "quicksort-wasm": 66.863
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.632
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.17215504199999998,
+            "peak_rss_bytes": 7815168,
+            "cpu_seconds": 0.16952899999999999,
+            "score": 392.837,
+            "workload_scores": {
+              "quicksort-wasm": 392.837
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 0.173
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.884185542,
+            "peak_rss_bytes": 20692992,
+            "cpu_seconds": 5.869287,
+            "score": 46.233,
+            "workload_scores": {
+              "quicksort-wasm": 46.233
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.89
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.743177792,
+            "peak_rss_bytes": 21020672,
+            "cpu_seconds": 5.7148769999999995,
+            "score": 66.203,
+            "workload_scores": {
+              "quicksort-wasm": 66.203
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 5.749
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.177519542,
+            "peak_rss_bytes": 7766016,
+            "cpu_seconds": 0.17233500000000002,
+            "score": 389.249,
+            "workload_scores": {
+              "quicksort-wasm": 389.249
+            },
+            "started_workloads": [
+              "quicksort-wasm"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "quicksort-wasm",
+            "iteration_override": null,
+            "timeout_seconds": 90,
+            "calendar_elapsed_seconds": 0.178
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 5.794439167,
+          "cpu_seconds": 5.745812,
+          "peak_rss_bytes": 20692992,
+          "score": 46.589
+        },
+        "after": {
+          "wall_seconds": 5.641946417,
+          "cpu_seconds": 5.630219,
+          "peak_rss_bytes": 20627456,
+          "score": 66.203
+        },
+        "jsc": {
+          "wall_seconds": 0.17215504199999998,
+          "cpu_seconds": 0.16952899999999999,
+          "peak_rss_bytes": 7782400,
+          "score": 392.837
+        }
+      },
+      "speedup": 1.027028393878488
+    }
+  ],
+  "profiling": {
+    "method": "macOS sample, three seconds at 1 ms intervals starting 1.5 seconds after launch of the full MD5 workload. Inclusive counts cover each named frame at most once per interpreter-thread stack. Mutually exclusive assignment categories use the innermost JavaScriptRealm.store frame. Inlined frames may be attributed to a caller.",
+    "md5": {
+      "original": {
+        "sha256": "2561fd9fdb49ae64a8f98cbbe5c4044abf8f8c64606946a5cce53c92fa103a8b",
+        "inclusive": {
+          "interpreter_thread": 2129,
+          "JavaScriptRealm.store": 299,
+          "JavaScriptRealm.setProperty": 272,
+          "JavaScriptRealm.invokeGuestFunction": 127,
+          "JavaScriptRealm.popValue": 112,
+          "JavaScriptRealm.defineOwn": 103,
+          "JavaScriptRealm.indexedRead": 70,
+          "NumericFunction.call": 60,
+          "HeapStorage.ordinaryDataLookup": 55,
+          "JavaScriptRealm.popArguments": 44,
+          "JavaScriptRealm.stringMethod": 37,
+          "JavaScriptRealm.readWriteReference": 28
+        },
+        "exclusive_within_store": {
+          "other generic setter work": 146,
+          "property definition (via setter)": 103,
+          "other assignment work": 27,
+          "ordinary own property replacement (via setter)": 23
+        },
+        "store_source": {
+          "Interpreter.swift:884": 275,
+          "Interpreter.swift:820": 10,
+          "ScopeStorage.swift:0": 6,
+          "Interpreter.swift:883": 3,
+          "Interpreter.swift:816": 3,
+          "Interpreter.swift:818": 1,
+          "Interpreter.swift:819": 1
+        },
+        "innermost_bytecode": {
+          "call": 389,
+          "unattributed bytecode": 379,
+          "assign": 318,
+          "localValue": 253,
+          "outside bytecode step": 184,
+          "arithmetic": 153,
+          "memberValue": 121,
+          "readForUpdate": 99,
+          "identifierCallee": 84,
+          "indexedValue": 34,
+          "regex": 28,
+          "readIdentifier": 24,
+          "update": 20,
+          "bindingReference": 13,
+          "property": 10,
+          "complete": 9,
+          "discard": 3,
+          "jump": 3,
+          "jumpIfFalse": 3,
+          "finishReturn": 2
+        },
+        "within_call_bytecode": {
+          "other call and operand dispatch": 157,
+          "other guest invocation work": 67,
+          "numeric register evaluation": 60,
+          "collecting arguments": 44,
+          "string builtin": 37,
+          "other native invocation work": 24
+        }
+      },
+      "before": {
+        "sha256": "6177da7b543444cbfdca5d9434a3fc18a1060ecd18387f129e8d31aec275ca00",
+        "inclusive": {
+          "interpreter_thread": 2279,
+          "JavaScriptRealm.store": 329,
+          "JavaScriptRealm.setProperty": 302,
+          "JavaScriptRealm.invokeGuestFunction": 143,
+          "JavaScriptRealm.popValue": 108,
+          "JavaScriptRealm.defineOwn": 97,
+          "NumericFunction.call": 77,
+          "JavaScriptRealm.indexedRead": 63,
+          "JavaScriptRealm.popArguments": 51,
+          "HeapStorage.ordinaryDataLookup": 44,
+          "JavaScriptRealm.stringMethod": 36,
+          "JavaScriptRealm.readWriteReference": 25
+        },
+        "exclusive_within_store": {
+          "other generic setter work": 165,
+          "property definition (via setter)": 97,
+          "ordinary own property replacement (via setter)": 40,
+          "other assignment work": 27
+        },
+        "store_source": {
+          "Interpreter.swift:884": 305,
+          "Interpreter.swift:820": 7,
+          "unattributed": 6,
+          "ScopeStorage.swift:0": 4,
+          "Interpreter.swift:816": 3,
+          "Interpreter.swift:892": 2,
+          "Interpreter.swift:818": 1,
+          "Interpreter.swift:883": 1
+        },
+        "innermost_bytecode": {
+          "unattributed bytecode": 450,
+          "call": 411,
+          "assign": 357,
+          "localValue": 275,
+          "outside bytecode step": 178,
+          "arithmetic": 148,
+          "memberValue": 123,
+          "identifierCallee": 91,
+          "readForUpdate": 78,
+          "indexedValue": 44,
+          "update": 39,
+          "regex": 25,
+          "readIdentifier": 20,
+          "property": 13,
+          "complete": 9,
+          "bindingReference": 7,
+          "discard": 4,
+          "jumpIfFalse": 4,
+          "jump": 2,
+          "finishReturn": 1
+        },
+        "within_call_bytecode": {
+          "other call and operand dispatch": 155,
+          "numeric register evaluation": 77,
+          "other guest invocation work": 66,
+          "collecting arguments": 51,
+          "string builtin": 36,
+          "other native invocation work": 26
+        }
+      },
+      "packed_only": {
+        "sha256": "b5f76ed2b5dfd6256b08ebce40bbc2dbf0cdb3586cce377f21495ca455c66370",
+        "inclusive": {
+          "interpreter_thread": 2114,
+          "JavaScriptRealm.popValue": 145,
+          "JavaScriptRealm.invokeGuestFunction": 143,
+          "NumericFunction.call": 63,
+          "JavaScriptRealm.store": 44,
+          "JavaScriptRealm.readWriteReference": 38,
+          "JavaScriptRealm.popArguments": 34,
+          "JavaScriptRealm.stringMethod": 32,
+          "JavaScriptRealm.indexedRead": 31,
+          "HeapStorage.ordinaryDataLookup": 30,
+          "HeapStorage.setPackedArrayElement": 26,
+          "HeapStorage.indexedValue": 22,
+          "HeapStorage.hasOrdinaryIndexedPrototypes": 5
+        },
+        "exclusive_within_store": {
+          "direct packed-array store": 26,
+          "other assignment work": 18
+        },
+        "store_source": {
+          "Interpreter.swift:876": 27,
+          "Interpreter.swift:818": 7,
+          "Interpreter.swift:814": 2,
+          "ScopeStorage.swift:0": 2,
+          "unattributed": 2,
+          "Interpreter.swift:892": 2,
+          "Interpreter.swift:816": 1,
+          "Interpreter.swift:817": 1
+        },
+        "innermost_bytecode": {
+          "unattributed bytecode": 460,
+          "call": 439,
+          "localValue": 303,
+          "outside bytecode step": 207,
+          "memberValue": 148,
+          "arithmetic": 146,
+          "identifierCallee": 91,
+          "readForUpdate": 83,
+          "assign": 78,
+          "regex": 27,
+          "indexedValue": 27,
+          "property": 25,
+          "update": 24,
+          "readIdentifier": 20,
+          "complete": 12,
+          "bindingReference": 9,
+          "jump": 8,
+          "jumpIfFalse": 4,
+          "discard": 2,
+          "branch": 1
+        },
+        "within_call_bytecode": {
+          "other call and operand dispatch": 191,
+          "other guest invocation work": 80,
+          "numeric register evaluation": 63,
+          "other native invocation work": 39,
+          "collecting arguments": 34,
+          "string builtin": 32
+        }
+      },
+      "after": {
+        "sha256": "b16276521580bd9f0c7d4acb5151806024788d821563a9edec6188f77ac70e3c",
+        "inclusive": {
+          "interpreter_thread": 2080,
+          "JavaScriptRealm.invokeGuestFunction": 145,
+          "JavaScriptRealm.popValue": 136,
+          "NumericFunction.call": 85,
+          "JavaScriptRealm.popArguments": 52,
+          "JavaScriptRealm.store": 37,
+          "JavaScriptRealm.stringMethod": 26,
+          "HeapStorage.setPackedArrayElement": 18,
+          "HeapStorage.indexedValue": 18,
+          "HeapStorage.ordinaryDataLookup": 17,
+          "JavaScriptRealm.indexedRead": 13,
+          "JavaScriptRealm.readWriteReference": 9,
+          "HeapStorage.hasOrdinaryIndexedPrototypes": 3,
+          "JavaScriptRealm.setProperty": 2,
+          "JavaScriptRealm.defineOwn": 2
+        },
+        "exclusive_within_store": {
+          "other assignment work": 18,
+          "direct packed-array store": 17,
+          "property definition (via setter)": 2
+        },
+        "store_source": {
+          "Interpreter.swift:876": 18,
+          "Interpreter.swift:818": 8,
+          "unattributed": 4,
+          "Interpreter.swift:816": 3,
+          "Interpreter.swift:884": 2,
+          "ScopeStorage.swift:0": 2
+        },
+        "innermost_bytecode": {
+          "call": 480,
+          "unattributed bytecode": 430,
+          "localValue": 276,
+          "outside bytecode step": 186,
+          "arithmetic": 177,
+          "memberValue": 142,
+          "identifierCallee": 99,
+          "assign": 92,
+          "readForUpdate": 30,
+          "regex": 29,
+          "indexedReadForUpdate": 27,
+          "update": 27,
+          "indexedValue": 22,
+          "readIdentifier": 18,
+          "complete": 15,
+          "bindingReference": 12,
+          "jumpIfFalse": 7,
+          "discard": 6,
+          "finishReturn": 3,
+          "jump": 2
+        },
+        "within_call_bytecode": {
+          "other call and operand dispatch": 212,
+          "numeric register evaluation": 85,
+          "other guest invocation work": 60,
+          "collecting arguments": 52,
+          "other native invocation work": 45,
+          "string builtin": 26
+        }
+      }
+    }
+  },
+  "default_md5": {
+    "before": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 187.76952112499998,
+      "peak_rss_bytes": 379617280,
+      "cpu_seconds": 187.173741,
+      "score": 3.098,
+      "workload_scores": {
+        "crypto-md5-SP": 3.098
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "before",
+      "sha256": "8ac529fe199418f3c061d1849fdc74fddac19222753d94131fb95a4d586088e1",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": null,
+      "timeout_seconds": 600,
+      "calendar_elapsed_seconds": 187.777
+    },
+    "after": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 159.08388895899998,
+      "peak_rss_bytes": 379256832,
+      "cpu_seconds": 158.660046,
+      "score": 3.675,
+      "workload_scores": {
+        "crypto-md5-SP": 3.675
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "after",
+      "sha256": "ccc3bb430cf1765f03e8afce2f9f5788a6d3d57eb5842f51d1d947b133f44012",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": null,
+      "timeout_seconds": 600,
+      "calendar_elapsed_seconds": 159.089
+    },
+    "jsc": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 8.7333095,
+      "peak_rss_bytes": 45481984,
+      "cpu_seconds": 8.738567,
+      "score": 66.716,
+      "workload_scores": {
+        "crypto-md5-SP": 66.716
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "jsc",
+      "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": null,
+      "timeout_seconds": 600,
+      "calendar_elapsed_seconds": 8.734
+    }
+  },
+  "unfiltered_suite": {
+    "deadline_seconds": 120.0,
+    "workload_count": 62,
+    "results": {
+      "jsc": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 120.013529709,
+        "peak_rss_bytes": 654639104,
+        "cpu_seconds": 120.494713,
+        "score": null,
+        "workload_scores": {
+          "WSL": 0.148,
+          "UniPoker": 93.699,
+          "uglify-js-wtb": 25.457
+        },
+        "started_workloads": [
+          "WSL",
+          "UniPoker",
+          "uglify-js-wtb",
+          "typescript"
+        ],
+        "diagnostic": "Running typescript:"
+      },
+      "swift": {
+        "status": "timeout",
+        "exit_code": -9,
+        "wall_seconds": 120.016660875,
+        "peak_rss_bytes": 824426496,
+        "cpu_seconds": 119.797647,
+        "score": null,
+        "workload_scores": {},
+        "started_workloads": [],
+        "diagnostic": null
+      }
+    }
+  },
+  "target": {
+    "definition": "MD5 elapsed time at most 1.2 times JIT-disabled system JSC on the same workload.",
+    "seconds_at_default_iterations": 10.4799714,
+    "observed_ratio": 18.21576218717543
+  },
+  "packed_only_diagnostic": {
+    "md5_5_iterations_one_process": {
+      "status": "complete",
+      "exit_code": 0,
+      "wall_seconds": 6.877411042,
+      "peak_rss_bytes": 32948224,
+      "cpu_seconds": 6.848261,
+      "score": 3.633,
+      "workload_scores": {
+        "crypto-md5-SP": 3.633
+      },
+      "started_workloads": [
+        "crypto-md5-SP"
+      ],
+      "diagnostic": null,
+      "engine": "after",
+      "sha256": "aefc598a5368527388a586539edea0a1f3a1efe09ac96a00dc2cc72d43010aee",
+      "repetition": 1,
+      "workload": "crypto-md5-SP",
+      "iteration_override": 5,
+      "timeout_seconds": 240
+    },
+    "binary_sha256": "aefc598a5368527388a586539edea0a1f3a1efe09ac96a00dc2cc72d43010aee",
+    "interleaved_trials": [
+      {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.866223208,
+        "peak_rss_bytes": 32833536,
+        "cpu_seconds": 6.782960999999999,
+        "score": 3.687,
+        "workload_scores": {
+          "crypto-md5-SP": 3.687
+        },
+        "started_workloads": [
+          "crypto-md5-SP"
+        ],
+        "diagnostic": null,
+        "engine": "storage",
+        "sha256": "aefc598a5368527388a586539edea0a1f3a1efe09ac96a00dc2cc72d43010aee",
+        "repetition": 1,
+        "workload": "crypto-md5-SP",
+        "iteration_override": 5,
+        "timeout_seconds": 240
+      },
+      {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 6.8548100419999995,
+        "peak_rss_bytes": 32587776,
+        "cpu_seconds": 6.847487,
+        "score": 3.659,
+        "workload_scores": {
+          "crypto-md5-SP": 3.659
+        },
+        "started_workloads": [
+          "crypto-md5-SP"
+        ],
+        "diagnostic": null,
+        "engine": "storage",
+        "sha256": "aefc598a5368527388a586539edea0a1f3a1efe09ac96a00dc2cc72d43010aee",
+        "repetition": 2,
+        "workload": "crypto-md5-SP",
+        "iteration_override": 5,
+        "timeout_seconds": 240
+      },
+      {
+        "status": "complete",
+        "exit_code": 0,
+        "wall_seconds": 7.171566625,
+        "peak_rss_bytes": 33193984,
+        "cpu_seconds": 7.120774,
+        "score": 3.496,
+        "workload_scores": {
+          "crypto-md5-SP": 3.496
+        },
+        "started_workloads": [
+          "crypto-md5-SP"
+        ],
+        "diagnostic": null,
+        "engine": "storage",
+        "sha256": "aefc598a5368527388a586539edea0a1f3a1efe09ac96a00dc2cc72d43010aee",
+        "repetition": 3,
+        "workload": "crypto-md5-SP",
+        "iteration_override": 5,
+        "timeout_seconds": 240
+      }
+    ],
+    "median_seconds": 6.866223208
+  },
+  "test262": {
+    "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+    "scenarios": 102362,
+    "files": 53293,
+    "matching_verdicts": 102362,
+    "verdict_pairs": {
+      "both_pass": 86966,
+      "both_fail": 15396
+    },
+    "launcher_watchdog_ms": {
+      "jsc": 0,
+      "swift": 0
+    },
+    "results_sha256": {
+      "swift": "c079d0786e6ff87ab03ec6e62e2eb2beab02c541d5680d1a3311be093de229a2",
+      "jsc": "640af37df446f1cfd56fc611914ad230c99b1cf9ecd4cb4f495f9ca5197414f7"
+    },
+    "reference": "Cached and hash-verified JIT-disabled WebKit JSC verdicts on the same pinned suite.",
+    "jsc_shell_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+    "jsc_framework_sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+  },
+  "checks": {
+    "release_tests_passed": 88,
+    "runner_tests_passed": 80,
+    "live_jsc_corpus_matched": 312,
+    "changed_source_safety_findings": 0,
+    "unchanged_workspace_safety_findings": 149,
+    "live_jsc_differential": {
+      "jsc": {
+        "sha256": "c941432f7a096ea9c343b367d3af52872aca7fb40a52cf6bb6e35cb55ed41871",
+        "count": 5400,
+        "differences": 0
+      },
+      "before": {
+        "sha256": "c941432f7a096ea9c343b367d3af52872aca7fb40a52cf6bb6e35cb55ed41871",
+        "count": 5400,
+        "differences": 0
+      },
+      "after": {
+        "sha256": "c941432f7a096ea9c343b367d3af52872aca7fb40a52cf6bb6e35cb55ed41871",
+        "count": 5400,
+        "differences": 0
+      }
+    },
+    "differential_source_sha256": "462ccb1934a9e01f2f588ea187a9b3e774c053667f89592b8bdc3fd502d0472e"
+  }
+}

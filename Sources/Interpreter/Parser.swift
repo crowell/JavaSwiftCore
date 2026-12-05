@@ -3,6 +3,8 @@ enum BindingKind { case mutable, constant, variable, functionName }
 indirect enum Instruction {
     case saveIterationResource(Int?), addResource(asynchronous: Bool), disposeResources(resumeAt: Int)
     case fillLoop(ArrayFillLoop)
+    case indexedNumericLoop(IndexedNumericLoop)
+    case numericBlock(NumericBlock, original: Instruction)
     case templateObject(TemplateSite)
     case dynamicImport(deferred: Bool), importMeta
     case annexCopy(Units), simpleCatch(Units)
@@ -18,7 +20,7 @@ indirect enum Instruction {
     case closeIteration, freshIteration, iterate(keys: Bool), advanceIterator(Int)
     case fieldName, invalidCallTarget
     case memberValue(Units, callee: Bool), identifierCallee(String, GlobalName, slot: Int?)
-    case indexedValue
+    case indexedValue, indexedReadForUpdate
     case updateIdentifier(String, GlobalName, Int, prefix: Bool, slot: Int?)
     case localValue(String, Units, slot: Int)
     case arithmetic(NumericOperation)
@@ -47,24 +49,33 @@ enum NumericOperation: String {
     case equal = "==", strictEqual = "===", unequal = "!=", strictUnequal = "!=="
 
     func evaluate(_ a: Double, _ b: Double) -> Value {
+        let result = numberResult(a,b)
         switch self {
-        case .add: .number(a + b)
-        case .subtract: .number(a - b)
-        case .multiply: .number(a * b)
-        case .divide: .number(a / b)
-        case .remainder: .number(a.truncatingRemainder(dividingBy:b))
-        case .bitAnd: .number(Double(Int32(bitPattern:uint32(a) & uint32(b))))
-        case .bitOr: .number(Double(Int32(bitPattern:uint32(a) | uint32(b))))
-        case .bitXor: .number(Double(Int32(bitPattern:uint32(a) ^ uint32(b))))
-        case .left: .number(Double(Int32(bitPattern:uint32(a) << (uint32(b) & 31))))
-        case .right: .number(Double(Int32(bitPattern:uint32(a)) >> (uint32(b) & 31)))
-        case .unsignedRight: .number(Double(uint32(a) >> (uint32(b) & 31)))
-        case .less: .bool(a < b)
-        case .lessEqual: .bool(a <= b)
-        case .greater: .bool(a > b)
-        case .greaterEqual: .bool(a >= b)
-        case .equal, .strictEqual: .bool(a == b)
-        case .unequal, .strictUnequal: .bool(a != b)
+        case .less, .lessEqual, .greater, .greaterEqual, .equal, .strictEqual, .unequal, .strictUnequal:
+            return .bool(result != 0)
+        default: return .number(result)
+        }
+    }
+
+    func numberResult(_ a: Double, _ b: Double) -> Double {
+        switch self {
+        case .add: a + b
+        case .subtract: a - b
+        case .multiply: a * b
+        case .divide: a / b
+        case .remainder: a.truncatingRemainder(dividingBy:b)
+        case .bitAnd: Double(Int32(bitPattern:uint32(a) & uint32(b)))
+        case .bitOr: Double(Int32(bitPattern:uint32(a) | uint32(b)))
+        case .bitXor: Double(Int32(bitPattern:uint32(a) ^ uint32(b)))
+        case .left: Double(Int32(bitPattern:uint32(a) << (uint32(b) & 31)))
+        case .right: Double(Int32(bitPattern:uint32(a)) >> (uint32(b) & 31))
+        case .unsignedRight: Double(uint32(a) >> (uint32(b) & 31))
+        case .less: a < b ? 1 : 0
+        case .lessEqual: a <= b ? 1 : 0
+        case .greater: a > b ? 1 : 0
+        case .greaterEqual: a >= b ? 1 : 0
+        case .equal, .strictEqual: a == b ? 1 : 0
+        case .unequal, .strictUnequal: a != b ? 1 : 0
         }
     }
 }
@@ -156,15 +167,22 @@ struct Program {
                     code[i] = .identifierCallee(name,GlobalName(key),slot:activation?.slots[key])
                 case .update(let delta, let prefix):
                     let key = Units(name.utf16)
-                    let kind = activation?.kinds[key]
-                    let slot = kind == .variable || kind == .mutable ? activation?.slots[key] : nil
+                    let slot = activation?.writableSlot(for:key)
                     code[i] = .updateIdentifier(name,GlobalName(key),delta,prefix:prefix,slot:slot)
-                default: code[i] = .bindingReference(name, GlobalName(Units(name.utf16)))
+                default:
+                    let key = Units(name.utf16)
+                    code[i] = .bindingReference(name, GlobalName(key, writableLocalSlot:activation?.writableSlot(for:key)))
                 }
+            } else if case .storeName(let name, let site) = code[i], let slot = activation?.writableSlot(for:site.key) {
+                code[i] = .storeName(name, GlobalName(site.key, writableLocalSlot:slot))
             } else if case .binary(let name) = code[i], let op = NumericOperation(rawValue:name) {
                 code[i] = .arithmetic(op)
-            } else if case .property = code[i], case .read = code[i + 1] {
-                code[i] = .indexedValue
+            } else if case .property = code[i] {
+                switch code[i + 1] {
+                case .read: code[i] = .indexedValue
+                case .readForUpdate: code[i] = .indexedReadForUpdate
+                default: break
+                }
             } else if case .push(.string(let key)) = code[i], case .property = code[i + 1], i + 2 < code.count {
                 switch code[i + 2] {
                 case .read: code[i] = .memberValue(key, callee:false)
@@ -194,6 +212,7 @@ struct Program {
             scalarFunction = ScalarFunction(code,parameters:parameters,layout:activation)
             if scalarFunction == nil { localDateFunction = LocalDateFunction(code,layout:activation,parameters:parameters) }
         }
+        if synchronous, activation != nil { prepareNumericBlocks() }
         guard strict && synchronous else { return }
         var returnsValue = Set<Int>()
         for i in code.indices.reversed() {
@@ -203,6 +222,25 @@ struct Program {
             case .jump(let target) where returnsValue.contains(target): returnsValue.insert(i)
             case .call(_, construct: false) where returnsValue.contains(i + 1): tailCalls.insert(i)
             default: break
+            }
+        }
+    }
+
+    private mutating func prepareNumericBlocks() {
+        var lower = code.count
+        var starts: [Int] = []
+        for i in code.indices.reversed() {
+            if case .jump(let target) = code[i], target < i { lower = min(lower,target) }
+            if case .jump(let body) = code[i], body > i, let loop = IndexedNumericLoop(code,branch:i) {
+                code[i] = .indexedNumericLoop(loop)
+            }
+            if i >= lower, case .bindingReference = code[i] { starts.append(i) }
+        }
+        var end = 0
+        for start in starts.reversed() where start >= end {
+            if let block = NumericBlock(code,at:start) {
+                code[start] = .numericBlock(block,original:code[start])
+                end = block.end
             }
         }
     }

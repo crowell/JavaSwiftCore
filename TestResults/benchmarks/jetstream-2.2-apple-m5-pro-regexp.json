@@ -1,0 +1,1311 @@
+{
+  "date_utc": "2026-12-05T04:03:18+00:00",
+  "chip": "Apple M5 Pro",
+  "macos": "27.2.1",
+  "architecture": "arm64",
+  "swift_version": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "jsc_version": "22625.2.8.11.9",
+  "jsc_jit_options": {
+    "useJIT": 0,
+    "useBaselineJIT": 0,
+    "useDFGJIT": 0,
+    "useFTLJIT": 0,
+    "useRegExpJIT": 0,
+    "useBBQJIT": 0,
+    "useOMGJIT": 0
+  },
+  "jetstream_revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+  "workspace_base": "09f44c60112270d19b6f8a5418b44a89362a59f9",
+  "flags": [
+    "--useJIT=false",
+    "--watchdog=0"
+  ],
+  "method": "Official JetStream 2.2 cli.js, one selected workload per fresh process. Before is the preceding property-access optimization, and after includes this regular-expression pass. Engine order varied between trials. Wall time includes shell startup. Peak RSS is the macOS wait4 process maximum. The profiles and compatibility suites ran separately from the timing trials.",
+  "workloads": [
+    {
+      "name": "regex-dna-SP",
+      "iteration_override": null,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 134.877394167,
+            "peak_rss_bytes": 92045312,
+            "cpu_seconds": 134.24066399999998,
+            "score": 4.31,
+            "workload_scores": {
+              "regex-dna-SP": 4.31
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 1,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 4.5035475,
+            "peak_rss_bytes": 96894976,
+            "cpu_seconds": 4.479941999999999,
+            "score": 130.737,
+            "workload_scores": {
+              "regex-dna-SP": 130.737
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 1,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 11.073945084,
+            "peak_rss_bytes": 45236224,
+            "cpu_seconds": 11.028118000000001,
+            "score": 52.199,
+            "workload_scores": {
+              "regex-dna-SP": 52.199
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 1,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 146.71607858299998,
+            "peak_rss_bytes": 91422720,
+            "cpu_seconds": 145.124646,
+            "score": 0.312,
+            "workload_scores": {
+              "regex-dna-SP": 0.312
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 2,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 4.546469291999999,
+            "peak_rss_bytes": 94781440,
+            "cpu_seconds": 4.5389289999999995,
+            "score": 120.936,
+            "workload_scores": {
+              "regex-dna-SP": 120.936
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 2,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 10.913466249999999,
+            "peak_rss_bytes": 45285376,
+            "cpu_seconds": 10.891511,
+            "score": 52.065,
+            "workload_scores": {
+              "regex-dna-SP": 52.065
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 159.359603458,
+            "peak_rss_bytes": 106233856,
+            "cpu_seconds": 157.93679600000002,
+            "score": 0.561,
+            "workload_scores": {
+              "regex-dna-SP": 0.561
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 3,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 4.816841333,
+            "peak_rss_bytes": 89194496,
+            "cpu_seconds": 4.791376,
+            "score": 118.819,
+            "workload_scores": {
+              "regex-dna-SP": 118.819
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 3,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 10.762223042,
+            "peak_rss_bytes": 45318144,
+            "cpu_seconds": 10.760556,
+            "score": 55.036,
+            "workload_scores": {
+              "regex-dna-SP": 55.036
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "regex-dna-SP",
+            "iteration_override": null,
+            "timeout_seconds": 300
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 146.71607858299998,
+          "cpu_seconds": 145.124646,
+          "peak_rss_bytes": 92045312,
+          "score": 0.561
+        },
+        "after": {
+          "wall_seconds": 4.546469291999999,
+          "cpu_seconds": 4.5389289999999995,
+          "peak_rss_bytes": 94781440,
+          "score": 120.936
+        },
+        "jsc": {
+          "wall_seconds": 10.913466249999999,
+          "cpu_seconds": 10.891511,
+          "peak_rss_bytes": 45285376,
+          "score": 52.199
+        }
+      },
+      "speedup": 32.27033312226757
+    },
+    {
+      "name": "regex-dna-SP",
+      "iteration_override": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.826684,
+            "peak_rss_bytes": 35536896,
+            "cpu_seconds": 5.812594,
+            "score": 4.312,
+            "workload_scores": {
+              "regex-dna-SP": 4.312
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 2,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.2101715,
+            "peak_rss_bytes": 37765120,
+            "cpu_seconds": 0.20659899999999998,
+            "score": 137.618,
+            "workload_scores": {
+              "regex-dna-SP": 137.618
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 2,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.47186325,
+            "peak_rss_bytes": 18268160,
+            "cpu_seconds": 0.46729,
+            "score": 54.349,
+            "workload_scores": {
+              "regex-dna-SP": 54.349
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.998589875,
+            "peak_rss_bytes": 35831808,
+            "cpu_seconds": 5.970848,
+            "score": 4.19,
+            "workload_scores": {
+              "regex-dna-SP": 4.19
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 3,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.209893416,
+            "peak_rss_bytes": 36962304,
+            "cpu_seconds": 0.206693,
+            "score": 137.618,
+            "workload_scores": {
+              "regex-dna-SP": 137.618
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 3,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.483576292,
+            "peak_rss_bytes": 18300928,
+            "cpu_seconds": 0.476856,
+            "score": 53.006,
+            "workload_scores": {
+              "regex-dna-SP": 53.006
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 5.829959875,
+            "peak_rss_bytes": 41353216,
+            "cpu_seconds": 5.7862610000000005,
+            "score": 4.312,
+            "workload_scores": {
+              "regex-dna-SP": 4.312
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 4,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.22175091600000002,
+            "peak_rss_bytes": 36749312,
+            "cpu_seconds": 0.216088,
+            "score": 130.445,
+            "workload_scores": {
+              "regex-dna-SP": 130.445
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 4,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.483823833,
+            "peak_rss_bytes": 18251776,
+            "cpu_seconds": 0.476842,
+            "score": 53.004,
+            "workload_scores": {
+              "regex-dna-SP": 53.004
+            },
+            "started_workloads": [
+              "regex-dna-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 4,
+            "workload": "regex-dna-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 5.829959875,
+          "cpu_seconds": 5.812594,
+          "peak_rss_bytes": 35831808,
+          "score": 4.312
+        },
+        "after": {
+          "wall_seconds": 0.2101715,
+          "cpu_seconds": 0.206693,
+          "peak_rss_bytes": 36962304,
+          "score": 137.618
+        },
+        "jsc": {
+          "wall_seconds": 0.483576292,
+          "cpu_seconds": 0.476842,
+          "peak_rss_bytes": 18268160,
+          "score": 53.006
+        }
+      },
+      "speedup": 27.739060124707677
+    },
+    {
+      "name": "regexp",
+      "iteration_override": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.593708249999999,
+            "peak_rss_bytes": 206143488,
+            "cpu_seconds": 13.551782,
+            "score": 2.32,
+            "workload_scores": {
+              "regexp": 2.32
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 2,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 12.692299457999999,
+            "peak_rss_bytes": 222953472,
+            "cpu_seconds": 12.635317,
+            "score": 2.497,
+            "workload_scores": {
+              "regexp": 2.497
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 2,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.367453125,
+            "peak_rss_bytes": 45678592,
+            "cpu_seconds": 0.36721899999999996,
+            "score": 87.719,
+            "workload_scores": {
+              "regexp": 87.719
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.356776084000002,
+            "peak_rss_bytes": 232734720,
+            "cpu_seconds": 13.294176,
+            "score": 2.382,
+            "workload_scores": {
+              "regexp": 2.382
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 3,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 12.545628042,
+            "peak_rss_bytes": 211812352,
+            "cpu_seconds": 12.50532,
+            "score": 2.553,
+            "workload_scores": {
+              "regexp": 2.553
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 3,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.3574075,
+            "peak_rss_bytes": 45694976,
+            "cpu_seconds": 0.35753799999999997,
+            "score": 89.552,
+            "workload_scores": {
+              "regexp": 89.552
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 13.328376959,
+            "peak_rss_bytes": 219791360,
+            "cpu_seconds": 13.258663,
+            "score": 2.407,
+            "workload_scores": {
+              "regexp": 2.407
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 4,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 12.630394417,
+            "peak_rss_bytes": 216219648,
+            "cpu_seconds": 12.545769,
+            "score": 2.513,
+            "workload_scores": {
+              "regexp": 2.513
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 4,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.360004375,
+            "peak_rss_bytes": 45760512,
+            "cpu_seconds": 0.360788,
+            "score": 89.552,
+            "workload_scores": {
+              "regexp": 89.552
+            },
+            "started_workloads": [
+              "regexp"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 4,
+            "workload": "regexp",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 13.356776084000002,
+          "cpu_seconds": 13.294176,
+          "peak_rss_bytes": 219791360,
+          "score": 2.382
+        },
+        "after": {
+          "wall_seconds": 12.630394417,
+          "cpu_seconds": 12.545769,
+          "peak_rss_bytes": 216219648,
+          "score": 2.513
+        },
+        "jsc": {
+          "wall_seconds": 0.360004375,
+          "cpu_seconds": 0.360788,
+          "peak_rss_bytes": 45694976,
+          "score": 89.552
+        }
+      },
+      "speedup": 1.057510608379919
+    },
+    {
+      "name": "string-unpack-code-SP",
+      "iteration_override": 5,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 1.827409458,
+            "peak_rss_bytes": 47169536,
+            "cpu_seconds": 1.8200319999999999,
+            "score": 13.928,
+            "workload_scores": {
+              "string-unpack-code-SP": 13.928
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 2,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 1.8061125,
+            "peak_rss_bytes": 46202880,
+            "cpu_seconds": 1.7961340000000001,
+            "score": 14.092,
+            "workload_scores": {
+              "string-unpack-code-SP": 14.092
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 2,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.039403208999999995,
+            "peak_rss_bytes": 18153472,
+            "cpu_seconds": 0.036453,
+            "score": 865.296,
+            "workload_scores": {
+              "string-unpack-code-SP": 865.296
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 1.809497875,
+            "peak_rss_bytes": 45645824,
+            "cpu_seconds": 1.797156,
+            "score": 14.058,
+            "workload_scores": {
+              "string-unpack-code-SP": 14.058
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 3,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 1.7847807919999998,
+            "peak_rss_bytes": 47693824,
+            "cpu_seconds": 1.773472,
+            "score": 14.287,
+            "workload_scores": {
+              "string-unpack-code-SP": 14.287
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 3,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.036388375,
+            "peak_rss_bytes": 18219008,
+            "cpu_seconds": 0.033329,
+            "score": 958.949,
+            "workload_scores": {
+              "string-unpack-code-SP": 958.949
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 1.836816,
+            "peak_rss_bytes": 47054848,
+            "cpu_seconds": 1.824459,
+            "score": 13.903,
+            "workload_scores": {
+              "string-unpack-code-SP": 13.903
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 4,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 1.7890935,
+            "peak_rss_bytes": 46858240,
+            "cpu_seconds": 1.77729,
+            "score": 14.152,
+            "workload_scores": {
+              "string-unpack-code-SP": 14.152
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 4,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.03958849999999999,
+            "peak_rss_bytes": 18251776,
+            "cpu_seconds": 0.036542,
+            "score": 865.296,
+            "workload_scores": {
+              "string-unpack-code-SP": 865.296
+            },
+            "started_workloads": [
+              "string-unpack-code-SP"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 4,
+            "workload": "string-unpack-code-SP",
+            "iteration_override": 5,
+            "timeout_seconds": 120
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 1.827409458,
+          "cpu_seconds": 1.8200319999999999,
+          "peak_rss_bytes": 47054848,
+          "score": 13.928
+        },
+        "after": {
+          "wall_seconds": 1.7890935,
+          "cpu_seconds": 1.77729,
+          "peak_rss_bytes": 46858240,
+          "score": 14.152
+        },
+        "jsc": {
+          "wall_seconds": 0.039403208999999995,
+          "cpu_seconds": 0.036453,
+          "peak_rss_bytes": 18219008,
+          "score": 865.296
+        }
+      },
+      "speedup": 1.0214164089244078
+    },
+    {
+      "name": "json-stringify-inspector",
+      "iteration_override": null,
+      "trials": [
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.312915667,
+            "peak_rss_bytes": 450527232,
+            "cpu_seconds": 8.280807000000001,
+            "score": 16.86,
+            "workload_scores": {
+              "json-stringify-inspector": 16.86
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 2,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.149880584,
+            "peak_rss_bytes": 436846592,
+            "cpu_seconds": 8.12809,
+            "score": 16.802,
+            "workload_scores": {
+              "json-stringify-inspector": 16.802
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 2,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.11247891600000001,
+            "peak_rss_bytes": 242810880,
+            "cpu_seconds": 0.11732399999999998,
+            "score": 1455.652,
+            "workload_scores": {
+              "json-stringify-inspector": 1455.652
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 2,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.402195,
+            "peak_rss_bytes": 445054976,
+            "cpu_seconds": 8.355236,
+            "score": 16.768,
+            "workload_scores": {
+              "json-stringify-inspector": 16.768
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 3,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.231223875,
+            "peak_rss_bytes": 450396160,
+            "cpu_seconds": 8.190681000000001,
+            "score": 16.768,
+            "workload_scores": {
+              "json-stringify-inspector": 16.768
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 3,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.10896454200000001,
+            "peak_rss_bytes": 238338048,
+            "cpu_seconds": 0.11131899999999999,
+            "score": 1541.805,
+            "workload_scores": {
+              "json-stringify-inspector": 1541.805
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 3,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          }
+        },
+        {
+          "before": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.411509833,
+            "peak_rss_bytes": 452411392,
+            "cpu_seconds": 8.366541,
+            "score": 16.852,
+            "workload_scores": {
+              "json-stringify-inspector": 16.852
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "before",
+            "sha256": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+            "repetition": 4,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          },
+          "after": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 8.268037084,
+            "peak_rss_bytes": 443514880,
+            "cpu_seconds": 8.240178,
+            "score": 16.457,
+            "workload_scores": {
+              "json-stringify-inspector": 16.457
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "after",
+            "sha256": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+            "repetition": 4,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          },
+          "jsc": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 0.11693416699999999,
+            "peak_rss_bytes": 243351552,
+            "cpu_seconds": 0.122066,
+            "score": 1383.944,
+            "workload_scores": {
+              "json-stringify-inspector": 1383.944
+            },
+            "started_workloads": [
+              "json-stringify-inspector"
+            ],
+            "diagnostic": null,
+            "engine": "jsc",
+            "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+            "repetition": 4,
+            "workload": "json-stringify-inspector",
+            "iteration_override": null,
+            "timeout_seconds": 120
+          }
+        }
+      ],
+      "medians": {
+        "before": {
+          "wall_seconds": 8.402195,
+          "cpu_seconds": 8.355236,
+          "peak_rss_bytes": 450527232,
+          "score": 16.852
+        },
+        "after": {
+          "wall_seconds": 8.231223875,
+          "cpu_seconds": 8.190681000000001,
+          "peak_rss_bytes": 443514880,
+          "score": 16.768
+        },
+        "jsc": {
+          "wall_seconds": 0.11247891600000001,
+          "cpu_seconds": 0.11732399999999998,
+          "peak_rss_bytes": 242810880,
+          "score": 1455.652
+        }
+      },
+      "speedup": 1.0207710454236674
+    }
+  ],
+  "shell_sha256": {
+    "before": "138b576c91a2839ae93a7ab8a89a0f1d3545503a8ee14c0ec63bee9c9abfe981",
+    "after": "e9e82b4424ad0ce3b4170bb973928fd5e4596029ec86e338a978a38216bde8d6",
+    "jsc": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73"
+  },
+  "profiling": {
+    "tool": "macOS sample, 3 seconds at 1 ms intervals starting 1.5 seconds after launch; upstream iteration counts",
+    "by_workload": {
+      "regex-dna-SP": {
+        "before": {
+          "threads_sample_counts": [
+            2230,
+            2230
+          ],
+          "inclusive_samples": {
+            "evaluateText": 2230,
+            "regexSymbol(": 1982,
+            "JSRegExp.match": 2175,
+            "rxRun<": 2034,
+            "RXSet.matches": 552,
+            "rxFold(": 401,
+            "replaceOrdinaryRegExp": 221,
+            "UTF16Tree.run": 30
+          }
+        },
+        "after": {
+          "threads_sample_counts": [
+            2174,
+            2174
+          ],
+          "inclusive_samples": {
+            "evaluateText": 2174,
+            "replaceOrdinaryRegExp": 1063,
+            "JSRegExp.match": 1060,
+            "rxRun<": 92,
+            "UTF16Tree.run": 16,
+            "RXSet.matches": 1,
+            "regexSymbol(": 512,
+            "RXFixedSearch.find": 476
+          }
+        }
+      },
+      "regexp": {
+        "before": {
+          "threads_sample_counts": [
+            2136,
+            2136
+          ],
+          "inclusive_samples": {
+            "evaluateText": 2136,
+            "replaceOrdinaryRegExp": 672,
+            "JSRegExp.match": 778,
+            "rxRun<": 623,
+            "RXSet.matches": 91,
+            "rxFold(": 42,
+            "UTF16Tree.run": 2,
+            "RXInput.init": 28,
+            "regexSymbol(": 42,
+            "ordinarySplit": 38,
+            "collectObjects": 45
+          }
+        },
+        "after": {
+          "threads_sample_counts": [
+            2177,
+            2177
+          ],
+          "inclusive_samples": {
+            "evaluateText": 2177,
+            "replaceOrdinaryRegExp": 738,
+            "JSRegExp.match": 766,
+            "rxRun<": 664,
+            "RXSet.matches": 40,
+            "RXFixedSearch.find": 47,
+            "RXInput.init": 31,
+            "regexSymbol(": 32,
+            "ordinarySplit": 31,
+            "collectObjects": 44
+          }
+        }
+      }
+    }
+  },
+  "regex_differential": {
+    "before": {
+      "cases": 22880,
+      "mismatches": 6,
+      "differing_inputs": [
+        [
+          "[^k]",
+          "dgu",
+          6,
+          1
+        ],
+        [
+          "[^k]",
+          "duy",
+          6,
+          1
+        ],
+        [
+          "[^k]",
+          "dgiu",
+          6,
+          1
+        ],
+        [
+          "[^k]",
+          "diuy",
+          6,
+          1
+        ],
+        [
+          "[^k]",
+          "dgiv",
+          6,
+          1
+        ],
+        [
+          "[^k]",
+          "divy",
+          6,
+          1
+        ]
+      ]
+    },
+    "final": {
+      "cases": 22880,
+      "mismatches": 0,
+      "differing_inputs": []
+    }
+  },
+  "supplemental_surrogate_pair_checks": {
+    "inputs": 80,
+    "before_differences": 60,
+    "after_differences": 16,
+    "still_different_patterns": [
+      "(?=.)",
+      "",
+      "^",
+      "a*"
+    ]
+  },
+  "test262": {
+    "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+    "files": 53293,
+    "scenarios": 102362,
+    "matching_verdicts": 102362,
+    "verdict_pairs": {
+      "both_pass": 86966,
+      "both_fail": 15396
+    },
+    "launcher_watchdog_ms": {
+      "jsc": 0,
+      "swift": 0
+    },
+    "results_sha256": {
+      "swift": "467cc150e8a047ca4c3dcff9640b1b9f08f2342501c750453cf57d4d71c1bfe5",
+      "jsc": "640af37df446f1cfd56fc611914ad230c99b1cf9ecd4cb4f495f9ca5197414f7"
+    },
+    "reference": "Verified launcher record from the preceding fresh JIT-disabled JSC run on the identical pinned WebKit revision.",
+    "jsc_binary_sha256": "7c17644150fa857c93c7f68c289c85a581cb2583c7a439bbdc6a9ab813f594dd",
+    "jsc_framework_sha256": "90c48c869651a1e685c40255bd8b3288894f4aaeaa5bbba7ffe7d541ae0b20d3"
+  },
+  "other_checks": {
+    "release_unit_tests_passed": 80,
+    "runner_tests_passed": 80,
+    "live_jsc_corpus_matched": 312,
+    "changed_files_safety_findings": 0,
+    "unchanged_full_tree_safety_findings": 149
+  },
+  "changed_runtime_sources_sha256": {
+    "Sources/Interpreter/RegexPattern.swift": "cb696fd76e8c389973e1080ac94bc1b9d5318f775f91ca14bfad261637060b56",
+    "Sources/Interpreter/RegexMatcher.swift": "4b3b9f8523da8f4b86b39823cd3c0c65591e97fb7902780a7add43d93de41ace"
+  }
+}

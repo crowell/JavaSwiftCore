@@ -206,7 +206,7 @@ extension JavaScriptRealm {
     // Prove a read has no guest side effects before entering a scalar path.
     func scalarProperty(_ base: Int, _ key: Units, reads: ScalarReads?) -> Value? {
         guard let reads else { return directDataProperty(base,key) }
-        if case .value(let value) = heap[base].ordinaryDataLookup(key) {
+        if case .value(let value) = heap.ordinaryDataLookup(base, .string(key)) {
             reads.add(heap.observe(base))
             return value
         }

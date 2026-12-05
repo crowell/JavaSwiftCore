@@ -48,9 +48,11 @@ extension JavaScriptRealm {
         installSpecies(constructor, for:"Promise")
     }
 
-    func nativeClosure(length: Int, name: String = "", capturedValues: [Value]? = nil, _ body: @escaping (JavaScriptRealm, Value, [Value]) throws -> Value) -> Value {
+    func nativeClosure(length: Int, name: String = "", capturedValues: [Value]? = nil,
+                       capturedRoots: ((HeapTrace) -> Void)? = nil,
+                       _ body: @escaping (JavaScriptRealm, Value, [Value]) throws -> Value) -> Value {
         var object = HeapObject(prototype: prototypes["Function"])
-        object.nativeClosure = NativeClosure(body, capturedValues: capturedValues)
+        object.nativeClosure = NativeClosure(body, capturedValues: capturedValues, capturedRoots: capturedRoots)
         object.hidden("length", .number(Double(length)))
         object.hidden("name", .string(Units(name.utf16)))
         object.readOnly = [.string(Units("name".utf16)), .string(Units("length".utf16))]
@@ -139,7 +141,10 @@ extension JavaScriptRealm {
             return PromiseCapability(promise: p, resolve: resolve, reject: reject)
         }
         let pair = CapabilityFunctions()
-        let executor = nativeClosure(length: 2) { _, _, args in
+        let executor = nativeClosure(length: 2, capturedRoots: {
+            $0.value(pair.resolve)
+            $0.value(pair.reject)
+        }) { _, _, args in
             guard pair.resolve.same(.undefined), pair.reject.same(.undefined) else { throw Problem.js("TypeError") }
             pair.resolve = args.first ?? .undefined
             pair.reject = args.count > 1 ? args[1] : .undefined
@@ -209,10 +214,10 @@ extension JavaScriptRealm {
             let ctor = try species(receiver,defaultName:"Promise")
             guard isCallable(a) else { return try then(receiver, a, a) }
             func finish(_ rejected: Bool) -> Value {
-                nativeClosure(length: 1) { realm, _, args in
+                nativeClosure(length: 1, capturedValues: [ctor, a]) { realm, _, args in
                     let v = args.first ?? .undefined
                     let promise = try realm.promiseResolve(ctor, realm.invokeCallback(a, receiver: .undefined, arguments: []))
-                    let continueWith = realm.nativeClosure(length: 0) { _, _, _ in
+                    let continueWith = realm.nativeClosure(length: 0, capturedValues: [v]) { _, _, _ in
                         if rejected { throw GuestThrow(value: v) }
                         return v
                     }
@@ -241,7 +246,7 @@ extension JavaScriptRealm {
         }, roots: roots.map { visit in { trace in trace.realm(context); visit(trace) } }))
     }
     public func drainJobs() throws {
-        let watermark = CallbackWatermark(objects: heap.count, symbols: nextSymbolID)
+        let watermark = callbackWatermark
         jobDrainDepth += 1
         defer {
             jobDrainDepth -= 1
@@ -250,10 +255,10 @@ extension JavaScriptRealm {
         repeat {
             while jobCursor < jobs.count {
                 try checkJobBudget()
-                if heap.count >= heap.nextCollection || heap.collectionRequested {
+                if heap.count >= heap.nextCollection || heap.collectionRequested || heap.liveCount > HeapStorage.maximumLiveObjects {
                     collectObjects(betweenJobs: watermark)
                 }
-                guard heap.liveCount <= 250_000 else { throw Problem.limit("promise job budget") }
+                guard heap.liveCount <= HeapStorage.maximumLiveObjects else { throw Problem.limit("promise job budget") }
                 guard let job = jobs[jobCursor] else { throw InterpreterFault.invalidProgram }
                 jobs[jobCursor] = nil
                 jobCursor += 1
@@ -262,7 +267,7 @@ extension JavaScriptRealm {
                     jobs.removeFirst(jobCursor)
                     jobCursor = 0
                 }
-                try job.run(self)
+                try runPromiseJob(job)
             }
             // A handler installed by the last microtask suppresses the notification.
             // Rejections from notification callbacks form a new batch.
@@ -286,6 +291,14 @@ private final class PromiseGroup {
     var remaining = 1
     init(_ method: String, _ capability: PromiseCapability) {
         self.method = method; self.capability = capability
+    }
+
+    func trace(_ trace: HeapTrace) {
+        guard trace.visitNativeCaptures(self) else { return }
+        trace.value(capability.promise)
+        trace.value(capability.resolve)
+        trace.value(capability.reject)
+        values.forEach(trace.value)
     }
 
     func complete(_ realm: JavaScriptRealm) throws {
@@ -325,7 +338,7 @@ extension JavaScriptRealm {
                 group.remaining += 1
                 let flag = ResolutionFlag()
                 func handler(_ rejected: Bool) -> Value {
-                    nativeClosure(length: 1) { realm, _, args in
+                    nativeClosure(length: 1, capturedRoots: group.trace) { realm, _, args in
                         guard !flag.called else { return .undefined }
                         flag.called = true
                         let v = args.first ?? .undefined
