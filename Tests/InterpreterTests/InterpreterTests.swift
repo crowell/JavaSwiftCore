@@ -954,3 +954,18 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func packedPushUpdatesLengthAndRespectsInheritedSetters() throws {
+    let source = """
+        const a=[11], alias=a;
+        if(a.push(12,13)!==3 || alias.join()!=="11,12,13")throw "multiple";
+        const log=[], parent=Object.create(Array.prototype), b=[];
+        Object.defineProperty(parent,0,{set(v){log.push(v);}});
+        Object.setPrototypeOf(b,parent);
+        if(b.push(7,8)!==2 || log.join()!=="7" || Object.hasOwn(b,0) || b[1]!==8)throw "setter";
+        Object.defineProperty(a,"length",{writable:false});
+        let caught=false;try{a.push(14);}catch(e){caught=e instanceof TypeError;}
+        if(!caught || a.length!==3)throw "immutable";
+        """
+    #expect(try JavaScriptRealm().evaluate(source).kind == "return")
+}

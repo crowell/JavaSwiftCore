@@ -164,6 +164,22 @@ final class HeapStorage {
         return true
     }
 
+    func pushPacked(_ id: Int, count: Int, values: [Value]) -> Int? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard let length = slot.object.arrayLength, count == Int(length),
+              slot.object.extensible, slot.object.proxy == nil, slot.object.indexedHost == nil,
+              slot.object.virtualGetter == nil, slot.object.accessors.isEmpty,
+              !slot.object.readOnly.contains(Self.arrayLengthKey), slot.object.regExpPropertyWatches == nil,
+              values.count <= Int(UInt32.max-length), hasOrdinaryIndexedPrototypes(id),
+              slot.object.values.appendLiteralElements(values,at:length) else { return nil }
+        let end = count+values.count
+        slot.invalidate()
+        slot.object.arrayLength = UInt32(end)
+        slot.object.values[Self.arrayLengthKey] = .number(Double(end))
+        packedGrowth += values.count
+        return end
+    }
+
     func setPackedArrayElement(_ id: Int, at index: Int, to value: Value) -> Bool {
         let slot = pages[id >> 8]!.slots[id & 255]!
         guard let length = slot.object.arrayLength, slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty,

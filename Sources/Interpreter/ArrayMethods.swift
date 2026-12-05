@@ -83,15 +83,7 @@ extension JavaScriptRealm {
         switch method {
         case "push":
             guard n + args.count <= 9_007_199_254_740_991 else { throw typeError("push cannot produce an array of length larger than (2 ** 53) - 1") }
-            if let length = heap[id].arrayLength, n == Int(length), heap[id].extensible,
-               heap[id].proxy == nil, !heap[id].readOnly.contains(.string(Units("length".utf16))),
-               args.count <= Int(UInt32.max-length), hasOrdinaryIndexedPrototypes(id),
-               heap[id].values.appendLiteralElements(args,at:length) {
-                let newLength = length + UInt32(args.count)
-                heap[id].arrayLength = newLength
-                heap[id].set(Units("length".utf16),.number(Double(newLength)))
-                return .number(Double(newLength))
-            }
+            if let end = heap.pushPacked(id,count:n,values:args) { return .number(Double(end)) }
             for (i, v) in args.enumerated() { try set(n+i,v) }
             try size(n+args.count)
             return .number(Double(n+args.count))
