@@ -1,0 +1,1047 @@
+{
+  "date": "2026-12-05T18:00:20.832106+00:00",
+  "base_revision": "22d1d2004d8d23f3267c7761521054469c39fe09",
+  "jetstream_revision": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+  "host": {
+    "chip": "Apple M5 Pro",
+    "architecture": "arm64",
+    "macos": "27.2.1"
+  },
+  "swift_version": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "jit_disabled_system_jsc": {
+    "useJIT": 0,
+    "useBaselineJIT": 0,
+    "useDFGJIT": 0,
+    "useFTLJIT": 0,
+    "useRegExpJIT": 0,
+    "useBBQJIT": 0,
+    "useOMGJIT": 0
+  },
+  "shell_flags": [
+    "--useJIT=false",
+    "--watchdog=0"
+  ],
+  "shell_sha256": {
+    "before": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+    "after": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+    "jsc": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73"
+  },
+  "timed_source_sha256": {
+    "Sources/Interpreter/Interpreter.swift": "855aa8b0f9bcb77816a12dbeb85346a4fe5d3879199965841fd987c20b114699",
+    "Sources/Interpreter/Parser.swift": "8080b4d2a4d73bf6b26bd76d885ce38a17f754f001f7a248c5da61523691e093",
+    "Sources/Interpreter/PrimitiveLoop.swift": "bc4e4628fee290a607d1ccba95c58a64eb8af8d47496d1301a6c3f0e1e21b084",
+    "Sources/Interpreter/ConditionalNumberFunction.swift": "a563cf02ac5483d2a237bb0253af08896c1cfcc48b93da212f338b981e5cfc6b",
+    "Sources/Interpreter/ScalarFunction.swift": "0869d54fac072a1d87314909c4edc5cece6be269dee7a82c31c891ead5eee90f",
+    "Tests/InterpreterTests/InterpreterTests.swift": "d9e48919f81a78c1b1cf4745182332edc99e6ad5de1e97c7fbb646503e98172e"
+  },
+  "method": "Unmodified JetStream 2.2 CLI with one selected workload per fresh process. Default is 120 iterations. Wall time includes startup. Peak resident memory is Darwin wait4 ru_maxrss in bytes. Final Swift and system JSC use three interleaved trials for both iteration counts. Starting Swift uses three interleaved five-iteration trials and one 120-iteration trial per workload. Compilation overlapped part of the starting 120-iteration measurements. The final interleaved trials ran separately from compilation, CPU sampling and validation.",
+  "reproduction": {
+    "cwd": "clean JetStream checkout",
+    "default_args": [
+      "--useJIT=false",
+      "--watchdog=0",
+      "-e",
+      "testList=[\"<workload>\"];",
+      "cli.js"
+    ],
+    "short_override": "testIterationCount=5;",
+    "iteration_counts": {
+      "base64-SP": 120,
+      "crypto-sha1-SP": 120
+    },
+    "runner": "python3 Tools/benchmark_jetstream.py --suite <clean-JetStream-2.2> --swift-shell <release-swiftjs-jsc> --output <new-directory> --isolated --test base64-SP --test crypto-sha1-SP --timeout 600"
+  },
+  "workloads": {
+    "base64-SP": {
+      "default": {
+        "before": {
+          "median_wall_seconds": 267.37875587499997,
+          "median_peak_rss_bytes": 312328192,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 267.37875587499997,
+              "peak_rss_bytes": 312328192,
+              "cpu_seconds": 266.30771400000003,
+              "score": 2.186,
+              "workload_scores": {
+                "base64-SP": 2.186
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "before",
+              "sha256": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+              "repetition": 1,
+              "workload": "base64-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "after": {
+          "median_wall_seconds": 5.9025831669999995,
+          "median_peak_rss_bytes": 41615360,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 5.9025831669999995,
+              "peak_rss_bytes": 41615360,
+              "cpu_seconds": 5.896475,
+              "score": 102.95,
+              "workload_scores": {
+                "base64-SP": 102.95
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 21,
+              "workload": "base64-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 5.861843459,
+              "peak_rss_bytes": 42270720,
+              "cpu_seconds": 5.855943,
+              "score": 101.574,
+              "workload_scores": {
+                "base64-SP": 101.574
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 22,
+              "workload": "base64-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 5.951772084,
+              "peak_rss_bytes": 36192256,
+              "cpu_seconds": 5.945811,
+              "score": 100.887,
+              "workload_scores": {
+                "base64-SP": 100.887
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 23,
+              "workload": "base64-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "jsc": {
+          "median_wall_seconds": 4.155177291999999,
+          "median_peak_rss_bytes": 287506432,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 4.132073792,
+              "peak_rss_bytes": 287522816,
+              "cpu_seconds": 4.154945,
+              "score": 142.219,
+              "workload_scores": {
+                "base64-SP": 142.219
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 21,
+              "workload": "base64-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 4.155177291999999,
+              "peak_rss_bytes": 287506432,
+              "cpu_seconds": 4.178408999999999,
+              "score": 140.275,
+              "workload_scores": {
+                "base64-SP": 140.275
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 22,
+              "workload": "base64-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 4.192160583000001,
+              "peak_rss_bytes": 287457280,
+              "cpu_seconds": 4.215383,
+              "score": 140.89,
+              "workload_scores": {
+                "base64-SP": 140.89
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 23,
+              "workload": "base64-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "before_over_after": 45.2986003432961,
+        "after_over_jsc": 1.4205370197715261
+      },
+      "5": {
+        "before": {
+          "median_wall_seconds": 10.579362625,
+          "median_peak_rss_bytes": 302956544,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 10.306231791,
+              "peak_rss_bytes": 302956544,
+              "cpu_seconds": 10.299808,
+              "score": 2.445,
+              "workload_scores": {
+                "base64-SP": 2.445
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "before",
+              "sha256": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+              "repetition": 21,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 10.579362625,
+              "peak_rss_bytes": 302776320,
+              "cpu_seconds": 10.572206999999999,
+              "score": 2.379,
+              "workload_scores": {
+                "base64-SP": 2.379
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "before",
+              "sha256": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+              "repetition": 22,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 10.876792834,
+              "peak_rss_bytes": 303202304,
+              "cpu_seconds": 10.870306999999999,
+              "score": 2.269,
+              "workload_scores": {
+                "base64-SP": 2.269
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "before",
+              "sha256": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+              "repetition": 23,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "after": {
+          "median_wall_seconds": 0.266268375,
+          "median_peak_rss_bytes": 25559040,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.271553375,
+              "peak_rss_bytes": 25559040,
+              "cpu_seconds": 0.267218,
+              "score": 102.389,
+              "workload_scores": {
+                "base64-SP": 102.389
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 21,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.26412025,
+              "peak_rss_bytes": 24788992,
+              "cpu_seconds": 0.260388,
+              "score": 105.266,
+              "workload_scores": {
+                "base64-SP": 105.266
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 22,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.266268375,
+              "peak_rss_bytes": 25985024,
+              "cpu_seconds": 0.26277,
+              "score": 103.453,
+              "workload_scores": {
+                "base64-SP": 103.453
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 23,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "jsc": {
+          "median_wall_seconds": 0.18183233399999998,
+          "median_peak_rss_bytes": 42778624,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.180196167,
+              "peak_rss_bytes": 42778624,
+              "cpu_seconds": 0.17953999999999998,
+              "score": 148.53,
+              "workload_scores": {
+                "base64-SP": 148.53
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 21,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.189750042,
+              "peak_rss_bytes": 42745856,
+              "cpu_seconds": 0.1888,
+              "score": 139.571,
+              "workload_scores": {
+                "base64-SP": 139.571
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 22,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.18183233399999998,
+              "peak_rss_bytes": 42926080,
+              "cpu_seconds": 0.181009,
+              "score": 147.091,
+              "workload_scores": {
+                "base64-SP": 147.091
+              },
+              "started_workloads": [
+                "base64-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 23,
+              "workload": "base64-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "before_over_after": 39.73195324078573,
+        "after_over_jsc": 1.4643620809487052
+      }
+    },
+    "crypto-sha1-SP": {
+      "default": {
+        "before": {
+          "median_wall_seconds": 332.68986516699994,
+          "median_peak_rss_bytes": 37715968,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 332.68986516699994,
+              "peak_rss_bytes": 37715968,
+              "cpu_seconds": 331.441507,
+              "score": 1.734,
+              "workload_scores": {
+                "crypto-sha1-SP": 1.734
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "before",
+              "sha256": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+              "repetition": 1,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "after": {
+          "median_wall_seconds": 17.0503815,
+          "median_peak_rss_bytes": 47251456,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 17.453359665999997,
+              "peak_rss_bytes": 49954816,
+              "cpu_seconds": 17.444364999999998,
+              "score": 33.284,
+              "workload_scores": {
+                "crypto-sha1-SP": 33.284
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 21,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 17.034780291,
+              "peak_rss_bytes": 44793856,
+              "cpu_seconds": 17.025561,
+              "score": 34.977,
+              "workload_scores": {
+                "crypto-sha1-SP": 34.977
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 22,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 17.0503815,
+              "peak_rss_bytes": 47251456,
+              "cpu_seconds": 17.034475,
+              "score": 34.512,
+              "workload_scores": {
+                "crypto-sha1-SP": 34.512
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 23,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "jsc": {
+          "median_wall_seconds": 9.195605582999999,
+          "median_peak_rss_bytes": 45645824,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 9.299203625,
+              "peak_rss_bytes": 45645824,
+              "cpu_seconds": 9.316723999999999,
+              "score": 63.284,
+              "workload_scores": {
+                "crypto-sha1-SP": 63.284
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 21,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 9.090894917,
+              "peak_rss_bytes": 45613056,
+              "cpu_seconds": 9.106511999999999,
+              "score": 64.507,
+              "workload_scores": {
+                "crypto-sha1-SP": 64.507
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 22,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 9.195605582999999,
+              "peak_rss_bytes": 45776896,
+              "cpu_seconds": 9.20872,
+              "score": 64.476,
+              "workload_scores": {
+                "crypto-sha1-SP": 64.476
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 23,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": null,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "before_over_after": 19.51216547072568,
+        "after_over_jsc": 1.8541879973104978
+      },
+      "5": {
+        "before": {
+          "median_wall_seconds": 12.921666333,
+          "median_peak_rss_bytes": 23412736,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 13.018093083,
+              "peak_rss_bytes": 23117824,
+              "cpu_seconds": 13.01039,
+              "score": 1.928,
+              "workload_scores": {
+                "crypto-sha1-SP": 1.928
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "before",
+              "sha256": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+              "repetition": 21,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 12.905722125,
+              "peak_rss_bytes": 23412736,
+              "cpu_seconds": 12.896592,
+              "score": 1.943,
+              "workload_scores": {
+                "crypto-sha1-SP": 1.943
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "before",
+              "sha256": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+              "repetition": 22,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 12.921666333,
+              "peak_rss_bytes": 23789568,
+              "cpu_seconds": 12.914267,
+              "score": 1.942,
+              "workload_scores": {
+                "crypto-sha1-SP": 1.942
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "before",
+              "sha256": "490d8a4d2ab3b42737adc69e1b760a94ff5000659a7efe5766adb8c1a672ed96",
+              "repetition": 23,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "after": {
+          "median_wall_seconds": 0.769029084,
+          "median_peak_rss_bytes": 24477696,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.7343980830000001,
+              "peak_rss_bytes": 24477696,
+              "cpu_seconds": 0.730449,
+              "score": 35.336,
+              "workload_scores": {
+                "crypto-sha1-SP": 35.336
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 21,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.769128458,
+              "peak_rss_bytes": 24543232,
+              "cpu_seconds": 0.764764,
+              "score": 33.634,
+              "workload_scores": {
+                "crypto-sha1-SP": 33.634
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 22,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.769029084,
+              "peak_rss_bytes": 23543808,
+              "cpu_seconds": 0.764769,
+              "score": 33.746,
+              "workload_scores": {
+                "crypto-sha1-SP": 33.746
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "after",
+              "sha256": "ed088eec081404a0e69a9007e363721bdc3c795db4449fc1a932e91789bd73d1",
+              "repetition": 23,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "jsc": {
+          "median_wall_seconds": 0.39461987499999995,
+          "median_peak_rss_bytes": 15794176,
+          "trials": [
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.388827666,
+              "peak_rss_bytes": 15794176,
+              "cpu_seconds": 0.385728,
+              "score": 66.372,
+              "workload_scores": {
+                "crypto-sha1-SP": 66.372
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 21,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.39461987499999995,
+              "peak_rss_bytes": 15826944,
+              "cpu_seconds": 0.391943,
+              "score": 65.219,
+              "workload_scores": {
+                "crypto-sha1-SP": 65.219
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 22,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            },
+            {
+              "status": "complete",
+              "exit_code": 0,
+              "wall_seconds": 0.405032875,
+              "peak_rss_bytes": 15794176,
+              "cpu_seconds": 0.40142999999999995,
+              "score": 63.314,
+              "workload_scores": {
+                "crypto-sha1-SP": 63.314
+              },
+              "started_workloads": [
+                "crypto-sha1-SP"
+              ],
+              "diagnostic": null,
+              "engine": "jsc",
+              "sha256": "cbf505bc4138b5350dcaba65f47b551054d256931f5fbb38f7a729f1b8faee73",
+              "repetition": 23,
+              "workload": "crypto-sha1-SP",
+              "iteration_override": 5,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        "before_over_after": 16.802571712619386,
+        "after_over_jsc": 1.9487844701182375
+      }
+    }
+  },
+  "sampling": {
+    "method": "macOS sample, three seconds at one millisecond, starting 1.5 seconds into a dedicated JetStream process. Bytecode counts attribute a sample to its innermost dispatch. Inclusive counts can overlap. Samples from separate profiles need separate denominators.",
+    "profiles": {
+      "base64-SP": {
+        "before": {
+          "sha256": "97ea930580cdb34a99e313d53663f39d5ecd9b9c6d60fdb9417ffce968c1be1a",
+          "inclusive": {
+            "interpreter_thread": 2149,
+            "JavaScriptRealm.popValue": 130,
+            "HeapStorage.ordinaryDataLookup": 77,
+            "JavaScriptRealm.store": 63,
+            "JavaScriptRealm.indexedRead": 31,
+            "JavaScriptRealm.readWriteReference": 28,
+            "JavaScriptRealm.popArguments": 11,
+            "HeapStorage.indexedValue": 4
+          },
+          "innermost_bytecode": {
+            "unattributed bytecode": 498,
+            "arithmetic": 422,
+            "memberValue": 234,
+            "call": 211,
+            "localValue": 198,
+            "outside bytecode step": 193,
+            "assign": 100,
+            "readForUpdate": 88,
+            "indexedValue": 44,
+            "numericBlock": 42,
+            "update": 31,
+            "bindingReference": 25,
+            "complete": 16,
+            "updateIdentifier": 13,
+            "readIdentifier": 12,
+            "jumpIfFalse": 10,
+            "discard": 8,
+            "jump": 2,
+            "identifierCallee": 1,
+            "clearCompletion": 1
+          },
+          "within_call_bytecode": {
+            "other call and operand dispatch": 198,
+            "collecting arguments": 11,
+            "other native invocation work": 2
+          }
+        },
+        "after": {
+          "sha256": "d7b88a4fd20d8b198ee6598eef8ecae70d9fb8112914b7c087ddb6aa0c95dc04",
+          "inclusive": {
+            "interpreter_thread": 2110,
+            "PrimitiveLoop.run": 1859,
+            "JavaScriptRealm.scalarBinding": 81,
+            "HeapStorage.ordinaryDataLookup": 40,
+            "JavaScriptRealm.invokeGuestFunction": 7,
+            "JavaScriptRealm.popValue": 7
+          },
+          "innermost_bytecode": {
+            "primitiveLoop": 1960,
+            "unattributed bytecode": 45,
+            "arithmetic": 43,
+            "localValue": 19,
+            "memberValue": 13,
+            "outside bytecode step": 12,
+            "branch": 8,
+            "call": 7,
+            "numericBlock": 1,
+            "identifierCallee": 1,
+            "jumpIfFalse": 1
+          },
+          "within_call_bytecode": {
+            "other guest invocation work": 7
+          }
+        }
+      },
+      "crypto-sha1-SP": {
+        "before": {
+          "sha256": "e9cc1926e1bd8a9695f0212de5af9ee66d8caf6063524c88209ca7518da8fb57",
+          "inclusive": {
+            "interpreter_thread": 2223,
+            "NumericBlock.evaluate": 374,
+            "JavaScriptRealm.invokeGuestFunction": 282,
+            "JavaScriptRealm.scalarBinding": 229,
+            "JavaScriptRealm.popValue": 82,
+            "JavaScriptRealm.popArguments": 81,
+            "ScalarFunction.evaluate": 70,
+            "HeapStorage.ordinaryDataLookup": 42,
+            "NumericFunction.evaluate": 23,
+            "JavaScriptRealm.store": 21,
+            "JavaScriptRealm.indexedRead": 11,
+            "HeapStorage.indexedValue": 10,
+            "HeapStorage.setPackedArrayElement": 5,
+            "IndexedNumericLoop.run": 5,
+            "JavaScriptRealm.setProperty": 3,
+            "JavaScriptRealm.defineOwn": 1
+          },
+          "innermost_bytecode": {
+            "call": 532,
+            "numericBlock": 419,
+            "identifierCallee": 385,
+            "localValue": 243,
+            "unattributed bytecode": 185,
+            "outside bytecode step": 169,
+            "arithmetic": 66,
+            "finishReturn": 60,
+            "assign": 54,
+            "update": 27,
+            "indexedValue": 23,
+            "complete": 12,
+            "updateIdentifier": 10,
+            "jumpIfFalse": 10,
+            "discard": 9,
+            "bindingReference": 7,
+            "indexedNumericLoop": 5,
+            "property": 5,
+            "clearCompletion": 1,
+            "jump": 1
+          },
+          "within_call_bytecode": {
+            "other guest invocation work": 282,
+            "other call and operand dispatch": 169,
+            "collecting arguments": 81
+          }
+        },
+        "after": {
+          "sha256": "2e3b22c0ff63cb66232b603af82875a7b71b9da986f537b36ddb0e54d8070b4e",
+          "inclusive": {
+            "interpreter_thread": 2209,
+            "PrimitiveLoop.run": 1316,
+            "IndexedNumericLoop.run": 124,
+            "NumericBlock.evaluate": 77,
+            "JavaScriptRealm.store": 65,
+            "JavaScriptRealm.invokeGuestFunction": 62,
+            "JavaScriptRealm.scalarBinding": 55,
+            "JavaScriptRealm.setProperty": 53,
+            "JavaScriptRealm.popValue": 29,
+            "JavaScriptRealm.defineOwn": 19,
+            "ScalarFunction.evaluate": 18,
+            "ScalarReads.valid": 12,
+            "HeapStorage.ordinaryDataLookup": 11,
+            "JavaScriptRealm.popArguments": 9,
+            "NumericFunction.evaluate": 4,
+            "JavaScriptRealm.indexedRead": 4,
+            "HeapStorage.hasOrdinaryIndexedPrototypes": 3,
+            "JavaScriptRealm.stringMethod": 3,
+            "HeapStorage.setPackedArrayElement": 2,
+            "HeapStorage.indexedValue": 2,
+            "JavaScriptRealm.readWriteReference": 2
+          },
+          "innermost_bytecode": {
+            "primitiveLoop": 1367,
+            "indexedNumericLoop": 126,
+            "call": 112,
+            "unattributed bytecode": 111,
+            "localValue": 90,
+            "numericBlock": 88,
+            "assign": 77,
+            "outside bytecode step": 71,
+            "identifierCallee": 66,
+            "arithmetic": 34,
+            "memberValue": 11,
+            "finishReturn": 10,
+            "indexedValue": 9,
+            "bindingReference": 8,
+            "readForUpdate": 7,
+            "update": 5,
+            "jump": 4,
+            "jumpIfFalse": 4,
+            "discard": 3,
+            "updateIdentifier": 2,
+            "complete": 2,
+            "clearCompletion": 1,
+            "branch": 1
+          },
+          "within_call_bytecode": {
+            "other guest invocation work": 62,
+            "other call and operand dispatch": 35,
+            "collecting arguments": 9,
+            "string builtin": 3,
+            "other native invocation work": 3
+          }
+        }
+      }
+    }
+  },
+  "validation": {
+    "release_tests": "\u2714 Test run with 94 tests in 0 suites passed after 0.180 seconds.",
+    "safety": "Swift safety checks passed",
+    "runner": [
+      "Ran 80 tests in 7.577s",
+      "",
+      "OK"
+    ],
+    "corpus": [
+      "PASS Localized speed preserves the number and unit fields",
+      "312/312 matched"
+    ],
+    "live_differential": {
+      "numeric": {
+        "jsc_records": 5720,
+        "swift_records": 5720,
+        "matching": 5720,
+        "source_sha256": "d482bcf3fba668e5b15773ca47c99e2d8129fc3f1e2be6d0c87fc5f40ba926cd",
+        "matches": true
+      },
+      "loops": {
+        "jsc_records": 396,
+        "swift_records": 396,
+        "matching": 396,
+        "source_sha256": "e59592f1f8cba13a89276766793a3ea062344feb3ea2a5c2bdf364c0684e6086",
+        "matches": true
+      }
+    },
+    "test262": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "all_verdicts_match": true,
+      "all_scenarios_passed": false,
+      "verdict_pairs": {
+        "both_pass": 86966,
+        "both_fail": 15396
+      },
+      "results_sha256": {
+        "swift": "5c68049a692f99954f168746f4e330f8b0cff8ca1716062ab43a982b626c6109",
+        "jsc": "640af37df446f1cfd56fc611914ad230c99b1cf9ecd4cb4f495f9ca5197414f7"
+      }
+    },
+    "jsc_test262_oracle": "Cached JIT-disabled WebKit JSC run with matching launcher provenance. The Swift run used the timed binary."
+  }
+}

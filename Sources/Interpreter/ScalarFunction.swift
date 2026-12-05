@@ -13,10 +13,12 @@ struct ScalarFunction {
     private let cachePrimitives: Bool
     private let hasCalls: Bool
     let numeric: NumericFunction?
+    let conditional: ConditionalNumberFunction?
 
     init?(_ code: [Instruction], parameters: Parameters, layout: SimpleActivation) {
         guard code.count <= 256 else { return nil }
         numeric = NumericFunction(code, parameters:parameters, layout:layout)
+        conditional = ConditionalNumberFunction(code,parameters:parameters)
         let names = parameters.names.map { Units($0.utf16) }
         var localSlots: [Units:Int] = [:]
         func variable(_ name: Units) -> Int? {
@@ -75,7 +77,7 @@ struct ScalarFunction {
             default: reachable.insert(i+1)
             }
         }
-        guard canReturn || reachable.contains(translated.count) || numeric != nil else { return nil }
+        guard canReturn || reachable.contains(translated.count) || numeric != nil || conditional != nil else { return nil }
         hasCalls = translated.contains { if case .call = $0 { true } else { false } }
         ops = translated
         localCount = localSlots.count

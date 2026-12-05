@@ -250,6 +250,23 @@ The SHA-1 median fell 8.6%. Base64’s median rose 2.4%, and its before and afte
 
 The unfiltered 62-workload CLI reached its 120-second deadline in both engines without a suite score. The timed release matched 102,362 recorded JIT-disabled JSC Test262 verdicts, including 15,396 shared failures. The live numeric differential produced 5,720 matching output records. [Trials, profiles, and validation results](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-numeric-loops.json)
 
+### Base64 and SHA-1 loops
+
+On the Apple M5 Pro, the default 120-iteration JetStream 2.2 workloads ran **45.3× faster for Base64** and **19.5× faster for SHA-1** than Swift checkpoint `22d1d20`. JSC ran with all seven reported JIT options disabled.
+
+| Workload (iterations) | Swift before | Swift after | JSC | Swift speedup | Swift time / JSC time | Swift peak RSS, before → after | JSC peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `base64-SP` (120) | 267.379 s | 5.903 s | 4.155 s | 45.30× | 1.42× | 297.9 → 39.7 MiB | 274.2 MiB |
+| `base64-SP` (5) | 10.579 s | 0.266 s | 0.182 s | 39.73× | 1.46× | 288.9 → 24.4 MiB | 40.8 MiB |
+| `crypto-sha1-SP` (120) | 332.690 s | 17.050 s | 9.196 s | 19.51× | 1.85× | 36.0 → 45.1 MiB | 43.5 MiB |
+| `crypto-sha1-SP` (5) | 12.922 s | 0.769 s | 0.395 s | 16.80× | 1.95× | 22.3 → 23.3 MiB | 15.1 MiB |
+
+Each timed process ran one upstream workload and passed its result check. Times include startup. Peak RSS covers the lifetime of the process. Values are medians of three interleaved runs per engine, except for the single 120-iteration starting Swift trial per workload. Compilation overlapped part of those two starting trials. The five-iteration comparisons and all final Swift and JSC trials ran separately from compilation, profiling, and validation.
+
+The Base64 profile attributed 422 of 2,149 interpreter-thread samples to arithmetic dispatch and 234 to named property reads. The interpreter now batches primitive UTF-16 appends, checks the actual string methods and lookup tables, and publishes the resulting string and random state together. SHA-1 spent 532 of 2,223 samples in calls and another 385 resolving callees. Its eligible loops now resolve arithmetic helpers once per activation, keep intermediate numbers in registers, and publish array writes at batch boundaries. Accessors, changed helpers, and values requiring coercion use ordinary bytecode.
+
+The timed Swift build matched all 102,362 recorded JIT-disabled WebKit JSC Test262 verdicts, including 15,396 shared failures. All 6,116 live differential outputs matched system JSC. [Individual trials, CPU samples, and validation results](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-base64-sha1.json)
+
 ## Run page JavaScript in macOS MiniBrowser
 
 The patched WK2 MiniBrowser uses JavaSwiftCore by default. Each WebCore document owns a Swift realm shared by classic scripts, inline and external modules, event handlers, timers, JavaScript URLs and application-injected scripts. Each named `WKContentWorld` has its own Swift globals, wrappers, listeners, timers, import map and module cache for that document. A navigation creates fresh realms. `WKWebView.evaluateJavaScript` and `callAsyncJavaScript` run in the requested world. Asynchronous calls receive Foundation argument graphs and settle through the page event loop. JavaSwiftCore parses each module, discovers its dependencies, links the graph and executes its bytecode. Dynamic imports, JSON import attributes and top-level await use the same Swift realm. JavaSwiftCore parses and merges import maps, resolves scoped and prefix mappings, and supplies integrity metadata. WebCore provides the URL parser and fetches resources with its usual CSP, CORS, MIME and integrity checks. Relative imports use the final response URL after redirects. Concurrent imports share pending requests and reuse parsed modules. Classic page scripts and import maps reach Swift as source text. WebCore also passes speculation rules directly to its rules parser. Document rules match link URLs using the Swift regular-expression engine. A live HTTPS fixture verifies that a matching link is prefetched and a nonmatching link is skipped. Style-triggered speculation rules and native animation microtasks share the document’s Swift promise-job queue. WebCore can queue this work during layout before installing page-script bindings.

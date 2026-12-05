@@ -891,3 +891,66 @@ import Testing
     #expect(reader.codeUnit(at:.nan) == Double(text[0]))
     #expect(reader.codeUnit(at:Double(text.count)).isNaN)
 }
+
+@Test func stringAppendLoopsRespectBoundsCoercionAndMethodReplacement() throws {
+    let source = """
+        function transform(text, table) {
+            var out = "", code = 0;
+            for (var i = 0; i < text.length; i++) {
+                code = text.charCodeAt(i);
+                if (code === 95) continue;
+                out += table[code & 7];
+                out += String.fromCharCode(code + 1);
+            }
+            return out;
+        }
+        """
+    var parser = try Parser(Units(source.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    #expect(fn.body.code.contains { if case .primitiveLoop = $0 { true } else { false } })
+    let result = try evaluate(source + """
+        if (transform("a_bc","ABCDEFGH") !== "BbCcDd") throw "output";
+        if (transform("a","") !== "undefinedb") throw "missing property";
+        let log = [];
+        const table = new Proxy({}, {get(o,k) { log.push(k); return "x"; }});
+        if (transform("a_b",table) !== "xbxc" || log.join() !== "1,2") throw "effects";
+        const original = String.prototype.charCodeAt;
+        String.prototype.charCodeAt = function(i) { return 65; };
+        if (transform("a_b","ABCDEFGH") !== "BBBBBB") throw "override";
+        String.prototype.charCodeAt = original;
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func numericArrayLoopsPreserveAliasesDescriptorsAndHelperEffects() throws {
+    let program = """
+        function choose(x, i) { return i < 2 ? x + 1 : -x; }
+        function transform(dst, src, n) {
+            var last = 0;
+            for (var i = 0; i < n; i++) {
+                dst[i] = choose(src[i], i);
+                last = dst[i];
+            }
+            return last;
+        }
+        """
+    var parser = try Parser(Units(program.utf16))
+    let function = try #require(parser.parse().declarations.last)
+    #expect(function.body.code.contains { if case .primitiveLoop = $0 { true } else { false } })
+    let result = try evaluate(program + """
+        let src = [1, 2, 3, 4], dst = [0, 0, 0, 0];
+        if (transform(dst, src, 4) !== -4 || dst.join() !== "2,3,-3,-4") throw "dense";
+        if (transform(dst, dst, 4) !== 4 || dst.join() !== "3,4,3,4") throw "aliased";
+        Object.defineProperty(dst, 1, {writable:false});
+        transform(dst, src, 4);
+        if (dst.join() !== "2,4,-3,-4") throw "descriptor";
+        let log = [];
+        Object.defineProperty(src, 2, {get(){log.push(dst[0], dst[1]); return 8;}});
+        transform(dst, src, 4);
+        if (log.join() !== "2,4" || dst[2] !== -8) throw "getter";
+        choose = function(x, i) { if (i === 2) throw i; return x + 10; };
+        try { transform(dst, src, 4); throw "missing exception"; } catch (e) { if (e !== 2) throw e; }
+        if (dst.join() !== "11,4,-8,-4") throw "partial writes";
+        """)
+    #expect(result.kind == "return")
+}

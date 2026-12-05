@@ -2122,6 +2122,18 @@ public final class JavaScriptRealm {
         case .jump(let dest): frame.pc = dest
         case .jumpIfFalse(let dest): if !(try popValue().booleanValue(in:self)) { frame.pc = dest }
         case .fillLoop(let loop): frame.pc = fillLoop(loop) ? loop.test : loop.body
+        case .primitiveLoop(let loop):
+            let env = frame.environment
+            if env == frame.variableEnvironment, callers.count < 1018, frame.handlers.isEmpty,
+               let batch = loop.run(in:self,environment:env,budget:min(instructionBudget-steps,nextPoll-steps)) {
+                for (slot,value) in batch.writes { scopes[env].values[slot:slot] = value }
+                if let value = batch.completion { frame.completion = value }
+                steps += batch.cost
+                // Poll at the next bytecode boundary when another full iteration
+                // would cross the safepoint. The hard instruction limit still applies.
+                if batch.poll && nextPoll < instructionBudget { nextPoll = steps + 1 }
+                frame.pc = batch.next
+            } else { frame.pc = loop.body }
         case .indexedNumericLoop(let loop):
             let env = frame.environment
             if env == frame.variableEnvironment,
