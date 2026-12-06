@@ -19,6 +19,27 @@ struct NumericRecordField {
     let object: Int, site: Units, offset: Int?, register: Int
 }
 
+struct NumericFieldSlot {
+    let offset, register: Int
+}
+
+enum NumericRecordFields {
+    case slots([NumericFieldSlot]), named([NumericRecordField])
+
+    init(_ fields: [NumericRecordField]) {
+        var slots: [NumericFieldSlot] = []
+        slots.reserveCapacity(fields.count)
+        for field in fields {
+            guard let offset = field.offset else {
+                self = .named(fields)
+                return
+            }
+            slots.append(NumericFieldSlot(offset:offset, register:field.register))
+        }
+        self = .slots(slots)
+    }
+}
+
 // Register interpreter for numeric functions which traverse arrays of ordinary
 // records. Getter calls, conversions and exotic writes resume the original
 // function. Pending field writes are visible to aliases and commit together.
@@ -231,7 +252,7 @@ extension NumericObjectFunction {
         let receiver, realmID, cost: Int
         let watches: [Int]
         var witnesses: [ReadWitness]
-        typealias Group = (object:Int, fields:[NumericRecordField])
+        typealias Group = (object:Int, fields:NumericRecordFields)
         let captures: [Captured], inputs: [Group], outputs: [Group]
         let updated: [Int], parameters: [(argument:Int,register:Int)]
         let math: [MathStep], first: Int, result: Term
@@ -285,7 +306,7 @@ extension NumericObjectFunction {
                 let accesses = list.map {
                     NumericRecordField(object:$0.object,site:$0.site,offset:$0.offset,register:permutation[$0.register])
                 }
-                return Dictionary(grouping:accesses,by: \.object).map { ($0.key,$0.value) }
+                return Dictionary(grouping:accesses,by: \.object).map { ($0.key,NumericRecordFields($0.value)) }
             }
             inputs = groups(b.inputs); outputs = groups(writes)
         }

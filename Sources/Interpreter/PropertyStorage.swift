@@ -64,6 +64,25 @@ struct PropertyStorage {
 
     func invalidateGlobalLayout() { globals?.shape.invalidate() }
 
+    func loadNumericSlots<R: LoopRegisters & ~Copyable & ~Escapable>(_ slots: [NumericFieldSlot],
+                                                                       into registers: inout R) -> Bool {
+        guard let values = globals?.values else { return false }
+        for slot in slots {
+            guard case .number(let n) = values[slot.offset] else { return false }
+            registers[register:slot.register] = n
+        }
+        return true
+    }
+
+    mutating func storeNumericSlots<R: LoopRegisters & ~Copyable & ~Escapable>(_ slots: [NumericFieldSlot],
+                                                                               from registers: borrowing R) {
+        // Take one mutable borrow for the group after the record guards pass.
+        func store(_ values: inout [Value?]) {
+            for slot in slots { values[slot.offset] = .number(registers[register:slot.register]) }
+        }
+        store(&globals!.values)
+    }
+
     subscript(globalSlot index: Int) -> Value? {
         get { globals?.values[index] }
         set { globals?.values[index] = newValue }

@@ -202,27 +202,32 @@ final class HeapStorage {
         pages[id >> 8]!.slots[id & 255]!.object.values.numericOffset(key)
     }
 
-    func loadNumericRecord<R: LoopRegisters & ~Copyable & ~Escapable>(_ id: Int, fields: [NumericRecordField],
+    func loadNumericRecord<R: LoopRegisters & ~Copyable & ~Escapable>(_ id: Int, fields: NumericRecordFields,
                                                                        into registers: inout R) -> Bool {
         let slot = pages[id >> 8]!.slots[id & 255]!
-        for field in fields {
-            let value: Value?
-            if let offset = field.offset { value = slot.object.values[globalSlot:offset] }
-            else { value = slot.object.values[field.site] }
-            guard case .number(let n) = value else { return false }
-            registers[register:field.register] = n
+        switch fields {
+        case .slots(let offsets):
+            return slot.object.values.loadNumericSlots(offsets,into:&registers)
+        case .named(let names):
+            for field in names {
+                guard case .number(let n) = slot.object.values[field.site] else { return false }
+                registers[register:field.register] = n
+            }
+            return true
         }
-        return true
     }
 
-    func storeNumericRecord<R: LoopRegisters & ~Copyable & ~Escapable>(_ id: Int, fields: [NumericRecordField],
+    func storeNumericRecord<R: LoopRegisters & ~Copyable & ~Escapable>(_ id: Int, fields: NumericRecordFields,
                                                                         from registers: borrowing R) {
         let slot = pages[id >> 8]!.slots[id & 255]!
         slot.invalidate()
-        for field in fields {
-            let value = Value.number(registers[register:field.register])
-            if let offset = field.offset { slot.object.values[globalSlot:offset] = value }
-            else { slot.object.values[field.site] = value }
+        switch fields {
+        case .slots(let offsets):
+            slot.object.values.storeNumericSlots(offsets,from:registers)
+        case .named(let names):
+            for field in names {
+                slot.object.values[field.site] = .number(registers[register:field.register])
+            }
         }
     }
 

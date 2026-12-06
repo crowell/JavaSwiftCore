@@ -1168,3 +1168,19 @@ import Testing
     #expect(code.contains { if case .typedDotLoop = $0 { true } else { false } })
     #expect(try realm.evaluate(js).kind == "return")
 }
+
+@Test func batchedRecordOffsetsPreserveCopiesAndRegisterOrder() throws {
+    var props = PropertyStorage()
+    props["x"] = .number(2)
+    props["y"] = .number(3)
+    let first = props.numericOffset(Units("x".utf16)), second = props.numericOffset(Units("y".utf16))
+    let x = try #require(first), y = try #require(second)
+    let slots = [NumericFieldSlot(offset:x,register:1),NumericFieldSlot(offset:y,register:0)]
+    let saved = props
+    var registers = [0.0,0.0]
+    #expect(props.loadNumericSlots(slots,into:&registers))
+    #expect(registers == [3,2])
+    props.storeNumericSlots(slots,from:[7.0,8.0])
+    #expect(props["x"]?.same(.number(8)) == true && props["y"]?.same(.number(7)) == true)
+    #expect(saved["x"]?.same(.number(2)) == true && saved["y"]?.same(.number(3)) == true)
+}

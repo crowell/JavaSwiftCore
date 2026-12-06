@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 138.136 | 2.233 | 125.5 | 281.4 | — | Scored, unverified | Development | `32f0a585b9b4` |
+| Air | 138.959 | 2.233 | 137.5 | 281.4 | — | Scored, unverified | Development | `25351971012f` |
 | Basic | 251.876 | 2.607 | 196.9 | 273.8 | — | Scored, unverified | Development | `8363b26ab767` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 394.290 | 2.623 | 300.1 | 144.7 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
@@ -21,7 +21,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | delta-blue | 515.270 | 6.687 | 181.0 | 65.3 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
-| mandreel | — | 66.985 | — | 163.3 | — | Timeout | Inventory | `c7b1632` |
+| mandreel | — | 66.985 | 356.4 | 163.3 | — | Scored, unverified | Development | `f655700cd480` |
 | navier-stokes | 3.728 | 3.828 | 27.7 | 9.4 | 0.974× | Met target | 3 per engine | `c57f857261c0` |
 | pdfjs | — | 8.383 | 376.2 | 338.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | raytrace | 1253.611 | 8.859 | 221.2 | 272.4 | — | Scored, unverified | Development | `sha256:1612f9aee7fe` |
@@ -29,7 +29,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | richards | — | 9.917 | 66.9 | 18.1 | — | Scored, unverified | Development | `30e807e93e18` |
 | splay | — | 4.878 | — | 306.4 | — | Error / no score | Inventory | `c7b1632` |
 | typescript | — | 15.226 | — | 130.8 | — | Error / no score | Inventory | `c7b1632` |
-| octane-zlib | — | 61.623 | — | 13.8 | — | Timeout | Inventory | `c7b1632` |
+| octane-zlib | — | 61.623 | 41.6 | 13.8 | — | Scored, unverified | Development | `f801e8df6bfa` |
 | FlightPlanner | 126.291 | 1.333 | 563.6 | 484.6 | — | Scored, unverified | Development | `f27c86e91b70` |
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |

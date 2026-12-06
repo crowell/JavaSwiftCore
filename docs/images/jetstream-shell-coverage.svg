@@ -3,16 +3,16 @@
   <desc id="desc">All 62 shell workloads, with completion and isolated time target status.</desc>
   <rect width="960" height="585" rx="9" fill="#fafbf9" stroke="#d4dede" />
   <text x="22" y="34" fill="#172e39" font-size="23" font-weight="bold">JetStream 2.2 shell coverage</text>
-  <text x="22" y="62" fill="#172e39" font-size="16">56/62 scored on Swift    ·    62/62 scored on JSC (JIT off)    ·    Time target ≤ 1.25× JSC</text>
+  <text x="22" y="62" fill="#172e39" font-size="16">58/62 scored on Swift    ·    62/62 scored on JSC (JIT off)    ·    Time target ≤ 1.25× JSC</text>
   <circle cx="28" cy="93" r="6" fill="#14735a" />
   <path d="M25 93l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
   <text x="40" y="98" fill="#465d68" font-size="14">Met target (3)</text>
   <path d="M190 87l6 11h-12z" fill="#a9571c" />
   <text x="202" y="98" fill="#465d68" font-size="14">Above target (0)</text>
   <circle cx="366" cy="93" r="4.6" fill="#38698b" />
-  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (53)</text>
+  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (55)</text>
   <path d="M595 93h10" stroke="#755827" stroke-width="2" />
-  <text x="612" y="98" fill="#465d68" font-size="14">Timeout (2)</text>
+  <text x="612" y="98" fill="#465d68" font-size="14">Timeout (0)</text>
   <path d="M743 89l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
   <text x="759" y="98" fill="#465d68" font-size="14">Error / no score (4)</text>
   <path d="M22 112H936" stroke="#d4dede" />
@@ -193,8 +193,8 @@
     <text x="353" y="406" fill="#172e39" font-size="14">lebab-wtb</text>
   </g>
   <g data-workload="mandreel">
-    <title>mandreel · Timeout</title>
-    <path d="M335 423h10" stroke="#755827" stroke-width="2" />
+    <title>mandreel · Scored, unverified</title>
+    <circle cx="340" cy="423" r="4.6" fill="#38698b" />
     <text x="353" y="427" fill="#172e39" font-size="14">mandreel</text>
   </g>
   <g data-workload="ML">
@@ -225,8 +225,8 @@
     <text x="353" y="532" fill="#172e39" font-size="14">octane-code-load</text>
   </g>
   <g data-workload="octane-zlib">
-    <title>octane-zlib · Timeout</title>
-    <path d="M335 549h10" stroke="#755827" stroke-width="2" />
+    <title>octane-zlib · Scored, unverified</title>
+    <circle cx="340" cy="549" r="4.6" fill="#38698b" />
     <text x="353" y="553" fill="#172e39" font-size="14">octane-zlib</text>
   </g>
   <g data-workload="OfflineAssembler">
