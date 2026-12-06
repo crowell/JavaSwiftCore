@@ -6,11 +6,11 @@
   <text x="22" y="62" fill="#172e39" font-size="16">56/62 scored on Swift    ·    62/62 scored on JSC (JIT off)    ·    Time target ≤ 1.25× JSC</text>
   <circle cx="28" cy="93" r="6" fill="#14735a" />
   <path d="M25 93l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
-  <text x="40" y="98" fill="#465d68" font-size="14">Met target (3)</text>
+  <text x="40" y="98" fill="#465d68" font-size="14">Met target (2)</text>
   <path d="M190 87l6 11h-12z" fill="#a9571c" />
-  <text x="202" y="98" fill="#465d68" font-size="14">Above target (5)</text>
+  <text x="202" y="98" fill="#465d68" font-size="14">Above target (0)</text>
   <circle cx="366" cy="93" r="4.6" fill="#38698b" />
-  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (48)</text>
+  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (54)</text>
   <path d="M595 93h10" stroke="#755827" stroke-width="2" />
   <text x="612" y="98" fill="#465d68" font-size="14">Timeout (2)</text>
   <path d="M743 89l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
@@ -77,8 +77,8 @@
     <text x="41" y="364" fill="#172e39" font-size="14">cdjs</text>
   </g>
   <g data-workload="chai-wtb">
-    <title>chai-wtb · Above target</title>
-    <path d="M28 375l6 11h-12z" fill="#a9571c" />
+    <title>chai-wtb · Scored, unverified</title>
+    <circle cx="28" cy="381" r="4.6" fill="#38698b" />
     <text x="41" y="385" fill="#172e39" font-size="14">chai-wtb</text>
   </g>
   <g data-workload="coffeescript-wtb">
@@ -87,8 +87,8 @@
     <text x="41" y="406" fill="#172e39" font-size="14">coffeescript-wtb</text>
   </g>
   <g data-workload="crypto">
-    <title>crypto · Above target</title>
-    <path d="M28 417l6 11h-12z" fill="#a9571c" />
+    <title>crypto · Scored, unverified</title>
+    <circle cx="28" cy="423" r="4.6" fill="#38698b" />
     <text x="41" y="427" fill="#172e39" font-size="14">crypto</text>
   </g>
   <g data-workload="crypto-aes-SP">
@@ -147,9 +147,8 @@
     <text x="353" y="217" fill="#172e39" font-size="14">float-mm.c</text>
   </g>
   <g data-workload="gaussian-blur">
-    <title>gaussian-blur · Met target</title>
-    <circle cx="340" cy="234" r="6" fill="#14735a" />
-    <path d="M337 234l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
+    <title>gaussian-blur · Scored, unverified</title>
+    <circle cx="340" cy="234" r="4.6" fill="#38698b" />
     <text x="353" y="238" fill="#172e39" font-size="14">gaussian-blur</text>
   </g>
   <g data-workload="gbemu">
@@ -240,8 +239,8 @@
     <text x="665" y="154" fill="#172e39" font-size="14">pdfjs</text>
   </g>
   <g data-workload="prepack-wtb">
-    <title>prepack-wtb · Above target</title>
-    <path d="M652 165l6 11h-12z" fill="#a9571c" />
+    <title>prepack-wtb · Scored, unverified</title>
+    <circle cx="652" cy="171" r="4.6" fill="#38698b" />
     <text x="665" y="175" fill="#172e39" font-size="14">prepack-wtb</text>
   </g>
   <g data-workload="quicksort-wasm">
@@ -285,13 +284,13 @@
     <text x="665" y="343" fill="#172e39" font-size="14">stanford-crypto-aes</text>
   </g>
   <g data-workload="stanford-crypto-pbkdf2">
-    <title>stanford-crypto-pbkdf2 · Above target</title>
-    <path d="M652 354l6 11h-12z" fill="#a9571c" />
+    <title>stanford-crypto-pbkdf2 · Scored, unverified</title>
+    <circle cx="652" cy="360" r="4.6" fill="#38698b" />
     <text x="665" y="364" fill="#172e39" font-size="14">stanford-crypto-pbkdf2</text>
   </g>
   <g data-workload="stanford-crypto-sha256">
-    <title>stanford-crypto-sha256 · Above target</title>
-    <path d="M652 375l6 11h-12z" fill="#a9571c" />
+    <title>stanford-crypto-sha256 · Scored, unverified</title>
+    <circle cx="652" cy="381" r="4.6" fill="#38698b" />
     <text x="665" y="385" fill="#172e39" font-size="14">stanford-crypto-sha256</text>
   </g>
   <g data-workload="string-unpack-code-SP">

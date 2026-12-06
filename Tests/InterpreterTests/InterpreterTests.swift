@@ -1094,3 +1094,22 @@ import Testing
         """
     #expect(try JavaScriptRealm().evaluate(js).kind == "return")
 }
+
+@Test func reverseFilledArrayPrefixesKeepKeysHolesAndDescriptors() throws {
+    var props = PropertyStorage(packed:[])
+    props["tag"] = .number(1)
+    props["9"] = .number(9)
+    for i in (0..<5).reversed() { props[indexedKey(i)] = .number(Double(i)) }
+    #expect(props.packedCount == 5 && props.hasSparseIndices)
+    props.truncate(to:5)
+    #expect(props.denseValues(length:5)?.count == 5)
+    let js = """
+        const a=[];a.tag=1;const key=Symbol("key");a[key]=2;
+        a[5]=5;Object.defineProperty(a,"3",{value:3,writable:false,enumerable:false,configurable:true});
+        a[2]=2;a[1]=1;a[0]=0;
+        if(a.length!==6 || 4 in a || Object.getOwnPropertyNames(a).join()!=="0,1,2,3,5,length,tag")throw "order";
+        if(Reflect.set(a,3,8) || a[3]!==3 || Object.keys(a).join()!=="0,1,2,5,tag")throw "descriptors";
+        delete a[1];a.length=3;if(1 in a || 3 in a || a[key]!==2 || a[2]!==2)throw "truncate";
+        """
+    #expect(try JavaScriptRealm().evaluate(js).kind == "return")
+}

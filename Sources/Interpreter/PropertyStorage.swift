@@ -134,6 +134,21 @@ struct PropertyStorage {
         return packed.indices.compactMap { holes.contains($0) ? nil : indexedKey($0) } + order
     }
 
+    // Once an out-of-order fill closes a gap, the subsequent own indices
+    // can share the packed backing too. Non-index keys keep insertion order.
+    private mutating func packContiguousSuffix() {
+        guard namedIndexCount != 0 else { return }
+        let first = packed.count
+        while namedIndexCount != 0, let element = named.removeValue(forKey:indexedKey(packed.count)) {
+            packed.append(element)
+            namedIndexCount -= 1
+        }
+        let moved = first..<packed.count
+        if !moved.isEmpty {
+            order.removeAll { key in arrayIndex(key).map { moved.contains(Int($0)) } == true }
+        }
+    }
+
     private func slot(_ key: PropertyKey) -> Int? {
         guard !packed.isEmpty, let index = arrayIndex(key), Int(index) < packed.count else { return nil }
         return Int(index)
@@ -178,6 +193,7 @@ struct PropertyStorage {
                     order.removeAll { $0 == key }
                 }
                 packed.append(value)
+                packContiguousSuffix()
             } else if let value = newValue {
                 if named.updateValue(value,forKey:key) == nil {
                     if arrayIndex(key) != nil { namedIndexCount += 1 }

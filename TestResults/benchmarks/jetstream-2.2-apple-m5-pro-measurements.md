@@ -17,12 +17,12 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | multi-inspector-code-load | 74.918 | 0.279 | 7641.5 | 256.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | Box2D | 534.927 | 5.979 | 146.0 | 65.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | octane-code-load | 9.236 | 0.252 | 400.1 | 72.3 | — | Scored, unverified | Inventory | `c7b1632` |
-| crypto | 330.023 | 4.026 | 95.1 | 17.4 | 81.969× | Above target | 3 per engine | `1e36207e75a2` |
+| crypto | 505.036 | 4.153 | 95.9 | 17.3 | — | Scored, unverified | Development | `182fe5bc39e1` |
 | delta-blue | 515.270 | 6.687 | 181.0 | 65.3 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
-| earley-boyer | — | 3.972 | 238.2 | 275.8 | — | Scored, unverified | Development | `0dd2cc1ae215` |
+| earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
 | mandreel | — | 66.985 | — | 163.3 | — | Timeout | Inventory | `c7b1632` |
-| navier-stokes | 3.723 | 4.074 | 27.2 | 9.3 | 0.914× | Met target | 3 per engine | `c57f857261c0` |
+| navier-stokes | 3.728 | 3.828 | 27.7 | 9.4 | 0.974× | Met target | 3 per engine | `c57f857261c0` |
 | pdfjs | — | 8.383 | 376.2 | 338.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | raytrace | 1253.611 | 8.859 | 221.2 | 272.4 | — | Scored, unverified | Development | `sha256:1612f9aee7fe` |
 | regexp | — | 9.329 | 186.0 | 162.9 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -34,15 +34,15 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
-| gaussian-blur | 22.003 | 20.337 | 49.2 | 41.2 | 1.082× | Met target | 3 per engine | `c57f857261c0` |
+| gaussian-blur | 33.397 | 25.248 | 62.9 | 41.2 | — | Scored, unverified | Development | `065304ee11cb` |
 | stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
-| stanford-crypto-pbkdf2 | 78.877 | 5.765 | 67.2 | 102.9 | 13.683× | Above target | 3 per engine | `d7e33a936028` |
-| stanford-crypto-sha256 | 95.284 | 6.612 | 67.6 | 98.3 | 14.410× | Above target | 3 per engine | `b0a8fd85da29` |
+| stanford-crypto-pbkdf2 | 113.142 | 8.475 | 61.9 | 72.1 | — | Scored, unverified | Development | `3106b0e4f308` |
+| stanford-crypto-sha256 | 117.709 | 9.775 | 66.1 | 70.5 | — | Scored, unverified | Development | `3106b0e4f308` |
 | json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
 | json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |
 | async-fs | — | 12.585 | 438.0 | 45.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
-| float-mm.c | — | 352.850 | 71.2 | 9.6 | — | Scored, unverified | Development | `d022d1b2086a` |
-| hash-map | — | 13.356 | 303.3 | 85.2 | — | Scored, unverified | Development | `645ea83fdcee` |
+| float-mm.c | — | 352.850 | 71.6 | 9.6 | — | Scored, unverified | Development | `f39540a03916` |
+| hash-map | — | 13.356 | 302.3 | 85.2 | — | Scored, unverified | Development | `48c16d79f438` |
 | 3d-cube-SP | 271.233 | 6.353 | 195.5 | 202.0 | — | Scored, unverified | Development | `sha256:6c8fa4074365` |
 | 3d-raytrace-SP | — | 8.222 | 83.5 | 85.5 | — | Scored, unverified | Development | `30e807e93e18` |
 | base64-SP | 8.261 | 6.464 | 44.6 | 274.1 | — | Scored, unverified | Inventory | `c7b1632` |
@@ -51,7 +51,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | crypto-sha1-SP | 24.609 | 14.424 | 42.9 | 45.6 | — | Scored, unverified | Inventory | `c7b1632` |
 | date-format-tofte-SP | 450.938 | 6.981 | 267.1 | 306.6 | — | Scored, unverified | Development | `sha256:13c7d65a45f9` |
 | date-format-xparb-SP | 499.261 | 4.932 | 203.2 | 272.9 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
-| n-body-SP | 6.709 | 6.380 | 57.2 | 9.3 | 1.052× | Met target | 3 per engine | `839593f626ea` |
+| n-body-SP | 6.545 | 6.074 | 57.1 | 9.3 | 1.078× | Met target | 3 per engine | `839593f626ea` |
 | regex-dna-SP | 6.512 | 20.439 | 112.4 | 43.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | string-unpack-code-SP | 73.507 | 0.926 | 124.9 | 139.7 | — | Scored, unverified | Inventory | `c7b1632` |
 | tagcloud-SP | 213.094 | 5.590 | 253.5 | 153.1 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
@@ -63,10 +63,10 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 206.761 | 6.678 | 953.6 | 288.4 | — | Scored, unverified | Development | `30e807e93e18` |
 | babylon-wtb | 155.200 | 4.185 | 1523.5 | 283.0 | — | Scored, unverified | Development | `30e807e93e18` |
-| chai-wtb | 59.959 | 0.976 | 643.3 | 300.9 | 61.432× | Above target | 3 per engine | `c57f857261c0` |
+| chai-wtb | 47.420 | 1.633 | 638.2 | 300.8 | — | Scored, unverified | Development | `633e78664f8d` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |
 | lebab-wtb | 142.346 | 2.345 | 848.0 | 410.0 | — | Scored, unverified | Development | `71c0988cbaac` |
-| prepack-wtb | 60.952 | 1.208 | 828.9 | 340.4 | 50.447× | Above target | 3 per engine | `a43e29abf42f` |
+| prepack-wtb | 95.891 | 2.308 | 844.4 | 345.4 | — | Scored, unverified | Development | `70e26f9dc37f` |
 | uglify-js-wtb | 128.218 | 2.902 | 928.4 | 375.8 | — | Scored, unverified | Development | `91cbd7a57e2f` |
