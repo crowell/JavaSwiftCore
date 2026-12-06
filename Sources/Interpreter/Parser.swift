@@ -152,6 +152,7 @@ struct Program {
     var tailCalls: Set<Int> = []
     var needsArgumentsObject = true
     var activation: SimpleActivation?
+    var guardedReturn: GuardedReturn?
     var scalarFunction: ScalarFunction?
     var localDateFunction: LocalDateFunction?
     var numericObjectFunction: NumericObjectFunction?
@@ -219,6 +220,7 @@ struct Program {
                let function = NumericFunction(code,parameters:parameters,layout:activation,capturing:site.key) {
                 capturedNumberFunction = (site.key,function)
             }
+            guardedReturn = GuardedReturn(code,layout:activation)
             numericObjectFunction = NumericObjectFunction(code,parameters:parameters,layout:activation)
             scalarFunction = ScalarFunction(code,parameters:parameters,layout:activation)
             if scalarFunction == nil { localDateFunction = LocalDateFunction(code,layout:activation,parameters:parameters) }

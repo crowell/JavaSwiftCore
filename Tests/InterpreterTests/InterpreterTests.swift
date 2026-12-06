@@ -1642,3 +1642,24 @@ import Testing
     #expect(stopped.1 == "worker terminated")
     #expect(stopped.0 > 0 && stopped.0 < idle.0)
 }
+
+@Test func guardedEarlyReturnsPreserveAccessorOrderAndFallbackWrites() throws {
+    let fn = """
+        function lookup(x,y,memo){
+            if(!memo){memo=[[5]];}
+            if(!memo[x.length]||!memo[x.length][y.index]){memo[x.length][y.index]=7;}
+            return memo[x.length][y.index];
+        }
+        """
+    var parser = try Parser(Units(fn.utf16))
+    #expect(try parser.parse().declarations[0].body.guardedReturn != nil)
+    let js = """
+        const a=[[11],[17]];
+        if(lookup("a",{index:0},a)!==17 || lookup("",{index:1},a)!==7 || a[0][1]!==7 ||
+           lookup("",{index:0})!==5)throw "return";
+        let g=0,reads=0;const r={get index(){g++;return 0}};
+        Object.defineProperty(a[1],0,{get(){reads++;return 21}});
+        if(lookup("x",r,a)!==21||g!==2||reads!==2)throw "getters";
+        """
+    #expect(try JavaScriptRealm().evaluate(fn+js).kind == "return")
+}

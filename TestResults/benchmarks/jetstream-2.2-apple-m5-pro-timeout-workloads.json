@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-06T09:06:06.198592+00:00",
+  "updated_utc": "2026-12-06T09:21:22.599910+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -428,8 +428,8 @@
       "swiftjs_jsc_sha256": "faca7cbbcc028ad731c455ded9d942574b6b1ac4903ce1d3a29f34b9a77149e3",
       "source_commit": "6be25b0c1700e5b5332ae3caa4ba2fdc7cfe3978"
     },
-    "switchpolls-a7c46c1d7e57": {
-      "source_commit": "89c3c3aefdbc2aa83372b336ea1eae82fc6d386e",
+    "public-retry-9dcbe44d1eff-switchpolls": {
+      "source_commit": "1598661051d3e8d4f33e4d42dcfd8ab6a545dc9d",
       "source_sha256": "a7c46c1d7e57b17a8abbf94f02e1691eb07ae61a279c1dc63eae09e2dde5b780",
       "swiftjs_jsc_sha256": "6a5452c9af22625ff1a629ee23970d8d14b55f8cdd6a9e23944b826e036cfd10"
     },
@@ -443,10 +443,10 @@
       "source_sha256": "5f703302aa3fff49451dfc80d7ce2c74a9a4e19b6d575a41d0595933a838c447",
       "swiftjs_jsc_sha256": "69185e4a6d72fb114536b2ab0bb8fd67b82c167116f455d004d8b85f62e07428"
     },
-    "public-retry-f912a21a029e-chaibytes": {
-      "source_commit": "9dcbe44d1eff133b1e11e3c87882af75811ee22e",
-      "source_sha256": "159779ed598436061c78061755bedd32f50af5d2f51ad9a2ce465571be7a794d",
-      "swiftjs_jsc_sha256": "a700671f93342422970c1fd9a2f7e2f829fd1c757a85be5532adabbab7a31542"
+    "chaireturn-a740af464bf7": {
+      "source_commit": "09fc689c89075039ec3299046475a371d51cb471",
+      "source_sha256": "a740af464bf7f560cf7ecde2a958c412791e432ba1cd58611d63a99683f0cd96",
+      "swiftjs_jsc_sha256": "fb3858ec90d6de40dd41e13f19f661fe7fb7353047937f1037b72bded95b44e1"
     },
     "stringcalls": {
       "base": "3dd3a565b9f79b84ccc8f912aa951d3622c83373",
@@ -841,7 +841,7 @@
         }
       ],
       "verification": {
-        "source_commit": "89c3c3aefdbc2aa83372b336ea1eae82fc6d386e",
+        "source_commit": "1598661051d3e8d4f33e4d42dcfd8ab6a545dc9d",
         "status": "over_target",
         "trials": [
           {
@@ -980,6 +980,7 @@
           "median_peak_rss_bytes": 295059456
         },
         "swift_over_jsc": 84.31784685076903,
+        "measured_source_commit": "89c3c3aefdbc2aa83372b336ea1eae82fc6d386e",
         "isolation": {
           "workers": {
             "86493": "exited",
@@ -2079,7 +2080,7 @@
           }
         },
         {
-          "source_commit": "89c3c3aefdbc2aa83372b336ea1eae82fc6d386e",
+          "source_commit": "1598661051d3e8d4f33e4d42dcfd8ab6a545dc9d",
           "status": "over_target",
           "trials": [
             {
@@ -2218,6 +2219,7 @@
             "median_peak_rss_bytes": 295059456
           },
           "swift_over_jsc": 84.31784685076903,
+          "measured_source_commit": "89c3c3aefdbc2aa83372b336ea1eae82fc6d386e",
           "isolation": {
             "workers": {
               "86493": "exited",
@@ -20164,7 +20166,7 @@
         }
       ],
       "verification": {
-        "source_commit": "9dcbe44d1eff133b1e11e3c87882af75811ee22e",
+        "source_commit": "09fc689c89075039ec3299046475a371d51cb471",
         "status": "over_target",
         "trials": [
           {
@@ -20173,9 +20175,9 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 0.930570667,
-                "peak_rss_bytes": 315359232,
-                "cpu_seconds": 0.93611,
+                "wall_seconds": 0.929196625,
+                "peak_rss_bytes": 316112896,
+                "cpu_seconds": 0.9332679999999999,
                 "score": 57.34,
                 "workload_scores": {
                   "chai-wtb": 57.34
@@ -20194,12 +20196,12 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 43.081063125,
-                "peak_rss_bytes": 723992576,
-                "cpu_seconds": 42.800371000000005,
-                "score": 0.803,
+                "wall_seconds": 38.9511575,
+                "peak_rss_bytes": 768049152,
+                "cpu_seconds": 38.729599,
+                "score": 0.912,
                 "workload_scores": {
-                  "chai-wtb": 0.803
+                  "chai-wtb": 0.912
                 },
                 "started_workloads": [
                   "chai-wtb"
@@ -20215,12 +20217,12 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 0.937226334,
-                "peak_rss_bytes": 315555840,
-                "cpu_seconds": 0.9417939999999999,
-                "score": 56.952,
+                "wall_seconds": 0.933802625,
+                "peak_rss_bytes": 314982400,
+                "cpu_seconds": 0.937352,
+                "score": 57.676,
                 "workload_scores": {
-                  "chai-wtb": 56.952
+                  "chai-wtb": 57.676
                 },
                 "started_workloads": [
                   "chai-wtb"
@@ -20236,12 +20238,12 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 42.31738258399999,
-                "peak_rss_bytes": 738967552,
-                "cpu_seconds": 42.272702,
-                "score": 0.809,
+                "wall_seconds": 39.023413917,
+                "peak_rss_bytes": 790888448,
+                "cpu_seconds": 38.978723,
+                "score": 0.911,
                 "workload_scores": {
-                  "chai-wtb": 0.809
+                  "chai-wtb": 0.911
                 },
                 "started_workloads": [
                   "chai-wtb"
@@ -20257,12 +20259,12 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 0.928671292,
-                "peak_rss_bytes": 314736640,
-                "cpu_seconds": 0.935138,
-                "score": 57.831,
+                "wall_seconds": 0.932453583,
+                "peak_rss_bytes": 315752448,
+                "cpu_seconds": 0.9366559999999999,
+                "score": 56.43,
                 "workload_scores": {
-                  "chai-wtb": 57.831
+                  "chai-wtb": 56.43
                 },
                 "started_workloads": [
                   "chai-wtb"
@@ -20278,12 +20280,12 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 42.28603775,
-                "peak_rss_bytes": 741818368,
-                "cpu_seconds": 42.237271,
-                "score": 0.81,
+                "wall_seconds": 38.731185917,
+                "peak_rss_bytes": 765116416,
+                "cpu_seconds": 38.688835,
+                "score": 0.915,
                 "workload_scores": {
-                  "chai-wtb": 0.81
+                  "chai-wtb": 0.915
                 },
                 "started_workloads": [
                   "chai-wtb"
@@ -20295,23 +20297,22 @@
           }
         ],
         "swift": {
-          "median_wall_seconds": 42.31738258399999,
-          "median_peak_rss_bytes": 738967552
+          "median_wall_seconds": 38.9511575,
+          "median_peak_rss_bytes": 768049152
         },
         "jsc": {
-          "median_wall_seconds": 0.930570667,
-          "median_peak_rss_bytes": 315359232
+          "median_wall_seconds": 0.932453583,
+          "median_peak_rss_bytes": 315752448
         },
-        "swift_over_jsc": 45.474657739238616,
-        "measured_source_commit": "51491b057d716429b999827fad6f833624afb0f1",
+        "swift_over_jsc": 41.77275760438576,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "build": "chaibytes-159779ed5984",
-          "started": "1796545327843366000",
-          "finished": "2026-12-06T08:27:01.884287+00:00",
+          "build": "chaireturn-a740af464bf7",
+          "started": "1796548052613814000",
+          "finished": "2026-12-06T09:11:39.877423+00:00",
           "timing_windows": [
             {
               "workers": {
@@ -20326,15 +20327,15 @@
                   "before": null
                 }
               },
-              "started": "1796545327843366000",
-              "finished": "2026-12-06T08:22:08.806289+00:00",
-              "build": "chaibytes-159779ed5984",
+              "started": "1796548052613814000",
+              "finished": "2026-12-06T09:07:33.575878+00:00",
+              "build": "chaireturn-a740af464bf7",
               "tests": [
                 "--fresh",
                 "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
                 "chai-wtb",
                 "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaibytes-159779ed5984-1796545236304680000/chai-wtb/1-jsc/1"
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/1-jsc/1"
               ],
               "status": 0
             },
@@ -20351,15 +20352,15 @@
                   "before": null
                 }
               },
-              "started": "1796545383374288000",
-              "finished": "2026-12-06T08:23:46.488773+00:00",
-              "build": "chaibytes-159779ed5984",
+              "started": "1796548096012427000",
+              "finished": "2026-12-06T09:08:54.999077+00:00",
+              "build": "chaireturn-a740af464bf7",
               "tests": [
                 "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-f912a21a029e-chaibytes/swiftjs-jsc",
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-1598661051d3-chaireturn/swiftjs-jsc",
                 "chai-wtb",
                 "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaibytes-159779ed5984-1796545236304680000/chai-wtb/2-swift/1"
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/2-swift/1"
               ],
               "status": 0
             },
@@ -20376,65 +20377,15 @@
                   "before": null
                 }
               },
-              "started": "1796545426494958000",
-              "finished": "2026-12-06T08:23:47.464334+00:00",
-              "build": "chaibytes-159779ed5984",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "chai-wtb",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaibytes-159779ed5984-1796545236304680000/chai-wtb/3-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796545481749525000",
-              "finished": "2026-12-06T08:25:24.100034+00:00",
-              "build": "chaibytes-159779ed5984",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-f912a21a029e-chaibytes/swiftjs-jsc",
-                "chai-wtb",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaibytes-159779ed5984-1796545236304680000/chai-wtb/4-swift/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796545524106604000",
-              "finished": "2026-12-06T08:25:25.067866+00:00",
-              "build": "chaibytes-159779ed5984",
+              "started": "1796548135006633000",
+              "finished": "2026-12-06T09:08:55.974397+00:00",
+              "build": "chaireturn-a740af464bf7",
               "tests": [
                 "--fresh",
                 "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
                 "chai-wtb",
                 "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaibytes-159779ed5984-1796545236304680000/chai-wtb/5-jsc/1"
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/3-jsc/1"
               ],
               "status": 0
             },
@@ -20451,15 +20402,65 @@
                   "before": null
                 }
               },
-              "started": "1796545579562620000",
-              "finished": "2026-12-06T08:27:01.884287+00:00",
-              "build": "chaibytes-159779ed5984",
+              "started": "1796548178819634000",
+              "finished": "2026-12-06T09:10:17.877880+00:00",
+              "build": "chaireturn-a740af464bf7",
               "tests": [
                 "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-f912a21a029e-chaibytes/swiftjs-jsc",
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-1598661051d3-chaireturn/swiftjs-jsc",
                 "chai-wtb",
                 "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaibytes-159779ed5984-1796545236304680000/chai-wtb/6-swift/1"
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/4-swift/1"
+              ],
+              "status": 0
+            },
+            {
+              "workers": {
+                "86493": "exited",
+                "86551": "exited"
+              },
+              "worker_states": {
+                "86493": {
+                  "before": null
+                },
+                "86551": {
+                  "before": null
+                }
+              },
+              "started": "1796548217884264000",
+              "finished": "2026-12-06T09:10:18.848916+00:00",
+              "build": "chaireturn-a740af464bf7",
+              "tests": [
+                "--fresh",
+                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                "chai-wtb",
+                "14400",
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/5-jsc/1"
+              ],
+              "status": 0
+            },
+            {
+              "workers": {
+                "86493": "exited",
+                "86551": "exited"
+              },
+              "worker_states": {
+                "86493": {
+                  "before": null
+                },
+                "86551": {
+                  "before": null
+                }
+              },
+              "started": "1796548261113072000",
+              "finished": "2026-12-06T09:11:39.877423+00:00",
+              "build": "chaireturn-a740af464bf7",
+              "tests": [
+                "--fresh",
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-1598661051d3-chaireturn/swiftjs-jsc",
+                "chai-wtb",
+                "14400",
+                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/6-swift/1"
               ],
               "status": 0
             }
@@ -21382,6 +21383,312 @@
                   "chai-wtb",
                   "14400",
                   "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaibytes-159779ed5984-1796545236304680000/chai-wtb/6-swift/1"
+                ],
+                "status": 0
+              }
+            ],
+            "tests": [
+              "chai-wtb"
+            ],
+            "status": 1
+          }
+        },
+        {
+          "source_commit": "09fc689c89075039ec3299046475a371d51cb471",
+          "status": "over_target",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 0.929196625,
+                  "peak_rss_bytes": 316112896,
+                  "cpu_seconds": 0.9332679999999999,
+                  "score": 57.34,
+                  "workload_scores": {
+                    "chai-wtb": 57.34
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 38.9511575,
+                  "peak_rss_bytes": 768049152,
+                  "cpu_seconds": 38.729599,
+                  "score": 0.912,
+                  "workload_scores": {
+                    "chai-wtb": 0.912
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 0.933802625,
+                  "peak_rss_bytes": 314982400,
+                  "cpu_seconds": 0.937352,
+                  "score": 57.676,
+                  "workload_scores": {
+                    "chai-wtb": 57.676
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 39.023413917,
+                  "peak_rss_bytes": 790888448,
+                  "cpu_seconds": 38.978723,
+                  "score": 0.911,
+                  "workload_scores": {
+                    "chai-wtb": 0.911
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 0.932453583,
+                  "peak_rss_bytes": 315752448,
+                  "cpu_seconds": 0.9366559999999999,
+                  "score": 56.43,
+                  "workload_scores": {
+                    "chai-wtb": 56.43
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 38.731185917,
+                  "peak_rss_bytes": 765116416,
+                  "cpu_seconds": 38.688835,
+                  "score": 0.915,
+                  "workload_scores": {
+                    "chai-wtb": 0.915
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift": {
+            "median_wall_seconds": 38.9511575,
+            "median_peak_rss_bytes": 768049152
+          },
+          "jsc": {
+            "median_wall_seconds": 0.932453583,
+            "median_peak_rss_bytes": 315752448
+          },
+          "swift_over_jsc": 41.77275760438576,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "build": "chaireturn-a740af464bf7",
+            "started": "1796548052613814000",
+            "finished": "2026-12-06T09:11:39.877423+00:00",
+            "timing_windows": [
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796548052613814000",
+                "finished": "2026-12-06T09:07:33.575878+00:00",
+                "build": "chaireturn-a740af464bf7",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "chai-wtb",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/1-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796548096012427000",
+                "finished": "2026-12-06T09:08:54.999077+00:00",
+                "build": "chaireturn-a740af464bf7",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-1598661051d3-chaireturn/swiftjs-jsc",
+                  "chai-wtb",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/2-swift/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796548135006633000",
+                "finished": "2026-12-06T09:08:55.974397+00:00",
+                "build": "chaireturn-a740af464bf7",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "chai-wtb",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/3-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796548178819634000",
+                "finished": "2026-12-06T09:10:17.877880+00:00",
+                "build": "chaireturn-a740af464bf7",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-1598661051d3-chaireturn/swiftjs-jsc",
+                  "chai-wtb",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/4-swift/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796548217884264000",
+                "finished": "2026-12-06T09:10:18.848916+00:00",
+                "build": "chaireturn-a740af464bf7",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "chai-wtb",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/5-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796548261113072000",
+                "finished": "2026-12-06T09:11:39.877423+00:00",
+                "build": "chaireturn-a740af464bf7",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-1598661051d3-chaireturn/swiftjs-jsc",
+                  "chai-wtb",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/chaireturn-a740af464bf7-1796548050336093000/chai-wtb/6-swift/1"
                 ],
                 "status": 0
               }
@@ -23674,6 +23981,22 @@
         },
         "swift_over_jsc": 45.474657739238616
       }
+    },
+    "1598661051d3e8d4f33e4d42dcfd8ab6a545dc9d": {
+      "Air": {
+        "parent_revision": "9dcbe44d1eff133b1e11e3c87882af75811ee22e",
+        "parent_median_seconds": 163.70385925,
+        "parent_median_peak_rss_bytes": 257982464,
+        "swift": {
+          "median_wall_seconds": 160.734844417,
+          "median_peak_rss_bytes": 264912896
+        },
+        "jsc": {
+          "median_wall_seconds": 1.9062968329999999,
+          "median_peak_rss_bytes": 295059456
+        },
+        "swift_over_jsc": 84.31784685076903
+      }
     }
   },
   "retired_duplicate_explorations": [
@@ -23907,6 +24230,21 @@
       "measured_source_commit": "51491b057d716429b999827fad6f833624afb0f1"
     },
     "89c3c3aefdbc2aa83372b336ea1eae82fc6d386e": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "swift_passed": 86966,
+      "all_verdicts_match": true
+    },
+    "1598661051d3e8d4f33e4d42dcfd8ab6a545dc9d": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "swift_passed": 86966,
+      "all_verdicts_match": true,
+      "measured_source_commit": "89c3c3aefdbc2aa83372b336ea1eae82fc6d386e"
+    },
+    "09fc689c89075039ec3299046475a371d51cb471": {
       "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
       "scenarios": 102362,
       "matching_verdicts": 102362,
@@ -27358,22 +27696,13 @@
         "wall_seconds": 42.31738258399999,
         "peak_rss_bytes": 738967552
       }
-    }
-  ],
-  "optimization_in_this_snapshot": {
-    "name": "retry-9dcbe44d1eff-switchpolls",
-    "tested_build": {
-      "source_sha256": "a7c46c1d7e57b17a8abbf94f02e1691eb07ae61a279c1dc63eae09e2dde5b780",
-      "shell_sha256": "6a5452c9af22625ff1a629ee23970d8d14b55f8cdd6a9e23944b826e036cfd10",
-      "parent_source_sha256": "159779ed598436061c78061755bedd32f50af5d2f51ad9a2ce465571be7a794d"
     },
-    "before_after": {
-      "name": "Air",
-      "hashes": {
-        "before": "a700671f93342422970c1fd9a2f7e2f829fd1c757a85be5532adabbab7a31542",
-        "after": "6a5452c9af22625ff1a629ee23970d8d14b55f8cdd6a9e23944b826e036cfd10"
-      },
-      "results": [
+    {
+      "revision": "1598661051d3e8d4f33e4d42dcfd8ab6a545dc9d",
+      "workload": "Air, switch dispatch across idle polls",
+      "safety": "passed",
+      "regressions": "121 release regressions",
+      "runs": [
         {
           "trial": 1,
           "version": "before",
@@ -27476,6 +27805,232 @@
           ],
           "diagnostic": null
         }
+      ],
+      "background_workers_paused": true,
+      "timing_windows": [
+        {
+          "started": "1796546389957814000",
+          "finished": "2026-12-06T08:42:34.109766+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796546554116156000",
+          "finished": "2026-12-06T08:45:14.884373+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796546716836909000",
+          "finished": "2026-12-06T08:48:00.574526+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796546880581738000",
+          "finished": "2026-12-06T08:50:41.260642+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796547043246990000",
+          "finished": "2026-12-06T08:53:26.116752+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796547206124484000",
+          "finished": "2026-12-06T08:56:08.209829+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        }
+      ],
+      "before": {
+        "wall_seconds": 163.70385925,
+        "peak_rss_bytes": 257982464
+      },
+      "after": {
+        "wall_seconds": 160.734844417,
+        "peak_rss_bytes": 264912896
+      }
+    }
+  ],
+  "optimization_in_this_snapshot": {
+    "name": "retry-1598661051d3-chaireturn",
+    "tested_build": {
+      "source_sha256": "a740af464bf7f560cf7ecde2a958c412791e432ba1cd58611d63a99683f0cd96",
+      "shell_sha256": "fb3858ec90d6de40dd41e13f19f661fe7fb7353047937f1037b72bded95b44e1",
+      "parent_source_sha256": "a7c46c1d7e57b17a8abbf94f02e1691eb07ae61a279c1dc63eae09e2dde5b780"
+    },
+    "before_after": {
+      "name": "chai-wtb",
+      "hashes": {
+        "before": "6a5452c9af22625ff1a629ee23970d8d14b55f8cdd6a9e23944b826e036cfd10",
+        "after": "fb3858ec90d6de40dd41e13f19f661fe7fb7353047937f1037b72bded95b44e1"
+      },
+      "results": [
+        {
+          "trial": 1,
+          "version": "before",
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 42.381557834,
+          "peak_rss_bytes": 739147776,
+          "cpu_seconds": 42.346500999999996,
+          "score": 0.811,
+          "workload_scores": {
+            "chai-wtb": 0.811
+          },
+          "started_workloads": [
+            "chai-wtb"
+          ],
+          "diagnostic": null
+        },
+        {
+          "trial": 1,
+          "version": "after",
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 38.9511575,
+          "peak_rss_bytes": 768049152,
+          "cpu_seconds": 38.729599,
+          "score": 0.912,
+          "workload_scores": {
+            "chai-wtb": 0.912
+          },
+          "started_workloads": [
+            "chai-wtb"
+          ],
+          "diagnostic": null
+        },
+        {
+          "trial": 2,
+          "version": "before",
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 42.801145875,
+          "peak_rss_bytes": 725729280,
+          "cpu_seconds": 42.758579,
+          "score": 0.799,
+          "workload_scores": {
+            "chai-wtb": 0.799
+          },
+          "started_workloads": [
+            "chai-wtb"
+          ],
+          "diagnostic": null
+        },
+        {
+          "trial": 2,
+          "version": "after",
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 39.023413917,
+          "peak_rss_bytes": 790888448,
+          "cpu_seconds": 38.978723,
+          "score": 0.911,
+          "workload_scores": {
+            "chai-wtb": 0.911
+          },
+          "started_workloads": [
+            "chai-wtb"
+          ],
+          "diagnostic": null
+        },
+        {
+          "trial": 3,
+          "version": "before",
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 42.216018667,
+          "peak_rss_bytes": 726433792,
+          "cpu_seconds": 42.169025999999995,
+          "score": 0.812,
+          "workload_scores": {
+            "chai-wtb": 0.812
+          },
+          "started_workloads": [
+            "chai-wtb"
+          ],
+          "diagnostic": null
+        },
+        {
+          "trial": 3,
+          "version": "after",
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 38.731185917,
+          "peak_rss_bytes": 765116416,
+          "cpu_seconds": 38.688835,
+          "score": 0.915,
+          "workload_scores": {
+            "chai-wtb": 0.915
+          },
+          "started_workloads": [
+            "chai-wtb"
+          ],
+          "diagnostic": null
+        }
       ]
     },
     "background_workers": {
@@ -27484,8 +28039,8 @@
     },
     "timing_windows": [
       {
-        "started": "1796546389957814000",
-        "finished": "2026-12-06T08:42:34.109766+00:00",
+        "started": "1796548053590499000",
+        "finished": "2026-12-06T09:08:16.005440+00:00",
         "workers": {
           "86493": "exited",
           "86551": "exited"
@@ -27500,8 +28055,8 @@
         }
       },
       {
-        "started": "1796546554116156000",
-        "finished": "2026-12-06T08:45:14.884373+00:00",
+        "started": "1796548096012427000",
+        "finished": "2026-12-06T09:08:54.999077+00:00",
         "workers": {
           "86493": "exited",
           "86551": "exited"
@@ -27516,8 +28071,8 @@
         }
       },
       {
-        "started": "1796546716836909000",
-        "finished": "2026-12-06T08:48:00.574526+00:00",
+        "started": "1796548135980488000",
+        "finished": "2026-12-06T09:09:38.812860+00:00",
         "workers": {
           "86493": "exited",
           "86551": "exited"
@@ -27532,8 +28087,8 @@
         }
       },
       {
-        "started": "1796546880581738000",
-        "finished": "2026-12-06T08:50:41.260642+00:00",
+        "started": "1796548178819634000",
+        "finished": "2026-12-06T09:10:17.877880+00:00",
         "workers": {
           "86493": "exited",
           "86551": "exited"
@@ -27548,8 +28103,8 @@
         }
       },
       {
-        "started": "1796547043246990000",
-        "finished": "2026-12-06T08:53:26.116752+00:00",
+        "started": "1796548218855926000",
+        "finished": "2026-12-06T09:11:01.106173+00:00",
         "workers": {
           "86493": "exited",
           "86551": "exited"
@@ -27564,8 +28119,8 @@
         }
       },
       {
-        "started": "1796547206124484000",
-        "finished": "2026-12-06T08:56:08.209829+00:00",
+        "started": "1796548261113072000",
+        "finished": "2026-12-06T09:11:39.877423+00:00",
         "workers": {
           "86493": "exited",
           "86551": "exited"
@@ -28024,7 +28579,7 @@
     }
   ],
   "verification_on_main": {
-    "as_of": "9dcbe44d1eff133b1e11e3c87882af75811ee22e",
+    "as_of": "1598661051d3e8d4f33e4d42dcfd8ab6a545dc9d",
     "passing_workloads": [
       "navier-stokes",
       "gaussian-blur",

@@ -140,9 +140,11 @@ final class HeapStorage {
 
     // nil requests an ordinary lookup. A proven absent array index reads as
     // the JavaScript value undefined, including the first read before an append.
-    func indexedValue(_ id: Int, at index: Int) -> Value? {
+    func indexedValue(_ id: Int, at index: Int, allowShared: Bool = true) -> Value? {
         let slot = pages[id >> 8]!.slots[id & 255]!
-        if let view = slot.object.view, view.kind != nil { return view.get(index) }
+        if let view = slot.object.view, view.kind != nil {
+            return allowShared || !view.store.shared ? view.get(index) : nil
+        }
         guard slot.object.arrayLength != nil, slot.object.accessors.isEmpty,
               slot.object.proxy == nil, slot.object.virtualGetter == nil, slot.object.indexedHost == nil else { return nil }
         if let value = slot.object.values.packedElement(at:index) { return value }

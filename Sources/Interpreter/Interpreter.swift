@@ -1492,6 +1492,17 @@ public final class JavaScriptRealm {
             push(result)
             return
         }
+        if !construct, callers.count < 1018, cls == nil, let guarded = fn.function.body.guardedReturn,
+           guarded.cost <= min(instructionBudget-steps,nextPoll-steps) {
+            // A sloppy primitive receiver would be boxed on entry. Only
+            // expose the receiver here when its original identity is known.
+            let base = !fn.function.arrow && (fn.function.body.strict || objectID(receiver) != nil) ? receiver : nil
+            if let value = guarded.call(arguments,receiver:base,in:self) {
+                steps += guarded.cost
+                push(value)
+                return
+            }
+        }
         if !construct, callers.count < 1018, cls == nil, !fn.function.arrow, let numeric = fn.function.body.numericObjectFunction {
             var budget = min(instructionBudget-steps,nextPoll-steps)
             if numeric.previousCost > budget, instructionBudget-steps > budget {
