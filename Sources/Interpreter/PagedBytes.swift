@@ -28,26 +28,26 @@ struct BytePages: Sendable {
         return result
     }
 
-    func page(containing offset: Int) -> [UInt8] {
-        pages[offset / Self.width] ?? Self.zero
+    func containsPages(in range: ClosedRange<Int>) -> Bool {
+        let first = range.lowerBound/Self.width, last = range.upperBound/Self.width
+        guard last-first < pages.count else { return false }
+        return (first...last).allSatisfy { pages[$0] != nil }
     }
 
-    mutating func commit(_ writes: [ByteStore.ElementWrite], width: Int) -> Bool {
-        // Ordinary element stores perform the first guest allocation on each
-        // page. Never commit a partial batch if an allocation could fail.
-        var previous = -1
-        for write in writes {
-            let page = write.offset / Self.width
-            if page != previous {
-                guard pages[page] != nil else { return false }
-                previous = page
-            }
-        }
-        for write in writes {
-            let page = write.offset / Self.width
-            ByteStore.write(&pages[page]!,write.bits,write.offset % Self.width,width,true)
-        }
-        return true
+    mutating func writeResident(_ bits: UInt64, at offset: Int, width: Int) {
+        let page = offset/Self.width, inside = offset%Self.width
+        // Typed views and pages are both aligned to the element width.
+        precondition(inside <= Self.width-width)
+        ByteStore.write(&pages[page]!,bits,inside,width,true)
+    }
+
+    func isUntouched(_ range: Range<Int>) -> Bool {
+        guard !range.isEmpty else { return true }
+        return (range.lowerBound/Self.width...(range.upperBound-1)/Self.width).allSatisfy { pages[$0] == nil }
+    }
+
+    func page(containing offset: Int) -> [UInt8] {
+        pages[offset / Self.width] ?? Self.zero
     }
 
     func read(at offset: Int) -> UInt8 {
@@ -159,10 +159,11 @@ final class PagedBytes {
         if delta > 0 { try owner?.reserveBytes(delta) }
         else { owner?.releaseBytes(-delta) }
     }
-    func commit(_ writes: [ByteStore.ElementWrite], width: Int) -> Bool {
-        storage.commit(writes,width:width)
-    }
     func chunks(in range: Range<Int>) -> [Chunk] { storage.chunks(in:range) }
+    func containsPages(in range: ClosedRange<Int>) -> Bool { storage.containsPages(in:range) }
+    func writeResident(_ bits: UInt64, at offset: Int, width: Int) { storage.writeResident(bits,at:offset,width:width) }
+
+    func isUntouched(_ range: Range<Int>) -> Bool { storage.isUntouched(range) }
     func page(containing offset: Int) -> [UInt8] { storage.page(containing:offset) }
     func read(at offset: Int, width: Int, little: Bool) -> UInt64 {
         storage.read(at:offset,width:width,little:little)

@@ -4,9 +4,9 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 ## Three-run verification
 
-4 of 48 workloads met the target. 5 measured above target. 39 have no completed six-run comparison.
+3 of 48 workloads met the target. 7 measured above target. 38 have no completed six-run comparison.
 
-Published revisions account for 1 of the 4 passing workloads as of `origin/main` commit `c6045cc8448d`. The remaining passes used local development revisions.
+Published revisions account for 1 of the 3 passing workloads as of `origin/main` commit `1fad5d3b5e26`. The remaining passes used local development revisions.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -23,13 +23,13 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | earley-boyer | — | — | — | — | — | — | unverified |
 | gbemu | — | — | — | — | — | — | unverified |
 | mandreel | — | — | — | — | — | — | unverified |
-| navier-stokes | 3.728 | 3.828 | 27.7 | 9.4 | 0.974 | `c57f857261c0` | pass |
+| navier-stokes | 5.330 | 3.823 | 30.1 | 9.4 | 1.394 | `e3b094a9e5c0` | over target |
 | pdfjs | — | — | — | — | — | — | unverified |
 | raytrace | — | — | — | — | — | — | unverified |
 | regexp | — | — | — | — | — | — | unverified |
 | richards | — | — | — | — | — | — | unverified |
 | octane-zlib | — | — | — | — | — | — | unverified |
-| FlightPlanner | — | — | — | — | — | — | unverified |
+| FlightPlanner | 80.148 | 1.241 | 538.0 | 485.0 | 64.574 | `e068079bbd90` | over target |
 | OfflineAssembler | — | — | — | — | — | — | unverified |
 | UniPoker | — | — | — | — | — | — | unverified |
 | ai-astar | — | — | — | — | — | — | unverified |
@@ -63,7 +63,7 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 
 Comparisons made while two CPU-intensive project workers were running are retained under `background_load_history` in the JSON. They are excluded from target counts. Each timing window records whether the two workers were paused or had already exited. Workers paused by the runner are resumed afterward.
 
-Isolated repeats are complete for 7 of 16 previously scored workload and revision pairs.
+Isolated repeats are complete for 9 of 16 previously scored workload and revision pairs.
 
 ## Partial isolated comparisons
 
@@ -91,10 +91,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [369c7acbe4](https://github.com/crowell/JavaSwiftCore/commit/369c7acbe436022cc682826a89ddaf6c1b311cd3) | Checked Map.get and Set.has operations from Basic and Air | 0.184 | 0.140 | 10.44 | 10.41 | 105 release regressions |
 | [07335e07be](https://github.com/crowell/JavaSwiftCore/commit/07335e07be75e42a9872e53056865dc948b12b06) | Checked post-tested writes to private typed arrays from float-mm.c | 0.203 | 0.145 | 12.77 | 12.61 | 106 release regressions |
 | [c6045cc844](https://github.com/crowell/JavaSwiftCore/commit/c6045cc8448d3849e9fa91629c841fbfd7270624) | navier-stokes, batched dense row updates | 177.036 | 55.773 | 42.64 | 41.67 | 107 release regressions |
+| [1fad5d3b5e](https://github.com/crowell/JavaSwiftCore/commit/1fad5d3b5e26ee6b0b46078e7323bdc6e7b25108) | Checked forty-by-forty Float32 row updates from float-mm.c | 0.205 | 0.067 | 10.73 | 10.67 | 108 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `main-nesteddot` before-and-after workload measured 0.205015 s and 10.73 MiB on the parent, and 0.067090 s and 10.67 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `4b6751217db5ae3d4fcb4acf867375869fd23df07136696ce57db001f3a43017`.
+The checked `retry-1fad5d3b5e26-numericpipeline` before-and-after workload measured 56.880943 s and 42.91 MiB on the parent, and 5.330285 s and 30.11 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `2abe415bbca53d9aba86cdc0e563450ae02cc3563aa8df33505bb3e7780b7d1b`.
 
 ## Changes without a repeatable speedup
 
@@ -106,7 +107,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `07335e07be75`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `2d1ff077d314`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Single-run development measurements
 
@@ -114,8 +115,8 @@ The JSC column contains a completed reference score when available. Swift column
 
 | Workload | JSC s | JSC peak MiB | Swift s | Swift peak MiB | Swift source revision or digest |
 |---|---:|---:|---:|---:|---|
-| Air | 2.233 | 281.4 | 427.697 | 283.0 | `369c7acbe436` |
-| Basic | 2.607 | 273.8 | 946.550 | 517.4 | `369c7acbe436` |
+| Air | 2.233 | 281.4 | 115.607 | 122.4 | `57c37de0205c` |
+| Basic | 2.607 | 273.8 | 449.738 | 163.8 | `084a470ae079` |
 | ML | 23.037 | 124.4 | 2298.214 | 231.0 | `sha256:1612f9aee7fe` |
 | Babylon | 2.623 | 144.7 | 394.290 | 300.1 | `sha256:9bcbef3dad98` |
 | cdjs | 6.187 | 199.4 | 692.978 | 107.9 | `064cdf12f4c7` |
@@ -140,7 +141,7 @@ The JSC column contains a completed reference score when available. Swift column
 | stanford-crypto-pbkdf2 | 8.475 | 72.1 | 68.207 | 63.3 | `dfc0aa7b653a` |
 | stanford-crypto-sha256 | 9.775 | 70.5 | 769.333 | 58.0 | `dfc0aa7b653a` |
 | async-fs | 12.585 | 45.7 | 566.564 | 361.3 | `02640783bda0` |
-| float-mm.c | 352.850 | 9.6 | 1251.272 | 89.5 | `a2c707ed4ecf` |
+| float-mm.c | 352.850 | 9.6 | 999.640 | 89.1 | `07335e07be75` |
 | hash-map | 13.356 | 85.2 | 2101.703 | 295.2 | `f801e8df6bfa` |
 | 3d-cube-SP | 6.353 | 202.0 | 271.233 | 195.5 | `sha256:6c8fa4074365` |
 | 3d-raytrace-SP | 8.222 | 85.5 | 445.197 | 83.5 | `30e807e93e18` |

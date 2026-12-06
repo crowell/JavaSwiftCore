@@ -22,7 +22,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
 | mandreel | — | 66.985 | 356.4 | 163.3 | — | Scored, unverified | Development | `f655700cd480` |
-| navier-stokes | 3.728 | 3.828 | 27.7 | 9.4 | 0.974× | Met target | 3 per engine | `c57f857261c0` |
+| navier-stokes | 5.330 | 3.823 | 30.1 | 9.4 | 1.394× | Above target | 3 per engine | `e3b094a9e5c0` |
 | pdfjs | — | 8.383 | 376.2 | 338.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | raytrace | 1253.611 | 8.859 | 221.2 | 272.4 | — | Scored, unverified | Development | `sha256:1612f9aee7fe` |
 | regexp | — | 9.329 | 186.0 | 162.9 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -30,7 +30,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | splay | — | 4.878 | — | 306.4 | — | Error / no score | Inventory | `c7b1632` |
 | typescript | — | 15.226 | — | 130.8 | — | Error / no score | Inventory | `c7b1632` |
 | octane-zlib | — | 61.623 | 41.8 | 13.8 | — | Scored, unverified | Development | `a0b1bfe9ac29` |
-| FlightPlanner | 126.291 | 1.333 | 563.6 | 484.6 | — | Scored, unverified | Development | `f27c86e91b70` |
+| FlightPlanner | 80.148 | 1.241 | 538.0 | 485.0 | 64.574× | Above target | 3 per engine | `e068079bbd90` |
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |

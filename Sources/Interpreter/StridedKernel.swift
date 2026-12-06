@@ -123,7 +123,13 @@ struct StridedKernel {
         let completion: Double
     }
 
-    func run(registers: inout [Double], tables: [[Value]], budget: Int,
+    struct Workspace {
+        var tables: [PackedElements] = []
+        var ids: [Int] = []
+        var output: [Double] = []
+        var streams: [(table:Int,start:Int)] = []
+    }
+    func run(registers: inout [Double], tables: [PackedElements], budget: Int,
              output: inout [Double], streams: inout [(table:Int,start:Int)]) -> Batch? {
         // All array indices and increments in the batch remain exact Numbers.
         func integer(_ n: Double) -> Int? {
@@ -170,15 +176,27 @@ struct StridedKernel {
         func usesStagedValues(_ table: Int, _ position: Int) -> Bool {
             table == destination && position < start && start - position < count
         }
-        if startsWithCarry, streams.count == 3, let base, let weight, let multiplier,
+        if !startsWithCarry, streams.count == 1, base == nil, multiplier == nil,
+           let read = streams.first, !usesStagedValues(read.table,read.start),
+           let numbers = tables[read.table].numbers {
+            output.append(contentsOf:numbers[read.start..<(read.start+count)])
+            previous = output[count-1]
+        } else if startsWithCarry, streams.count == 3, let base, let weight, let multiplier,
            !usesStagedValues(base.0,base.1), streams.allSatisfy({ !usesStagedValues($0.table,$0.start) }) {
             let a = streams[0], b = streams[1], c = streams[2]
             let left = tables[a.table], middle = tables[b.table], right = tables[c.table], center = tables[base.0]
-            for i in 0..<count {
-                guard case .number(let x) = left[a.start+i], case .number(let y) = middle[b.start+i],
-                      case .number(let z) = right[c.start+i], case .number(let origin) = center[base.1+i] else { return nil }
-                previous = (origin + weight * (previous + x + y + z)) * multiplier
-                output.append(previous)
+            if let l = left.numbers, let m = middle.numbers, let r = right.numbers, let source = center.numbers {
+                for i in 0..<count {
+                    previous = (source[base.1+i] + weight * (previous+l[a.start+i]+m[b.start+i]+r[c.start+i])) * multiplier
+                    output.append(previous)
+                }
+            } else {
+                for i in 0..<count {
+                    guard case .number(let x) = left[a.start+i], case .number(let y) = middle[b.start+i],
+                          case .number(let z) = right[c.start+i], case .number(let origin) = center[base.1+i] else { return nil }
+                    previous = (origin + weight * (previous + x + y + z)) * multiplier
+                    output.append(previous)
+                }
             }
         } else {
             for offset in 0..<count {

@@ -1308,3 +1308,97 @@ import Testing
     realm.parserNestingLimit = 64
     #expect(try realm.evaluate(source+script).kind == "return")
 }
+
+@Test func denseNumberStoragePreservesHolesDescriptorsAndDetachedCopies() throws {
+    var a = PackedElements((0..<128).map { .number(Double($0)) })
+    let b = a
+    a[3] = .number(-0.0)
+    #expect(a.numbers?[3].bitPattern == (-0.0 as Double).bitPattern && b.numbers?[3] == 3)
+    a[4] = .string([65])
+    #expect(a.numbers == nil && a[4].same(.string([65])) && b[4].same(.number(4)))
+    let source = """
+        let a=[]; for (let i=0;i<200;i++) a.push(i);
+        delete a[12]; if (12 in a || a.length!==200) throw "hole";
+        a[48]={n:4}; Object.defineProperty(a,33,{get(){return 91;}});
+        a.length=90; if(a[33]!==91 || a[48].n!==4 || a.pop()!==89 || a.length!==89) throw "array";
+        """
+    #expect(try JavaScriptRealm().evaluate(source).kind == "return")
+}
+
+@Test func chainedPackedStoresKeepCapturedIndicesAndFeedAllDestinations() throws {
+    let source = """
+        const a=Array(180).fill(1), b=Array(180).fill(2), c=Array(180).fill(3);
+        function fill(a,b,c,n){for(var i=0;i<n;++i) a[i]=b[i+1]=c[i+2]=i;}
+        fill(a,b,c,150);
+        if(a[72]!==72 || b[73]!==72 || c[74]!==72 || b[0]!==2 || c[1]!==3)throw "chained";
+        fill(a,a,a,140);if(a[100]!==100 || a[140]!==139 || a[141]!==139)throw "alias";
+        function side(a,b,n){var j=0;for(var i=0;i<n;++i) a[j]=b[i]=(j=i+1);}
+        side(a,b,125);if(a[87]!==88 || b[124]!==125)throw "index";
+        """
+    #expect(try JavaScriptRealm().evaluate(source).kind == "return")
+}
+
+@Test func shortCircuitArrayBoundsRespectAliasesAndLengthGetters() throws {
+    let fn = """
+        function copy(a,b,k,n){for(var i=0;i<n;++i) {
+            if(i+k>=b.length || i>=a.length) break;
+            b[i+k]=a[i];
+        }return i;}
+        """
+    var parser = try Parser(Units(fn.utf16))
+    #expect(try parser.parse().declarations[0].body.code.contains { if case .primitiveLoop = $0 { true } else { false } })
+    let script = fn + """
+        const a=[1,2,3], b=new Uint8Array(5);
+        if(copy(a,b,1,8)!==3 || b.join()!=="0,1,2,3,0")throw "copy";
+        let log=[];Object.defineProperty(a,2,{get(){log.push(2);return 4;}});
+        Object.defineProperty(b,"length",{get(){log.push(1);return 3;}});
+        if(copy(a,b,1,8)!==2 || log.join()!=="1,1,1")throw "short circuit";
+        function growing(a){for(var i=0;i<5;++i){if(i>=a.length)break;a[i+1]=i;}return i;}
+        let c=[0];if(growing(c)!==5 || c.join()!=="0,0,1,2,3,4")throw "alias";
+        """
+    #expect(try JavaScriptRealm().evaluate(script).kind == "return")
+}
+
+@Test func countedArrayLoopsGuardUndefinedInputsAndTypedConversions() throws {
+    let source = """
+        function fill(a) {
+            var late, copy, previous=0, untouched;
+            for(var i=0;i<32;++i) {
+                i<16 ? a[i]=i+257 : (late=a[i-16]+1, a[i]=late);
+                copy=a[i]; previous=copy+previous;
+                if(i<0) untouched=i;
+            }
+            return [previous,late,typeof untouched];
+        }
+        let packed=Array(700).fill(0), typed=new Uint8Array(700);
+        if(fill(packed).join()!=="8480,273,undefined" || packed[31]!==273 || packed[32]!==0)throw "packed";
+        if(fill(typed).join()!=="288,17,undefined" || typed[31]!==17 || typed[32]!==0)throw "typed";
+        function readBeforeWrite(a) {var y;for(var i=0;i<16;i++){a[i]=y+1;if(i===7)y=10;}return y;}
+        let a=Array(16).fill(0);
+        if(readBeforeWrite(a)!==10 || !a.slice(0,8).every(Number.isNaN) || a[8]!==11)throw "undefined read";
+        """
+    #expect(try JavaScriptRealm().evaluate(source).kind == "return")
+}
+
+@Test func countedTypedStoresForwardNarrowedElementsAndKeepAssignmentValues() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        function accumulate(table,base) {
+            var sum=0,early,assigned=0,previous=0;
+            for(var i=0;i<32;i++){
+                if(i>=8) early=table[(i-1)&3];
+                assigned=table[i&3]=base+i+0.5;
+                previous=table[i&3];
+                sum+=previous;
+            }
+            return [sum,early,assigned,previous].join();
+        }
+        for (const pair of [[Uint8Array,251],[Int8Array,122],[Uint8ClampedArray,239],
+                           [Uint32Array,-50],[Float32Array,16777216],[Float64Array,2]]) {
+            const C=pair[0],base=pair[1],table=new C(4),want=new C(1);
+            let sum=0,last=0,before=0;
+            for(let j=0;j<32;j++){before=last;want[0]=base+j+0.5;last=want[0];sum+=last;}
+            if(accumulate(table,base)!==[sum,before,base+31.5,last].join())throw C.name;
+        }
+        """)
+    #expect(result.kind == "return")
+}

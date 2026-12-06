@@ -6,12 +6,18 @@ final class PrimitiveLoop {
     enum Operation {
         case increment(Int,Double), move(Int, Int), binary(Int, NumericOperation, Int, Int), negate(Int, Int), not(Int, Int)
         case codeUnit(Int, Int, Int), element(Int, Int, Int), random(Int)
-        case invoke(Int, Int), conditional(Int,Int,Int), wordAdd(Int,Int,Int), complement(Int,Int)
+        case invoke(Int, Int), literal(Int,Double), wordAdd(Int,Int,Int), complement(Int,Int)
         indirect case dot(TypedDotLoop.Embedded)
-        case storeElement(Int, Int, Int)
+        case storeElement(Int, Int, Int), storeFour(Int,Int,SIMD4<UInt16>)
+        case loadAt(Int,Int,Int), storeAt(Int,Int,Int,Int), rotate(Int,Int,UInt32)
+        case xor3(Int,Int,Int,Int), xor4(Int,Int,Int,Int,Int), sum4(Int,Int,Int,Int,Int)
+        case parallelProducts(ParallelProducts), bitFields(BitFields)
+        case nextGroup(Int), productSum(Int, ProductSum), moves(RegisterMoves), rightMask(Int,Int,UInt32,UInt32)
         case appendIndex(Int, Int), appendCode(Int)
         case clear, completeNumber(Int), completeBool(Int), completeString
         case branch(Int), whenFalse(Int, Int), charge(Int)
+        case mask(Int,Int,UInt32), left(Int,Int,UInt32), right(Int,Int,UInt32), unsignedRight(Int,Int,UInt32)
+        case chargedBranch(Int,Int), chargedTest(Int,Int,Int)
     }
     private enum Operand {
         case source(Source), ref(Int), old(Int), reg(Int), indexed(Source,Int)
@@ -32,12 +38,12 @@ final class PrimitiveLoop {
         var ops: [Operation] = [], stack: [Operand] = []
         var kinds: [Kind] = [], locals: [Int:Local] = [:], writes: Set<Int> = []
         var texts: [Source] = [], arrays: [Source] = [], methods: [Method] = []
-        var output: Int?, writtenArray: Int?, needsCharCode = false
+        var output: Int?, needsCharCode = false
+        var writtenArrays: [Int] = []
+        var nestedCost = 0
         var functions: [Units] = [], callSites: [Call] = []
         var capturedNumbers: [Units:Int] = [:]
-        var requiresKernel = false
-        var nestedCost = 0
-        var constants: [(Int,Double)] = [], lengths: [(Int,Int)] = []
+        var constants: [(Int,Double)] = [], lengths: [(Int,Source)] = []
         mutating func reg(_ kind: Kind = .number) -> Int { kinds.append(kind); return kinds.count-1 }
         mutating func local(_ slot: Int, _ kind: Kind) -> Int? {
             if let v = locals[slot] { return v.kind == kind ? v.register : nil }
@@ -90,8 +96,13 @@ final class PrimitiveLoop {
                 guard let slot = site.writableLocalSlot else { return false }
                 stack.append(.ref(slot))
             case .readForUpdate:
-                guard case .ref(let slot) = stack.last else { return false }
-                stack.append(.old(slot))
+                switch stack.last {
+                case .ref(let slot): stack.append(.old(slot))
+                case .arrayRef(let t,let i):
+                    let r = reg()
+                    ops.append(.element(r,t,i)); stack.append(.reg(r))
+                default: return false
+                }
             case .push(.number(let n)):
                 let r = reg(); constants.append((r,n)); stack.append(.reg(r))
             case .unary(let op):
@@ -125,7 +136,7 @@ final class PrimitiveLoop {
                 if callee, case .property = code[pc+1], case .prepareCall = code[pc+2] {
                     stack.append(.method(source,key))
                 } else if !callee, key == Units("length".utf16), case .indexedValue = code[pc+1], case .read = code[pc+2] {
-                    let r = reg(), t = text(source); lengths.append((r,t)); stack.append(.reg(r))
+                    let r = reg(); lengths.append((r,source)); stack.append(.reg(r))
                 } else { return false }
                 pc += 2
             case .identifierCallee(let name,let site,nil):
@@ -133,7 +144,7 @@ final class PrimitiveLoop {
                 let index = functions.firstIndex(of:site.key) ?? functions.count
                 if index == functions.count { functions.append(site.key) }
                 stack.append(.function(index)); pc += 1
-            case .property:
+            case .property, .indexedReadForUpdate:
                 guard let i = scalar(stack.popLast()), kinds[i] == .number,
                       case .source(let source) = stack.popLast() else { return false }
                 let t = array(source)
@@ -171,13 +182,16 @@ final class PrimitiveLoop {
             case .assign:
                 let value = stack.popLast()
                 let target = stack.popLast()
-                if !stack.isEmpty {
-                    guard case .arrayRef = target, stack.allSatisfy({ if case .ref = $0 { true } else { false } }) else { return false }
-                    requiresKernel = true
-                }
+                // An element store cannot change a pending local or array
+                // index register. A local store could change such an index.
+                let elementStore: Bool
+                if case .arrayRef = target { elementStore = true } else { elementStore = false }
+                guard stack.allSatisfy({ operand in
+                    switch operand { case .ref: true; case .arrayRef: elementStore; default: false }
+                }) else { return false }
                 if case .arrayRef(let t,let i) = target {
-                    guard writtenArray == nil || writtenArray == t, let r = scalar(value), kinds[r] == .number else { return false }
-                    writtenArray = t
+                    guard let r = scalar(value), kinds[r] == .number else { return false }
+                    if !writtenArrays.contains(t) { writtenArrays.append(t) }
                     ops.append(.storeElement(t,i,r)); stack.append(.reg(r))
                     return true
                 }
@@ -212,7 +226,6 @@ final class PrimitiveLoop {
                     if let snapshot { stack[i] = replacement(snapshot) }
                 }
                 let discarded = pc + 2 < end && { if case .discard = code[pc+2] { true } else { false } }()
-                if !stack.isEmpty || !discarded { requiresKernel = true }
                 if prefix || discarded {
                     ops.append(.increment(a,Double(delta)))
                     stack.append(.reg(a))
@@ -222,7 +235,12 @@ final class PrimitiveLoop {
                     stack.append(.reg(old))
                 }
                 writes.insert(slot); pc += 1
-            case .discard: guard stack.popLast() != nil else { return false }
+            case .discard:
+                guard let value = stack.popLast() else { return false }
+                switch value {
+                case .reg,.stringResult: break
+                default: guard scalar(value) != nil else { return false }
+                }
             case .clearCompletion: ops.append(.clear)
             case .complete:
                 let value = stack.popLast()
@@ -239,63 +257,243 @@ final class PrimitiveLoop {
         var ops: [Operation]
         var constants: [(Int,Double)]
         var registers, body, bound: Int
-        var conditionals: [ConditionalNumberFunction] = []
+        var trace: CountedTrace?
+        var fixedUnits: [(register:Int,text:Int,position:Double)] = []
+        // Reuse repeated reads in a basic block. Version numbers preserve
+        // intervening local assignments. Input strings cannot change during a batch.
+        mutating func compactOperations(live: [Int] = []) {
+            enum Key: Hashable { case unit(Int,Int), binary(NumericOperation,Int,Int) }
+            var entries: Set<Int> = [0,body]
+            for (pc,op) in ops.enumerated() {
+                switch op {
+                case .branch(let target),.whenFalse(_,let target):
+                    entries.insert(target)
+                    entries.insert(pc+1)
+                default: break
+                }
+            }
+            let literals = Dictionary(uniqueKeysWithValues:constants)
+            var initial = Array(0..<registers), literalIDs: [UInt64:Int] = [:]
+            for (r,n) in constants {
+                if let id = literalIDs[n.bitPattern] { initial[r] = id }
+                else { literalIDs[n.bitPattern] = r }
+            }
+            var versions = initial, next = registers, available: [Key:(reg:Int,id:Int)] = [:]
+            var keep = ops.map(Optional.some), lastCompletion: Int?
+            for (pc,op) in ops.enumerated() {
+                if entries.contains(pc) {
+                    versions = initial
+                    available.removeAll(keepingCapacity:true)
+                    lastCompletion = nil
+                }
+                let dest: Int, key: Key
+                switch op {
+                case .codeUnit(let r,let t,let index):
+                    if let n = literals[index] {
+                        fixedUnits.append((r,t,n))
+                        keep[pc] = nil
+                    }
+                    dest = r
+                    key = .unit(t,versions[index])
+                case .binary(let r,let op,let a,let b):
+                    dest = r
+                    key = .binary(op,versions[a],versions[b])
+                    if let n = literals[b] {
+                        let mask = uint32(n)
+                        switch op {
+                        case .bitAnd: keep[pc] = .mask(r,a,mask)
+                        case .left: keep[pc] = .left(r,a,mask & 31)
+                        case .right: keep[pc] = .right(r,a,mask & 31)
+                        case .unsignedRight: keep[pc] = .unsignedRight(r,a,mask & 31)
+                        default: break
+                        }
+                    }
+                case .move(let r,let src): versions[r] = versions[src]; continue
+                case .increment(let r,_),.negate(let r,_),.not(let r,_),.element(let r,_,_),.random(let r):
+                    versions[r] = next
+                    next += 1
+                    continue
+                case .clear,.completeNumber,.completeString,.completeBool:
+                    if let lastCompletion { keep[lastCompletion] = nil }
+                    lastCompletion = pc
+                    continue
+                default: continue
+                }
+                if let prior = available[key], prior.id == versions[prior.reg] {
+                    keep[pc] = .move(dest,prior.reg)
+                    versions[dest] = prior.id
+                } else {
+                    versions[dest] = next
+                    available[key] = (dest,next)
+                    next += 1
+                }
+            }
+
+            ProductSum.fold(&keep,entries:entries,registers:registers,live:live)
+            RegisterMoves.fold(&keep,entries:entries,registers:registers,live:live,literals:literals)
+            ParallelProducts.fold(&keep,entries:entries)
+            var flat: [Operation] = [], offsets = [Int](repeating:0,count:ops.count+1)
+            for pc in keep.indices {
+                offsets[pc] = flat.count
+                guard let op = keep[pc] else { continue }
+                if case .charge(let n) = op, pc+1 < keep.count, !entries.contains(pc+1) {
+                    switch keep[pc+1] {
+                    case .branch(let t):
+                        flat.append(t == pc+2 ? .charge(n) : .chargedBranch(n,t))
+                        keep[pc+1] = nil
+                        continue
+                    case .whenFalse(let r,let t):
+                        flat.append(.chargedTest(n,r,t))
+                        keep[pc+1] = nil
+                        continue
+                    default: break
+                    }
+                }
+                flat.append(op)
+            }
+            offsets[ops.count] = flat.count
+            for (i,op) in flat.enumerated() {
+                switch op {
+                case .branch(let t): flat[i] = .branch(offsets[t])
+                case .whenFalse(let r,let t): flat[i] = .whenFalse(r,offsets[t])
+                case .chargedBranch(let n,let t): flat[i] = .chargedBranch(n,offsets[t])
+                case .chargedTest(let n,let r,let t): flat[i] = .chargedTest(n,r,offsets[t])
+                default: break
+                }
+            }
+            body = offsets[body]
+            ops = flat
+        }
+
+        // Stack slots in a forward-only helper can reuse a disjoint range of
+        // loop registers. Keep its jump destinations and path costs when linking.
+        mutating func inline(_ fn: ConditionalNumberFunction, inputs: [Int], result: Int) -> Bool {
+            let base = registers
+            registers += fn.depth
+            var offsets: [Int] = [], branches: [(Int,Int)] = []
+            var boundaries: Set<Int> = [0,fn.ops.count]
+            for (i,op) in fn.ops.enumerated() {
+                switch op {
+                case .jump(let t),.whenFalse(_,let t): boundaries.insert(t); boundaries.insert(i+1)
+                case .finish: boundaries.insert(i+1)
+                default: break
+                }
+            }
+            let ordered = boundaries.sorted()
+            var block = 0
+            for (i,op) in fn.ops.enumerated() {
+                offsets.append(ops.count)
+                if i == ordered[block] {
+                    block += 1
+                    ops.append(.charge(ordered[block]-i))
+                }
+                switch op {
+                case .argument(let r,let arg):
+                    guard inputs.indices.contains(arg) else { return false }
+                    ops.append(.move(base+r,inputs[arg]))
+                case .literal(let r,let value): ops.append(.literal(base+r,value))
+                case .binary(let r,let op): ops.append(.binary(base+r,op,base+r,base+r+1))
+                case .negate(let r): ops.append(.negate(base+r,base+r))
+                case .complement(let r): ops.append(.complement(base+r,base+r))
+                case .jump(let target):
+                    branches.append((ops.count,target))
+                    ops.append(.branch(target))
+                case .whenFalse(let r,let target):
+                    branches.append((ops.count,target))
+                    ops.append(.whenFalse(base+r,target))
+                case .finish(let r):
+                    ops.append(.move(result,base+r))
+                    branches.append((ops.count,fn.ops.count))
+                    ops.append(.branch(fn.ops.count))
+                case .skip: break
+                }
+            }
+            offsets.append(ops.count)
+            for (i,target) in branches {
+                if case .whenFalse(let r,_) = ops[i] { ops[i] = .whenFalse(r,offsets[target]) }
+                else { ops[i] = .branch(offsets[target]) }
+            }
+            bound += fn.maximumCost
+            return true
+        }
     }
     private struct Linked {
         weak var scope: ScopeSlot?
+        let globalScope: Bool
         let realmID: Int
         let reads: ScalarReads
         let nested: [ScalarReads]
         let plan: Plan
     }
+    enum BatchCompletion { case unchanged, cleared, number(Double), boolean(Bool), string(Int) }
+    private struct TypedInput {
+        let bytes: [UInt8]
+        let kind: ElementKind
+        let offset, width: Int
+    }
+    private var reusableRegisters: [Double] = []
+    private let writtenRegisters: [Int]
     private let template: Plan
     private var linked: Linked?
     private let locals: [Local], writes: [Local], texts: [Source], arrays: [Source], methods: [Method]
     private let needsCharCode: Bool
+    private let counter: (register:Int, limit:Int)?
     private let functions: [Units], callSites: [Call]
-    private let lengths: [(Int,Int)]
-    private let output, writtenArray: Int?
+    private let lengths: [(Int,Source)]
+    private let kernel: StridedKernel?
+    private var stridedWorkspace = StridedKernel.Workspace()
+    let packedMap: PackedMapLoop?
+    private let capturedNumbers: [Units:Int]
+    private let output: Int?
+    private let writtenArrays: [Int]
     let body, test, end: Int
 
     convenience init?(_ code: [Instruction], branch: Int) {
-        guard branch > 1, case .jump(let body) = code[branch], body > branch+2, body < code.count,
+        guard branch > 1, case .jump(let body) = code[branch], body >= branch+2, body < code.count,
               case .jumpIfFalse(let end) = code[branch-1], end > body+1, end <= code.count,
-              case .jump(let test) = code[body-1], test >= 0, test < branch-1, end-test <= 256,
+              case .jump(let test) = code[body-1], test >= 0, test < branch-1,
               case .jump(let update) = code[end-1], update == branch+1 else { return nil }
-        self.init(code,test:test,body:body,end:end,update:update,typedFill:false)
+        self.init(code,test:test,body:body,end:end,update:update,branch:branch)
     }
 
     convenience init?(_ code: [Instruction], repeatAt head: Int, backEdge: Int) {
-        guard head+1 < backEdge, backEdge-head <= 256,
-              case .jump(let body) = code[head], body == head+1,
-              case .jumpIfFalse(let end) = code[backEdge-1], end == backEdge+1,
-              case .jump(let back) = code[backEdge], back == head else { return nil }
-        self.init(code,test:head,body:body,end:end,update:head,typedFill:true)
+        guard head+1 < backEdge, case .jump(let body) = code[head], body == head+1,
+              case .jumpIfFalse(let end) = code[backEdge-1], end == backEdge+1 else { return nil }
+        self.init(code,test:head,body:body,end:end,update:head,branch:head)
     }
 
-    private let kernel: StridedKernel?
-    private let capturedNumbers: [Units:Int]
-    private let tracksDotInputs: Bool
-    private let typedFill: Bool
-
-    private init?(_ code: [Instruction], test: Int, body: Int, end: Int, update: Int, typedFill: Bool) {
-        self.typedFill = typedFill
+    private init?(_ code: [Instruction], test: Int, body: Int, end: Int, update: Int, branch: Int) {
+        guard end-test <= 768 else { return nil }
         var b = Builder(), targets: [Int:Int] = [:], fixups: [(Int,Int)] = []
         var pc = test, cost = 0
         // Speculation starts at the body after the VM has already tested the condition.
         // Branches must start with an empty operand stack and never enter a fused instruction.
+        // A conditional expression followed by a discard can end either
+        // branch with a value. Consume that result on the incoming edge.
+        func dropsResult(_ op: Instruction, _ target: Int) -> Bool {
+            guard case .jump = op, target >= body, target < end, case .discard = code[target] else { return false }
+            return true
+        }
         var boundaries: Set<Int> = [test,body,update,end]
+        func shortTarget(_ op: String, _ dest: Int) -> Int? {
+            guard (body..<end).contains(dest), case .jumpIfFalse(let no) = code[dest],
+                  (body...end).contains(no), op == "||" || op == "&&" else { return nil }
+            return op == "||" ? dest+1 : no
+        }
         var nestedEnd = test
         for i in test..<end {
             if i < nestedEnd { continue }
-            if case .typedDotLoop(let inner) = code[i], inner.head == i, inner.end <= end {
-                nestedEnd = inner.end
+            if case .typedDotLoop(let dot) = code[i], dot.head == i, dot.end <= end {
+                nestedEnd = dot.end
                 continue
             }
             switch code[i] {
+            case .shortCircuit(let op,let dest):
+                guard dest > i, let next = shortTarget(op,dest), next > i else { return nil }
+                boundaries.insert(next); boundaries.insert(i+1)
             case .jump(let t), .jumpIfFalse(let t), .branch(let t,scopes:0,handlers:0):
                 guard (test...end).contains(t), t > i || (i == body-1 && t == test) || (i >= body && t == update) else { return nil }
-                boundaries.insert(t); boundaries.insert(i+1)
+                boundaries.insert(dropsResult(code[i],t) ? t+1 : t); boundaries.insert(i+1)
             default: break
             }
         }
@@ -309,29 +507,40 @@ final class PrimitiveLoop {
             let target: Int
             switch code[pc] {
             case .typedDotLoop(let inner):
-                guard typedFill, inner.head == pc, inner.end <= end, b.stack.isEmpty else { return nil }
-                var mapping: [Int:Int] = [:]
+                guard inner.head == pc, inner.end <= end, b.stack.isEmpty else { return nil }
+                var mapping: [Int:Int] = [:], tables: [Int] = []
                 for slot in inner.localInputs {
-                    guard let r = b.local(slot,.number) else { return nil }
-                    mapping[slot] = r
+                    guard let reg = b.local(slot,.number) else { return nil }
+                    mapping[slot] = reg
                 }
                 for source in inner.sources {
-                    let table: Int
                     switch source {
-                    case .local(let slot): table = b.array(.local(slot))
-                    case .outer(let key): table = b.array(.outer(key))
+                    case .local(let r): tables.append(b.array(.local(r)))
+                    case .outer(let name): tables.append(b.array(.outer(name)))
                     }
-                    guard table == 0 else { return nil }
                 }
-                guard let op = inner.embedded(mapping:mapping) else { return nil }
+                guard let op = inner.embedded(mapping:mapping,tables:tables) else { return nil }
                 b.writes.formUnion([inner.counter,inner.accumulator])
                 b.nestedCost += op.bound
                 b.ops.append(.dot(op))
                 pc = inner.end-1
+            case .shortCircuit(let op,let t):
+                guard let r = b.scalar(b.stack.popLast()), b.stack.isEmpty, let dest = shortTarget(op,t) else { return nil }
+                b.ops.append(.charge(cost)); cost = 0
+                let testRegister: Int
+                if op == "||" { testRegister = r }
+                else { testRegister = b.reg(.boolean); b.ops.append(.not(testRegister,r)) }
+                // A skipped RHS leaves its lhs for the conditional at t.
+                b.ops.append(.whenFalse(testRegister,b.ops.count+3))
+                b.ops.append(.charge(1)); fixups.append((b.ops.count,dest)); b.ops.append(.branch(dest))
             case .jump(let t), .branch(let t,scopes:0,handlers:0):
+                if dropsResult(code[pc],t) {
+                    guard case .reg = b.stack.popLast() else { return nil }
+                    target = t+1; cost += 1
+                } else { target = t }
                 guard b.stack.isEmpty else { return nil }
                 b.ops.append(.charge(cost)); cost = 0
-                target = t; fixups.append((b.ops.count,target)); b.ops.append(.branch(target))
+                fixups.append((b.ops.count,target)); b.ops.append(.branch(target))
             case .jumpIfFalse(let t):
                 guard let r = b.scalar(b.stack.popLast()), b.stack.isEmpty else { return nil }
                 b.ops.append(.charge(cost)); cost = 0
@@ -340,14 +549,7 @@ final class PrimitiveLoop {
             }
             pc += 1
         }
-        guard b.stack.isEmpty, let bodyOp = targets[body] else { return nil }
-        if typedFill {
-            // A nested dot checks its input interval against the staged writes.
-            // Other loads and guest calls must use the ordinary interpreter.
-            guard b.writtenArray == 0, b.arrays.count == 1, b.output == nil,
-                  b.functions.isEmpty, b.methods.isEmpty, b.texts.isEmpty,
-                  !b.ops.contains(where: { if case .element = $0 { true } else { false } }) else { return nil }
-        }
+        guard b.stack.isEmpty, let bodyOp = targets[body], b.output != nil || !b.writtenArrays.isEmpty || !b.writes.isEmpty else { return nil }
         if let output = b.output, b.locals[output] != nil { return nil }
         if cost > 0 { b.ops.append(.charge(cost)) }
         targets[end] = b.ops.count
@@ -355,22 +557,45 @@ final class PrimitiveLoop {
             guard let t = targets[target] else { return nil }
             if case .whenFalse(let r,_) = b.ops[i] { b.ops[i] = .whenFalse(r,t) } else { b.ops[i] = .branch(t) }
         }
-        let writeRegisters = b.locals.values.filter { b.writes.contains($0.slot) }.map(\.register)
-        kernel = !typedFill && b.writtenArray != nil && b.functions.isEmpty && b.output == nil
-            ? StridedKernel(b.ops,body:bodyOp,written:writeRegisters) : nil
-        guard kernel != nil || (!b.requiresKernel && b.capturedNumbers.isEmpty) else { return nil }
-        capturedNumbers = b.capturedNumbers
-        if !typedFill && kernel == nil && b.output == nil && (b.writtenArray == nil || b.functions.isEmpty) { return nil }
-        for source in b.texts+b.arrays+b.methods.map(\.base) {
+        for source in b.texts+b.arrays+b.methods.map(\.base)+b.lengths.map({ $0.1 }) {
             if case .local(let slot) = source, b.writes.contains(slot) || slot == b.output { return nil }
         }
         self.body = body; self.test = test; self.end = end
-        tracksDotInputs = b.nestedCost != 0
-        template = Plan(ops:b.ops,constants:b.constants,registers:b.kinds.count,body:bodyOp,bound:end-test+b.nestedCost)
+        let writeRegs = b.locals.values.filter { b.writes.contains($0.slot) }.map(\.register)
+        packedMap = b.functions.isEmpty && b.output == nil && !b.writtenArrays.isEmpty
+            ? PackedMapLoop(b.ops,body:bodyOp,written:writeRegs) : nil
+        kernel = b.functions.isEmpty && b.output == nil && b.writtenArrays.count == 1
+            ? StridedKernel(b.ops,body:bodyOp,written:writeRegs)
+            : nil
+        func countedRange() -> (Int,Int)? {
+            guard branch == test+5, !b.writtenArrays.isEmpty else { return nil }
+            let slot: Int, upper: Double
+            switch (code[test],code[test+1],code[test+2],code[test+3]) {
+            case (.localValue(_,_,let i),.read,.push(.number(let n)),.arithmetic(.less)),
+                 (.push(.number(let n)),.localValue(_,_,let i),.read,.arithmetic(.greater)):
+                slot = i; upper = n
+            default: return nil
+            }
+            guard let n = Int(exactly:upper), (1...128).contains(n), let local = b.locals[slot] else { return nil }
+            return (local.register,n)
+        }
+        counter = countedRange()
+        var program = Plan(ops:b.ops,constants:b.constants,registers:b.kinds.count,body:bodyOp,bound:end-test+b.nestedCost)
+        if b.functions.isEmpty && b.nestedCost == 0 {
+            if let counter {
+                program.trace = CountedTrace(ops:b.ops,body:bodyOp,constants:b.constants,registers:b.kinds.count,
+                                             writes:writeRegs,counter:counter.register,limit:counter.limit)
+            }
+            program.compactOperations(live:Array(b.locals.values.map(\.register)))
+            if let trace = program.trace { program.registers = trace.registers }
+        }
+        template = program
         locals = Array(b.locals.values); writes = locals.filter { b.writes.contains($0.slot) }
+        writtenRegisters = writes.map(\.register)
         texts = b.texts; arrays = b.arrays; methods = b.methods; needsCharCode = b.needsCharCode
         self.output = b.output
-        functions = b.functions; callSites = b.callSites; writtenArray = b.writtenArray
+        capturedNumbers = b.capturedNumbers
+        functions = b.functions; callSites = b.callSites; writtenArrays = b.writtenArrays
         lengths = b.lengths
     }
 
@@ -378,16 +603,22 @@ final class PrimitiveLoop {
     // binding changes. The cached program holds no guest objects or activations.
     private func executable(in realm: JavaScriptRealm, environment: ScopeHandle) -> Plan? {
         if functions.isEmpty { return template }
-        guard case .local(let scope) = environment else { return nil }
-        if let linked, linked.scope === scope, linked.realmID == realm.activeRealm,
+        let local = realm.scopes[environment]
+        let owner: ScopeHandle
+        if let parent = local.parent, local.withBase == nil, local.imports.isEmpty,
+           functions.allSatisfy({ local.kinds[$0] == nil }) { owner = parent }
+        else { owner = environment }
+        let scope: ScopeSlot?
+        switch owner { case .global: scope = nil; case .local(let slot): scope = slot }
+        if let linked, linked.scope === scope, linked.globalScope == (owner == .global), linked.realmID == realm.activeRealm,
            linked.reads.valid(in:realm), linked.nested.allSatisfy({ $0.valid(in:realm) }) { return linked.plan }
 
-        enum Target { case numeric(NumericFunction), conditional(Int) }
+        enum Target { case numeric(NumericFunction), conditional(ConditionalNumberFunction) }
         let reads = ScalarReads()
         var nested: [ScalarReads] = [], targets: [Target] = []
         var plan = Plan(ops:[],constants:template.constants,registers:template.registers,body:0,bound:template.bound)
         for name in functions {
-            guard case .object(let id) = realm.scalarBinding(name,environment:environment,reads:reads), reads.cacheable,
+            guard case .object(let id) = realm.scalarBinding(name,environment:owner,reads:reads), reads.cacheable,
                   let fn = realm.heap.read(id,{ obj -> Closure? in
                       guard obj.realmID == realm.activeRealm, obj.proxy == nil, obj.bound == nil,
                             obj.classDefinition == nil, obj.nativeClosure == nil, !obj.masqueradesAsUndefined else { return nil }
@@ -398,8 +629,7 @@ final class PrimitiveLoop {
                 if let dependency = fn.linkedNumeric?.reads { nested.append(dependency) }
                 targets.append(.numeric(numeric))
             } else if let conditional = scalar.conditional {
-                targets.append(.conditional(plan.conditionals.count))
-                plan.conditionals.append(conditional)
+                targets.append(.conditional(conditional))
             } else { return nil }
         }
 
@@ -429,9 +659,8 @@ final class PrimitiveLoop {
                     plan.ops.append(.move(dest,result))
                     plan.ops.append(.charge(function.cost))
                     plan.bound += function.cost
-                case .conditional(let index):
-                    plan.ops.append(.conditional(dest,site,index))
-                    plan.bound += plan.conditionals[index].maximumCost
+                case .conditional(let fn):
+                    guard plan.inline(fn,inputs:call.inputs,result:dest) else { return nil }
                 }
             case .branch,.whenFalse:
                 jumps.append(plan.ops.count)
@@ -448,7 +677,12 @@ final class PrimitiveLoop {
             }
         }
         plan.body = offsets[template.body]
-        linked = Linked(scope:scope,realmID:realm.activeRealm,reads:reads,nested:nested,plan:plan)
+        if let counter {
+            plan.trace = CountedTrace(ops:plan.ops,body:plan.body,constants:plan.constants,registers:plan.registers,
+                                      writes:writes.map(\.register),counter:counter.register,limit:counter.limit)
+            if let trace = plan.trace { plan.registers = trace.registers }
+        }
+        linked = Linked(scope:scope,globalScope:owner == .global,realmID:realm.activeRealm,reads:reads,nested:nested,plan:plan)
         return plan
     }
 
@@ -461,72 +695,132 @@ final class PrimitiveLoop {
 
     func run(in realm: JavaScriptRealm, environment: ScopeHandle, budget: Int) -> Batch? {
         guard budget >= template.bound, let plan = executable(in:realm,environment:environment), budget >= plan.bound else { return nil }
+        let localValues = realm.scopes[environment].values
         var initial = Units()
         if let output {
-            guard case .string(let text) = realm.scopes[environment].values[slot:output] else { return nil }
+            guard case .string(let text) = localValues[slot:output] else { return nil }
             initial = text
         }
         func value(_ source: Source) -> Value? {
             switch source {
-            case .local(let slot): return realm.scopes[environment].values[slot:slot]
+            case .local(let slot): return localValues[slot:slot]
             case .outer(let key): return realm.scalarBinding(key,environment:environment)
             }
         }
-        var regs = [Double](repeating:0,count:plan.registers)
+        var regs: [Double] = []
+        swap(&regs,&reusableRegisters)
+        defer { reusableRegisters = regs }
+        if regs.count != plan.registers { regs = [Double](repeating:0,count:plan.registers) }
+        else { for r in regs.indices { regs[r] = 0 } }
+        var undefinedLocals: [Int] = []
         for local in locals {
-            switch (local.kind,realm.scopes[environment].values[slot:local.slot]) {
+            switch (local.kind,localValues[slot:local.slot]) {
             case (.number,.number(let n)): regs[local.register] = n
             case (.boolean,.bool(let b)): regs[local.register] = b ? 1 : 0
+            case (.number,.undefined) where plan.trace != nil: undefinedLocals.append(local.register)
             default: return nil
             }
         }
-        var readers: [Units.Reader] = [], tables: [[Value]] = [], tableIDs: [Int] = []
+        var readers: [Units.Reader] = [], tables: [PackedElements] = [], tableIDs: [Int] = [], tableLengths: [Int] = []
         for source in texts {
             guard case .string(let s) = value(source) else { return nil }
             readers.append(Units.Reader(s))
         }
-        for (name,r) in capturedNumbers {
-            guard case .number(let n) = realm.scalarBinding(name,environment:environment) else { return nil }
-            regs[r] = n
+        for (key,register) in capturedNumbers {
+            guard case .number(let n) = realm.scalarBinding(key,environment:environment) else { return nil }
+            regs[register] = n
         }
         for (r,n) in plan.constants { regs[r] = n }
-        for (r,t) in lengths { regs[r] = Double(readers[t].text.count) }
-        var destination: BinaryView?
-        var elementKind: ElementKind?
-        var elementCount = 0
-        if typedFill {
-            guard case .object(let id) = value(arrays[0]),
-                  let view = realm.heap.read(id,{ $0.proxy == nil ? $0.view : nil }),
-                  let kind = view.kind, !kind.isBig, !view.store.shared, let bytes = view.byteCount else { return nil }
-            destination = view
-            elementKind = kind
-            elementCount = bytes / kind.width
-        } else {
-            for source in arrays {
-                guard case .object(let id) = value(source), let table = realm.heap.read(id,{ obj -> [Value]? in
-                    guard obj.arrayLength != nil, obj.accessors.isEmpty, obj.proxy == nil,
-                          obj.indexedHost == nil, obj.virtualGetter == nil, obj.view == nil else { return nil }
-                    return obj.values.denseValues(length:obj.values.packedCount)
-                }) else { return nil }
-                tableIDs.append(id); tables.append(table)
+        for item in plan.fixedUnits { regs[item.register] = readers[item.text].codeUnit(at:item.position) }
+        for (r,source) in lengths {
+            switch value(source) {
+            case .string(let text): regs[r] = Double(text.count)
+            case .object(let id):
+                guard let length = realm.heap.primitiveArrayLength(id) else { return nil }
+                // A write to a packed alias can extend its length mid-loop.
+                if length.canGrow && writtenArrays.contains(where: { value(arrays[$0])?.same(.object(id)) == true }) { return nil }
+                regs[r] = Double(length.count)
+            default: return nil
             }
-            if let t = writtenArray, tableIDs.indices.contains(where:{ $0 != t && tableIDs[$0] == tableIDs[t] }) { return nil }
         }
-        if let kernel {
-            var output: [Double] = [], streams: [(table:Int,start:Int)] = []
-            guard let batch = kernel.run(registers:&regs,tables:tables,budget:budget,output:&output,streams:&streams) else { return nil }
-            let id = tableIDs[batch.table]
-            // Release snapshots before taking the mutable borrow; a read
-            // through another name for the destination was excluded above.
-            tables.removeAll()
-            guard realm.heap.withWritableDenseElements(id,{ elements -> Void in
-                for (i,n) in output.enumerated() { elements[batch.start+i] = .number(n) }
-            }) != nil else { return nil }
-            return Batch(next:batch.finished ? end : test,cost:batch.cost,poll:false,completion:.number(batch.completion),
+        if undefinedLocals.isEmpty, let kernel, let destination = writtenArrays.first {
+            var space = StridedKernel.Workspace()
+            swap(&space,&stridedWorkspace)
+            defer {
+                space.tables.removeAll(keepingCapacity:true)
+                space.ids.removeAll(keepingCapacity:true)
+                stridedWorkspace = space
+            }
+            for (i,source) in arrays.enumerated() {
+                guard case .object(let id) = value(source),
+                      let prefix = realm.heap.existingNumericPrefix(id,writing:i == destination) else { break }
+                space.tables.append(prefix)
+                space.ids.append(id)
+            }
+            if space.ids.count == arrays.count, !space.ids.indices.contains(where:{ $0 != destination && space.ids[$0] == space.ids[destination] }),
+               let batch = kernel.run(registers:&regs,tables:space.tables,budget:budget,
+                                      output:&space.output,streams:&space.streams) {
+                space.tables.removeAll(keepingCapacity:true)
+                realm.heap.commitPackedPrefix(space.ids[destination]) { elements in
+                    elements.write(space.output,startingAt:batch.start)
+                }
+                return Batch(next:batch.finished ? end : test,cost:batch.cost,poll:false,completion:.number(batch.completion),
+                             writes:writes.map { ($0.slot,.number(regs[$0.register])) })
+            }
+        }
+        var views: [BinaryView?] = []
+        for (t,source) in arrays.enumerated() {
+            guard case .object(let id) = value(source),
+                  let table = realm.heap.numericLoopTable(id,writing:writtenArrays.contains(t)) else { return nil }
+            tableIDs.append(id)
+            switch table {
+            case .typed(let view):
+                guard let kind = view.kind, functions.isEmpty, output == nil, !kind.isBig, !view.store.shared,
+                      view.byteCount != nil else { return nil }
+                views.append(view)
+                tables.append([])
+                tableLengths.append(view.length)
+            case .packed(let elements,let length):
+                views.append(nil)
+                tables.append(elements)
+                tableLengths.append(length)
+            }
+        }
+        for t in writtenArrays {
+            guard !tableIDs.indices.contains(where:{ i in
+                guard i != t else { return false }
+                if let a = views[t], let b = views[i] { return a.store.sharesStorage(with:b.store) }
+                return tableIDs[i] == tableIDs[t]
+            }) else { return nil }
+            // Fixed-index trace stores can fill a previously absent element.
+            // All other stores have to land inside an existing writable prefix.
+            if plan.trace != nil, views[t] == nil, tables[t].count < tableLengths[t],
+               !realm.heap.canWritePackedPrefix(tableIDs[t],count:tables[t].count) { return nil }
+        }
+        if undefinedLocals.isEmpty, let packedMap,
+           let batch = packedMap.run(registers:&regs,tables:tables,views:views,budget:budget) {
+            for update in batch.writes {
+                if let view = views[update.table], view.store.isPaged, let kind = view.kind, !update.values.isEmpty {
+                    let last = update.first+(update.values.count-1)*update.stride
+                    guard view.store.canCommit(min(update.first,last)...max(update.first,last),offset:view.offset,kind:kind) else { return nil }
+                }
+            }
+            for update in batch.writes {
+                if let view = views[update.table], let kind = view.kind {
+                    view.store.commitNumericValues(update.values,first:update.first,stride:update.stride,offset:view.offset,kind:kind)
+                    continue
+                }
+                tables[update.table] = []
+                realm.heap.commitPackedPrefix(tableIDs[update.table]) { elements in
+                    if update.stride == 1 { elements.write(update.values,startingAt:update.first) }
+                    else {
+                        for (i,n) in update.values.enumerated() { elements[update.first+i*update.stride] = .number(n) }
+                    }
+                }
+            }
+            return Batch(next:batch.finished ? end : test,cost:batch.cost,poll:false,completion:.number(batch.result),
                          writes:writes.map { ($0.slot,.number(regs[$0.register])) })
         }
-        var pending: [ByteStore.ElementWrite] = []
-        var pendingIndices: ClosedRange<Int>?
         if needsCharCode {
             guard let proto = realm.prototypes["String"],
                   case .constructor("String.prototype.charCodeAt",_) = realm.directDataProperty(proto,Units("charCodeAt".utf16)) else { return nil }
@@ -544,77 +838,216 @@ final class PrimitiveLoop {
             guard realm.directDataProperty(id,method.name)?.same(realm.builtin(method.intrinsic)) == true else { return nil }
         }
         let record = realm.realmRecords[realm.activeRealm]
-        let ops = plan.ops
-        var scratch: [Double] = [], suffix: [UInt16] = []
-        var random = record.random, pc = plan.body, spent = 0, iterations = 0
-        // Completion values need boxing only at the point the VM can observe them.
-        enum Completion { case unchanged, cleared, number(Double), boolean(Bool), string(Int) }
-        var result = Completion.unchanged
-        var poll = false
-        while pc < ops.count {
-            if pc == 0 {
-                iterations += 1
-                if budget-spent < plan.bound {
-                    poll = true
-                    break
-                }
-                if iterations >= 256 { break }
+        let ops: [Operation], entry: Int
+        var tracing = false, maxIterations = 256
+        var preserve: Set<Int> = []
+        if let trace = plan.trace,
+           let i = Int(exactly:regs[trace.counter]), trace.entries.indices.contains(i),
+           Double(i).bitPattern == regs[trace.counter].bitPattern, let group = trace.entries[i], budget >= group.cost {
+            if !undefinedLocals.isEmpty {
+                guard !undefinedLocals.contains(trace.counter), group.inputs.isDisjoint(with:undefinedLocals) else { return nil }
+                preserve = Set(undefinedLocals).subtracting(group.assignedLocals)
             }
-            let op = ops[pc]; pc += 1
-            switch op {
-            case .charge(let n):
-                spent += n
-                if spent > budget { return nil }
-            case .increment(let r,let delta): regs[r] += delta
-            case .move(let to,let from): regs[to] = regs[from]
-            case .binary(let r,let op,let a,let b): regs[r] = op.numberResult(regs[a],regs[b])
-            case .negate(let r,let a): regs[r] = -regs[a]
-            case .not(let r,let a): regs[r] = regs[a] == 0 || regs[a].isNaN ? 1 : 0
-            case .codeUnit(let r,let t,let i): regs[r] = readers[t].codeUnit(at:regs[i])
-            case .element(let r,let t,let i):
-                guard let index = Int(exactly:regs[i]), tables[t].indices.contains(index),
-                      case .number(let n) = tables[t][index] else { return nil }
-                regs[r] = n
-            case .dot(let inner):
-                guard let destination, let cost = inner.run(&regs,view:destination,pending:pendingIndices,budget:budget-spent) else { return nil }
-                spent += cost
-            case .storeElement(let t,let i,let r):
-                guard let index = Int(exactly:regs[i]) else { return nil }
-                if let destination, let elementKind {
-                    guard index >= 0, index < elementCount else { return nil }
-                    if tracksDotInputs {
-                        let first = min(pendingIndices?.lowerBound ?? index,index)
-                        let last = max(pendingIndices?.upperBound ?? index,index)
-                        pendingIndices = first...last
-                    }
-                    pending.append(ByteStore.ElementWrite(offset:destination.offset+index*elementKind.width,
-                                                          bits:elementKind.bits(ofNumber:regs[r])))
-                } else {
-                    guard tables[t].indices.contains(index) else { return nil }
-                    tables[t][index] = .number(regs[r])
-                }
-            case .wordAdd(let r,let a,let b):
-                regs[r] = Double(Int32(bitPattern:uint32(regs[a]) &+ uint32(regs[b])))
-            case .complement(let r,let a): regs[r] = Double(~Int32(bitPattern:uint32(regs[a])))
-            case .conditional(let r,let site,let index):
-                guard let result = plan.conditionals[index].evaluate(arguments:callSites[site].inputs,registers:regs,stack:&scratch) else { return nil }
-                regs[r] = result.value
-                spent += result.cost
-            case .invoke: return nil
-            case .random(let r): regs[r] = random.next()
-            case .appendCode(let i): suffix.append(UInt16(truncatingIfNeeded:uint32(regs[i])))
-            case .appendIndex(let t,let i):
-                guard let index = Int(exactly:regs[i]), index >= 0, index < readers[t].text.count else { return nil }
-                suffix.append(UInt16(readers[t].codeUnit(at:regs[i])))
-            case .branch(let target): pc = target
-            case .whenFalse(let r,let target): if regs[r] == 0 || regs[r].isNaN { pc = target }
-            case .clear: result = .cleared
-            case .completeNumber(let r): result = .number(regs[r])
-            case .completeBool(let r): result = .boolean(regs[r] != 0)
-            case .completeString: result = .string(suffix.count)
+            ops = trace.ops
+            entry = group.pc
+            tracing = true
+        } else {
+            guard undefinedLocals.isEmpty else { return nil }
+            ops = plan.ops
+            entry = plan.body
+            if let trace = plan.trace,
+               let i = Int(exactly:regs[trace.counter]), trace.entries.indices.contains(i) {
+                maxIterations = CountedTrace.groupSize - i % CountedTrace.groupSize
             }
         }
-        var changes = writes.map { ($0.slot, $0.kind == .number ? Value.number(regs[$0.register]) : .bool(regs[$0.register] != 0)) }
+        // Small writes to a large packed array should not copy the whole
+        // array. Reads in this batch must see the latest staged element.
+        let patchable = !tracing && functions.isEmpty && output == nil
+        let patched = tables.indices.map { views[$0] != nil || (patchable && tables[$0].count > 512) }
+        let inputs: [TypedInput?] = views.indices.map { t in
+            guard !writtenArrays.contains(t), let view = views[t], let kind = view.kind,
+                  let bytes = view.store.denseNumericBytes else { return nil }
+            return TypedInput(bytes:bytes,kind:kind,offset:view.offset,width:kind.width)
+        }
+        var patches = Array(repeating:DenseArrayWrites(),count:tables.count)
+        var suffix: [UInt16] = []
+        var random = record.random, pc = entry, spent = 0, iterations = 0
+        // Completion values need boxing only at the point the VM can observe them.
+        var result = BatchCompletion.unchanged
+        var poll = false
+        do {
+            func execute<Registers: LoopRegisters & ~Copyable & ~Escapable>(_ regs: inout Registers) -> Bool {
+                execution: while pc < ops.count {
+                    if pc == 0 && !tracing {
+                        iterations += 1
+                        if budget-spent < plan.bound {
+                            poll = true
+                            break
+                        }
+                        if iterations >= maxIterations { break }
+                    }
+                    let op = ops[pc]; pc += 1
+                    switch op {
+                    case .charge(let n):
+                        spent += n
+                        if spent > budget { return false }
+                    case .increment(let r,let delta): regs[register:r] += delta
+                    case .move(let to,let from): regs[register:to] = regs[register:from]
+                    case .binary(let r,let op,let a,let b): regs[register:r] = op.numberResult(regs[register:a],regs[register:b])
+                    case .moves(let group):
+                        let pairs = group.indices
+                        regs[register:Int(pairs[0])] = regs[register:Int(pairs[1])]
+                        regs[register:Int(pairs[2])] = regs[register:Int(pairs[3])]
+                        if group.count > 2 { regs[register:Int(pairs[4])] = regs[register:Int(pairs[5])] }
+                        if group.count > 3 { regs[register:Int(pairs[6])] = regs[register:Int(pairs[7])] }
+                    case .bitFields(let fields):
+                        let word = Int32(bitPattern:uint32(regs[register:fields.source]))
+                        let mask = Int32(bitPattern:fields.mask), dest = fields.outputs, shift = fields.shifts
+                        regs[register:Int(dest[0])] = Double((word &>> shift[0]) & mask)
+                        regs[register:Int(dest[1])] = Double((word &>> shift[1]) & mask)
+                        regs[register:Int(dest[2])] = Double((word &>> shift[2]) & mask)
+                        regs[register:Int(dest[3])] = Double((word &>> shift[3]) & mask)
+                    case .rightMask(let r,let a,let shift,let mask):
+                        let shifted = Int32(bitPattern:uint32(regs[register:a])) &>> shift
+                        regs[register:r] = Double(Int32(bitPattern:UInt32(bitPattern:shifted) & mask))
+                    case .parallelProducts(let sum):
+                        @inline(__always) func vector(_ indices: SIMD4<UInt16>) -> SIMD4<Double> {
+                            SIMD4(regs[register:Int(indices[0])],regs[register:Int(indices[1])],
+                                  regs[register:Int(indices[2])],regs[register:Int(indices[3])])
+                        }
+                        let w = sum.factors
+                        var v = vector(sum.first) * regs[register:Int(w[0])] + vector(sum.second) * regs[register:Int(w[1])]
+                        if sum.terms > 2 { v += vector(sum.third) * regs[register:Int(w[2])] }
+                        if sum.terms > 3 { v += vector(sum.fourth) * regs[register:Int(w[3])] }
+                        let dest = sum.destinations
+                        regs[register:Int(dest[0])] = v[0]
+                        regs[register:Int(dest[1])] = v[1]
+                        regs[register:Int(dest[2])] = v[2]
+                        regs[register:Int(dest[3])] = v[3]
+                    case .productSum(let r,let sum):
+                        let s = sum.sources
+                        var value = regs[register:Int(s[0])] * regs[register:Int(s[1])] + regs[register:Int(s[2])] * regs[register:Int(s[3])]
+                        if sum.terms > 2 { value += regs[register:Int(s[4])] * regs[register:Int(s[5])] }
+                        if sum.terms > 3 { value += regs[register:Int(s[6])] * regs[register:Int(s[7])] }
+                        regs[register:r] = value
+                    case .negate(let r,let a): regs[register:r] = -regs[register:a]
+                    case .not(let r,let a): regs[register:r] = regs[register:a] == 0 || regs[register:a].isNaN ? 1 : 0
+                    case .codeUnit(let r,let t,let i): regs[register:r] = readers[t].codeUnit(at:regs[register:i])
+                    case .element(let r,let t,let i):
+                        guard let index = Int(exactly:regs[register:i]), index >= 0 else { return false }
+                        if let input = inputs[t] {
+                            guard index < tableLengths[t] else { return false }
+                            let bits = ByteStore.read(input.bytes,input.offset+index*input.width,input.width,true)
+                            regs[register:r] = input.kind.numericValue(bits)
+                        } else if let view = views[t], let kind = view.kind {
+                            guard index < tableLengths[t] else { return false }
+                            let bits = patches[t][index].map { kind.bits(ofNumber:$0) }
+                                ?? view.store.read(at:view.offset + index*kind.width,width:kind.width,little:true)
+                            regs[register:r] = kind.numericValue(bits)
+                        } else if patched[t], let n = patches[t][index] { regs[register:r] = n }
+                        else if tables[t].indices.contains(index), case .number(let n) = tables[t][index] { regs[register:r] = n }
+                        else { return false }
+                    case .dot(let dot):
+                        guard let cost = dot.run(&regs,views:views,patches:patches,budget:budget-spent) else { return false }
+                        spent += cost
+                        result = .number(regs[register:dot.counter])
+                    case .storeFour(let t,let i,let lanes):
+                        guard let index = Int(exactly:regs[register:i]), index >= 0,
+                              index <= (views[t] == nil ? tables[t].count : tableLengths[t])-4 else { return false }
+                        let values = SIMD4(regs[register:Int(lanes[0])],regs[register:Int(lanes[1])],
+                                           regs[register:Int(lanes[2])],regs[register:Int(lanes[3])])
+                        if patched[t] { patches[t].storeFour(values,at:index) }
+                        else { for n in 0..<4 { tables[t][index+n] = .number(values[n]) } }
+                    case .storeElement(let t,let i,let r):
+                        guard let index = Int(exactly:regs[register:i]), index >= 0,
+                              index < (views[t] == nil ? tables[t].count : tableLengths[t]) else { return false }
+                        if patched[t] { patches[t].store(regs[register:r],at:index) }
+                        else { tables[t][index] = .number(regs[register:r]) }
+                    case .loadAt(let r,let t,let i):
+                        if let view = views[t], let kind = view.kind {
+                            guard i >= 0, i < tableLengths[t] else { return false }
+                            let bits = patches[t][i].map { kind.bits(ofNumber:$0) }
+                                ?? view.store.read(at:view.offset+i*kind.width,width:kind.width,little:true)
+                            regs[register:r] = kind.numericValue(bits)
+                        } else {
+                            guard tables[t].indices.contains(i), case .number(let n) = tables[t][i] else { return false }
+                            regs[register:r] = n
+                        }
+                    case .storeAt(let stored,let t,let i,let r):
+                        let value = regs[register:r]
+                        if let view = views[t], let kind = view.kind {
+                            guard i >= 0, i < tableLengths[t] else { return false }
+                            patches[t].store(value,at:i)
+                            regs[register:stored] = kind.numericValue(kind.bits(ofNumber:value))
+                        } else if tables[t].indices.contains(i) {
+                            tables[t][i] = .number(value)
+                            regs[register:stored] = value
+                        } else if i == tables[t].count && i < tableLengths[t] {
+                            tables[t].append(.number(value))
+                            regs[register:stored] = value
+                        }
+                        else { return false }
+                    case .xor3(let r,let a,let b,let c):
+                        regs[register:r] = Double(Int32(bitPattern:uint32(regs[register:a]) ^ uint32(regs[register:b]) ^ uint32(regs[register:c])))
+                    case .xor4(let r,let a,let b,let c,let d):
+                        regs[register:r] = Double(Int32(bitPattern:uint32(regs[register:a]) ^ uint32(regs[register:b]) ^ uint32(regs[register:c]) ^ uint32(regs[register:d])))
+                    case .sum4(let r,let a,let b,let c,let d):
+                        regs[register:r] = Double(Int32(bitPattern:uint32(regs[register:a]) &+ uint32(regs[register:b]) &+ uint32(regs[register:c]) &+ uint32(regs[register:d])))
+                    case .mask(let r,let a,let mask): regs[register:r] = Double(Int32(bitPattern:uint32(regs[register:a]) & mask))
+                    case .left(let r,let a,let bits): regs[register:r] = Double(Int32(bitPattern:uint32(regs[register:a]) &<< bits))
+                    case .right(let r,let a,let bits): regs[register:r] = Double(Int32(bitPattern:uint32(regs[register:a])) &>> bits)
+                    case .unsignedRight(let r,let a,let bits): regs[register:r] = Double(uint32(regs[register:a]) &>> bits)
+                    case .chargedBranch(let n,let dest):
+                        spent += n
+                        guard spent <= budget else { return false }
+                        pc = dest
+                    case .chargedTest(let n,let r,let dest):
+                        spent += n
+                        guard spent <= budget else { return false }
+                        if regs[register:r] == 0 || regs[register:r].isNaN { pc = dest }
+                    case .rotate(let r,let a,let shift):
+                        let word = uint32(regs[register:a])
+                        regs[register:r] = Double(Int32(bitPattern:(word &<< shift) | (word &>> (0 &- shift))))
+                    case .nextGroup(let cost):
+                        // A group may leave an as-yet unassigned local undefined.
+                        // Recheck the next group against the actual local values.
+                        if cost == 0 || !undefinedLocals.isEmpty { break execution }
+                        if budget-spent < cost+5 {
+                            poll = true
+                            break execution
+                        }
+                        // Fused local read, literal, comparison, conditional and body jump.
+                        spent += 5
+                    case .wordAdd(let r,let a,let b):
+                        regs[register:r] = Double(Int32(bitPattern:uint32(regs[register:a]) &+ uint32(regs[register:b])))
+                    case .complement(let r,let a): regs[register:r] = Double(~Int32(bitPattern:uint32(regs[register:a])))
+                    case .literal(let r,let value): regs[register:r] = value
+                    case .invoke: return false
+                    case .random(let r): regs[register:r] = random.next()
+                    case .appendCode(let i): suffix.append(UInt16(truncatingIfNeeded:uint32(regs[register:i])))
+                    case .appendIndex(let t,let i):
+                        guard let index = Int(exactly:regs[register:i]), index < readers[t].text.count else { return false }
+                        suffix.append(UInt16(readers[t].codeUnit(at:Double(index))))
+                    case .branch(let target): pc = target
+                    case .whenFalse(let r,let target): if regs[register:r] == 0 || regs[register:r].isNaN { pc = target }
+                    case .clear: result = .cleared
+                    case .completeNumber(let r): result = .number(regs[register:r])
+                    case .completeBool(let r): result = .boolean(regs[register:r] != 0)
+                    case .completeString: result = .string(suffix.count)
+                    }
+                }
+                return true
+            }
+            if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+                var registers = regs.mutableSpan
+                guard execute(&registers) else { return nil }
+            } else if !execute(&regs) { return nil }
+        }
+        guard suffix.count <= realm.stringUnitLimit-initial.count else { return nil }
+        var changes: [(Int,Value)] = []
+        for local in writes where !preserve.contains(local.register) {
+            changes.append((local.slot,local.kind == .number ? .number(regs[local.register]) : .bool(regs[local.register] != 0)))
+        }
         let completion: Value?
         switch result {
         case .unchanged: completion = nil
@@ -624,21 +1057,27 @@ final class PrimitiveLoop {
         case .string(let n): completion = .string(initial + Units(suffix.prefix(n)))
         }
         if let output {
-            guard suffix.count <= realm.stringUnitLimit-initial.count else { return nil }
             if case .string(let n) = result, n == suffix.count, let completion {
                 changes.append((output,completion))
             } else { changes.append((output,.string(initial + Units(suffix)))) }
         }
-        if let destination, let elementKind {
-            guard destination.store.commit(pending,width:elementKind.width) else { return nil }
-        } else if let t = writtenArray {
-            guard realm.heap.withWritableDenseElements(tableIDs[t],{ elements in
-                guard elements.count == tables[t].count else { return false }
-                elements = tables[t]
-                return true
-            }) == true else { return nil }
+        for t in writtenArrays {
+            if let view = views[t], view.store.isPaged, let kind = view.kind,
+               !view.store.canCommit(patches[t].indexBounds,offset:view.offset,kind:kind) { return nil }
+        }
+        // Each destination was validated before evaluating numeric operations.
+        // There is no guest call between validation and the final writes.
+        for t in writtenArrays {
+            if let view = views[t], let kind = view.kind {
+                view.store.commitNumericWrites(patches[t],offset:view.offset,kind:kind)
+            } else if patched[t] {
+                tables[t] = []
+                realm.heap.commitPackedPrefix(tableIDs[t]) { patches[t].apply(to:&$0) }
+            } else {
+                realm.heap.commitPackedPrefix(tableIDs[t]) { $0 = tables[t] }
+            }
         }
         record.random = random
-        return Batch(next:pc == ops.count ? end : test,cost:spent,poll:poll,completion:completion,writes:changes)
+        return Batch(next:!tracing && pc == ops.count ? end : test,cost:spent,poll:poll,completion:completion,writes:changes)
     }
 }

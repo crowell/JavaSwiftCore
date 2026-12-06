@@ -2,12 +2,12 @@
 // Check types at every control-flow join before installing the program.
 struct ConditionalNumberFunction {
     private enum Kind { case number, boolean }
-    private enum Op {
+    enum Op {
         case argument(Int,Int), literal(Int,Double), binary(Int,NumericOperation)
         case negate(Int), complement(Int), jump(Int), whenFalse(Int,Int), finish(Int), skip
     }
-    private let ops: [Op]
-    private let depth: Int
+    let ops: [Op]
+    let depth: Int
     var maximumCost: Int { ops.count }
 
     init?(_ code: [Instruction], parameters: Parameters) {
@@ -65,36 +65,5 @@ struct ConditionalNumberFunction {
         }
         self.ops = ops
         depth = maxDepth
-    }
-
-    func evaluate(arguments: [Int], registers: [Double], stack: inout [Double]) -> (value: Double,cost: Int)? {
-        if stack.count < depth { stack.append(contentsOf:repeatElement(0,count:depth-stack.count)) }
-        var pc = 0, start = 0, cost = 0
-        while pc < ops.count {
-            let op = ops[pc]
-            pc += 1
-            switch op {
-            case .argument(let r,let i):
-                guard arguments.indices.contains(i) else { return nil }
-                stack[r] = registers[arguments[i]]
-            case .literal(let r,let value): stack[r] = value
-            case .binary(let r,let operation): stack[r] = operation.numberResult(stack[r],stack[r+1])
-            case .negate(let r): stack[r] = -stack[r]
-            case .complement(let r): stack[r] = Double(~Int32(bitPattern:uint32(stack[r])))
-            case .whenFalse(let r,let target):
-                if stack[r] == 0 || stack[r].isNaN {
-                    cost += pc-start
-                    pc = target
-                    start = pc
-                }
-            case .jump(let target):
-                cost += pc-start
-                pc = target
-                start = pc
-            case .finish(let r): return (stack[r],cost+pc-start)
-            case .skip: break
-            }
-        }
-        return nil
     }
 }

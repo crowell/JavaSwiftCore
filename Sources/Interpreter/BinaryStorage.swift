@@ -38,6 +38,7 @@ final class ByteStore {
     var count: Int { wasmFixedLength ?? backing?.count ?? paged?.length ?? local.count }
     var residentBytes: Int { backing == nil ? paged?.residentBytes ?? count : 0 }
     var isPaged: Bool { paged != nil }
+    var denseNumericBytes: [UInt8]? { !shared && !detached && paged == nil ? local : nil }
 
     // A synchronous numeric traversal reads a private buffer without guest
     // callbacks. Cache just the current sparse page. Untouched pages share
@@ -73,6 +74,13 @@ final class ByteStore {
             if inside <= bytes.count-width { return ByteStore.read(bytes,inside,width,true) }
             return paged.read(at:offset,width:width,little:true)
         }
+    }
+
+    func isUntouched(_ range: Range<Int>) -> Bool { paged?.isUntouched(range) == true }
+
+    func isZero(_ range: Range<Int>) -> Bool {
+        if let paged { return paged.isUntouched(range) }
+        return !shared && !detached && local[range].allSatisfy { $0 == 0 }
     }
 
     func numericReader(at offset: Int) -> NumericReader? { NumericReader(self,offset:offset) }
@@ -183,20 +191,21 @@ final class ByteStore {
         else { try replace(range, with: Array(repeating: 0, count: range.count)) }
     }
 
-    struct ElementWrite {
-        let offset: Int
-        let bits: UInt64
-    }
-
-    // The interpreter has checked every typed index against this live,
-    // private view. Its element width divides both its offset and a page.
-    func commit(_ writes: [ElementWrite], width: Int) -> Bool {
-        if let paged { return paged.commit(writes,width:width) }
-        for write in writes { Self.write(&local,write.bits,write.offset,width,true) }
-        return true
-    }
-
     static func read(_ bytes: [UInt8], _ offset: Int, _ width: Int, _ little: Bool) -> UInt64 {
+        if little {
+            switch width {
+            case 1: return UInt64(bytes[offset])
+            case 2: return UInt64(bytes[offset]) | UInt64(bytes[offset+1]) << 8
+            case 4,8:
+                let low = UInt64(bytes[offset]) | UInt64(bytes[offset+1]) << 8
+                let high = UInt64(bytes[offset+2]) << 16 | UInt64(bytes[offset+3]) << 24
+                if width == 4 { return low | high }
+                let next = UInt64(bytes[offset+4]) << 32 | UInt64(bytes[offset+5]) << 40
+                let upper = UInt64(bytes[offset+6]) << 48 | UInt64(bytes[offset+7]) << 56
+                return low | high | next | upper
+            default: break
+            }
+        }
         var result: UInt64 = 0
         for i in 0..<width {
             let shift = 8 * (little ? i : width - i - 1)
@@ -210,6 +219,52 @@ final class ByteStore {
             bytes[offset + i] = UInt8(truncatingIfNeeded: bits >> shift)
         }
     }
+    // All destinations of a batch must be writable before its first commit.
+    // For sparse buffers, ordinary execution handles the first allocation of
+    // each page, including a charge that may fail after earlier guest stores.
+    func canCommit(_ range: ClosedRange<Int>?, offset: Int, kind: ElementKind) -> Bool {
+        guard let paged, let range else { return true }
+        let width = kind.width
+        return paged.containsPages(in:(offset+range.lowerBound*width)...(offset+range.upperBound*width+width-1))
+    }
+
+    func commitNumericWrites(_ writes: DenseArrayWrites, offset: Int, kind: ElementKind) {
+        let width = kind.width
+        if let paged {
+            writes.forEach { i,n in paged.writeResident(kind.bits(ofNumber:n),at:offset+i*width,width:width) }
+            return
+        }
+        if width == 4 {
+            writes.applyWords(to:&local,offset:offset,kind:kind)
+            return
+        }
+        writes.forEach { i,n in Self.write(&local,kind.bits(ofNumber:n),offset + i*width,width,true) }
+    }
+
+    // The caller bounds-checks the whole strided range in a live, private view.
+    func commitNumericValues(_ numbers: [Double], first: Int, stride: Int, offset: Int, kind: ElementKind) {
+        let width = kind.width
+        var position = offset + first*width
+        if let paged {
+            for n in numbers {
+                paged.writeResident(kind.bits(ofNumber:n),at:position,width:width)
+                position += stride*width
+            }
+            return
+        }
+        if width == 1 {
+            for n in numbers {
+                local[position] = UInt8(truncatingIfNeeded:kind.bits(ofNumber:n))
+                position += stride
+            }
+        } else {
+            for n in numbers {
+                Self.write(&local,kind.bits(ofNumber:n),position,width,true)
+                position += stride*width
+            }
+        }
+    }
+
     func read(at offset: Int, width: Int, little: Bool) -> UInt64 {
         if let backing { return backing.read(at:offset,width:width,little:little) }
         if let paged { return paged.read(at:offset,width:width,little:little) }
@@ -261,25 +316,30 @@ enum ElementKind: String, CaseIterable {
         case .float64: return n.bitPattern
         case .float32: return UInt64(Float(n).bitPattern)
         case .float16: return UInt64(Float16(n).bitPattern)
-        case .clamped: return n.isNaN ? 0 : UInt64(max(0, min(255, n.rounded(.toNearestOrEven))))
+        case .clamped: return n.isNaN ? 0 : UInt64(max(0,min(255,n.rounded(.toNearestOrEven))))
+        case .uint8, .int8: return UInt64(Interpreter.uint32(n) & 255)
+        case .uint16, .int16: return UInt64(Interpreter.uint32(n) & 65535)
         default: return UInt64(Interpreter.uint32(n))
         }
     }
 
-    func decode(_ bits: UInt64) -> Value {
+    func numericValue(_ bits: UInt64) -> Double {
         switch self {
-        case .int8: return .number(Double(Int8(truncatingIfNeeded: bits)))
-        case .int16: return .number(Double(Int16(truncatingIfNeeded: bits)))
-        case .int32: return .number(Double(Int32(truncatingIfNeeded: bits)))
-        case .uint8, .clamped, .uint16, .uint32: return .number(Double(bits))
-        case .float16: return .number(Double(Float16(bitPattern: UInt16(truncatingIfNeeded: bits))))
-        case .float32: return .number(Double(Float(bitPattern: UInt32(truncatingIfNeeded: bits))))
-        case .float64: return .number(Double(bitPattern: bits))
-        case .bigInt, .bigUint:
-            let negative = self == .bigInt && Int64(bitPattern: bits) < 0
-            let magnitude = negative ? 0 &- bits : bits
-            return .bigint(BigInteger([UInt32(truncatingIfNeeded: magnitude), UInt32(magnitude >> 32)], negative: negative))
+        case .int8: Double(Int8(truncatingIfNeeded: bits))
+        case .int16: Double(Int16(truncatingIfNeeded: bits))
+        case .int32: Double(Int32(truncatingIfNeeded: bits))
+        case .uint8, .clamped, .uint16, .uint32: Double(bits)
+        case .float16: Double(Float16(bitPattern: UInt16(truncatingIfNeeded: bits)))
+        case .float32: Double(Float(bitPattern: UInt32(truncatingIfNeeded: bits)))
+        case .float64: Double(bitPattern: bits)
+        case .bigInt, .bigUint: preconditionFailure()
         }
+    }
+    func decode(_ bits: UInt64) -> Value {
+        if !isBig { return .number(numericValue(bits)) }
+        let negative = self == .bigInt && Int64(bitPattern: bits) < 0
+        let magnitude = negative ? 0 &- bits : bits
+        return .bigint(BigInteger([UInt32(truncatingIfNeeded: magnitude), UInt32(magnitude >> 32)], negative: negative))
     }
 }
 

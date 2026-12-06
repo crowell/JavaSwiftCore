@@ -22,7 +22,7 @@ final class GlobalName {
 // indices retain their explicit keys and insertion order.
 struct PropertyStorage {
     private let packsIndices: Bool
-    private var packed: [Value]
+    private var packed: PackedElements
     var packedCount: Int { packed.count }
     private var holes: Set<Int> = []
     private var named: [PropertyKey:Value] = [:]
@@ -90,18 +90,30 @@ struct PropertyStorage {
 
     init(packed: [Value]? = nil, globalObject: Bool = false) {
         globals = globalObject ? Globals() : nil
-        self.packed = packed ?? []
+        self.packed = PackedElements(packed ?? [])
         packsIndices = packed != nil
     }
 
     var count: Int { packed.count - holes.count + (globals?.indices.count ?? named.count) }
 
     func denseValues(length: Int) -> [Value]? {
+        denseElements(length:length)?.boxed
+    }
+
+    func denseElements(length: Int) -> PackedElements? {
         guard packsIndices, packed.count == length, holes.isEmpty else { return nil }
         return packed
     }
 
-    mutating func withDenseElements<T>(length: Int, _ body: (inout [Value]) -> T) -> T? {
+    func hasDensePrefix(_ count: Int) -> Bool {
+        packsIndices && packed.count == count && holes.isEmpty && !hasSparseIndices
+    }
+
+    mutating func updatePackedPrefix(_ body: (inout PackedElements) -> Void) {
+        body(&packed)
+    }
+
+    mutating func withDenseElements<T>(length: Int, _ body: (inout PackedElements) -> T) -> T? {
         guard packsIndices, packed.count == length, holes.isEmpty, !hasSparseIndices else { return nil }
         return body(&packed)
     }
@@ -261,7 +273,7 @@ struct PropertyStorage {
 
     func visitValues(_ visit: (Value) -> Void) {
         if let globals { for case let value? in globals.values { visit(value) } }
-        packed.forEach(visit)
+        packed.visitValues(visit)
         named.values.forEach(visit)
     }
 }

@@ -197,7 +197,7 @@ struct IndexedNumericLoop {
         } ?? nil
     }
 
-    private func execute(elements: inout [Value], regs: inout [Double], texts: inout [Units.Reader],
+    private func execute(elements: inout PackedElements, regs: inout [Double], texts: inout [Units.Reader],
                          start: Double, upper: Double, step: Double, budget: Int) -> Result? {
         var counter = start
         var cost = 0, completion = 0.0

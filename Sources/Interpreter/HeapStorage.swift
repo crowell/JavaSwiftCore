@@ -120,7 +120,7 @@ final class HeapStorage {
     // The borrow is confined to numeric code which cannot run a getter,
     // allocate a guest object, or enter the interpreter. Publish the new
     // length before returning to any code that can observe the array.
-    func withWritableDenseElements<T>(_ id: Int, _ body: (inout [Value]) -> T) -> T? {
+    func withWritableDenseElements<T>(_ id: Int, _ body: (inout PackedElements) -> T) -> T? {
         let slot = pages[id >> 8]!.slots[id & 255]!
         guard let length = slot.object.arrayLength, slot.object.extensible,
               slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty,
@@ -178,6 +178,61 @@ final class HeapStorage {
         slot.object.values[Self.arrayLengthKey] = .number(Double(end))
         packedGrowth += values.count
         return end
+    }
+
+    func primitiveArrayLength(_ id: Int) -> (count:Int, canGrow:Bool)? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard slot.object.proxy == nil, slot.object.virtualGetter == nil, slot.object.indexedHost == nil,
+              slot.object.accessors[Self.arrayLengthKey] == nil, let length = slot.object.arrayLength else { return nil }
+        return (Int(length),true)
+    }
+
+    func existingNumericPrefix(_ id: Int, writing: Bool) -> PackedElements? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard slot.object.arrayLength != nil, slot.object.accessors.isEmpty,
+              slot.object.proxy == nil, slot.object.view == nil, slot.object.indexedHost == nil,
+              slot.object.virtualGetter == nil else { return nil }
+        if writing && (!slot.object.readOnly.isEmpty || slot.object.regExpPropertyWatches != nil) { return nil }
+        return slot.object.values.denseElements(length:slot.object.values.packedCount)
+    }
+
+    enum NumericLoopTable {
+        case packed(PackedElements,Int)
+        case typed(BinaryView)
+    }
+
+    // Resolve a view or a checked own data prefix at its heap slot. Copying
+    // the whole HeapObject here retains all of its unrelated internal slots.
+    func numericLoopTable(_ id: Int, writing: Bool) -> NumericLoopTable? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        if let view = slot.object.view { return .typed(view) }
+        guard let length = slot.object.arrayLength, slot.object.accessors.isEmpty, slot.object.proxy == nil,
+              slot.object.indexedHost == nil, slot.object.virtualGetter == nil,
+              let elements = slot.object.values.denseElements(length:slot.object.values.packedCount) else { return nil }
+        if writing && (!slot.object.readOnly.isEmpty || slot.object.regExpPropertyWatches != nil) { return nil }
+        return .packed(elements,Int(length))
+    }
+
+    func canWritePackedPrefix(_ id: Int, count: Int) -> Bool {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        return slot.object.arrayLength.map { count <= Int($0) } == true
+            && slot.object.values.hasDensePrefix(count) && slot.object.extensible
+            && slot.object.accessors.isEmpty && slot.object.readOnly.isEmpty && slot.object.proxy == nil
+            && slot.object.view == nil && slot.object.indexedHost == nil && slot.object.virtualGetter == nil
+            && slot.object.regExpPropertyWatches == nil && hasOrdinaryIndexedPrototypes(id)
+    }
+
+    func commitPackedPrefix(_ id: Int, _ body: (inout PackedElements) -> Void) {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        let original = slot.object.values.packedCount
+        slot.invalidate()
+        slot.object.values.updatePackedPrefix(body)
+        let count = slot.object.values.packedCount
+        packedGrowth += max(0,count-original)
+        if let length = slot.object.arrayLength, count > Int(length) {
+            slot.object.arrayLength = UInt32(count)
+            slot.object.values[Self.arrayLengthKey] = .number(Double(count))
+        }
     }
 
     func existingArrayElement(_ id: Int, at index: Int) -> Value? {

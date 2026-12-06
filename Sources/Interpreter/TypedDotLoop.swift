@@ -223,8 +223,8 @@ extension TypedDotLoop {
     struct Embedded {
         private let lhs, rhs: Index
         let counter, accumulator, bound: Int
-        private let upper: Int64, cost: Int
-        fileprivate init?(_ dot: TypedDotLoop, mapping: [Int:Int]) {
+        private let upper: Int64, tables: [Int], cost: Int
+        fileprivate init?(_ dot: TypedDotLoop, mapping: [Int:Int], tables: [Int]) {
             guard case .constant(let upper) = dot.limit, (1...128).contains(upper),
                   let counter = mapping[dot.counter], let acc = mapping[dot.accumulator] else { return nil }
             func map(_ expr: Index) -> Index {
@@ -235,31 +235,32 @@ extension TypedDotLoop {
                 }
             }
             self.upper = upper; self.counter = counter; accumulator = acc
-            cost = dot.cost; bound = Int(upper)*dot.cost
+            self.tables = tables; cost = dot.cost; bound = Int(upper)*dot.cost
             lhs = map(dot.lhs.index); rhs = map(dot.rhs.index)
         }
 
-        func run(_ registers: inout [Double], view: BinaryView, pending: ClosedRange<Int>?, budget: Int) -> Int? {
-            guard let start = Int32(exactly:registers[counter]), start >= 0, Int64(start) < upper else { return nil }
+        func run<R: LoopRegisters & ~Copyable & ~Escapable>(_ registers: inout R, views: [BinaryView?],
+                                                            patches: [DenseArrayWrites], budget: Int) -> Int? {
+            guard let start = Int32(exactly:registers[register:counter]), start >= 0, Int64(start) < upper else { return nil }
             let count = Int(upper)-Int(start), spent = count*cost-2
             guard spent <= budget else { return nil }
-            func stream(_ expr: Index) -> Stream? {
-                guard let kind = view.kind, !kind.isBig,
+            func stream(_ expr: Index, _ table: Int) -> Stream? {
+                guard let view = views[table], let kind = view.kind, !kind.isBig,
                       let line = TypedDotLoop.line(expr,start:Int64(start),count:count,counter:counter,accumulator:accumulator,
-                                                 integer:{ Int32(exactly:registers[$0]).map(Int64.init) }) else { return nil }
+                                                 integer:{ Int32(exactly:registers[register:$0]).map(Int64.init) }) else { return nil }
                 let first = Int(line.first), stride = Int(line.stride), last = first+(count-1)*stride
                 guard min(first,last) >= 0, max(first,last) < view.length,
-                      pending?.overlaps(min(first,last)...max(first,last)) != true else { return nil }
+                      !patches[table].overlaps(min(first,last)...max(first,last)) else { return nil }
                 return Stream(view:view,kind:kind,index:first,stride:stride)
             }
-            guard let a = stream(lhs), let b = stream(rhs) else { return nil }
-            var sum = registers[accumulator]
+            guard let a = stream(lhs,tables[0]), let b = stream(rhs,tables[1]) else { return nil }
+            var sum = registers[register:accumulator]
             guard TypedDotLoop.accumulate(a,b,count:count,sum:&sum) else { return nil }
-            registers[accumulator] = sum
-            registers[counter] = Double(upper)
+            registers[register:accumulator] = sum
+            registers[register:counter] = Double(upper)
             return spent
         }
     }
 
-    func embedded(mapping: [Int:Int]) -> Embedded? { Embedded(self,mapping:mapping) }
+    func embedded(mapping: [Int:Int], tables: [Int]) -> Embedded? { Embedded(self,mapping:mapping,tables:tables) }
 }
