@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 107.007 | 1.908 | 121.8 | 281.3 | 56.090× | Above target | 3 per engine | `8687468e6d65` |
+| Air | 101.739 | 1.901 | 121.7 | 281.4 | 53.508× | Above target | 3 per engine | `582035fdab94` |
 | Basic | 203.172 | 2.607 | 169.0 | 273.8 | — | Scored, unverified | Development | `2d1ff077d314` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
@@ -37,7 +37,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242× | Met target | 3 per engine | `5e313a89b9e1` |
 | stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | stanford-crypto-pbkdf2 | 78.581 | 5.403 | 65.2 | 108.5 | 14.543× | Above target | 3 per engine | `d7e33a936028` |
-| stanford-crypto-sha256 | 104.861 | 5.908 | 56.6 | 108.4 | 17.749× | Above target | 3 per engine | `bbfc8ecfe636` |
+| stanford-crypto-sha256 | 104.861 | 5.908 | 56.6 | 108.4 | 17.749× | Above target | 3 per engine | `49f9fcf4b83b` |
 | json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
 | json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |
 | async-fs | 566.564 | 12.585 | 361.3 | 45.7 | — | Scored, unverified | Development | `02640783bda0` |
@@ -67,6 +67,6 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |
-| lebab-wtb | 142.346 | 2.345 | 848.0 | 410.0 | — | Scored, unverified | Development | `71c0988cbaac` |
+| lebab-wtb | 78.393 | 1.240 | 663.3 | 421.2 | 63.198× | Above target | 3 per engine | `49f9fcf4b83b` |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031× | Above target | 3 per engine | `a43e29abf42f` |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017× | Above target | 3 per engine | `9463ac05dbdf` |

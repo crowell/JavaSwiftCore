@@ -7,6 +7,7 @@ struct ForwardingCall {
     private let target: Input
     private let method: Bool
     private let inputs: [Input]
+    private let parameterIndices: [Int?]
     let callPC, cost: Int
 
     init?(_ code: [Instruction], tails: Set<Int>, layout: SimpleActivation) {
@@ -58,6 +59,9 @@ struct ForwardingCall {
         while code.indices.contains(pc) {
             if case .call(let count,false) = code[pc] {
                 guard count == inputs.count, tails.contains(pc) else { return nil }
+                var positions = [Int?](repeating:nil,count:layout.slots.count)
+                for (index,slot) in layout.parameterSlots.enumerated() { positions[slot] = index }
+                parameterIndices = positions
                 self.inputs = inputs
                 self.cost = cost + 1
                 callPC = pc
@@ -71,7 +75,19 @@ struct ForwardingCall {
 
     func prepare(in realm: JavaScriptRealm, environment: ScopeHandle, receiver: Value?)
         -> (target: Value, receiver: Value, arguments: [Value])? {
-        func slot(_ index: Int) -> Value? { realm.scopes[environment].values[slot:index] }
+        prepare(in:realm, environment:environment, receiver:receiver) { realm.scopes[environment].values[slot:$0] }
+    }
+
+    func prepare(in realm: JavaScriptRealm, closure: Closure, arguments: [Value], receiver: Value?)
+        -> (target: Value, receiver: Value, arguments: [Value])? {
+        prepare(in:realm, environment:closure.environment, receiver:receiver) { slot in
+            guard parameterIndices.indices.contains(slot), let index = parameterIndices[slot] else { return nil }
+            return index < arguments.count ? arguments[index] : .undefined
+        }
+    }
+
+    private func prepare(in realm: JavaScriptRealm, environment: ScopeHandle, receiver: Value?,
+                         slot: (Int) -> Value?) -> (target: Value, receiver: Value, arguments: [Value])? {
         func read(_ input: Input) -> (Value,Value)? {
             let value: Value?
             switch input {

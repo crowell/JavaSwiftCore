@@ -1475,7 +1475,8 @@ public final class JavaScriptRealm {
         return nil
     }
 
-    private func invokeGuestFunction(_ id: Int, _ fn: Closure, receiver: Value, arguments: [Value], construct: Bool, actualTarget: Value, tail: Bool) throws {
+    private func invokeGuestFunction(_ id: Int, _ fn: Closure, receiver: Value, arguments: [Value], construct: Bool,
+                                     actualTarget: Value, tail: Bool, canForward: Bool = true) throws {
         let target = Value.object(id)
         guard tail || callers.count < 1024 else { throw stackOverflow() }
         let preparation = fn.function.preparation
@@ -1487,6 +1488,30 @@ public final class JavaScriptRealm {
             if construct { preparation.constructed = true } else { preparation.called = true }
         }
         let cls = heap.read(id) { $0.classDefinition }
+        if canForward, !construct, cls == nil, callers.count < 1018,
+           case .forwardingCall(let plan,_) = fn.function.body.code.first,
+           plan.cost < min(instructionBudget,nextPoll)-steps,
+           !heap.collectionRequested, collectionBarrierDepth == nil,
+           scopes.count < 249_999, heap.liveCount < HeapStorage.maximumLiveObjects,
+           let call = plan.prepare(in:self,closure:fn,arguments:arguments,
+                                   receiver:fn.function.arrow ? fn.lexicalThis.receiver : receiver),
+           case .object(let callee) = call.target,
+           let next = heap.read(callee, { object -> Closure? in
+               guard object.realmID == activeRealm, object.proxy == nil, object.bound == nil,
+                     object.nativeClosure == nil, !object.masqueradesAsUndefined,
+                     object.classDefinition == nil else { return nil }
+               return object.closure
+           }), next.function.preparation.called, next.function.parameters.simple,
+           !next.function.asynchronous, !next.function.generator,
+           next.function.body.canEnterTailCallee {
+            // The strict wrapper would replace its own frame at this call. Enter
+            // the final activation with exactly its original caller. Limiting
+            // native forwarding to one hop also bounds mutually recursive tails.
+            steps += plan.cost
+            try invokeGuestFunction(callee,next,receiver:call.receiver,arguments:call.arguments,
+                                    construct:false,actualTarget:.undefined,tail:tail,canForward:false)
+            return
+        }
         if !construct, callers.count < 1018, cls == nil, !fn.function.arrow,
            let captured = fn.function.body.capturedNumberFunction,
            let result = callCapturedNumber(captured,environment:fn.environment) {

@@ -161,6 +161,13 @@ struct Program {
     var numericObjectFunction: NumericObjectFunction?
     var capturedNumberFunction: (key: Units, function: NumericFunction)?
 
+    // Code preparation, parameter evaluation, generators and native return
+    // plans may finish or throw before an ordinary activation replaces its caller.
+    var canEnterTailCallee: Bool {
+        strict && activation != nil && declarations.isEmpty && guardedReturn == nil && scalarFunction == nil
+            && numericObjectFunction == nil && localDateFunction == nil && capturedNumberFunction == nil
+    }
+
     mutating func prepareReads() {
         branchSites.removeAll()
         // Keep the read instruction in place for branches targeting it directly.

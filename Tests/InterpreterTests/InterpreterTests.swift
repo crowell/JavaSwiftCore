@@ -2006,3 +2006,29 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func tailForwardedActivationsPreserveExceptionsCaptureAndCaller() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        let result=try? realm.evaluate("""
+            "use strict";
+            const log=[];
+            function relay(o,a,b) {return o.f(a,b)}
+            function prepared(a,b) {log.push(this.k,...arguments);if(a===-1)throw b;return this.k+a+b}
+            const o={k:6,f:prepared};
+            if(relay(o,1,2)!==9 || relay(o,7,9)!==22 || log.join()!=="6,1,2,6,7,9")throw "call";
+            function target(a,b){log.push(this.k,a,b);if(a===-1)throw b;return this.k+a+b}
+            o.f=target;if(relay(o,2,3)!==11 || relay(o,3,4)!==13)throw "activation";
+            try{relay(o,-1,17);throw "missing"}catch(e){if(e!==17)throw e}
+            const err={};Object.defineProperty(o,"f",{get(){throw err}});
+            try{relay(o,1,2);throw "missing getter"}catch(e){if(e!==err)throw e}
+            function bounce(f,n){return f(f,n)}
+            function again(f,n){if(n===0)return 21;return bounce(f,n-1)}
+            if(bounce(again,3000)!==21)throw "recursive tail";
+            let get;class Base{}class Derived extends Base{
+                constructor(){get=()=>relay(this,1,2);try{get();throw 13}catch(e){if(!(e instanceof ReferenceError))throw e}
+                super();this.k=3;this.f=target}
+            }new Derived();if(get()!==6)throw "captured this";
+            """)
+        #expect(result?.kind == "return")
+    }
+}

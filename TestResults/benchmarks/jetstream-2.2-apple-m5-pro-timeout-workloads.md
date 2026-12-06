@@ -4,15 +4,15 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 ## Three-run verification
 
-4 of 48 workloads met the target. 9 measured above target. 35 have no completed six-run comparison.
+4 of 48 workloads met the target. 10 measured above target. 34 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `3580fc16c012`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `49f9fcf4b83b`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 107.007 | 1.908 | 121.8 | 281.3 | 56.090 | `8687468e6d65` (published) | over target |
+| Air | 101.739 | 1.901 | 121.7 | 281.4 | 53.508 | `582035fdab94` (candidate) | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -36,7 +36,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242 | `5e313a89b9e1` (published) | pass |
 | stanford-crypto-aes | — | — | — | — | — | — | unverified |
 | stanford-crypto-pbkdf2 | 78.581 | 5.403 | 65.2 | 108.5 | 14.543 | `d7e33a936028` (development) | over target |
-| stanford-crypto-sha256 | 104.861 | 5.908 | 56.6 | 108.4 | 17.749 | `bbfc8ecfe636` (candidate) | over target |
+| stanford-crypto-sha256 | 104.861 | 5.908 | 56.6 | 108.4 | 17.749 | `49f9fcf4b83b` (published) | over target |
 | async-fs | — | — | — | — | — | — | unverified |
 | float-mm.c | 133.643 | 200.199 | 89.4 | 9.8 | 0.668 | `5e313a89b9e1` (published) | pass |
 | hash-map | — | — | — | — | — | — | unverified |
@@ -57,7 +57,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | — | — | — | — | — | — | unverified |
-| lebab-wtb | — | — | — | — | — | — | unverified |
+| lebab-wtb | 78.393 | 1.240 | 663.3 | 421.2 | 63.198 | `49f9fcf4b83b` (published) | over target |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031 | `a43e29abf42f` (development) | over target |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017 | `9463ac05dbdf` (published) | over target |
 
@@ -122,10 +122,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [47ec8b5087](https://github.com/crowell/JavaSwiftCore/commit/47ec8b50870186f7e0a641f3ddd3728622683a8a) | chai-wtb, use packed data elements for argument-list snapshots | 27.162 | 27.009 | 552.17 | 549.23 | 130 release regressions |
 | [74dde8eaa0](https://github.com/crowell/JavaSwiftCore/commit/74dde8eaa02aa0d3fa3bfe36a4484eb9db755e5c) | Air, watch the default iterator functions used by rest spreads | 113.637 | 113.473 | 128.42 | 132.69 | 131 release regressions |
 | [8687468e6d](https://github.com/crowell/JavaSwiftCore/commit/8687468e6d65c75b6415ab447ba06f5c0746cce8) | Air, allocate lexical arguments only for arrows that can observe them | 114.118 | 107.007 | 133.80 | 121.81 | 132 release regressions |
+| [49f9fcf4b8](https://github.com/crowell/JavaSwiftCore/commit/49f9fcf4b83b1c8d1aff9ffc903231041f6aa35a) | stanford-crypto-sha256, fuse numeric rotations and word mixes | 110.314 | 104.861 | 58.33 | 56.61 | 133 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `retry-9463ac05dbdf-rotationmixes` before-and-after workload measured 110.314482 s and 58.33 MiB on the parent, and 104.860958 s and 56.61 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `8b7947c6c707e3f5fe5ad84cdec8261a1f249c4376e5ec6982f0dd803c3910ed`.
+The checked `retry-49f9fcf4b83b-forwardactivation` before-and-after workload measured 106.564880 s and 123.42 MiB on the parent, and 101.739194 s and 121.66 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `832e4f6e91989c7b4522cb00640f7ced1c9964a33388a85ca7af584fef417c31`.
 
 ## Changes without a repeatable speedup
 
@@ -142,7 +143,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `bbfc8ecfe636`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `582035fdab94`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
@@ -151,8 +152,8 @@ Each profile ran the original workload through its score checks. Native entries 
 | Workload | Swift source | Profiler | Windows or samples |
 |---|---|---|---:|
 | Air | `09fc689c8907` | guest | 40,342 |
+| Air | `49f9fcf4b83b` | native | 5 |
 | Air | `71dd55217c69` | guest | 40,040 |
-| Air | `ad7dcd224e9c` | native | 5 |
 | Babylon | `feebcb1b88f4` | guest | 52,028 |
 | Babylon | `feebcb1b88f4` | native | 9 |
 | Basic | `feebcb1b88f4` | guest | 45,882 |
@@ -161,6 +162,7 @@ Each profile ran the original workload through its score checks. Native entries 
 | Box2D | `feebcb1b88f4` | native | 13 |
 | ML | `feebcb1b88f4` | guest | 589,009 |
 | ML | `feebcb1b88f4` | native | 35 |
+| cdjs | `71dd55217c69` | guest | 242,638 |
 | cdjs | `feebcb1b88f4` | native | 18 |
 | chai-wtb | `09fc689c8907` | guest | 9,036 |
 | chai-wtb | `2193445ce653` | guest | 7,498 |
@@ -174,6 +176,7 @@ Each profile ran the original workload through its score checks. Native entries 
 | gbemu | `feebcb1b88f4` | native | 18 |
 | lebab-wtb | `9463ac05dbdf` | native | 7 |
 | navier-stokes | `6b1fc9fd01c4` | native | 1 |
+| stanford-crypto-pbkdf2 | `49f9fcf4b83b` | native | 7 |
 | stanford-crypto-sha256 | `9463ac05dbdf` | native | 5 |
 | uglify-js-wtb | `9463ac05dbdf` | native | 7 |
 
