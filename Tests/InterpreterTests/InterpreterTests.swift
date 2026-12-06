@@ -2032,3 +2032,26 @@ import Testing
         #expect(result?.kind == "return")
     }
 }
+
+@Test func binaryViewDescriptionsShareBytesAndFollowBackingStoreChanges() throws {
+    let realm = JavaScriptRealm()
+    realm.installTestShell(arguments:[],output:{ _ in })
+    let result = try realm.evaluate("""
+        const buffer=new ArrayBuffer(32,{maxByteLength:96});
+        const track=new Uint8Array(buffer,8), fixed=new Uint8Array(buffer,8,12);
+        const data=new DataView(buffer,8,12), alias=track.subarray(0,12);
+        fixed[0]=42;gc();
+        if(data.getUint8(0)!==42||track[0]!==42||alias[0]!==42)throw "alias";
+        buffer.resize(10);
+        if(track.length!==2||fixed.length!==0||alias.length!==0)throw "shorten";
+        try{data.getUint8(0);throw "invalid"}catch(e){if(!(e instanceof TypeError))throw e}
+        buffer.resize(48);
+        if(track.length!==40||fixed.length!==12||alias.length!==12||data.byteLength!==12)throw "extend";
+        if(data.getUint8(0)!==42||fixed[2]!==0)throw "contents";
+        const keep=(()=>{const arr=new Uint16Array(3);arr[2]=1025;return arr.subarray(1)})();
+        gc();if(keep[1]!==1025||keep.buffer.byteLength!==6)throw "buffer root";
+        const moved=buffer.transfer();
+        if(track.byteLength!==0||fixed.length!==0||alias.length!==0||new Uint8Array(moved)[8]!==42)throw "detach";
+        """)
+    #expect(result.kind == "return")
+}

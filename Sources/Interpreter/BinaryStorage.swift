@@ -343,12 +343,24 @@ enum ElementKind: String, CaseIterable {
     }
 }
 
-struct BinaryView {
+// Only DataView and typed arrays need these fields. Heap records and hot
+// loop plans share their immutable description; the backing store supplies
+// the current length and detachment state on each access.
+final class BinaryView {
     let buffer: Int
     let store: ByteStore
     let offset: Int
     let fixedBytes: Int?
     let kind: ElementKind? // DataView has no element type.
+
+    init(buffer: Int, store: ByteStore, offset: Int, fixedBytes: Int?, kind: ElementKind?) {
+        self.buffer = buffer
+        self.store = store
+        self.offset = offset
+        self.fixedBytes = fixedBytes
+        self.kind = kind
+    }
+
     var byteCount: Int? {
         guard !store.detached, offset <= store.count else { return nil }
         let available = store.count - offset
