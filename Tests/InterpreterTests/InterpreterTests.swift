@@ -1265,3 +1265,46 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func nestedDotBatchesReadTheCurrentTypedArrayOnOverlap() throws {
+    let source = """
+        function row(a,base) {
+            var c=0,i=0,sum=0,offset=0;
+            do {
+                offset=base+(c<<2)|0;
+                a[offset>>2]=0;
+                sum=0;i=0;
+                do {
+                    sum=sum+ +a[i<<2>>2]*+a[(16+(i<<2)|0)>>2];
+                    i=i+1|0;
+                } while((i|0)!==4);
+                a[offset>>2]=sum;
+                c=c+1|0;
+            } while((c|0)!==4);
+        }
+        """
+    var parser = try Parser(Units(source.utf16),nestingLimit:64)
+    let fn = try #require(parser.parse().declarations.first)
+    #expect(fn.body.code.contains { if case .primitiveLoop = $0 { true } else { false } })
+    let script = """
+        function reference(a,base) {
+            for (let c=0;c<4;c++) {
+                const out=(base>>2)+c; a[out]=0;
+                let sum=0;
+                for(let i=0;i<4;i++) sum+=a[i]*a[4+i];
+                a[out]=sum;
+            }
+        }
+        for (const type of [Float32Array,Int8Array]) {
+            for (const base of [0,4,16,32,60]) {
+                const left=type.from([2,-3,4,7,1.25,12,-2,7,11,12,13,14,15,16,17,18]);
+                const right=new type(left);
+                row(left,base);reference(right,base);
+                if(left.join()!==right.join()) throw 'typed values at '+base;
+            }
+        }
+        """
+    let realm = JavaScriptRealm()
+    realm.parserNestingLimit = 64
+    #expect(try realm.evaluate(source+script).kind == "return")
+}

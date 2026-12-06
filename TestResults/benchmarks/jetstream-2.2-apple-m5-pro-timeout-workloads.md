@@ -6,7 +6,7 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 5 measured above target. 39 have no completed six-run comparison.
 
-Published revisions account for 1 of the 4 passing workloads as of `origin/main` commit `07335e07be75`. The remaining passes used local development revisions.
+Published revisions account for 1 of the 4 passing workloads as of `origin/main` commit `c6045cc8448d`. The remaining passes used local development revisions.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -90,10 +90,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [cc20abf5e6](https://github.com/crowell/JavaSwiftCore/commit/cc20abf5e60646fbb41192b61689734fd118536f) | n-body-SP, batched record slots | 8.030 | 7.258 | 105.70 | 105.55 | 104 release regressions |
 | [369c7acbe4](https://github.com/crowell/JavaSwiftCore/commit/369c7acbe436022cc682826a89ddaf6c1b311cd3) | Checked Map.get and Set.has operations from Basic and Air | 0.184 | 0.140 | 10.44 | 10.41 | 105 release regressions |
 | [07335e07be](https://github.com/crowell/JavaSwiftCore/commit/07335e07be75e42a9872e53056865dc948b12b06) | Checked post-tested writes to private typed arrays from float-mm.c | 0.203 | 0.145 | 12.77 | 12.61 | 106 release regressions |
+| [c6045cc844](https://github.com/crowell/JavaSwiftCore/commit/c6045cc8448d3849e9fa91629c841fbfd7270624) | navier-stokes, batched dense row updates | 177.036 | 55.773 | 42.64 | 41.67 | 107 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `main-stridedrows` before-and-after workload measured 177.036335 s and 42.64 MiB on the parent, and 55.772510 s and 41.67 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `62cbbb4a7a726f1d8c525b665ff1b5ac4173de366d178c15ecaece469173ae44`.
+The checked `main-nesteddot` before-and-after workload measured 0.205015 s and 10.73 MiB on the parent, and 0.067090 s and 10.67 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `4b6751217db5ae3d4fcb4acf867375869fd23df07136696ce57db001f3a43017`.
 
 ## Changes without a repeatable speedup
 
@@ -113,7 +114,7 @@ The JSC column contains a completed reference score when available. Swift column
 
 | Workload | JSC s | JSC peak MiB | Swift s | Swift peak MiB | Swift source revision or digest |
 |---|---:|---:|---:|---:|---|
-| Air | 2.233 | 281.4 | 138.136 | 125.5 | `32f0a585b9b4` |
+| Air | 2.233 | 281.4 | 427.697 | 283.0 | `369c7acbe436` |
 | Basic | 2.607 | 273.8 | 946.550 | 517.4 | `369c7acbe436` |
 | ML | 23.037 | 124.4 | 2298.214 | 231.0 | `sha256:1612f9aee7fe` |
 | Babylon | 2.623 | 144.7 | 394.290 | 300.1 | `sha256:9bcbef3dad98` |
@@ -136,7 +137,7 @@ The JSC column contains a completed reference score when available. Swift column
 | ai-astar | 3.713 | 128.0 | 761.850 | 1059.8 | `30e807e93e18` |
 | gaussian-blur | 25.248 | 41.2 | 33.397 | 62.9 | `065304ee11cb` |
 | stanford-crypto-aes | 11.649 | 196.2 | 286.271 | 113.4 | `30e807e93e18` |
-| stanford-crypto-pbkdf2 | 8.475 | 72.1 | 113.142 | 61.9 | `3106b0e4f308` |
+| stanford-crypto-pbkdf2 | 8.475 | 72.1 | 68.207 | 63.3 | `dfc0aa7b653a` |
 | stanford-crypto-sha256 | 9.775 | 70.5 | 769.333 | 58.0 | `dfc0aa7b653a` |
 | async-fs | 12.585 | 45.7 | 566.564 | 361.3 | `02640783bda0` |
 | float-mm.c | 352.850 | 9.6 | 1251.272 | 89.5 | `a2c707ed4ecf` |

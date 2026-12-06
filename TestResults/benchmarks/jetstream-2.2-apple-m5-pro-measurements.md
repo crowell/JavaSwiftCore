@@ -36,7 +36,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | gaussian-blur | 21.386 | 19.379 | 45.6 | 41.2 | 1.104× | Met target | 3 per engine | `c57f857261c0` |
 | stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
-| stanford-crypto-pbkdf2 | 113.142 | 8.475 | 61.9 | 72.1 | — | Scored, unverified | Development | `3106b0e4f308` |
+| stanford-crypto-pbkdf2 | 68.207 | 8.475 | 63.3 | 72.1 | — | Scored, unverified | Development | `dfc0aa7b653a` |
 | stanford-crypto-sha256 | 117.709 | 9.775 | 66.1 | 70.5 | — | Scored, unverified | Development | `3106b0e4f308` |
 | json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
 | json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |

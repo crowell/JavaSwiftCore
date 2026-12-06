@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-06T04:35:07.010568+00:00",
+  "updated_utc": "2026-12-06T04:42:41.541821+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -86,6 +86,11 @@
       "swiftjs_jsc_sha256": "b50e86e2efe2930f678f33b0053d292f8f2f5f45e405ccdf473561a7bba856fe",
       "source_commit": "48c16d79f438d8d4b0169fd519bb95af66585a28"
     },
+    "public-collectioncalls": {
+      "source_commit": "369c7acbe436022cc682826a89ddaf6c1b311cd3",
+      "source_sha256": "95ba38f3c480d5f0cb6aaadbdf1526d01ec2b2506862f74a5f2d2f2de73d8f9d",
+      "swiftjs_jsc_sha256": "cddfaf9a371646e54dddede8db3b9cc0739774df6287c0687d7115245d79f66d"
+    },
     "switches": {
       "base": "3dd3a565b9f79b84ccc8f912aa951d3622c83373",
       "source_sha256": "6cfa94b4e552d9e5730534411219983c0c98c243a523207b3666ea5cf71cab14",
@@ -108,11 +113,6 @@
       "source_sha256": "684a1db0939333d643f7a683047471d2affd7b7d9a2b392793dfca66016b9c7f",
       "swiftjs_jsc_sha256": "922bcf19e9bdc8bbe1f5c5942d5d4493eac185e673d313b80ca4bc919467c1b1",
       "source_commit": "064cdf12f4c7515bff1ff02a38d6a89658fcfbe6"
-    },
-    "public-collectioncalls": {
-      "source_commit": "369c7acbe436022cc682826a89ddaf6c1b311cd3",
-      "source_sha256": "95ba38f3c480d5f0cb6aaadbdf1526d01ec2b2506862f74a5f2d2f2de73d8f9d",
-      "swiftjs_jsc_sha256": "cddfaf9a371646e54dddede8db3b9cc0739774df6287c0687d7115245d79f66d"
     },
     "reductions": {
       "base": "3dd3a565b9f79b84ccc8f912aa951d3622c83373",
@@ -250,17 +250,17 @@
       "swiftjs_jsc_sha256": "8491a8d1460e3e6d376aff9c3f4aa5df62e4539983488bbf99a979295588e850",
       "source_commit": "1e36207e75a21aba79d3cdc576bd29cdb573d5b3"
     },
-    "typedgroups": {
-      "base": "3dd3a565b9f79b84ccc8f912aa951d3622c83373",
-      "source_sha256": "e4b70dbcf365d92e0a0f40024134e580c5eac6dda2ad82e812a79d5e63bfbbee",
-      "swiftjs_jsc_sha256": "9096d55eaf2d298d4ce65a4aa10937baf781f7ad6495ebad6e380e2259fecc5a",
-      "source_commit": "9356fda5cce0559cbe34f64a6aacdf09790dd1b6"
-    },
     "rotationmix": {
       "base": "3dd3a565b9f79b84ccc8f912aa951d3622c83373",
       "source_sha256": "2deb11470d14e9187e8d1f7d9451768aa377c43c6ecfae54372e5b71de24611b",
       "swiftjs_jsc_sha256": "f5ea57b5b8258e43f450cc67287dffa907025f0d66321346a3f2e76f1fb5600b",
       "source_commit": "dfc0aa7b653af5a0c082f34ab5b7274515798893"
+    },
+    "typedgroups": {
+      "base": "3dd3a565b9f79b84ccc8f912aa951d3622c83373",
+      "source_sha256": "e4b70dbcf365d92e0a0f40024134e580c5eac6dda2ad82e812a79d5e63bfbbee",
+      "swiftjs_jsc_sha256": "9096d55eaf2d298d4ce65a4aa10937baf781f7ad6495ebad6e380e2259fecc5a",
+      "source_commit": "9356fda5cce0559cbe34f64a6aacdf09790dd1b6"
     },
     "pageddot": {
       "base": "3dd3a565b9f79b84ccc8f912aa951d3622c83373",
@@ -643,6 +643,42 @@
           },
           "suspensions": [],
           "recorded_utc": "2026-12-05T23:40:32.194646+00:00"
+        },
+        {
+          "build": "public-collectioncalls",
+          "result": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 427.69746370899884,
+            "peak_rss_bytes": 296796160,
+            "cpu_seconds": 205.68233999999998,
+            "score": 0.72,
+            "workload_scores": {
+              "Air": 0.72
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null
+          },
+          "suspensions": [
+            {
+              "stopped": "2026-12-06T04:31:22.982800+00:00",
+              "resumed": "2026-12-06T04:31:55.545223+00:00",
+              "stopped_seconds": 32.562249332999954
+            },
+            {
+              "stopped": "2026-12-06T04:31:56.145308+00:00",
+              "resumed": "2026-12-06T04:34:59.452508+00:00",
+              "stopped_seconds": 183.30621225000002
+            },
+            {
+              "stopped": "2026-12-06T04:36:18.698506+00:00",
+              "resumed": "2026-12-06T04:36:23.897410+00:00",
+              "stopped_seconds": 5.198872292001397
+            }
+          ],
+          "recorded_utc": "2026-12-06T04:36:59.352429+00:00"
         },
         {
           "build": "switches",
@@ -8599,6 +8635,26 @@
             }
           ],
           "recorded_utc": "2026-12-06T00:19:05.181621+00:00"
+        },
+        {
+          "build": "rotationmix",
+          "result": {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 68.20719704200019,
+            "peak_rss_bytes": 66338816,
+            "cpu_seconds": 68.179197,
+            "score": 8.674,
+            "workload_scores": {
+              "stanford-crypto-pbkdf2": 8.674
+            },
+            "started_workloads": [
+              "stanford-crypto-pbkdf2"
+            ],
+            "diagnostic": null
+          },
+          "suspensions": [],
+          "recorded_utc": "2026-12-06T04:37:32.107287+00:00"
         },
         {
           "build": "typedgroups",
@@ -18576,22 +18632,13 @@
         "wall_seconds": 0.144894083,
         "peak_rss_bytes": 13221888
       }
-    }
-  ],
-  "optimization_in_this_snapshot": {
-    "name": "main-stridedrows",
-    "tested_build": {
-      "source_sha256": "62cbbb4a7a726f1d8c525b665ff1b5ac4173de366d178c15ecaece469173ae44",
-      "shell_sha256": "680f3a466a94257005b6c583c6d86eaa0f37df9ef67e687b2966a4a33b7f57e3",
-      "parent_source_sha256": "aaf0d05f4b9c96efc1b7f148abcba5011cefadb20441a94b44a6320b978537ad"
     },
-    "before_after": {
-      "hashes": {
-        "before": "92ffd604c8f2f2cad503dc411de550e12d322ec50cda61f4ed9d9d67e576bbf4",
-        "after": "680f3a466a94257005b6c583c6d86eaa0f37df9ef67e687b2966a4a33b7f57e3"
-      },
-      "name": "navier-stokes",
-      "results": [
+    {
+      "revision": "c6045cc8448d3849e9fa91629c841fbfd7270624",
+      "workload": "navier-stokes, batched dense row updates",
+      "safety": "passed",
+      "regressions": "107 release regressions",
+      "runs": [
         {
           "trial": 1,
           "version": "before",
@@ -18694,6 +18741,172 @@
           ],
           "diagnostic": null
         }
+      ],
+      "background_workers_paused": true,
+      "timing_windows": [
+        {
+          "started": "1796530612109551000",
+          "finished": "2026-12-06T04:19:49.182548+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796530789197618000",
+          "finished": "2026-12-06T04:20:45.268026+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796530845274419000",
+          "finished": "2026-12-06T04:23:40.385516+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796531020392346000",
+          "finished": "2026-12-06T04:24:36.198359+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796531076205390000",
+          "finished": "2026-12-06T04:27:34.613537+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796531254620157000",
+          "finished": "2026-12-06T04:28:29.878620+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        }
+      ],
+      "before": {
+        "wall_seconds": 177.036335333,
+        "peak_rss_bytes": 44711936
+      },
+      "after": {
+        "wall_seconds": 55.77251033300001,
+        "peak_rss_bytes": 43696128
+      }
+    }
+  ],
+  "optimization_in_this_snapshot": {
+    "name": "main-nesteddot",
+    "tested_build": {
+      "source_sha256": "4b6751217db5ae3d4fcb4acf867375869fd23df07136696ce57db001f3a43017",
+      "shell_sha256": "cf084c0cf7bc28738ad90bd46829edbf771986afafd7ad175df43399125563d8",
+      "parent_source_sha256": "62cbbb4a7a726f1d8c525b665ff1b5ac4173de366d178c15ecaece469173ae44"
+    },
+    "before_after": {
+      "hashes": {
+        "before": "680f3a466a94257005b6c583c6d86eaa0f37df9ef67e687b2966a4a33b7f57e3",
+        "after": "cf084c0cf7bc28738ad90bd46829edbf771986afafd7ad175df43399125563d8"
+      },
+      "script_sha256": "85fbfff9d0ca9534284a4c6758e864301731187dc53e5db405176722e314e10f",
+      "results": [
+        {
+          "trial": 1,
+          "version": "before",
+          "wall_seconds": 0.205014958,
+          "peak_rss_bytes": 11386880,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 1,
+          "version": "after",
+          "wall_seconds": 0.306228042,
+          "peak_rss_bytes": 11436032,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 2,
+          "version": "before",
+          "wall_seconds": 0.2047025,
+          "peak_rss_bytes": 11190272,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 2,
+          "version": "after",
+          "wall_seconds": 0.067090041,
+          "peak_rss_bytes": 11190272,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 3,
+          "version": "before",
+          "wall_seconds": 0.207240334,
+          "peak_rss_bytes": 11255808,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 3,
+          "version": "after",
+          "wall_seconds": 0.066774708,
+          "peak_rss_bytes": 11157504,
+          "stdout": "PASS\n"
+        }
       ]
     },
     "background_workers": {
@@ -18702,88 +18915,8 @@
     },
     "timing_windows": [
       {
-        "started": "1796530612109551000",
-        "finished": "2026-12-06T04:19:49.182548+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796530789197618000",
-        "finished": "2026-12-06T04:20:45.268026+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796530845274419000",
-        "finished": "2026-12-06T04:23:40.385516+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796531020392346000",
-        "finished": "2026-12-06T04:24:36.198359+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796531076205390000",
-        "finished": "2026-12-06T04:27:34.613537+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796531254620157000",
-        "finished": "2026-12-06T04:28:29.878620+00:00",
+        "started": "1796531390503388000",
+        "finished": "2026-12-06T04:29:51.608093+00:00",
         "workers": {
           "86493": "exited",
           "86551": "exited"
@@ -19030,7 +19163,7 @@
     }
   ],
   "verification_on_main": {
-    "as_of": "07335e07be75e42a9872e53056865dc948b12b06",
+    "as_of": "c6045cc8448d3849e9fa91629c841fbfd7270624",
     "passing_workloads": [
       "n-body-SP"
     ]

@@ -5,7 +5,7 @@ struct TypedDotLoop {
     private indirect enum Index {
         case constant(Int64), local(Int), binary(NumericOperation, Index, Index)
     }
-    private enum Source { case local(Int), outer(Units) }
+    enum Source { case local(Int), outer(Units) }
     private struct Input { let source: Source, index: Index }
     private let lhs, rhs: Input
     private let limit: Index
@@ -200,4 +200,66 @@ struct TypedDotLoop {
         }
         return resolve(index)
     }
+}
+
+extension TypedDotLoop {
+    var sources: [Source] { [lhs.source,rhs.source] }
+    var localInputs: Set<Int> {
+        var slots: Set<Int> = [counter,accumulator]
+        func collect(_ e: Index) {
+            switch e {
+            case .local(let r): slots.insert(r)
+            case .binary(_,let a,let b): collect(a); collect(b)
+            case .constant: break
+            }
+        }
+        collect(lhs.index); collect(rhs.index); collect(limit)
+        return slots
+    }
+
+    // A post-tested row may enclose an entire dot product. Bind its locals
+    // to the enclosing register file once. A prior write into either input
+    // range returns to the ordinary path before publishing any staged writes.
+    struct Embedded {
+        private let lhs, rhs: Index
+        let counter, accumulator, bound: Int
+        private let upper: Int64, cost: Int
+        fileprivate init?(_ dot: TypedDotLoop, mapping: [Int:Int]) {
+            guard case .constant(let upper) = dot.limit, (1...128).contains(upper),
+                  let counter = mapping[dot.counter], let acc = mapping[dot.accumulator] else { return nil }
+            func map(_ expr: Index) -> Index {
+                switch expr {
+                case .constant: expr
+                case .local(let i): .local(mapping[i]!)
+                case .binary(let op,let a,let b): .binary(op,map(a),map(b))
+                }
+            }
+            self.upper = upper; self.counter = counter; accumulator = acc
+            cost = dot.cost; bound = Int(upper)*dot.cost
+            lhs = map(dot.lhs.index); rhs = map(dot.rhs.index)
+        }
+
+        func run(_ registers: inout [Double], view: BinaryView, pending: ClosedRange<Int>?, budget: Int) -> Int? {
+            guard let start = Int32(exactly:registers[counter]), start >= 0, Int64(start) < upper else { return nil }
+            let count = Int(upper)-Int(start), spent = count*cost-2
+            guard spent <= budget else { return nil }
+            func stream(_ expr: Index) -> Stream? {
+                guard let kind = view.kind, !kind.isBig,
+                      let line = TypedDotLoop.line(expr,start:Int64(start),count:count,counter:counter,accumulator:accumulator,
+                                                 integer:{ Int32(exactly:registers[$0]).map(Int64.init) }) else { return nil }
+                let first = Int(line.first), stride = Int(line.stride), last = first+(count-1)*stride
+                guard min(first,last) >= 0, max(first,last) < view.length,
+                      pending?.overlaps(min(first,last)...max(first,last)) != true else { return nil }
+                return Stream(view:view,kind:kind,index:first,stride:stride)
+            }
+            guard let a = stream(lhs), let b = stream(rhs) else { return nil }
+            var sum = registers[accumulator]
+            guard TypedDotLoop.accumulate(a,b,count:count,sum:&sum) else { return nil }
+            registers[accumulator] = sum
+            registers[counter] = Double(upper)
+            return spent
+        }
+    }
+
+    func embedded(mapping: [Int:Int]) -> Embedded? { Embedded(self,mapping:mapping) }
 }

@@ -7,6 +7,7 @@ final class PrimitiveLoop {
         case increment(Int,Double), move(Int, Int), binary(Int, NumericOperation, Int, Int), negate(Int, Int), not(Int, Int)
         case codeUnit(Int, Int, Int), element(Int, Int, Int), random(Int)
         case invoke(Int, Int), conditional(Int,Int,Int), wordAdd(Int,Int,Int), complement(Int,Int)
+        indirect case dot(TypedDotLoop.Embedded)
         case storeElement(Int, Int, Int)
         case appendIndex(Int, Int), appendCode(Int)
         case clear, completeNumber(Int), completeBool(Int), completeString
@@ -35,6 +36,7 @@ final class PrimitiveLoop {
         var functions: [Units] = [], callSites: [Call] = []
         var capturedNumbers: [Units:Int] = [:]
         var requiresKernel = false
+        var nestedCost = 0
         var constants: [(Int,Double)] = [], lengths: [(Int,Int)] = []
         mutating func reg(_ kind: Kind = .number) -> Int { kinds.append(kind); return kinds.count-1 }
         mutating func local(_ slot: Int, _ kind: Kind) -> Int? {
@@ -273,6 +275,7 @@ final class PrimitiveLoop {
 
     private let kernel: StridedKernel?
     private let capturedNumbers: [Units:Int]
+    private let tracksDotInputs: Bool
     private let typedFill: Bool
 
     private init?(_ code: [Instruction], test: Int, body: Int, end: Int, update: Int, typedFill: Bool) {
@@ -282,7 +285,13 @@ final class PrimitiveLoop {
         // Speculation starts at the body after the VM has already tested the condition.
         // Branches must start with an empty operand stack and never enter a fused instruction.
         var boundaries: Set<Int> = [test,body,update,end]
+        var nestedEnd = test
         for i in test..<end {
+            if i < nestedEnd { continue }
+            if case .typedDotLoop(let inner) = code[i], inner.head == i, inner.end <= end {
+                nestedEnd = inner.end
+                continue
+            }
             switch code[i] {
             case .jump(let t), .jumpIfFalse(let t), .branch(let t,scopes:0,handlers:0):
                 guard (test...end).contains(t), t > i || (i == body-1 && t == test) || (i >= body && t == update) else { return nil }
@@ -299,6 +308,26 @@ final class PrimitiveLoop {
             cost += 1
             let target: Int
             switch code[pc] {
+            case .typedDotLoop(let inner):
+                guard typedFill, inner.head == pc, inner.end <= end, b.stack.isEmpty else { return nil }
+                var mapping: [Int:Int] = [:]
+                for slot in inner.localInputs {
+                    guard let r = b.local(slot,.number) else { return nil }
+                    mapping[slot] = r
+                }
+                for source in inner.sources {
+                    let table: Int
+                    switch source {
+                    case .local(let slot): table = b.array(.local(slot))
+                    case .outer(let key): table = b.array(.outer(key))
+                    }
+                    guard table == 0 else { return nil }
+                }
+                guard let op = inner.embedded(mapping:mapping) else { return nil }
+                b.writes.formUnion([inner.counter,inner.accumulator])
+                b.nestedCost += op.bound
+                b.ops.append(.dot(op))
+                pc = inner.end-1
             case .jump(let t), .branch(let t,scopes:0,handlers:0):
                 guard b.stack.isEmpty else { return nil }
                 b.ops.append(.charge(cost)); cost = 0
@@ -313,8 +342,8 @@ final class PrimitiveLoop {
         }
         guard b.stack.isEmpty, let bodyOp = targets[body] else { return nil }
         if typedFill {
-            // Staging stores is sufficient when the loop cannot read their
-            // destination, invoke guest code or observe another view of it.
+            // A nested dot checks its input interval against the staged writes.
+            // Other loads and guest calls must use the ordinary interpreter.
             guard b.writtenArray == 0, b.arrays.count == 1, b.output == nil,
                   b.functions.isEmpty, b.methods.isEmpty, b.texts.isEmpty,
                   !b.ops.contains(where: { if case .element = $0 { true } else { false } }) else { return nil }
@@ -336,7 +365,8 @@ final class PrimitiveLoop {
             if case .local(let slot) = source, b.writes.contains(slot) || slot == b.output { return nil }
         }
         self.body = body; self.test = test; self.end = end
-        template = Plan(ops:b.ops,constants:b.constants,registers:b.kinds.count,body:bodyOp,bound:end-test)
+        tracksDotInputs = b.nestedCost != 0
+        template = Plan(ops:b.ops,constants:b.constants,registers:b.kinds.count,body:bodyOp,bound:end-test+b.nestedCost)
         locals = Array(b.locals.values); writes = locals.filter { b.writes.contains($0.slot) }
         texts = b.texts; arrays = b.arrays; methods = b.methods; needsCharCode = b.needsCharCode
         self.output = b.output
@@ -496,6 +526,7 @@ final class PrimitiveLoop {
                          writes:writes.map { ($0.slot,.number(regs[$0.register])) })
         }
         var pending: [ByteStore.ElementWrite] = []
+        var pendingIndices: ClosedRange<Int>?
         if needsCharCode {
             guard let proto = realm.prototypes["String"],
                   case .constructor("String.prototype.charCodeAt",_) = realm.directDataProperty(proto,Units("charCodeAt".utf16)) else { return nil }
@@ -544,10 +575,18 @@ final class PrimitiveLoop {
                 guard let index = Int(exactly:regs[i]), tables[t].indices.contains(index),
                       case .number(let n) = tables[t][index] else { return nil }
                 regs[r] = n
+            case .dot(let inner):
+                guard let destination, let cost = inner.run(&regs,view:destination,pending:pendingIndices,budget:budget-spent) else { return nil }
+                spent += cost
             case .storeElement(let t,let i,let r):
                 guard let index = Int(exactly:regs[i]) else { return nil }
                 if let destination, let elementKind {
                     guard index >= 0, index < elementCount else { return nil }
+                    if tracksDotInputs {
+                        let first = min(pendingIndices?.lowerBound ?? index,index)
+                        let last = max(pendingIndices?.upperBound ?? index,index)
+                        pendingIndices = first...last
+                    }
                     pending.append(ByteStore.ElementWrite(offset:destination.offset+index*elementKind.width,
                                                           bits:elementKind.bits(ofNumber:regs[r])))
                 } else {
