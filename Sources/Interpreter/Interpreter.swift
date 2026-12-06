@@ -57,6 +57,7 @@ private struct Frame {
     var constructed: Value?
     var asyncPromise: Int?
     var parameterArguments: [Value] = []
+    var pendingRest = false
     var generatorID: Int?
     var delegate: Iteration?
     var delegateInput: (String, Value)?
@@ -1565,7 +1566,8 @@ public final class JavaScriptRealm {
             newTarget: actualTarget, function: id, home: heap[id].homeObject)
         if let cls, !cls.derived { try initializeElements(cls.instance, on: thisValue) }
         if let layout = fn.function.body.activation {
-            layout.initializeRest(in:self,environment:env,arguments:arguments)
+            if fn.function.body.forwardsRest { frame.pendingRest = true }
+            else { layout.initializeRest(in:self,environment:env,arguments:arguments) }
             for declaration in fn.function.body.declarations {
                 let value = function(declaration)
                 scopes[env].values[declaration.name] = value
@@ -1680,6 +1682,17 @@ public final class JavaScriptRealm {
     }
 
     private var callRedirectDepth = 0
+    private static let iteratorNextKey = PropertyKey.string(Units("next".utf16))
+
+    private func canForwardFreshRest() -> Bool {
+        guard let array = prototypes["Array"], let iterator = prototypes["Array Iterator"],
+              case .value(let values) = heap.ordinaryDataLookup(array,.symbol(.wellKnown("iterator"))),
+              values.same(builtin("Array.prototype.values")),
+              case .value(let next) = heap.ordinaryDataLookup(iterator,Self.iteratorNextKey),
+              next.same(builtin("ArrayIterator.prototype.next")) else { return false }
+        return true
+    }
+
     private func popArguments(_ count: Int) throws -> [Value] {
         if count < 0 {
             guard case .arguments(let collected) = try pop() else { throw InterpreterFault.invalidProgram }
@@ -1965,6 +1978,26 @@ public final class JavaScriptRealm {
 
     private func step(_ opInstruction: Instruction) throws {
         switch opInstruction {
+        case .forwardRestArguments(let slot, let skip, let original):
+            guard frame.pendingRest else { try step(original); return }
+            let tail = frame.parameterArguments.dropFirst(skip)
+            if steps < min(instructionBudget,nextPoll) - 1,
+               frame.environment == frame.variableEnvironment,
+               case .arguments(let preceding) = frame.stack.last,
+               tail.count <= 100_000 - preceding.count, canForwardFreshRest() {
+                guard case .arguments(var collected) = try pop() else { throw InterpreterFault.invalidProgram }
+                collected.append(contentsOf:tail)
+                frame.stack.append(.arguments(collected))
+                frame.pc += 2
+                steps += 1
+            } else {
+                // A custom iterator can expose its receiver. Materialize once
+                // so all subsequent spreads use the very same array.
+                let rest = makeArray(Array(tail))
+                scopes[frame.variableEnvironment].values[slot:slot] = rest
+                frame.pendingRest = false
+                try step(original)
+            }
         case .dispatchSwitch(let table):
             guard let operand = frame.stack.last else { throw InterpreterFault.invalidProgram }
             if case .value(let value) = operand,

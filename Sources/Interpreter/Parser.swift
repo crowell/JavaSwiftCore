@@ -1,6 +1,7 @@
 enum BindingKind { case mutable, constant, variable, functionName }
 
 indirect enum Instruction {
+    case forwardRestArguments(slot: Int, skip: Int, original: Instruction)
     case dispatchSwitch(SwitchTable)
     case typedDotLoop(TypedDotLoop)
     case saveIterationResource(Int?), addResource(asynchronous: Bool), disposeResources(resumeAt: Int)
@@ -150,6 +151,7 @@ struct Program {
     var topLevelName = "global code"
     var calleeAt: [Int:Slice<Units>] = [:]
     var tailCalls: Set<Int> = []
+    var forwardsRest = false
     var needsArgumentsObject = true
     var activation: SimpleActivation?
     var guardedReturn: GuardedReturn?
@@ -215,6 +217,10 @@ struct Program {
             activation = SimpleActivation(parameters:parameters, bindings:bindings)
         }
         prepareReads()
+        if strict, synchronous, declarations.isEmpty, let activation, let slot = activation.restSlot,
+           case .name(let rest) = parameters.rest, bindings[Units(rest.utf16)] == nil {
+            prepareRestForwarding(rest, slot:slot, skip:activation.parameterSlots.count)
+        }
         if synchronous, parameters.simple, let activation, declarations.isEmpty {
             if case .bindingReference(_,let site) = code.first, activation.kinds[site.key] == nil,
                let function = NumericFunction(code,parameters:parameters,layout:activation,capturing:site.key) {
@@ -237,6 +243,33 @@ struct Program {
             default: break
             }
         }
+    }
+
+    // No nested environment, eval, closure or binding reference may expose
+    // the rest object. Retain the original instructions at all branch targets.
+    private mutating func prepareRestForwarding(_ rest: String, slot: Int, skip: Int) {
+        var sites: [Int] = []
+        for (pc, instruction) in code.enumerated() {
+            switch instruction {
+            case .localValue(let name, _, let index):
+                if name == rest {
+                    guard index == slot, pc + 2 < code.count, case .read = code[pc+1],
+                          case .appendArgument(true) = code[pc+2] else { return }
+                    sites.append(pc)
+                }
+            case .bindingReference(let name, _), .readIdentifier(let name, _),
+                 .identifierCallee(let name, _, _), .name(let name), .initialize(let name):
+                if name == rest || name == "eval" { return }
+            case .argumentList, .appendArgument, .call, .prepareCall, .push, .read, .thisValue,
+                 .property, .memberValue, .indexedValue, .assign, .jump, .jumpIfFalse,
+                 .finishReturn, .clearCompletion, .discard, .complete, .unary, .arithmetic:
+                break
+            default: return
+            }
+        }
+        guard !sites.isEmpty else { return }
+        for pc in sites { code[pc] = .forwardRestArguments(slot:slot, skip:skip, original:code[pc]) }
+        forwardsRest = true
     }
 
     private mutating func prepareNumericBlocks() {

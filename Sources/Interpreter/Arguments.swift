@@ -11,7 +11,7 @@ struct SimpleActivation {
     let kinds: [Units: BindingKind]
     let slots: [Units:Int]
     let parameterSlots: [Int]
-    private let restSlot: Int?
+    let restSlot: Int?
     let initialValues: ScopeValues
 
     init(parameters: Parameters, bindings: [Units: BindingKind]) {

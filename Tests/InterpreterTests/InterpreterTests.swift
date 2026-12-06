@@ -1708,3 +1708,41 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func forwardingRestMaterializesOneArrayForObservableIteration() throws {
+    let source = """
+        "use strict";
+        function twice(fn, ...items) { fn(1,...items); return fn(2,...items) }
+        function captures(fn,...items) { const read=()=>items; fn(read()); return fn(...items) }
+        function usesEval(fn,...items) { eval("items[0]=17"); return fn(...items) }
+        """
+    var parser = try Parser(Units(source.utf16))
+    let program = try parser.parse()
+    #expect(program.declarations.first { $0.name == "twice" }?.body.forwardsRest == true)
+    #expect(program.declarations.first { $0.name == "captures" }?.body.forwardsRest == false)
+    #expect(program.declarations.first { $0.name == "usesEval" }?.body.forwardsRest == false)
+    JavaScriptRealm.runOnCommandLine { realm in
+        let result=try? realm.evaluate(source + """
+            let seen="";
+            function sum(a,b,c){seen+=a;return a+b+c}
+            if(twice(sum,3,4)!==9 || seen!=="12")throw "ordinary";
+            const iter=Array.prototype[Symbol.iterator], nextProto=Object.getPrototypeOf([][Symbol.iterator]());
+            let receiver,reads=0;
+            Array.prototype[Symbol.iterator]=function() {
+                ++reads; receiver=this; this[0]=8;
+                Array.prototype[Symbol.iterator]=iter;
+                return iter.call(this);
+            };
+            let turn=0;
+            if(twice(function(k,x){if(turn++===0){receiver[0]=11;return x}return x},5)!==11 || reads!==1)throw "escaped rest";
+            const next=nextProto.next;
+            nextProto.next=function(){++reads;return next.call(this)};
+            if(twice(sum,3,4)!==9 || reads!==7)throw "iterator next";
+            nextProto.next=next;
+            if(usesEval(x=>x,0)!==17)throw "eval";
+            let saved;
+            if(captures(v=>{if(Array.isArray(v)){saved=v;v[0]=13}return v},1)!==13 || saved[0]!==13)throw "capture";
+            """)
+        #expect(result?.kind == "return")
+    }
+}
