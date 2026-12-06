@@ -63,7 +63,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
-| chai-wtb | 27.051 | 0.938 | 550.3 | 301.2 | 28.851× | Above target | 3 per engine | `ade7a0b35296` |
+| chai-wtb | 27.365 | 0.937 | 559.6 | 300.6 | 29.220× | Above target | 3 per engine | `9463ac05dbdf` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |

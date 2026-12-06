@@ -6,7 +6,7 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 8 measured above target. 36 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `8687468e6d65`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `9463ac05dbdf`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -53,7 +53,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
-| chai-wtb | 27.051 | 0.938 | 550.3 | 301.2 | 28.851 | `ade7a0b35296` (published) | over target |
+| chai-wtb | 27.365 | 0.937 | 559.6 | 300.6 | 29.220 | `9463ac05dbdf` (published) | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | — | — | — | — | — | — | unverified |
@@ -80,7 +80,7 @@ Each count covers a completed process with a valid score and a record of both wo
 | Workload | Swift scored | JSC scored | Swift revision |
 |---|---:|---:|---|
 | navier-stokes | 2/3 | 3/3 | `d022d1b2086a` |
-| OfflineAssembler | 0/3 | 1/3 | `0dd2cc1ae215` |
+| OfflineAssembler | 1/3 | 1/3 | `0dd2cc1ae215` |
 | gaussian-blur | 1/3 | 1/3 | `98c225e9f6a3` |
 | float-mm.c | 0/3 | 1/3 | `98c225e9f6a3` |
 
@@ -132,6 +132,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 | Basic | hashwords | `369c7acbe436` | `d7efe44323998ee7` | 182.584 | 182.829 | 463.00 | 478.53 |
 | chai-wtb | retry-74dde8eaa02a-guardedreads | `74dde8eaa02a` | `406003feab369698` | 27.289 | 27.338 | 551.14 | 551.55 |
 | Air | retry-74dde8eaa02a-operandruns | `74dde8eaa02a` | `dd45597217b82bfe` | 113.405 | 117.200 | 132.77 | 134.14 |
+| chai-wtb | retry-9463ac05dbdf-heapsurvivors | `9463ac05dbdf` | `56248972506e5d03` | 27.365 | 27.199 | 559.56 | 547.38 |
 | chai-wtb | retry-ade7a0b35296-codeunitapply | `ade7a0b35296` | `ce5bfcf99058d154` | 27.051 | 27.139 | 550.33 | 550.05 |
 | Air | retry-f912a21a029e-optionalfields | `f912a21a029e` | `5fd8702a90f3fcae` | 162.912 | 163.322 | 253.23 | 157.20 |
 
@@ -160,7 +161,7 @@ Each profile ran the original workload through its score checks. Native entries 
 | chai-wtb | `09fc689c8907` | guest | 9,036 |
 | chai-wtb | `2193445ce653` | guest | 7,498 |
 | chai-wtb | `71dd55217c69` | guest | 12,706 |
-| chai-wtb | `ade7a0b35296` | native | 4 |
+| chai-wtb | `9463ac05dbdf` | native | 3 |
 | crypto | `71dd55217c69` | guest | 31,805 |
 | crypto | `feebcb1b88f4` | native | 7 |
 | delta-blue | `feebcb1b88f4` | native | 10 |
