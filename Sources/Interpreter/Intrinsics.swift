@@ -1017,9 +1017,9 @@ extension JavaScriptRealm {
                 let i = try min(count,max(0,integer(a))), j = try b.same(.undefined) ? count : min(count,max(0,integer(b)))
                 return .string(Units(text[min(i,j)..<max(i,j)]))
             }
-            let i = try max(0,min(count,relativeIndex(a,count:count)))
-            let j = try b.same(.undefined) ? count : max(i,min(count,relativeIndex(b,count:count)))
-            return .string(Units(text[i..<j]))
+            let start = try numberValue(a)
+            let end = try b.same(.undefined) ? nil : numberValue(b)
+            return .string(text.slice(from: start, to: end))
         case "String.prototype.concat":
             var s = text
             for v in args {

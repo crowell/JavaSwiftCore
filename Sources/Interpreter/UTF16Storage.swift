@@ -183,6 +183,20 @@ struct Units: RandomAccessCollection, MutableCollection, RangeReplaceableCollect
         if let tree { return Units(tree.sliced(bounds)) }
         return Units(flat[bounds])
     }
+    func slice(from start: Double, to end: Double?) -> Units {
+        func relative(_ value: Double) -> Int {
+            if value.isNaN { return 0 }
+            let n = value.rounded(.towardZero)
+            if n >= Double(count) { return count }
+            if n <= -Double(count) { return 0 }
+            let i = Int(n)
+            return i < 0 ? count + i : i
+        }
+        let lower = relative(start)
+        let upper = end.map(relative) ?? count
+        return sliced(lower..<Swift.max(lower, upper))
+    }
+
     func repeated(to length: Int) -> Units {
         if isEmpty || length == 0 { return [] }
         if length <= count { return sliced(0..<length) }

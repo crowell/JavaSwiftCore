@@ -1728,15 +1728,30 @@ public final class JavaScriptRealm {
     }
 
     private func call(_ count: Int, construct: Bool) throws {
-        // prepareCall already resolved the method before the argument ran. A
-        // primitive code-unit read needs neither an argument array nor a realm switch.
-        if count == 1, !construct, frame.stack.count >= 2,
-           case .value(.number(let index)) = frame.stack.last,
-           case .callee(.constructor("String.prototype.charCodeAt", _), .string(let text), _) = frame.stack[frame.stack.count - 2] {
-            let result = stringCodeUnit(text, at:index)
-            frame.stack.removeLast()
-            frame.stack[frame.stack.count - 1] = .value(result)
-            return
+        // prepareCall resolved the method and receiver before argument evaluation.
+        // Numeric operations on a primitive string need no coercion callback.
+        if !construct, (count == 1 || count == 2), frame.stack.count > count {
+            let callee = frame.stack.count - count - 1
+            if case .callee(.constructor(let method, _), .string(let text), _) = frame.stack[callee],
+               case .value(.number(let start)) = frame.stack[callee + 1] {
+                let result: Value?
+                switch (method, count) {
+                case ("String.prototype.charCodeAt", 1):
+                    result = stringCodeUnit(text, at: start)
+                case ("String.prototype.slice", 1):
+                    result = .string(text.slice(from: start, to: nil))
+                case ("String.prototype.slice", 2):
+                    if case .value(.number(let end)) = frame.stack[callee + 2] {
+                        result = .string(text.slice(from: start, to: end))
+                    } else { result = nil }
+                default: result = nil
+                }
+                if let result {
+                    frame.stack.removeLast(count)
+                    frame.stack[callee] = .value(result)
+                    return
+                }
+            }
         }
         let args = try popArguments(count)
         guard case .callee(let target, let receiver, let direct) = try pop() else { throw InterpreterFault.invalidProgram }

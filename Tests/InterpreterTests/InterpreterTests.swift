@@ -1746,3 +1746,23 @@ import Testing
         #expect(result?.kind == "return")
     }
 }
+
+@Test func numericStringSliceUsesPreparedReceiverAndUTF16Bounds() throws {
+    let result = try evaluate("""
+        const s=String.fromCharCode(97,0xd801,0xdc03,98,0xdc00);
+        if(s.slice(-4,-2)!==String.fromCharCode(0xd801,0xdc03) || s.slice(1.9,2.9).charCodeAt(0)!==0xd801)throw "utf16";
+        if(s.slice(-Infinity,Infinity)!==s || s.slice(Infinity)!=="" || s.slice(NaN,-0)!=="")throw "limits";
+        if(s.slice(-0.9,1)!=="a" || s.slice(2,undefined)!==s.substring(2) || s.slice(-1).charCodeAt(0)!==0xdc00)throw "indices";
+        const saved=String.prototype.slice;
+        const start={valueOf(){String.prototype.slice=()=>99; return 3}};
+        if(s.slice(start,4)!=="b" || s.slice(0,1)!==99)throw "prepared";
+        String.prototype.slice=saved;
+        const events=[];
+        const base={toString(){events.push("base");return s}};
+        const lo={valueOf(){events.push("start");return 1}};
+        const hi={valueOf(){events.push("end");throw 17}};
+        try { saved.call(base,lo,hi);throw "missing"; } catch(e){if(e!==17)throw e}
+        if(events.join()!=="base,start,end")throw "order";
+        """)
+    #expect(result.kind == "return")
+}
