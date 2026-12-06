@@ -9,6 +9,11 @@ struct AccessPath {
     private let links: [Link]
     let callee: Bool, length, cost: Int
 
+    var singleLocalMember: (slot: Int, key: Units)? {
+        guard let local, links.count == 1, case .member(let key) = links[0] else { return nil }
+        return (local,key)
+    }
+
     init?(_ code: [Instruction], at start: Int) {
         var pc = start
         switch code[pc] {

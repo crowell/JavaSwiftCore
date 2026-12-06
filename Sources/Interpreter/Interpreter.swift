@@ -469,6 +469,46 @@ public final class JavaScriptRealm {
         return nil
     }
 
+    // The ordinary data path has already missed. Only a warmed, same-realm
+    // getter made entirely of data reads and a primitive comparison can
+    // complete this guard without entering guest code.
+    private func comparisonGetter(_ receiver: Int, key: Units) -> Bool? {
+        let name = PropertyKey.string(key)
+        var cursor: Int? = receiver
+        while let holder = cursor {
+            switch heap.ordinaryDataLookup(holder,name) {
+            case .parent(let parent): cursor = parent; continue
+            case .value: return nil
+            case .exotic: break
+            }
+            guard let getter = heap.read(holder, { object -> Value? in
+                guard object.proxy == nil, object.view == nil, object.argumentMap == nil,
+                      object.moduleBindings == nil, object.deferredModule == nil,
+                      object.virtualGetter == nil, object.indexedHost == nil,
+                      object.classDefinition?.pendingComputedName == nil,
+                      let accessor = object.accessors[name], !accessor.isHostValue,
+                      object.values[name] != nil else { return nil }
+                return accessor.getter
+            }), case .object(let id) = getter, let fn = heap.read(id, { object -> Closure? in
+                guard object.realmID == activeRealm, object.proxy == nil, object.bound == nil,
+                      object.classDefinition == nil, object.nativeClosure == nil,
+                      !object.masqueradesAsUndefined else { return nil }
+                return object.closure
+            }), fn.function.preparation.called, !fn.function.arrow,
+               let comparison = fn.function.body.receiverComparison,
+               let lhs = directDataProperty(receiver,comparison.field),
+               case .object(let owner) = scalarBinding(comparison.binding,environment:fn.environment),
+               let rhs = directDataProperty(owner,comparison.property) else { return nil }
+            switch (lhs,rhs) {
+            case (.symbol,.symbol), (.string,.string), (.number,.number), (.bool,.bool),
+                 (.null,.null), (.undefined,.undefined), (.bigint,.bigint):
+                return lhs.same(rhs) != comparison.negated
+            default: return nil
+            }
+        }
+        return nil
+    }
+
     func observeClassName(_ id: Int, _ key: PropertyKey) {
         if let cls = heap[id].classDefinition, cls.pendingComputedName != nil, key == .string([110,97,109,101]) {
             cls.pendingComputedName = nil
@@ -1526,6 +1566,16 @@ public final class JavaScriptRealm {
             if let value = guarded.call(arguments,receiver:base,in:self) {
                 steps += guarded.cost
                 push(value)
+                return
+            }
+            if let condition = guarded.fieldCondition, arguments.indices.contains(condition.argument),
+               case .object(let id) = arguments[condition.argument], reentries < callbackNestingLimit,
+               !heap.collectionRequested, collectionBarrierDepth == nil,
+               scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
+               guarded.cost + 6 < min(nextPoll,instructionBudget) - steps,
+               let matches = comparisonGetter(id,key:condition.key), matches == condition.requiredTruth {
+                steps += guarded.cost + 6
+                push(condition.result)
                 return
             }
         }

@@ -2090,3 +2090,28 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func guardedGetterReturnsTrackDescriptorChangesAndCoercionOrder() throws {
+    let function = "function run(item,slow){if(!item.accepted)return;return slow(item)}"
+    var parser = try Parser(Units(function.utf16))
+    let body = try parser.parse().declarations[0].body
+    #expect(body.guardedReturn?.fieldCondition?.requiredTruth == false)
+    let result = try evaluate(function + """
+
+        let Tags={x:Symbol()}, count=0, log=[];
+        class Sample {get accepted(){return this.value == Tags.x}}
+        const item=new Sample(), yes=()=>++count;
+        item.value=Symbol();for(let i=0;i<100;i++)if(run(item,yes)!==undefined)throw 1;
+        Tags={x:item.value};if(run(item,yes)!==1)throw 2;
+        const child=Object.create(item);child.value=Symbol();
+        if(run(child,yes)!==undefined)throw 3;
+        Object.defineProperty(item,"value",{configurable:true,get(){log.push("left");return {valueOf(){log.push("coerce");return 8}}}});
+        Object.defineProperty(Tags,"x",{get(){log.push("right");return 8}});
+        if(run(item,yes)!==2 || log.join()!=="left,right,coerce")throw 4;
+        const token={},p=new Proxy(item,{get(t,k,r){if(k==="accepted")throw token;return Reflect.get(t,k,r)}});
+        try{run(p,yes);throw 5}catch(e){if(e!==token)throw e}
+        Object.defineProperty(child,"accepted",{get(){return count++===2}});
+        if(run(child,yes)!==4 || run(child,yes)!==undefined || count!==5)throw 6;
+        """)
+    #expect(result.kind == "return")
+}

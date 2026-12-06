@@ -14,6 +14,13 @@ struct GuardedReturn {
         let truth: Bool
     }
 
+    struct FieldCondition {
+        let argument: Int
+        let key: Units
+        let requiredTruth: Bool
+        let result: Value
+    }
+    let fieldCondition: FieldCondition?
     private let checks: [Check]
     private let result: Operand
     private let parameters: [Int:Int]
@@ -81,6 +88,14 @@ struct GuardedReturn {
         self.result = plan.result
         self.cost = plan.cost
         self.parameters = parameters
+        if plan.checks.count == 1, let check = plan.checks.first,
+           case .path(let field) = check.operand.read, let member = field.singleLocalMember,
+           let index = parameters[member.slot], case .literal(let value) = plan.result.read,
+           plan.result.negations == 0 {
+            fieldCondition = FieldCondition(argument:index,key:member.key,
+                requiredTruth:check.truth != (check.operand.negations % 2 == 1),result:value)
+        } else { fieldCondition = nil }
+
     }
 
     func call(_ arguments: [Value], receiver: Value?, in realm: JavaScriptRealm) -> Value? {

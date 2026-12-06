@@ -158,6 +158,30 @@ struct Program {
     var activation: SimpleActivation?
     var guardedReturn: GuardedReturn?
     var scalarFunction: ScalarFunction?
+    struct ReceiverComparison {
+        let field: Units
+        let binding: Units
+        let property: Units
+        let negated: Bool
+
+        init?(_ code: [Instruction], activation: SimpleActivation) {
+            guard code.count >= 11, case .thisValue = code[0],
+                  case .memberValue(let field,false) = code[1], case .indexedValue = code[2], case .read = code[3],
+                  case .readIdentifier(_,let site) = code[4], case .read = code[5], activation.kinds[site.key] == nil,
+                  case .memberValue(let property,false) = code[6], case .indexedValue = code[7], case .read = code[8],
+                  case .arithmetic(let op) = code[9], case .finishReturn = code[10] else { return nil }
+            switch op {
+            case .equal, .strictEqual: negated = false
+            case .unequal, .strictUnequal: negated = true
+            default: return nil
+            }
+            self.field = field
+            self.binding = site.key
+            self.property = property
+        }
+    }
+
+    var receiverComparison: ReceiverComparison?
     var localDateFunction: LocalDateFunction?
     var numericObjectFunction: NumericObjectFunction?
     var capturedNumberFunction: (key: Units, function: NumericFunction)?
@@ -274,6 +298,9 @@ struct Program {
                 capturedNumberFunction = (site.key,function)
             }
             guardedReturn = GuardedReturn(code,layout:activation)
+            if parameters.simple && parameters.names.isEmpty {
+                receiverComparison = ReceiverComparison(code,activation:activation)
+            }
             numericObjectFunction = NumericObjectFunction(code,parameters:parameters,layout:activation)
             scalarFunction = ScalarFunction(code,parameters:parameters,layout:activation)
             if scalarFunction == nil { localDateFunction = LocalDateFunction(code,layout:activation,parameters:parameters) }
