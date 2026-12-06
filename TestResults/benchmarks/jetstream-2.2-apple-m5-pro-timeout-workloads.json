@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-06T13:49:30.394151+00:00",
+  "updated_utc": "2026-12-06T13:49:44.308634+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -428,8 +428,8 @@
       "swiftjs_jsc_sha256": "faca7cbbcc028ad731c455ded9d942574b6b1ac4903ce1d3a29f34b9a77149e3",
       "source_commit": "6be25b0c1700e5b5332ae3caa4ba2fdc7cfe3978"
     },
-    "arrowarguments-79a2e8da185d": {
-      "source_commit": "1acbd0753a6be08018c305b16a4fa64d8f8086cb",
+    "public-retry-ad7dcd224e9c-arrowarguments": {
+      "source_commit": "8687468e6d65c75b6415ab447ba06f5c0746cce8",
       "source_sha256": "79a2e8da185d55585c63e1338e575493f60c7b6fc1fcb4a7415a0874de06d289",
       "swiftjs_jsc_sha256": "91116d5f2b5786115f16ff124c5471ea55c959c3b875b7c82d940f3a90418b86"
     },
@@ -853,7 +853,7 @@
         }
       ],
       "verification": {
-        "source_commit": "1acbd0753a6be08018c305b16a4fa64d8f8086cb",
+        "source_commit": "8687468e6d65c75b6415ab447ba06f5c0746cce8",
         "status": "over_target",
         "trials": [
           {
@@ -992,6 +992,7 @@
           "median_peak_rss_bytes": 294993920
         },
         "swift_over_jsc": 56.09028632259489,
+        "measured_source_commit": "1acbd0753a6be08018c305b16a4fa64d8f8086cb",
         "isolation": {
           "workers": {
             "86493": "exited",
@@ -1157,7 +1158,7 @@
           ],
           "status": 1
         },
-        "source_kind": "candidate"
+        "source_kind": "published"
       },
       "verification_history": [
         {
@@ -7913,7 +7914,7 @@
           }
         },
         {
-          "source_commit": "1acbd0753a6be08018c305b16a4fa64d8f8086cb",
+          "source_commit": "8687468e6d65c75b6415ab447ba06f5c0746cce8",
           "status": "over_target",
           "trials": [
             {
@@ -8052,6 +8053,7 @@
             "median_peak_rss_bytes": 294993920
           },
           "swift_over_jsc": 56.09028632259489,
+          "measured_source_commit": "1acbd0753a6be08018c305b16a4fa64d8f8086cb",
           "isolation": {
             "workers": {
               "86493": "exited",
@@ -41935,6 +41937,22 @@
         },
         "swift_over_jsc": 59.624113679672405
       }
+    },
+    "8687468e6d65c75b6415ab447ba06f5c0746cce8": {
+      "Air": {
+        "parent_revision": "ad7dcd224e9c68cea4077b787dca9f51a0e75932",
+        "parent_median_seconds": 114.11829408300001,
+        "parent_median_peak_rss_bytes": 140296192,
+        "swift": {
+          "median_wall_seconds": 107.006655042,
+          "median_peak_rss_bytes": 127729664
+        },
+        "jsc": {
+          "median_wall_seconds": 1.907757333,
+          "median_peak_rss_bytes": 294993920
+        },
+        "swift_over_jsc": 56.09028632259489
+      }
     }
   },
   "published_regression_rechecks": {
@@ -42348,6 +42366,14 @@
       "matching_verdicts": 102362,
       "swift_passed": 86966,
       "all_verdicts_match": true
+    },
+    "8687468e6d65c75b6415ab447ba06f5c0746cce8": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "swift_passed": 86966,
+      "all_verdicts_match": true,
+      "measured_source_commit": "1acbd0753a6be08018c305b16a4fa64d8f8086cb"
     }
   },
   "published_optimizations": [
@@ -48181,22 +48207,13 @@
         "wall_seconds": 113.47349529099999,
         "peak_rss_bytes": 139132928
       }
-    }
-  ],
-  "optimization_in_this_snapshot": {
-    "name": "retry-ad7dcd224e9c-arrowarguments",
-    "tested_build": {
-      "source_sha256": "79a2e8da185d55585c63e1338e575493f60c7b6fc1fcb4a7415a0874de06d289",
-      "shell_sha256": "91116d5f2b5786115f16ff124c5471ea55c959c3b875b7c82d940f3a90418b86",
-      "parent_source_sha256": "13e053536cc1f07263df6353b6fd8297c7c183df49410f3a1a97dfd796e39d18"
     },
-    "before_after": {
-      "name": "Air",
-      "hashes": {
-        "before": "8bd85c1b5766722e807e7d4beebc255643d64844ab9755914cb49accc23802da",
-        "after": "91116d5f2b5786115f16ff124c5471ea55c959c3b875b7c82d940f3a90418b86"
-      },
-      "results": [
+    {
+      "revision": "8687468e6d65c75b6415ab447ba06f5c0746cce8",
+      "workload": "Air, allocate lexical arguments only for arrows that can observe them",
+      "safety": "passed",
+      "regressions": "132 release regressions",
+      "runs": [
         {
           "trial": 1,
           "version": "before",
@@ -48299,111 +48316,116 @@
           ],
           "diagnostic": null
         }
-      ]
-    },
-    "background_workers": {
-      "86493": "exited",
-      "86551": "exited"
-    },
-    "timing_windows": [
-      {
-        "started": "1796563790219105000",
-        "finished": "2026-12-06T13:31:47.867610+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
+      ],
+      "background_workers_paused": true,
+      "timing_windows": [
+        {
+          "started": "1796563790219105000",
+          "finished": "2026-12-06T13:31:47.867610+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
           },
-          "86551": {
-            "before": null
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796563907875013000",
+          "finished": "2026-12-06T13:33:34.916841+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796564016872267000",
+          "finished": "2026-12-06T13:35:31.025281+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796564131031341000",
+          "finished": "2026-12-06T13:37:18.375655+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796564240319637000",
+          "finished": "2026-12-06T13:39:13.664011+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
+          }
+        },
+        {
+          "started": "1796564353671364000",
+          "finished": "2026-12-06T13:41:00.515208+00:00",
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "worker_states": {
+            "86493": {
+              "before": null
+            },
+            "86551": {
+              "before": null
+            }
           }
         }
+      ],
+      "before": {
+        "wall_seconds": 114.11829408300001,
+        "peak_rss_bytes": 140296192
       },
-      {
-        "started": "1796563907875013000",
-        "finished": "2026-12-06T13:33:34.916841+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796564016872267000",
-        "finished": "2026-12-06T13:35:31.025281+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796564131031341000",
-        "finished": "2026-12-06T13:37:18.375655+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796564240319637000",
-        "finished": "2026-12-06T13:39:13.664011+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
-      },
-      {
-        "started": "1796564353671364000",
-        "finished": "2026-12-06T13:41:00.515208+00:00",
-        "workers": {
-          "86493": "exited",
-          "86551": "exited"
-        },
-        "worker_states": {
-          "86493": {
-            "before": null
-          },
-          "86551": {
-            "before": null
-          }
-        }
+      "after": {
+        "wall_seconds": 107.006655042,
+        "peak_rss_bytes": 127729664
       }
-    ]
-  },
+    }
+  ],
   "experiments_without_repeatable_gain": [
     {
       "name": "hashwords",
@@ -49488,7 +49510,7 @@
     }
   ],
   "verification_on_main": {
-    "as_of": "cfe5e2dc2998d094ebb6fabde559a686d9533c76",
+    "as_of": "8687468e6d65c75b6415ab447ba06f5c0746cce8",
     "passing_workloads": [
       "navier-stokes",
       "gaussian-blur",

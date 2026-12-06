@@ -59,6 +59,25 @@ These graphs track the 62 shell workloads at their upstream iteration counts on 
 Development runs shared the machine with other work. A paused run contributes peak RSS only. [Exact measurements, run methods, and Swift revisions](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-measurements.md)
 
 <details>
+<summary>Reproduce the three-run timeout measurements</summary>
+
+On an idle Mac, build the release shell and run the verifier with a clean JetStream checkout at `332d8ee1e4d5c40d9492c56f6865e64a9525ee9f`. Set `suite` to the checkout path. Close profilers and stop other benchmarks during the run.
+
+```sh
+swift build -c release
+python3 Tools/verify_jetstream_timeouts.py \
+  --inventory TestResults/benchmarks/jetstream-2.2-apple-m5-pro-c7b1632.json \
+  --suite "$suite" --swift-shell .build/release/swiftjs-jsc \
+  --revision "$(git rev-parse HEAD)" --output .build/jetstream-timeout-verification
+```
+
+The verifier selects the original 48 Swift timeouts. Use `--test Air` to select one, or repeat `--test` for several. It starts a fresh process for every trial, alternates the engines, extends the deadline after a timeout, and writes scores, wall times and peak RSS to `report.json` in the output directory. Exit status 0 means every selected workload scored and its Swift/JSC median time ratio was at most 1.25.
+
+For a before-and-after comparison, also pass `--baseline-shell` and `--baseline-revision`. Each round then includes the baseline release, the candidate release, and JIT-disabled JSC. The report includes both Swift/JSC ratios and the baseline-to-candidate speedup.
+
+</details>
+
+<details>
 <summary>Original 90-second inventory at `c7b1632`</summary>
 
 With a 90-second deadline per process, JavaSwiftCore `c7b1632` completed **10 of 62** shell workloads on the Apple M5 Pro. JIT-disabled JSC completed **59 of 62**, including all 10 that completed on Swift.

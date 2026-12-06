@@ -6,13 +6,13 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 8 measured above target. 36 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `cfe5e2dc2998`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `8687468e6d65`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 107.007 | 1.908 | 121.8 | 281.3 | 56.090 | `1acbd0753a6b` (candidate) | over target |
+| Air | 107.007 | 1.908 | 121.8 | 281.3 | 56.090 | `8687468e6d65` (published) | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -121,10 +121,7 @@ Each entry compares the public parent and optimized release in three interleaved
 | [8a8406956c](https://github.com/crowell/JavaSwiftCore/commit/8a8406956cddf8446c839de86ffe02d831a6a993) | Air, prepare strict forwarding calls from ordinary operand reads | 119.462 | 114.387 | 130.66 | 130.56 | 129 release regressions |
 | [47ec8b5087](https://github.com/crowell/JavaSwiftCore/commit/47ec8b50870186f7e0a641f3ddd3728622683a8a) | chai-wtb, use packed data elements for argument-list snapshots | 27.162 | 27.009 | 552.17 | 549.23 | 130 release regressions |
 | [74dde8eaa0](https://github.com/crowell/JavaSwiftCore/commit/74dde8eaa02aa0d3fa3bfe36a4484eb9db755e5c) | Air, watch the default iterator functions used by rest spreads | 113.637 | 113.473 | 128.42 | 132.69 | 131 release regressions |
-
-## Optimization in this snapshot
-
-The checked `retry-ad7dcd224e9c-arrowarguments` before-and-after workload measured 114.118294 s and 133.80 MiB on the parent, and 107.006655 s and 121.81 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `79a2e8da185d55585c63e1338e575493f60c7b6fc1fcb4a7415a0874de06d289`.
+| [8687468e6d](https://github.com/crowell/JavaSwiftCore/commit/8687468e6d65c75b6415ab447ba06f5c0746cce8) | Air, allocate lexical arguments only for arrows that can observe them | 114.118 | 107.007 | 133.80 | 121.81 | 132 release regressions |
 
 ## Changes without a repeatable speedup
 
@@ -140,7 +137,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `1acbd0753a6b`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `8687468e6d65`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
