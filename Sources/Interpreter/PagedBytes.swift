@@ -32,6 +32,24 @@ struct BytePages: Sendable {
         pages[offset / Self.width] ?? Self.zero
     }
 
+    mutating func commit(_ writes: [ByteStore.ElementWrite], width: Int) -> Bool {
+        // Ordinary element stores perform the first guest allocation on each
+        // page. Never commit a partial batch if an allocation could fail.
+        var previous = -1
+        for write in writes {
+            let page = write.offset / Self.width
+            if page != previous {
+                guard pages[page] != nil else { return false }
+                previous = page
+            }
+        }
+        for write in writes {
+            let page = write.offset / Self.width
+            ByteStore.write(&pages[page]!,write.bits,write.offset % Self.width,width,true)
+        }
+        return true
+    }
+
     func read(at offset: Int) -> UInt8 {
         pages[offset / Self.width]?[offset % Self.width] ?? 0
     }
@@ -140,6 +158,9 @@ final class PagedBytes {
     private func charge(_ delta: Int) throws {
         if delta > 0 { try owner?.reserveBytes(delta) }
         else { owner?.releaseBytes(-delta) }
+    }
+    func commit(_ writes: [ByteStore.ElementWrite], width: Int) -> Bool {
+        storage.commit(writes,width:width)
     }
     func chunks(in range: Range<Int>) -> [Chunk] { storage.chunks(in:range) }
     func page(containing offset: Int) -> [UInt8] { storage.page(containing:offset) }

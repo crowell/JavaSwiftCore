@@ -6,11 +6,11 @@
   <text x="22" y="62" fill="#172e39" font-size="16">58/62 scored on Swift    ·    62/62 scored on JSC (JIT off)    ·    Time target ≤ 1.25× JSC</text>
   <circle cx="28" cy="93" r="6" fill="#14735a" />
   <path d="M25 93l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
-  <text x="40" y="98" fill="#465d68" font-size="14">Met target (3)</text>
+  <text x="40" y="98" fill="#465d68" font-size="14">Met target (4)</text>
   <path d="M190 87l6 11h-12z" fill="#a9571c" />
-  <text x="202" y="98" fill="#465d68" font-size="14">Above target (0)</text>
+  <text x="202" y="98" fill="#465d68" font-size="14">Above target (2)</text>
   <circle cx="366" cy="93" r="4.6" fill="#38698b" />
-  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (55)</text>
+  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (52)</text>
   <path d="M595 93h10" stroke="#755827" stroke-width="2" />
   <text x="612" y="98" fill="#465d68" font-size="14">Timeout (0)</text>
   <path d="M743 89l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
@@ -37,8 +37,8 @@
     <text x="41" y="196" fill="#172e39" font-size="14">ai-astar</text>
   </g>
   <g data-workload="Air">
-    <title>Air · Scored, unverified</title>
-    <circle cx="28" cy="213" r="4.6" fill="#38698b" />
+    <title>Air · Above target</title>
+    <path d="M28 207l6 11h-12z" fill="#a9571c" />
     <text x="41" y="217" fill="#172e39" font-size="14">Air</text>
   </g>
   <g data-workload="async-fs">
@@ -87,8 +87,8 @@
     <text x="41" y="406" fill="#172e39" font-size="14">coffeescript-wtb</text>
   </g>
   <g data-workload="crypto">
-    <title>crypto · Scored, unverified</title>
-    <circle cx="28" cy="423" r="4.6" fill="#38698b" />
+    <title>crypto · Above target</title>
+    <path d="M28 417l6 11h-12z" fill="#a9571c" />
     <text x="41" y="427" fill="#172e39" font-size="14">crypto</text>
   </g>
   <g data-workload="crypto-aes-SP">
@@ -142,8 +142,9 @@
     <text x="353" y="196" fill="#172e39" font-size="14">FlightPlanner</text>
   </g>
   <g data-workload="float-mm.c">
-    <title>float-mm.c · Scored, unverified</title>
-    <circle cx="340" cy="213" r="4.6" fill="#38698b" />
+    <title>float-mm.c · Met target</title>
+    <circle cx="340" cy="213" r="6" fill="#14735a" />
+    <path d="M337 213l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
     <text x="353" y="217" fill="#172e39" font-size="14">float-mm.c</text>
   </g>
   <g data-workload="gaussian-blur">

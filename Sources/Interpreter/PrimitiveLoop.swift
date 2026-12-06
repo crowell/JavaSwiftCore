@@ -89,6 +89,7 @@ final class PrimitiveLoop {
                 guard let a = scalar(stack.popLast()) else { return false }
                 let r: Int
                 switch op {
+                case "+" where kinds[a] == .number: stack.append(.reg(a))
                 case "-" where kinds[a] == .number: r = reg(); ops.append(.negate(r,a)); stack.append(.reg(r))
                 case "!": r = reg(.boolean); ops.append(.not(r,a)); stack.append(.reg(r))
                 default: return false
@@ -216,11 +217,26 @@ final class PrimitiveLoop {
     private let output, writtenArray: Int?
     let body, test, end: Int
 
-    init?(_ code: [Instruction], branch: Int) {
+    convenience init?(_ code: [Instruction], branch: Int) {
         guard branch > 1, case .jump(let body) = code[branch], body > branch+2, body < code.count,
               case .jumpIfFalse(let end) = code[branch-1], end > body+1, end <= code.count,
               case .jump(let test) = code[body-1], test >= 0, test < branch-1, end-test <= 256,
               case .jump(let update) = code[end-1], update == branch+1 else { return nil }
+        self.init(code,test:test,body:body,end:end,update:update,typedFill:false)
+    }
+
+    convenience init?(_ code: [Instruction], repeatAt head: Int, backEdge: Int) {
+        guard head+1 < backEdge, backEdge-head <= 256,
+              case .jump(let body) = code[head], body == head+1,
+              case .jumpIfFalse(let end) = code[backEdge-1], end == backEdge+1,
+              case .jump(let back) = code[backEdge], back == head else { return nil }
+        self.init(code,test:head,body:body,end:end,update:head,typedFill:true)
+    }
+
+    private let typedFill: Bool
+
+    private init?(_ code: [Instruction], test: Int, body: Int, end: Int, update: Int, typedFill: Bool) {
+        self.typedFill = typedFill
         var b = Builder(), targets: [Int:Int] = [:], fixups: [(Int,Int)] = []
         var pc = test, cost = 0
         // Speculation starts at the body after the VM has already tested the condition.
@@ -255,7 +271,14 @@ final class PrimitiveLoop {
             }
             pc += 1
         }
-        guard b.stack.isEmpty, let bodyOp = targets[body], b.output != nil || (b.writtenArray != nil && !b.functions.isEmpty) else { return nil }
+        guard b.stack.isEmpty, let bodyOp = targets[body] else { return nil }
+        if typedFill {
+            // Staging stores is sufficient when the loop cannot read their
+            // destination, invoke guest code or observe another view of it.
+            guard b.writtenArray == 0, b.arrays.count == 1, b.output == nil,
+                  b.functions.isEmpty, b.methods.isEmpty, b.texts.isEmpty,
+                  !b.ops.contains(where: { if case .element = $0 { true } else { false } }) else { return nil }
+        } else if b.output == nil && (b.writtenArray == nil || b.functions.isEmpty) { return nil }
         if let output = b.output, b.locals[output] != nil { return nil }
         if cost > 0 { b.ops.append(.charge(cost)) }
         targets[end] = b.ops.count
@@ -388,15 +411,28 @@ final class PrimitiveLoop {
         }
         for (r,n) in plan.constants { regs[r] = n }
         for (r,t) in lengths { regs[r] = Double(readers[t].text.count) }
-        for source in arrays {
-            guard case .object(let id) = value(source), let table = realm.heap.read(id,{ obj -> [Value]? in
-                guard obj.arrayLength != nil, obj.accessors.isEmpty, obj.proxy == nil,
-                      obj.indexedHost == nil, obj.virtualGetter == nil, obj.view == nil else { return nil }
-                return obj.values.denseValues(length:obj.values.packedCount)
-            }) else { return nil }
-            tableIDs.append(id); tables.append(table)
+        var destination: BinaryView?
+        var elementKind: ElementKind?
+        var elementCount = 0
+        if typedFill {
+            guard case .object(let id) = value(arrays[0]),
+                  let view = realm.heap.read(id,{ $0.proxy == nil ? $0.view : nil }),
+                  let kind = view.kind, !kind.isBig, !view.store.shared, let bytes = view.byteCount else { return nil }
+            destination = view
+            elementKind = kind
+            elementCount = bytes / kind.width
+        } else {
+            for source in arrays {
+                guard case .object(let id) = value(source), let table = realm.heap.read(id,{ obj -> [Value]? in
+                    guard obj.arrayLength != nil, obj.accessors.isEmpty, obj.proxy == nil,
+                          obj.indexedHost == nil, obj.virtualGetter == nil, obj.view == nil else { return nil }
+                    return obj.values.denseValues(length:obj.values.packedCount)
+                }) else { return nil }
+                tableIDs.append(id); tables.append(table)
+            }
+            if let t = writtenArray, tableIDs.indices.contains(where:{ $0 != t && tableIDs[$0] == tableIDs[t] }) { return nil }
         }
-        if let t = writtenArray, tableIDs.indices.contains(where:{ $0 != t && tableIDs[$0] == tableIDs[t] }) { return nil }
+        var pending: [ByteStore.ElementWrite] = []
         if needsCharCode {
             guard let proto = realm.prototypes["String"],
                   case .constructor("String.prototype.charCodeAt",_) = realm.directDataProperty(proto,Units("charCodeAt".utf16)) else { return nil }
@@ -446,8 +482,15 @@ final class PrimitiveLoop {
                       case .number(let n) = tables[t][index] else { return nil }
                 regs[r] = n
             case .storeElement(let t,let i,let r):
-                guard let index = Int(exactly:regs[i]), tables[t].indices.contains(index) else { return nil }
-                tables[t][index] = .number(regs[r])
+                guard let index = Int(exactly:regs[i]) else { return nil }
+                if let destination, let elementKind {
+                    guard index >= 0, index < elementCount else { return nil }
+                    pending.append(ByteStore.ElementWrite(offset:destination.offset+index*elementKind.width,
+                                                          bits:elementKind.bits(ofNumber:regs[r])))
+                } else {
+                    guard tables[t].indices.contains(index) else { return nil }
+                    tables[t][index] = .number(regs[r])
+                }
             case .wordAdd(let r,let a,let b):
                 regs[r] = Double(Int32(bitPattern:uint32(regs[a]) &+ uint32(regs[b])))
             case .complement(let r,let a): regs[r] = Double(~Int32(bitPattern:uint32(regs[a])))
@@ -484,7 +527,9 @@ final class PrimitiveLoop {
                 changes.append((output,completion))
             } else { changes.append((output,.string(initial + Units(suffix)))) }
         }
-        if let t = writtenArray {
+        if let destination, let elementKind {
+            guard destination.store.commit(pending,width:elementKind.width) else { return nil }
+        } else if let t = writtenArray {
             guard realm.heap.withWritableDenseElements(tableIDs[t],{ elements in
                 guard elements.count == tables[t].count else { return false }
                 elements = tables[t]

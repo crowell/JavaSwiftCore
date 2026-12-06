@@ -244,6 +244,10 @@ struct Program {
                 code[i] = .typedDotLoop(loop)
                 continue
             }
+            if let edge = repeatEdges[i], let loop = PrimitiveLoop(code,repeatAt:i,backEdge:edge) {
+                code[i] = .primitiveLoop(loop)
+                continue
+            }
             if case .jump(let body) = code[i], body > i, let loop = IndexedNumericLoop(code,branch:i) {
                 code[i] = .indexedNumericLoop(loop)
             } else if case .jump(let body) = code[i], body > i, let loop = CodeUnitAppendLoop(code,branch:i) {

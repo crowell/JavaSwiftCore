@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 138.959 | 2.233 | 137.5 | 281.4 | — | Scored, unverified | Development | `25351971012f` |
+| Air | 89.459 | 1.872 | 112.8 | 281.4 | 47.786× | Above target | 3 per engine | `41ee442313a1` |
 | Basic | 251.876 | 2.607 | 196.9 | 273.8 | — | Scored, unverified | Development | `8363b26ab767` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 394.290 | 2.623 | 300.1 | 144.7 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
@@ -17,7 +17,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | multi-inspector-code-load | 74.918 | 0.279 | 7641.5 | 256.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | Box2D | 534.927 | 5.979 | 146.0 | 65.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | octane-code-load | 9.236 | 0.252 | 400.1 | 72.3 | — | Scored, unverified | Inventory | `c7b1632` |
-| crypto | 52.962 | 4.153 | 47.8 | 17.3 | — | Scored, unverified | Development | `02640783bda0` |
+| crypto | 39.889 | 3.598 | 47.5 | 17.4 | 11.087× | Above target | 3 per engine | `9c449836e2ee` |
 | delta-blue | 515.270 | 6.687 | 181.0 | 65.3 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -29,7 +29,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | richards | — | 9.917 | 66.9 | 18.1 | — | Scored, unverified | Development | `30e807e93e18` |
 | splay | — | 4.878 | — | 306.4 | — | Error / no score | Inventory | `c7b1632` |
 | typescript | — | 15.226 | — | 130.8 | — | Error / no score | Inventory | `c7b1632` |
-| octane-zlib | — | 61.623 | 41.6 | 13.8 | — | Scored, unverified | Development | `f801e8df6bfa` |
+| octane-zlib | — | 61.623 | 41.8 | 13.8 | — | Scored, unverified | Development | `a0b1bfe9ac29` |
 | FlightPlanner | 126.291 | 1.333 | 563.6 | 484.6 | — | Scored, unverified | Development | `f27c86e91b70` |
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
@@ -41,8 +41,8 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
 | json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |
 | async-fs | 566.564 | 12.585 | 361.3 | 45.7 | — | Scored, unverified | Development | `02640783bda0` |
-| float-mm.c | 1251.272 | 352.850 | 89.5 | 9.6 | — | Scored, unverified | Development | `a2c707ed4ecf` |
-| hash-map | — | 13.356 | 302.3 | 85.2 | — | Scored, unverified | Development | `48c16d79f438` |
+| float-mm.c | 116.369 | 196.424 | 70.6 | 9.8 | 0.592× | Met target | 3 per engine | `d022d1b2086a` |
+| hash-map | — | 13.356 | 295.2 | 85.2 | — | Scored, unverified | Development | `f801e8df6bfa` |
 | 3d-cube-SP | 271.233 | 6.353 | 195.5 | 202.0 | — | Scored, unverified | Development | `sha256:6c8fa4074365` |
 | 3d-raytrace-SP | — | 8.222 | 83.5 | 85.5 | — | Scored, unverified | Development | `30e807e93e18` |
 | base64-SP | 8.261 | 6.464 | 44.6 | 274.1 | — | Scored, unverified | Inventory | `c7b1632` |
@@ -51,7 +51,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | crypto-sha1-SP | 24.609 | 14.424 | 42.9 | 45.6 | — | Scored, unverified | Inventory | `c7b1632` |
 | date-format-tofte-SP | 450.938 | 6.981 | 267.1 | 306.6 | — | Scored, unverified | Development | `sha256:13c7d65a45f9` |
 | date-format-xparb-SP | 499.261 | 4.932 | 203.2 | 272.9 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
-| n-body-SP | 6.545 | 6.074 | 57.1 | 9.3 | 1.078× | Met target | 3 per engine | `839593f626ea` |
+| n-body-SP | 7.088 | 5.952 | 105.5 | 9.3 | 1.191× | Met target | 3 per engine | `cc20abf5e606` |
 | regex-dna-SP | 6.512 | 20.439 | 112.4 | 43.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | string-unpack-code-SP | 73.507 | 0.926 | 124.9 | 139.7 | — | Scored, unverified | Inventory | `c7b1632` |
 | tagcloud-SP | 213.094 | 5.590 | 253.5 | 153.1 | — | Scored, unverified | Development | `sha256:687712b2d03a` |

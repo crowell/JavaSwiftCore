@@ -183,6 +183,19 @@ final class ByteStore {
         else { try replace(range, with: Array(repeating: 0, count: range.count)) }
     }
 
+    struct ElementWrite {
+        let offset: Int
+        let bits: UInt64
+    }
+
+    // The interpreter has checked every typed index against this live,
+    // private view. Its element width divides both its offset and a page.
+    func commit(_ writes: [ElementWrite], width: Int) -> Bool {
+        if let paged { return paged.commit(writes,width:width) }
+        for write in writes { Self.write(&local,write.bits,write.offset,width,true) }
+        return true
+    }
+
     static func read(_ bytes: [UInt8], _ offset: Int, _ width: Int, _ little: Bool) -> UInt64 {
         var result: UInt64 = 0
         for i in 0..<width {
@@ -240,6 +253,16 @@ enum ElementKind: String, CaseIterable {
         case .int16, .uint16, .float16: 2
         case .int32, .uint32, .float32: 4
         case .float64, .bigInt, .bigUint: 8
+        }
+    }
+
+    func bits(ofNumber n: Double) -> UInt64 {
+        switch self {
+        case .float64: return n.bitPattern
+        case .float32: return UInt64(Float(n).bitPattern)
+        case .float16: return UInt64(Float16(n).bitPattern)
+        case .clamped: return n.isNaN ? 0 : UInt64(max(0, min(255, n.rounded(.toNearestOrEven))))
+        default: return UInt64(Interpreter.uint32(n))
         }
     }
 
@@ -338,14 +361,7 @@ extension JavaScriptRealm {
             if n.words.count > 1 { low |= UInt64(n.words[1]) << 32 }
             return n.negative ? 0 &- low : low
         }
-        let n = try numberValue(value)
-        switch kind {
-        case .float64: return n.bitPattern
-        case .float32: return UInt64(Float(n).bitPattern)
-        case .float16: return UInt64(Float16(n).bitPattern)
-        case .clamped: return n.isNaN ? 0 : UInt64(max(0, min(255, n.rounded(.toNearestOrEven))))
-        default: return UInt64(uint32(n))
-        }
+        return try kind.bits(ofNumber:numberValue(value))
     }
 
     func writeElement(_ v: BinaryView, _ i: Int, _ value: Value) throws {

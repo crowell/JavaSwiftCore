@@ -1198,3 +1198,30 @@ import Testing
         """
     #expect(try JavaScriptRealm().evaluate(source).kind == "return")
 }
+
+@Test func postTestedNumericStoresRespectBoundsAndSparsePages() throws {
+    let source = """
+        function fill(a, start, count, value) {
+            var i = 0;
+            do { a[start + i] = +value + i; i = i + 1; } while (i < count);
+            return i;
+        }
+        let a = new Uint8ClampedArray(4);
+        if (fill(a,-1,4,1.5) !== 4 || a.join() !== '2,4,4,0') throw 'bounds or rounding';
+        let ab = new ArrayBuffer(2097152), view = new Float32Array(ab,4);
+        fill(view,1021,4,1.25);
+        if (view[1021] !== 1.25 || view[1024] !== 4.25) throw 'first page allocation';
+        fill(view,1021,4,-2.5);
+        if (view[1021] !== -2.5 || view[1024] !== 0.5) throw 'resident pages';
+        let effects = [];
+        fill(new Proxy({}, {set(o,k,v){effects.push(k,v);return true;}}),0,2,
+             {valueOf(){effects.push('coerce');return 4;}});
+        if (effects.join() !== 'coerce,0,4,coerce,1,5') throw 'coercion order';
+        let z = new Float64Array(3);
+        if (fill(z,0,0,7) !== 1 || z.join() !== '7,0,0') throw 'post-test';
+        """
+    var parser = try Parser(Units(source.utf16))
+    let function = try #require(parser.parse().declarations.first)
+    #expect(function.body.code.contains { if case .primitiveLoop = $0 { true } else { false } })
+    #expect(try JavaScriptRealm().evaluate(source).kind == "return")
+}

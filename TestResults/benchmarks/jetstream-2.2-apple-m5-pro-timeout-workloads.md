@@ -4,21 +4,21 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 ## Three-run verification
 
-3 of 48 workloads met the target. 0 measured above target. 45 have no completed six-run comparison.
+4 of 48 workloads met the target. 2 measured above target. 42 have no completed six-run comparison.
 
-Of the 3 passing workload revisions, 0 are on the history of `origin/main` at `cc20abf5e606`. The others were measured on local development revisions.
+Published revisions account for 1 of the 4 passing workloads as of `origin/main` commit `369c7acbe436`. The remaining passes used local development revisions.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | — | — | — | — | — | — | unverified |
+| Air | 89.459 | 1.872 | 112.8 | 281.4 | 47.786 | `41ee442313a1` | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
 | cdjs | — | — | — | — | — | — | unverified |
 | Box2D | — | — | — | — | — | — | unverified |
-| crypto | — | — | — | — | — | — | unverified |
+| crypto | 39.889 | 3.598 | 47.5 | 17.4 | 11.087 | `9c449836e2ee` | over target |
 | delta-blue | — | — | — | — | — | — | unverified |
 | earley-boyer | — | — | — | — | — | — | unverified |
 | gbemu | — | — | — | — | — | — | unverified |
@@ -38,14 +38,14 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | stanford-crypto-pbkdf2 | — | — | — | — | — | — | unverified |
 | stanford-crypto-sha256 | — | — | — | — | — | — | unverified |
 | async-fs | — | — | — | — | — | — | unverified |
-| float-mm.c | — | — | — | — | — | — | unverified |
+| float-mm.c | 116.369 | 196.424 | 70.6 | 9.8 | 0.592 | `d022d1b2086a` | pass |
 | hash-map | — | — | — | — | — | — | unverified |
 | 3d-cube-SP | — | — | — | — | — | — | unverified |
 | 3d-raytrace-SP | — | — | — | — | — | — | unverified |
 | crypto-aes-SP | — | — | — | — | — | — | unverified |
 | date-format-tofte-SP | — | — | — | — | — | — | unverified |
 | date-format-xparb-SP | — | — | — | — | — | — | unverified |
-| n-body-SP | 6.545 | 6.074 | 57.1 | 9.3 | 1.078 | `839593f626ea` | pass |
+| n-body-SP | 7.088 | 5.952 | 105.5 | 9.3 | 1.191 | `cc20abf5e606` | pass |
 | tagcloud-SP | — | — | — | — | — | — | unverified |
 | HashSet-wasm | — | — | — | — | — | — | unverified |
 | tsf-wasm | — | — | — | — | — | — | unverified |
@@ -61,19 +61,18 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | prepack-wtb | — | — | — | — | — | — | unverified |
 | uglify-js-wtb | — | — | — | — | — | — | unverified |
 
-Comparisons made while two CPU-intensive project workers were running are retained under `background_load_history` in the JSON. They are excluded from target counts. Each new timing window pauses both workers before the measured process starts and resumes them when the window closes.
+Comparisons made while two CPU-intensive project workers were running are retained under `background_load_history` in the JSON. They are excluded from target counts. Each timing window records whether the two workers were paused or had already exited. Workers paused by the runner are resumed afterward.
 
-Isolated repeats are complete for 3 of 16 previously scored workload and revision pairs.
+Isolated repeats are complete for 4 of 16 previously scored workload and revision pairs.
 
 ## Partial isolated comparisons
 
-Each count covers a completed process with a valid score and a recorded worker pause. Wall-time ratios are reported after the sixth process.
+Each count covers a completed process with a valid score and a record of both worker states. Wall-time ratios are reported after the sixth process.
 
 | Workload | Swift scored | JSC scored | Swift revision |
 |---|---:|---:|---|
-| Air | 1/3 | 2/3 | `41ee442313a1` |
-| crypto | 1/3 | 1/3 | `9c449836e2ee` |
-| float-mm.c | 2/3 | 2/3 | `d022d1b2086a` |
+| OfflineAssembler | 0/3 | 1/3 | `0dd2cc1ae215` |
+| chai-wtb | 0/3 | 1/3 | `c57f857261c0` |
 
 ## Changes pushed to main
 
@@ -84,20 +83,21 @@ Each entry compares the public parent and optimized release in three interleaved
 | [a8ded11f24](https://github.com/crowell/JavaSwiftCore/commit/a8ded11f24af1a1cac6d0ba3272aef7537f45dd2) | Array.push, 32,768 checked elements | 1.639 | 0.095 | 26.41 | 13.28 | 95 release regressions |
 | [7267ae861c](https://github.com/crowell/JavaSwiftCore/commit/7267ae861c7815acbfd89c6372a961b5261f8673) | chai-wtb, upstream iterations | 73.091 | 56.832 | 771.91 | 773.50 | 96 release regressions |
 | [8b15a69bce](https://github.com/crowell/JavaSwiftCore/commit/8b15a69bcea418ceb73426469ad42a7809489872) | Wasm i32 summation, four checked lengths | 0.135 | 0.081 | 11.58 | 11.62 | 97 release regressions |
-| [11a1f42bcf](https://github.com/crowell/JavaSwiftCore/commit/11a1f42bcfbf3aa41786466b6695be5cab5cdfc4) | n-body-SP, upstream iterations | 428.893 | 15.834 | 115.50 | 115.61 | 99 release regressions (background load) |
+| [11a1f42bcf](https://github.com/crowell/JavaSwiftCore/commit/11a1f42bcfbf3aa41786466b6695be5cab5cdfc4) | n-body-SP, upstream iterations | 402.055 | 15.078 | 115.41 | 117.84 | 99 release regressions |
 | [267853cb8a](https://github.com/crowell/JavaSwiftCore/commit/267853cb8ab3784e2bb863c67f46ba16ced56215) | n-body-SP, cached field offsets | 15.574 | 8.466 | 117.95 | 106.34 | 100 release regressions |
 | [af16ae79fa](https://github.com/crowell/JavaSwiftCore/commit/af16ae79faddec158041740ccee772b2ca2d1c70) | Reverse-filled 128-word numeric scan, checked microbenchmark | 0.274 | 0.251 | 13.12 | 13.36 | 101 release regressions |
 | [a2c707ed4e](https://github.com/crowell/JavaSwiftCore/commit/a2c707ed4ecf0e7bcf9fe448d9b345eeffc2cb90) | Checked strided Float32 dot product from float-mm.c | 0.273 | 0.031 | 10.53 | 10.30 | 103 release regressions |
 | [7266042b15](https://github.com/crowell/JavaSwiftCore/commit/7266042b1521da954a296940141cda1df801c708) | Checked 4,000-entry FlightPlanner waypoint object literal | 0.406 | 0.146 | 44.17 | 36.64 | 103 release regressions |
 | [cc20abf5e6](https://github.com/crowell/JavaSwiftCore/commit/cc20abf5e60646fbb41192b61689734fd118536f) | n-body-SP, batched record slots | 8.030 | 7.258 | 105.70 | 105.55 | 104 release regressions |
+| [369c7acbe4](https://github.com/crowell/JavaSwiftCore/commit/369c7acbe436022cc682826a89ddaf6c1b311cd3) | Checked Map.get and Set.has operations from Basic and Air | 0.184 | 0.140 | 10.44 | 10.41 | 105 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `collectioncalls` before-and-after workload measured 0.183955 s and 10.44 MiB on the parent, and 0.139621 s and 10.41 MiB on the candidate. Each median uses three fresh runs with both background workers parked. Tested Swift source SHA-256 `95ba38f3c480d5f0cb6aaadbdf1526d01ec2b2506862f74a5f2d2f2de73d8f9d`.
+The checked `main-typedfills` before-and-after workload measured 0.203247 s and 12.77 MiB on the parent, and 0.144894 s and 12.61 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `aaf0d05f4b9c96efc1b7f148abcba5011cefadb20441a94b44a6320b978537ad`.
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `7266042b1521`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `dfc0aa7b653a`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Single-run development measurements
 
@@ -132,7 +132,7 @@ The JSC column contains a completed reference score when available. Swift column
 | stanford-crypto-sha256 | 9.775 | 70.5 | 117.709 | 66.1 | `3106b0e4f308` |
 | async-fs | 12.585 | 45.7 | 566.564 | 361.3 | `02640783bda0` |
 | float-mm.c | 352.850 | 9.6 | 1251.272 | 89.5 | `a2c707ed4ecf` |
-| hash-map | 13.356 | 85.2 | 1658.617 | 302.3 | `48c16d79f438` |
+| hash-map | 13.356 | 85.2 | 2101.703 | 295.2 | `f801e8df6bfa` |
 | 3d-cube-SP | 6.353 | 202.0 | 271.233 | 195.5 | `sha256:6c8fa4074365` |
 | 3d-raytrace-SP | 8.222 | 85.5 | 445.197 | 83.5 | `30e807e93e18` |
 | crypto-aes-SP | 8.090 | 189.5 | 365.673 | 82.1 | `30e807e93e18` |
