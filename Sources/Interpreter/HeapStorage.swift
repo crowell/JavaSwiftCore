@@ -292,7 +292,14 @@ final class HeapStorage {
               slot.object.proxy == nil, slot.object.virtualGetter == nil, slot.object.indexedHost == nil,
               slot.object.regExpPropertyWatches == nil else { return false }
         if index < Int(length) {
-            guard slot.object.values.replacePackedElement(at:index, with:value) else { return false }
+            if !slot.object.values.replacePackedElement(at:index, with:value) {
+                // Filling the first hole after the packed prefix creates an own
+                // property, while the existing array length stays unchanged.
+                guard index == slot.object.values.packedCount, slot.object.extensible,
+                      !slot.object.values.hasSparseIndices, hasOrdinaryIndexedPrototypes(id),
+                      slot.object.values.appendPackedElement(value, at:UInt32(index)) else { return false }
+                packedGrowth += 1
+            }
         } else {
             // Growing an array creates an own property. An inherited indexed
             // setter or nonwritable property must see the ordinary [[Set]].

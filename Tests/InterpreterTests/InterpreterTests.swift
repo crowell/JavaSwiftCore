@@ -1402,3 +1402,40 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func preSizedArrayStoresRespectHolesAndInheritedDescriptors() throws {
+    let result = try evaluate("""
+        function put(a, i, v) { "use strict"; a[i] = v; }
+        const a = new Array(5);
+        for (let i = 0; i < 3; ++i) put(a, i, i + 10);
+        put(a, 1, 99);
+        if (a.length !== 5 || a[0] !== 10 || a[1] !== 99 || a[2] !== 12 || 3 in a) throw 'prefix';
+        const proto = Object.create(Array.prototype);
+        let receiver, value;
+        Object.defineProperty(proto, "0", {set(v) { receiver = this; value = v; }});
+        Object.defineProperty(proto, "1", {value: 8});
+        const inherited = new Array(4);
+        Object.setPrototypeOf(inherited, proto);
+        put(inherited, 0, 21);
+        if (receiver !== inherited || value !== 21 || Object.hasOwn(inherited, 0)) throw 'inherited setter';
+        function rejects(a, i) {
+            try { put(a, i, 1); } catch (e) { if (e instanceof TypeError) return; throw e; }
+            throw 'write unexpectedly succeeded';
+        }
+        rejects(inherited, 1);
+        const sealed = Object.seal(new Array(3));
+        rejects(sealed, 0);
+        const closed = new Array(3);
+        put(closed, 0, 2);
+        Object.preventExtensions(closed);
+        rejects(closed, 1);
+        put(closed, 0, 4);
+        if (closed[0] !== 4 || closed.length !== 3) throw 'existing element';
+        const sparse = new Array(9);
+        Object.defineProperty(sparse, 4, {value: 41});
+        for (let i = 0; i < 4; ++i) put(sparse, i, i);
+        rejects(sparse, 4);
+        if (sparse[4] !== 41 || sparse.length !== 9 || 5 in sparse) throw 'sparse descriptor';
+        """)
+    #expect(result.kind == "return")
+}

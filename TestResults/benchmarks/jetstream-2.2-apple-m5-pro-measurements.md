@@ -9,9 +9,9 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
 | Air | 89.459 | 1.872 | 112.8 | 281.4 | 47.786× | Above target | 3 per engine | `41ee442313a1` |
-| Basic | 251.876 | 2.607 | 196.9 | 273.8 | — | Scored, unverified | Development | `8363b26ab767` |
+| Basic | 203.172 | 2.607 | 169.0 | 273.8 | — | Scored, unverified | Development | `2d1ff077d314` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
-| Babylon | 394.290 | 2.623 | 300.1 | 144.7 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
+| Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
 | cdjs | 788.349 | 6.187 | 277.5 | 199.4 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
 | first-inspector-code-load | 79.218 | 1.045 | 7640.0 | 315.6 | — | Scored, unverified | Inventory | `c7b1632` |
 | multi-inspector-code-load | 74.918 | 0.279 | 7641.5 | 256.5 | — | Scored, unverified | Inventory | `c7b1632` |
@@ -22,11 +22,11 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
 | mandreel | — | 66.985 | 356.4 | 163.3 | — | Scored, unverified | Development | `f655700cd480` |
-| navier-stokes | 5.330 | 3.823 | 30.1 | 9.4 | 1.394× | Above target | 3 per engine | `e3b094a9e5c0` |
+| navier-stokes | 4.972 | 3.827 | 31.1 | 9.4 | 1.299× | Above target | 3 per engine | `05c97d54746f` |
 | pdfjs | — | 8.383 | 376.2 | 338.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | raytrace | 1253.611 | 8.859 | 221.2 | 272.4 | — | Scored, unverified | Development | `sha256:1612f9aee7fe` |
 | regexp | — | 9.329 | 186.0 | 162.9 | — | Scored, unverified | Development | `30e807e93e18` |
-| richards | — | 9.917 | 66.9 | 18.1 | — | Scored, unverified | Development | `30e807e93e18` |
+| richards | — | 9.917 | 46.8 | 18.1 | — | Scored, unverified | Development | `02940ee4f076` |
 | splay | — | 4.878 | — | 306.4 | — | Error / no score | Inventory | `c7b1632` |
 | typescript | — | 15.226 | — | 130.8 | — | Error / no score | Inventory | `c7b1632` |
 | octane-zlib | — | 61.623 | 41.8 | 13.8 | — | Scored, unverified | Development | `a0b1bfe9ac29` |
