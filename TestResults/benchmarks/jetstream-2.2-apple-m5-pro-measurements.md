@@ -22,7 +22,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
 | mandreel | — | 66.985 | 356.4 | 163.3 | — | Scored, unverified | Development | `f655700cd480` |
-| navier-stokes | 4.749 | 3.829 | 30.1 | 9.4 | 1.240× | Met target | 3 per engine | `57c00aaba150` |
+| navier-stokes | 4.740 | 3.827 | 30.1 | 9.4 | 1.239× | Met target | 3 per engine | `5e313a89b9e1` |
 | pdfjs | — | 8.383 | 376.2 | 338.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | raytrace | 1253.611 | 8.859 | 221.2 | 272.4 | — | Scored, unverified | Development | `sha256:1612f9aee7fe` |
 | regexp | — | 9.329 | 186.0 | 162.9 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -34,14 +34,14 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
-| gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242× | Met target | 3 per engine | `82da51eda870` |
+| gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242× | Met target | 3 per engine | `5e313a89b9e1` |
 | stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | stanford-crypto-pbkdf2 | 68.207 | 8.475 | 63.3 | 72.1 | — | Scored, unverified | Development | `dfc0aa7b653a` |
 | stanford-crypto-sha256 | 117.709 | 9.775 | 66.1 | 70.5 | — | Scored, unverified | Development | `3106b0e4f308` |
 | json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
 | json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |
 | async-fs | 566.564 | 12.585 | 361.3 | 45.7 | — | Scored, unverified | Development | `02640783bda0` |
-| float-mm.c | 116.369 | 196.424 | 70.6 | 9.8 | 0.592× | Met target | 3 per engine | `d022d1b2086a` |
+| float-mm.c | 133.643 | 200.199 | 89.4 | 9.8 | 0.668× | Met target | 3 per engine | `5e313a89b9e1` |
 | hash-map | — | 13.356 | 295.2 | 85.2 | — | Scored, unverified | Development | `f801e8df6bfa` |
 | 3d-cube-SP | 271.233 | 6.353 | 195.5 | 202.0 | — | Scored, unverified | Development | `sha256:6c8fa4074365` |
 | 3d-raytrace-SP | — | 8.222 | 83.5 | 85.5 | — | Scored, unverified | Development | `30e807e93e18` |
