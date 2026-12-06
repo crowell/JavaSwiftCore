@@ -62,11 +62,11 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | richards-wasm | — | 10.539 | — | 208.2 | — | Error / no score | Inventory | `c7b1632` |
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
-| babylon-wtb | 119.818 | 4.185 | 1140.5 | 283.0 | — | Scored, unverified | Development | `f27c86e91b70` |
-| chai-wtb | 47.420 | 1.633 | 638.2 | 300.8 | — | Scored, unverified | Development | `633e78664f8d` |
+| babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
+| chai-wtb | 59.918 | 0.937 | 597.4 | 301.4 | 63.932× | Above target | 3 per engine | `c57f857261c0` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |
 | lebab-wtb | 142.346 | 2.345 | 848.0 | 410.0 | — | Scored, unverified | Development | `71c0988cbaac` |
-| prepack-wtb | 89.816 | 2.308 | 822.8 | 345.4 | — | Scored, unverified | Development | `32f0a585b9b4` |
+| prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031× | Above target | 3 per engine | `a43e29abf42f` |
 | uglify-js-wtb | 128.218 | 2.902 | 928.4 | 375.8 | — | Scored, unverified | Development | `91cbd7a57e2f` |

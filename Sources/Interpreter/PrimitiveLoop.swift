@@ -3,7 +3,7 @@
 final class PrimitiveLoop {
     private enum Source: Hashable { case local(Int), outer(Units) }
     private enum Kind { case number, boolean }
-    private enum Operation {
+    enum Operation {
         case increment(Int,Double), move(Int, Int), binary(Int, NumericOperation, Int, Int), negate(Int, Int), not(Int, Int)
         case codeUnit(Int, Int, Int), element(Int, Int, Int), random(Int)
         case invoke(Int, Int), conditional(Int,Int,Int), wordAdd(Int,Int,Int), complement(Int,Int)
@@ -33,6 +33,8 @@ final class PrimitiveLoop {
         var texts: [Source] = [], arrays: [Source] = [], methods: [Method] = []
         var output: Int?, writtenArray: Int?, needsCharCode = false
         var functions: [Units] = [], callSites: [Call] = []
+        var capturedNumbers: [Units:Int] = [:]
+        var requiresKernel = false
         var constants: [(Int,Double)] = [], lengths: [(Int,Int)] = []
         mutating func reg(_ kind: Kind = .number) -> Int { kinds.append(kind); return kinds.count-1 }
         mutating func local(_ slot: Int, _ kind: Kind) -> Int? {
@@ -57,6 +59,11 @@ final class PrimitiveLoop {
             case .source(.local(let slot)), .old(let slot):
                 if let v = locals[slot] { return v.register }
                 return local(slot,.number)
+            case .source(.outer(let key)):
+                if let r = capturedNumbers[key] { return r }
+                let r = reg()
+                capturedNumbers[key] = r
+                return r
             case .indexed(let source,let i):
                 let table = array(source)
                 let r = reg()
@@ -162,7 +169,10 @@ final class PrimitiveLoop {
             case .assign:
                 let value = stack.popLast()
                 let target = stack.popLast()
-                guard stack.isEmpty else { return false }
+                if !stack.isEmpty {
+                    guard case .arrayRef = target, stack.allSatisfy({ if case .ref = $0 { true } else { false } }) else { return false }
+                    requiresKernel = true
+                }
                 if case .arrayRef(let t,let i) = target {
                     guard writtenArray == nil || writtenArray == t, let r = scalar(value), kinds[r] == .number else { return false }
                     writtenArray = t
@@ -176,11 +186,39 @@ final class PrimitiveLoop {
                     guard let from = scalar(value), let to = local(slot,kinds[from]) else { return false }
                     writes.insert(slot); ops.append(.move(to,from)); stack.append(.reg(to))
                 }
-            case .updateIdentifier(_,_,let delta,_,let slot):
-                guard stack.isEmpty, let slot, pc+2 < end, case .update = code[pc+1], case .discard = code[pc+2],
-                      let a = local(slot,.number) else { return false }
-                ops.append(.increment(a,Double(delta)))
-                stack.append(.reg(a)) // The next instruction discards this result.
+            case .updateIdentifier(_,_,let delta,let prefix,let slot):
+                guard let slot, pc + 1 < end, case .update = code[pc+1], let a = local(slot,.number) else { return false }
+                // Preserve earlier operands that read the updated register,
+                // including the index of a pending element assignment.
+                var snapshot: Int?
+                for (i,operand) in stack.enumerated() {
+                    let replacement: (Int) -> Operand
+                    switch operand {
+                    case .source(.local(let other)) where other == slot, .old(let other) where other == slot:
+                        replacement = { .reg($0) }
+                    case .reg(let r) where r == a: replacement = { .reg($0) }
+                    case .arrayRef(let t,let r) where r == a: replacement = { .arrayRef(t,$0) }
+                    case .indexed(let source,let r) where r == a: replacement = { .indexed(source,$0) }
+                    case .unit(let r) where r == a: replacement = { .unit($0) }
+                    default: continue
+                    }
+                    if snapshot == nil {
+                        let copy = reg()
+                        ops.append(.move(copy,a))
+                        snapshot = copy
+                    }
+                    if let snapshot { stack[i] = replacement(snapshot) }
+                }
+                let discarded = pc + 2 < end && { if case .discard = code[pc+2] { true } else { false } }()
+                if !stack.isEmpty || !discarded { requiresKernel = true }
+                if prefix || discarded {
+                    ops.append(.increment(a,Double(delta)))
+                    stack.append(.reg(a))
+                } else {
+                    let old = reg()
+                    ops.append(.move(old,a)); ops.append(.increment(a,Double(delta)))
+                    stack.append(.reg(old))
+                }
                 writes.insert(slot); pc += 1
             case .discard: guard stack.popLast() != nil else { return false }
             case .clearCompletion: ops.append(.clear)
@@ -233,6 +271,8 @@ final class PrimitiveLoop {
         self.init(code,test:head,body:body,end:end,update:head,typedFill:true)
     }
 
+    private let kernel: StridedKernel?
+    private let capturedNumbers: [Units:Int]
     private let typedFill: Bool
 
     private init?(_ code: [Instruction], test: Int, body: Int, end: Int, update: Int, typedFill: Bool) {
@@ -278,7 +318,7 @@ final class PrimitiveLoop {
             guard b.writtenArray == 0, b.arrays.count == 1, b.output == nil,
                   b.functions.isEmpty, b.methods.isEmpty, b.texts.isEmpty,
                   !b.ops.contains(where: { if case .element = $0 { true } else { false } }) else { return nil }
-        } else if b.output == nil && (b.writtenArray == nil || b.functions.isEmpty) { return nil }
+        }
         if let output = b.output, b.locals[output] != nil { return nil }
         if cost > 0 { b.ops.append(.charge(cost)) }
         targets[end] = b.ops.count
@@ -286,6 +326,12 @@ final class PrimitiveLoop {
             guard let t = targets[target] else { return nil }
             if case .whenFalse(let r,_) = b.ops[i] { b.ops[i] = .whenFalse(r,t) } else { b.ops[i] = .branch(t) }
         }
+        let writeRegisters = b.locals.values.filter { b.writes.contains($0.slot) }.map(\.register)
+        kernel = !typedFill && b.writtenArray != nil && b.functions.isEmpty && b.output == nil
+            ? StridedKernel(b.ops,body:bodyOp,written:writeRegisters) : nil
+        guard kernel != nil || (!b.requiresKernel && b.capturedNumbers.isEmpty) else { return nil }
+        capturedNumbers = b.capturedNumbers
+        if !typedFill && kernel == nil && b.output == nil && (b.writtenArray == nil || b.functions.isEmpty) { return nil }
         for source in b.texts+b.arrays+b.methods.map(\.base) {
             if case .local(let slot) = source, b.writes.contains(slot) || slot == b.output { return nil }
         }
@@ -409,6 +455,10 @@ final class PrimitiveLoop {
             guard case .string(let s) = value(source) else { return nil }
             readers.append(Units.Reader(s))
         }
+        for (name,r) in capturedNumbers {
+            guard case .number(let n) = realm.scalarBinding(name,environment:environment) else { return nil }
+            regs[r] = n
+        }
         for (r,n) in plan.constants { regs[r] = n }
         for (r,t) in lengths { regs[r] = Double(readers[t].text.count) }
         var destination: BinaryView?
@@ -431,6 +481,19 @@ final class PrimitiveLoop {
                 tableIDs.append(id); tables.append(table)
             }
             if let t = writtenArray, tableIDs.indices.contains(where:{ $0 != t && tableIDs[$0] == tableIDs[t] }) { return nil }
+        }
+        if let kernel {
+            var output: [Double] = [], streams: [(table:Int,start:Int)] = []
+            guard let batch = kernel.run(registers:&regs,tables:tables,budget:budget,output:&output,streams:&streams) else { return nil }
+            let id = tableIDs[batch.table]
+            // Release snapshots before taking the mutable borrow; a read
+            // through another name for the destination was excluded above.
+            tables.removeAll()
+            guard realm.heap.withWritableDenseElements(id,{ elements -> Void in
+                for (i,n) in output.enumerated() { elements[batch.start+i] = .number(n) }
+            }) != nil else { return nil }
+            return Batch(next:batch.finished ? end : test,cost:batch.cost,poll:false,completion:.number(batch.completion),
+                         writes:writes.map { ($0.slot,.number(regs[$0.register])) })
         }
         var pending: [ByteStore.ElementWrite] = []
         if needsCharCode {

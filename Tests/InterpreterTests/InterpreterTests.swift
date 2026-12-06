@@ -1225,3 +1225,43 @@ import Testing
     #expect(function.body.code.contains { if case .primitiveLoop = $0 { true } else { false } })
     #expect(try JavaScriptRealm().evaluate(source).kind == "return")
 }
+
+@Test func stridedArrayWritesObserveOverlapAndNonNumericElements() throws {
+    var parser = try Parser(Units("""
+        function copy(dst,src) {
+            var offset=1;
+            for(var i=0;i<width;i++) { dst[offset]=src[offset]; ++offset; }
+        }
+        """.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    #expect(fn.body.code.contains { if case .primitiveLoop = $0 { true } else { false } })
+
+    let result = try JavaScriptRealm().evaluate("""
+        const n=12;
+        function solve(x,y,start,back,front,mix,scale) {
+            var last=2, i=0;
+            for(i=1;i<=n;i++)
+                last = x[start] = (y[start]+mix*(last+x[++start]+x[++back]+x[++front]))*scale;
+            return [last,start,back,front,i].join(",");
+        }
+        function slow(x,y,start,back,front,mix,scale) {
+            var last=2,i=0;
+            while(i++<n) {
+                const dest=start;
+                const value=(y[start]+mix*(last+x[++start]+x[++back]+x[++front]))*scale;
+                x[dest]=value; last=value;
+            }
+            return [last,start,back,front,i].join(",");
+        }
+        function run(extra) {
+            const a=Array.from({length:50},(_,i)=>i), b=a.slice(), y=a.slice();
+            if(extra) a[18]=b[18]={valueOf(){return 1.25;}};
+            if(solve(a,y,10,8,12,0.75,0.5)!==slow(b,y,10,8,12,0.75,0.5) || a.join()!==b.join()) throw "stencil";
+        }
+        run(false); run(true);
+        function skip(a,b,n) { for(var i=0;i<n;i++){a[i]=b[i];i=i+1;} }
+        const a=Array(6).fill(0);skip(a,[1,2,3,4,5,6],6);
+        if(a.join()!=="1,0,3,0,5,0") throw "changed counter";
+        """)
+    #expect(result.kind == "return")
+}

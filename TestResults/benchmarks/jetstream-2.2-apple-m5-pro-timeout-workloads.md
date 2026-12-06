@@ -4,9 +4,9 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 ## Three-run verification
 
-4 of 48 workloads met the target. 2 measured above target. 42 have no completed six-run comparison.
+4 of 48 workloads met the target. 5 measured above target. 39 have no completed six-run comparison.
 
-Published revisions account for 1 of the 4 passing workloads as of `origin/main` commit `369c7acbe436`. The remaining passes used local development revisions.
+Published revisions account for 1 of the 4 passing workloads as of `origin/main` commit `07335e07be75`. The remaining passes used local development revisions.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -52,18 +52,18 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | gcc-loops-wasm | — | — | — | — | — | — | unverified |
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
-| babylon-wtb | — | — | — | — | — | — | unverified |
-| chai-wtb | — | — | — | — | — | — | unverified |
+| babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` | over target |
+| chai-wtb | 59.918 | 0.937 | 597.4 | 301.4 | 63.932 | `c57f857261c0` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | — | — | — | — | — | — | unverified |
 | lebab-wtb | — | — | — | — | — | — | unverified |
-| prepack-wtb | — | — | — | — | — | — | unverified |
+| prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031 | `a43e29abf42f` | over target |
 | uglify-js-wtb | — | — | — | — | — | — | unverified |
 
 Comparisons made while two CPU-intensive project workers were running are retained under `background_load_history` in the JSON. They are excluded from target counts. Each timing window records whether the two workers were paused or had already exited. Workers paused by the runner are resumed afterward.
 
-Isolated repeats are complete for 4 of 16 previously scored workload and revision pairs.
+Isolated repeats are complete for 7 of 16 previously scored workload and revision pairs.
 
 ## Partial isolated comparisons
 
@@ -72,7 +72,6 @@ Each count covers a completed process with a valid score and a record of both wo
 | Workload | Swift scored | JSC scored | Swift revision |
 |---|---:|---:|---|
 | OfflineAssembler | 0/3 | 1/3 | `0dd2cc1ae215` |
-| chai-wtb | 0/3 | 1/3 | `c57f857261c0` |
 
 ## Changes pushed to main
 
@@ -90,14 +89,23 @@ Each entry compares the public parent and optimized release in three interleaved
 | [7266042b15](https://github.com/crowell/JavaSwiftCore/commit/7266042b1521da954a296940141cda1df801c708) | Checked 4,000-entry FlightPlanner waypoint object literal | 0.406 | 0.146 | 44.17 | 36.64 | 103 release regressions |
 | [cc20abf5e6](https://github.com/crowell/JavaSwiftCore/commit/cc20abf5e60646fbb41192b61689734fd118536f) | n-body-SP, batched record slots | 8.030 | 7.258 | 105.70 | 105.55 | 104 release regressions |
 | [369c7acbe4](https://github.com/crowell/JavaSwiftCore/commit/369c7acbe436022cc682826a89ddaf6c1b311cd3) | Checked Map.get and Set.has operations from Basic and Air | 0.184 | 0.140 | 10.44 | 10.41 | 105 release regressions |
+| [07335e07be](https://github.com/crowell/JavaSwiftCore/commit/07335e07be75e42a9872e53056865dc948b12b06) | Checked post-tested writes to private typed arrays from float-mm.c | 0.203 | 0.145 | 12.77 | 12.61 | 106 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `main-typedfills` before-and-after workload measured 0.203247 s and 12.77 MiB on the parent, and 0.144894 s and 12.61 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `aaf0d05f4b9c96efc1b7f148abcba5011cefadb20441a94b44a6320b978537ad`.
+The checked `main-stridedrows` before-and-after workload measured 177.036335 s and 42.64 MiB on the parent, and 55.772510 s and 41.67 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `62cbbb4a7a726f1d8c525b665ff1b5ac4173de366d178c15ecaece469173ae44`.
+
+## Changes without a repeatable speedup
+
+These experiments ran three interleaved fresh processes per Swift build. Publication requires a lower median and a faster result in at least two paired runs.
+
+| Workload | Experiment | Parent revision | Candidate source SHA-256 | Before s | After s | Before peak MiB | After peak MiB |
+|---|---|---|---|---:|---:|---:|---:|
+| Basic | hashwords | `369c7acbe436` | `d7efe44323998ee7` | 182.584 | 182.829 | 463.00 | 478.53 |
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `dfc0aa7b653a`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `07335e07be75`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Single-run development measurements
 
@@ -106,7 +114,7 @@ The JSC column contains a completed reference score when available. Swift column
 | Workload | JSC s | JSC peak MiB | Swift s | Swift peak MiB | Swift source revision or digest |
 |---|---:|---:|---:|---:|---|
 | Air | 2.233 | 281.4 | 138.136 | 125.5 | `32f0a585b9b4` |
-| Basic | 2.607 | 273.8 | 422.086 | 177.8 | `02640783bda0` |
+| Basic | 2.607 | 273.8 | 946.550 | 517.4 | `369c7acbe436` |
 | ML | 23.037 | 124.4 | 2298.214 | 231.0 | `sha256:1612f9aee7fe` |
 | Babylon | 2.623 | 144.7 | 394.290 | 300.1 | `sha256:9bcbef3dad98` |
 | cdjs | 6.187 | 199.4 | 692.978 | 107.9 | `064cdf12f4c7` |
@@ -129,7 +137,7 @@ The JSC column contains a completed reference score when available. Swift column
 | gaussian-blur | 25.248 | 41.2 | 33.397 | 62.9 | `065304ee11cb` |
 | stanford-crypto-aes | 11.649 | 196.2 | 286.271 | 113.4 | `30e807e93e18` |
 | stanford-crypto-pbkdf2 | 8.475 | 72.1 | 113.142 | 61.9 | `3106b0e4f308` |
-| stanford-crypto-sha256 | 9.775 | 70.5 | 117.709 | 66.1 | `3106b0e4f308` |
+| stanford-crypto-sha256 | 9.775 | 70.5 | 769.333 | 58.0 | `dfc0aa7b653a` |
 | async-fs | 12.585 | 45.7 | 566.564 | 361.3 | `02640783bda0` |
 | float-mm.c | 352.850 | 9.6 | 1251.272 | 89.5 | `a2c707ed4ecf` |
 | hash-map | 13.356 | 85.2 | 2101.703 | 295.2 | `f801e8df6bfa` |
