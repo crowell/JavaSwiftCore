@@ -1503,3 +1503,54 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func switchTablesRespectCaseEvaluationAndFallthrough() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        const A = Symbol(), B = Symbol(), C = Symbol(), D = A;
+        function dispatch(k) {
+            let n = 0;
+            switch (k) {
+            case A: n += 1;
+            default: n += 2; break;
+            case B: return 4;
+            case C: return 5;
+            case D: return 6;
+            }
+            return n;
+        }
+        if (dispatch(A) !== 3 || dispatch(B) !== 4 || dispatch(C) !== 5 || dispatch(3) !== 2) throw "case order";
+        function factory(label) {
+            const a = label, b = 2, c = 3, d = 4;
+            return x => { switch (x) { case a: return 1; case b: return 2; case c: return 3; case d: return 4; } };
+        }
+        const f = factory(8), g = factory(9);
+        if (f(8) !== 1 || g(8) !== undefined || f(8) !== 1) throw "scope";
+        let effect = 0;
+        function dynamic(k) { switch(k) {
+            case 0: return 0; case ++effect: return 1; case 2: return 2; case 3: return 3;
+        } }
+        if (dynamic(0) !== 0 || dynamic(1) !== 1 || effect !== 1) throw "evaluation";
+        """)
+    #expect(result.kind == "return")
+}
+
+
+@Test func switchDispatchReadsAReinitializedInteractiveConstant() throws {
+    let realm = JavaScriptRealm()
+    let first = try realm.evaluate("""
+        const A=1, B=2, C=3, D=4;
+        function pick(k) {
+            switch(k) { case A:return 11; case B:return 22; case C:return 33; case D:return 44; }
+            return 0;
+        }
+        if (pick(1)!==11) throw "initial";
+        """)
+    #expect(first.kind == "return")
+    var output: [String] = []
+    _ = try realm.runInteractiveScript("const A = pick(1) + 9;",origin:"repl",allowContinuation:false) {
+        output.append($0)
+    }
+    #expect(!output.contains { $0.hasPrefix("Exception:") })
+    let later = try realm.evaluate("if (pick(20)!==11 || pick(1)!==0 || pick(2)!==22) throw 'stale';")
+    #expect(later.kind == "return")
+}

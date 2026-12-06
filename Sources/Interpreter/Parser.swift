@@ -1,6 +1,7 @@
 enum BindingKind { case mutable, constant, variable, functionName }
 
 indirect enum Instruction {
+    case dispatchSwitch(SwitchTable)
     case typedDotLoop(TypedDotLoop)
     case saveIterationResource(Int?), addResource(asynchronous: Bool), disposeResources(resumeAt: Int)
     case fillLoop(ArrayFillLoop)
@@ -1021,10 +1022,12 @@ struct Parser {
         beginControl(loop: false)
         var fallThrough: Int?
         var fallback: Int?
+        var checks: [(start:Int, body:Int)] = []
         while current.token != .symbol("}") {
             let isDefault = current.token == .word("default")
             guard isDefault || current.token == .word("case") else { throw Problem.js("SyntaxError") }
             try advance()
+            let start = program.code.count
             let next: Int
             if isDefault {
                 guard fallback == nil else { throw Problem.js("SyntaxError") }
@@ -1038,7 +1041,7 @@ struct Parser {
             }
             try expect(":")
             let body = program.code.count
-            if isDefault { fallback = body }
+            if isDefault { fallback = body } else { checks.append((start,body)) }
             if let previous = fallThrough { program.code[previous] = .jump(body) }
             while ![.word("case"), .word("default"), .symbol("}"), .end].contains(current.token) { try statement() }
             fallThrough = emit(.jump(0))
@@ -1049,6 +1052,9 @@ struct Parser {
         emit(.discard)
         if let fallback { emit(.jump(fallback)) }
         if let fallThrough { program.code[fallThrough] = .jump(program.code.count) }
+        if let first = checks.first, let table = SwitchTable(code:program.code,checks:checks,missing:fallback ?? program.code.count,fallback:fallback) {
+            program.code[first.start] = .dispatchSwitch(table)
+        }
         try finishControl(continueAt: 0)
         try closeScope(scope)
     }

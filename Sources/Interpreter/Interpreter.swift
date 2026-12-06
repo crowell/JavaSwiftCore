@@ -14,11 +14,12 @@ struct Scope {
     var catchName: Units?
     var argumentsBeforeDestructuring: Value?
     var shapeWatch: MutationWatch?
-    var imports: [Units: ModuleBinding] = [:] { didSet { shapeWatch?.invalidate() } }
-    var withBase: Value? { didSet { shapeWatch?.invalidate() } }
+    var layoutWatch: MutationWatch?
+    var imports: [Units: ModuleBinding] = [:] { didSet { shapeWatch?.invalidate(); layoutWatch?.invalidate() } }
+    var withBase: Value? { didSet { shapeWatch?.invalidate(); layoutWatch?.invalidate() } }
     var hasWith = false
     var privateNames: [Units:PrivateKind] = [:]
-    var kinds: [Units: BindingKind] = [:] { didSet { shapeWatch?.invalidate() } }
+    var kinds: [Units: BindingKind] = [:] { didSet { shapeWatch?.invalidate(); layoutWatch?.invalidate() } }
     var values = ScopeValues()
 }
 
@@ -840,6 +841,9 @@ public final class JavaScriptRealm {
                     if scopes[id].kinds[name] == .functionName && !frame.strict { return }
                     guard scopes[id].kinds[name] != .functionName && scopes[id].kinds[name] != .constant else { throw typeError("Attempted to assign to readonly property.") }
                 }
+                // Shell redeclarations can reinitialize an observed constant. Its
+                // initializer can even call the switch before the new value is stored.
+                if initialize { scopes[id].layoutWatch?.invalidate() }
                 if initialize && name == "arguments" { scopes[id].argumentsBeforeDestructuring = nil }
                 scopes[id].values[name] = value
                 return
@@ -1931,6 +1935,16 @@ public final class JavaScriptRealm {
 
     private func step(_ opInstruction: Instruction) throws {
         switch opInstruction {
+        case .dispatchSwitch(let table):
+            guard let operand = frame.stack.last else { throw InterpreterFault.invalidProgram }
+            if case .value(let value) = operand,
+               let target = table.lookup(value,scopes:scopes,from:frame.environment,
+                                         enclosing:frame.calleeID.flatMap { heap.read($0) { $0.closure?.environment } } ?? frame.environment),
+               target.cost <= min(instructionBudget - steps + 1, nextPoll - steps) {
+                frame.stack.removeLast()
+                frame.pc += target.offset - 1
+                steps += target.cost - 1
+            } else { frame.stack.append(operand) }
         case .numericBlock(let block, let original):
             let env = frame.environment
             // Keep the safepoint delay bounded even when calls are inlined.

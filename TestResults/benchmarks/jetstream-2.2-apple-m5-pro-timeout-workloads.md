@@ -6,13 +6,13 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 6 measured above target. 38 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `5e313a89b9e1`. The remaining passes used local development revisions.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `ec60cd0cc62f`.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 89.459 | 1.872 | 112.8 | 281.4 | 47.786 | `41ee442313a1` | over target |
+| Air | 164.540 | 1.923 | 257.1 | 281.3 | 85.571 | `1871e859e279` | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -107,6 +107,10 @@ Each entry compares the public parent and optimized release in three interleaved
 | [57c00aaba1](https://github.com/crowell/JavaSwiftCore/commit/57c00aaba150b068fb831caaf06ef07b46139625) | navier-stokes, batched contiguous pre-sized array writes | 4.947 | 4.749 | 30.73 | 30.14 | 115 release regressions |
 | [5e313a89b9](https://github.com/crowell/JavaSwiftCore/commit/5e313a89b9e190803d12483fc8c0875676acb124) | gaussian-blur, numeric updates to captured bindings | 26.760 | 24.120 | 45.19 | 45.38 | 116 release regressions |
 
+## Optimization in this snapshot
+
+The checked `retry-ec60cd0cc62f-switchtable` before-and-after workload measured 191.617249 s and 255.95 MiB on the parent, and 164.540453 s and 257.09 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `f7700c15183735b6c768e33fc6d592c0cd9824eed8fdd1ca1d063c33d9188872`.
+
 ## Changes without a repeatable speedup
 
 These experiments ran three interleaved fresh processes per Swift build. Publication requires a lower median and a faster result in at least two paired runs.
@@ -117,7 +121,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `5e313a89b9e1`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `1871e859e279`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Single-run development measurements
 

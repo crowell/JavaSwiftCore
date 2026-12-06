@@ -53,6 +53,15 @@ final class ScopeStorage {
         }
     }
 
+    func observeLayout(_ handle: ScopeHandle) -> ReadWitness {
+        defer { withExtendedLifetime(handle) {} }
+        let entry = records[handle.index]!
+        if let watch = entry.scope.layoutWatch { return watch.observe() }
+        let watch = MutationWatch()
+        entry.scope.layoutWatch = watch
+        return watch.observe()
+    }
+
     func allocate(_ value: Scope) -> ScopeHandle {
         var scope = value
         scope.shapeWatch = shapeWatch
