@@ -1675,3 +1675,36 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func numericLoopsKeepObservableTypedLengthReads() throws {
+    let result = try evaluate("""
+        function copy(src, dst, offset, length) {
+            for (var i=0; i<length; ++i) {
+                if (i+offset >= dst.length || i>=src.length) break;
+                dst[i+offset] = src[i];
+            }
+            return i;
+        }
+        const src=Array.from({length:128}, (_,i)=>i+1);
+        const a = new Uint8Array(100);
+        if (copy(src,a,3,500)!==97 || a[99]!==97 || a[0]!==0) throw "builtin";
+        let reads=0;
+        Object.defineProperty(a,"length",{configurable:true,get(){
+            ++reads; return reads===9 ? 4 : 100;
+        }});
+        if (copy(src,a,3,500)!==8 || reads!==9) throw "own getter";
+        delete a.length;
+        const parent=Object.create(Object.getPrototypeOf(a));
+        Object.defineProperty(parent,"length",{configurable:true,value:6});
+        Object.setPrototypeOf(a,parent);
+        if(copy(src,a,3,500)!==3) throw "inherited shadow";
+        delete parent.length;
+        let traps=0;
+        Object.setPrototypeOf(a,new Proxy(parent,{get(o,k,r){
+            if(k==="length") ++traps;
+            return Reflect.get(o,k,r);
+        }}));
+        if(copy(src,a,0,19)!==19 || traps!==19) throw "prototype proxy";
+        """)
+    #expect(result.kind == "return")
+}

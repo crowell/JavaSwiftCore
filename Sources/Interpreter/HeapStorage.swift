@@ -182,11 +182,33 @@ final class HeapStorage {
         return end
     }
 
-    func primitiveArrayLength(_ id: Int) -> (count:Int, canGrow:Bool)? {
+    func primitiveLength(_ id: Int) -> (count:Int, canGrow:Bool)? {
         let slot = pages[id >> 8]!.slots[id & 255]!
+        let key = Self.arrayLengthKey
         guard slot.object.proxy == nil, slot.object.virtualGetter == nil, slot.object.indexedHost == nil,
-              slot.object.accessors[Self.arrayLengthKey] == nil, let length = slot.object.arrayLength else { return nil }
-        return (Int(length),true)
+              slot.object.accessors[key] == nil else { return nil }
+        if let length = slot.object.arrayLength { return (Int(length),true) }
+
+        // A view can shadow length or inherit it through a custom prototype.
+        // Only the actual builtin getter can be evaluated without guest code.
+        guard let view = slot.object.view, view.kind != nil, !view.store.shared,
+              slot.object.values[key] == nil, slot.object.deferredModule == nil,
+              slot.object.moduleBindings == nil else { return nil }
+        var parent = slot.object.prototype
+        while let id = parent {
+            let holder = pages[id >> 8]!.slots[id & 255]!
+            guard holder.object.proxy == nil, holder.object.indexedHost == nil,
+                  holder.object.virtualGetter == nil, holder.object.view == nil,
+                  holder.object.deferredModule == nil, holder.object.moduleBindings == nil,
+                  holder.object.argumentMap == nil else { return nil }
+            if holder.object.values[key] != nil {
+                guard let accessor = holder.object.accessors[key], !accessor.isHostValue,
+                      case .constructor("TypedArray.prototype.get length", _) = accessor.getter else { return nil }
+                return (view.length,false)
+            }
+            parent = holder.object.prototype
+        }
+        return nil
     }
 
     func existingNumericPrefix(_ id: Int, writing: Bool) -> PackedElements? {

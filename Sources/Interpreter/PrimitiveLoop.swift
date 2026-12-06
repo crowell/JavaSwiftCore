@@ -736,7 +736,7 @@ final class PrimitiveLoop {
             switch value(source) {
             case .string(let text): regs[r] = Double(text.count)
             case .object(let id):
-                guard let length = realm.heap.primitiveArrayLength(id) else { return nil }
+                guard let length = realm.heap.primitiveLength(id) else { return nil }
                 // A write to a packed alias can extend its length mid-loop.
                 if length.canGrow && writtenArrays.contains(where: { value(arrays[$0])?.same(.object(id)) == true }) { return nil }
                 regs[r] = Double(length.count)
