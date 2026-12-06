@@ -61,7 +61,7 @@ Development runs shared the machine with other work. A paused run contributes pe
 <details>
 <summary>Original 90-second inventory at `c7b1632`</summary>
 
-On the Apple M5 Pro, `c7b1632` and JIT-disabled JSC both completed **10 of 62** shell workloads at the upstream iteration counts. Each process had 90 seconds.
+With a 90-second deadline per process, JavaSwiftCore `c7b1632` completed **10 of 62** shell workloads on the Apple M5 Pro. JIT-disabled JSC completed **59 of 62**, including all 10 that completed on Swift.
 
 ![One square per workload, grouped by benchmark family. JavaSwiftCore completed 10 of 62. JIT-disabled JSC completed 59 of 62.](docs/images/jetstream-coverage-c7b1632.svg)
 
