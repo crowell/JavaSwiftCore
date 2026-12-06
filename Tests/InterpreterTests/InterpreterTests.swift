@@ -1956,3 +1956,53 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func countedShiftXorsPreserveWordConversionsAndOverlappingBits() throws {
+    func plan(_ shifts: [(NumericOperation, Double, Int)]) -> CountedTrace? {
+        var ops: [PrimitiveLoop.Operation] = [.branch(1)]
+        var constants: [(Int,Double)] = []
+        var result = 0
+        for (i,term) in shifts.enumerated() {
+            let shift = 3+i, value = 12+i, combined = 20+i
+            constants.append((shift,term.1))
+            ops.append(.binary(value,term.0,term.2,shift))
+            if i == 0 { result = value } else {
+                ops.append(.binary(combined,.bitXor,result,value))
+                result = combined
+            }
+        }
+        ops += [.completeNumber(result),.increment(2,1),.charge(20),.branch(0)]
+        return CountedTrace(ops:ops,body:1,constants:constants,registers:32,writes:[2],counter:2,limit:1)
+    }
+    let terms: [(NumericOperation,Double,Int)] = [
+        (.unsignedRight,38.5,0),(.unsignedRight,11,0),(.unsignedRight,-7,0),
+        (.left,26,0),(.left,21,0),(.left,7,0)
+    ]
+    func usesMix(_ terms: [(NumericOperation,Double,Int)]) throws -> Bool {
+        try #require(plan(terms)).ops.contains { if case .rotationMix = $0 { true } else { false } }
+    }
+    #expect(try usesMix(terms))
+    #expect(try usesMix(Array(terms.dropLast())))
+    // Order the other-source term first so a five-shift subtree cannot match.
+    #expect(try !usesMix([(.unsignedRight,6,1)] + Array(terms.dropFirst())))
+    #expect(try !usesMix([(.right,6,0)] + Array(terms.dropFirst())))
+    #expect(try !usesMix([(.unsignedRight,0,0),(.unsignedRight,11,0),(.unsignedRight,25,0),(.left,32,0),(.left,21,0)]))
+    let result = try evaluate("""
+        function run(out,x) {
+            for(var i=0;i<8;++i) {
+                out[i]=(x>>>38.5^x>>>11^x>>>-7^x<<26^x<<21^x<<7);
+                x=(x>>>7^x>>>18^x>>>3^x<<25^x<<14)+i;
+            }
+        }
+        function rotate(w,i) { return (w>>>i)|(w<<(32-i)); }
+        for (const x of [NaN,Infinity,-0,-1,2147483648,-4294967391.75]) {
+            const out=Array(8); run(out,x);
+            let v=x;
+            for(let i=0;i<8;++i) {
+                if(out[i] !== (rotate(v,6)^rotate(v,11)^rotate(v,25))) throw i;
+                v=(rotate(v,7)^rotate(v,18)^(v>>>3))+i;
+            }
+        }
+        """)
+    #expect(result.kind == "return")
+}

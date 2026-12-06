@@ -186,13 +186,51 @@ struct CountedTrace {
             _ = emit([],observable:true) { _ in .charge(total) }
         }
 
+        // Match XORs of constant shifts of the same SSA value. Complementary
+        // nonzero shifts occupy disjoint bits, so their XOR is a rotation.
+        func rotationMix(_ result: Int) -> (op: Op, source: Int)? {
+            switch definition(result) {
+            case .binary(_, .bitXor, _, _), .xor3, .xor4: break
+            default: return nil
+            }
+            var pending = [result], left: [UInt32] = [], right: [UInt32] = []
+            var source: Int?
+            while let register = pending.popLast() {
+                switch definition(register) {
+                case .binary(_, .bitXor, let x, let y): pending.append(contentsOf:[x,y])
+                case .xor3(_,let x,let y,let z): pending.append(contentsOf:[x,y,z])
+                case .xor4(_,let x,let y,let z,let w): pending.append(contentsOf:[x,y,z,w])
+                case .binary(_,let op,let input,let count) where op == .left || op == .unsignedRight:
+                    guard let n = fixed[count], source == nil || source == input else { return nil }
+                    source = input
+                    let shift = uint32(n) & 31
+                    if op == .left { left.append(shift) } else { right.append(shift) }
+                default: return nil
+                }
+                guard pending.count + left.count + right.count <= 6 else { return nil }
+            }
+            guard let source, (2...3).contains(left.count), right.count == 3 else { return nil }
+            var rotations: [UInt32] = []
+            for shift in left {
+                guard shift != 0, let match = right.firstIndex(of:32 - shift) else { return nil }
+                rotations.append(right.remove(at:match))
+            }
+            let third = right.first ?? rotations[2]
+            return (.rotationMix(result,source,rotations[0],rotations[1],third,right.isEmpty),source)
+        }
+
         func instructions() -> [Op] {
             var live = Set<Int>(), reversed: [Op] = []
             for i in nodes.indices.reversed() {
                 let node = nodes[i]
                 if node.observable || live.contains(first+i) {
-                    reversed.append(node.op)
-                    live.formUnion(node.inputs)
+                    if let mix = rotationMix(first+i) {
+                        reversed.append(mix.op)
+                        live.insert(mix.source)
+                    } else {
+                        reversed.append(node.op)
+                        live.formUnion(node.inputs)
+                    }
                 }
             }
             return reversed.reversed()

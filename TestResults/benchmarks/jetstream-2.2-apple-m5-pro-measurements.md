@@ -37,7 +37,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242× | Met target | 3 per engine | `5e313a89b9e1` |
 | stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | stanford-crypto-pbkdf2 | 78.581 | 5.403 | 65.2 | 108.5 | 14.543× | Above target | 3 per engine | `d7e33a936028` |
-| stanford-crypto-sha256 | 90.631 | 5.915 | 66.8 | 107.9 | 15.324× | Above target | 3 per engine | `b0a8fd85da29` |
+| stanford-crypto-sha256 | 104.861 | 5.908 | 56.6 | 108.4 | 17.749× | Above target | 3 per engine | `bbfc8ecfe636` |
 | json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
 | json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |
 | async-fs | 566.564 | 12.585 | 361.3 | 45.7 | — | Scored, unverified | Development | `02640783bda0` |
@@ -69,4 +69,4 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |
 | lebab-wtb | 142.346 | 2.345 | 848.0 | 410.0 | — | Scored, unverified | Development | `71c0988cbaac` |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031× | Above target | 3 per engine | `a43e29abf42f` |
-| uglify-js-wtb | 128.218 | 2.902 | 928.4 | 375.8 | — | Scored, unverified | Development | `91cbd7a57e2f` |
+| uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017× | Above target | 3 per engine | `9463ac05dbdf` |

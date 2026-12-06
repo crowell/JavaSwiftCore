@@ -10,6 +10,7 @@ final class PrimitiveLoop {
         indirect case dot(TypedDotLoop.Embedded)
         case storeElement(Int, Int, Int), storeFour(Int,Int,SIMD4<UInt16>)
         case loadAt(Int,Int,Int), storeAt(Int,Int,Int,Int), rotate(Int,Int,UInt32)
+        case rotationMix(Int,Int,UInt32,UInt32,UInt32,Bool)
         case xor3(Int,Int,Int,Int), xor4(Int,Int,Int,Int,Int), sum4(Int,Int,Int,Int,Int)
         case parallelProducts(ParallelProducts), bitFields(BitFields)
         case nextGroup(Int), productSum(Int, ProductSum), moves(RegisterMoves), rightMask(Int,Int,UInt32,UInt32)
@@ -1011,6 +1012,12 @@ final class PrimitiveLoop {
                     case .rotate(let r,let a,let shift):
                         let word = uint32(regs[register:a])
                         regs[register:r] = Double(Int32(bitPattern:(word &<< shift) | (word &>> (0 &- shift))))
+                    case .rotationMix(let r,let a,let x,let y,let z,let rotateLast):
+                        let word = uint32(regs[register:a])
+                        let first = (word &>> x) | (word &<< (0 &- x))
+                        let second = (word &>> y) | (word &<< (0 &- y))
+                        let last = (word &>> z) | (rotateLast ? word &<< (0 &- z) : 0)
+                        regs[register:r] = Double(Int32(bitPattern:first ^ second ^ last))
                     case .nextGroup(let cost):
                         // A group may leave an as-yet unassigned local undefined.
                         // Recheck the next group against the actual local values.
