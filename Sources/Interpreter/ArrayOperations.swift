@@ -19,9 +19,10 @@ extension JavaScriptRealm {
         let obj = try requireObject(receiver)
         let n = try toLength(property(obj,Units("length".utf16)))
         guard let id = objectID(obj) else { throw InterpreterFault.invalidProgram }
+        let maximumOperations = 3_145_728
         var operations = 0
         func spend() throws {
-            guard operations < 3_145_728 else { throw Problem.limit("array iteration length") }
+            guard operations < maximumOperations else { throw Problem.limit("array iteration length") }
             operations += 1
         }
         func key(_ i: Int) -> Units { Units(String(i).utf16) }
@@ -42,6 +43,8 @@ extension JavaScriptRealm {
         switch name {
         case "shift":
             if n == 0 { try size(0); return .undefined }
+            // The ordinary path charges two operations per dense element.
+            if n <= maximumOperations/2, let value = heap.shiftPacked(id,count:n) { return value }
             let value = try get(0)
             for j in 1..<n { try move(j,j-1) }
             try remove(n-1); try size(n-1); return value

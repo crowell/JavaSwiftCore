@@ -259,6 +259,21 @@ final class HeapStorage {
         }
     }
 
+    func shiftPacked(_ id: Int, count: Int) -> Value? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard let length = slot.object.arrayLength, Int(length) == count, length != 0,
+              slot.object.proxy == nil, slot.object.view == nil, slot.object.indexedHost == nil,
+              slot.object.virtualGetter == nil, slot.object.argumentMap == nil,
+              slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty, slot.object.regExpPropertyWatches == nil,
+              slot.object.nonEnumerable.count == 1, slot.object.nonEnumerable.contains(Self.arrayLengthKey),
+              slot.object.permanent.count == 1, slot.object.permanent.contains(Self.arrayLengthKey),
+              let first = slot.object.values.shiftPacked(at:count) else { return nil }
+        slot.invalidate()
+        slot.object.arrayLength = length-1
+        slot.object.values[Self.arrayLengthKey] = .number(Double(length-1))
+        return first
+    }
+
     func existingArrayElement(_ id: Int, at index: Int) -> Value? {
         let slot = pages[id >> 8]!.slots[id & 255]!
         guard slot.object.arrayLength != nil, slot.object.proxy == nil, slot.object.view == nil, slot.object.indexedHost == nil,

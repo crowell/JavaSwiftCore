@@ -2115,3 +2115,28 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func shiftingDenseArraysPreservesDescriptorsHolesAndProxyOrder() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        const big=Array.from({length:90},(_,i)=>i);
+        if(big.shift()!==0 || big.length!==89 || big[0]!==1 || big[88]!==89)throw 'numbers';
+        const x={},mixed=[x,undefined,-0];
+        if(mixed.shift()!==x || mixed.shift()!==undefined || !Object.is(mixed.shift(),-0))throw 'values';
+        const proto={1:21};const a=[10,,30];Object.setPrototypeOf(a,proto);
+        if(Array.prototype.shift.call(a)!==10 || a[0]!==21 || a[1]!==30 || a.length!==2)throw 'inherited index';
+        const log=[],b=[1,2,3];
+        Object.defineProperty(b,1,{get(){log.push('get');return 7},set(v){log.push(v)},configurable:true});
+        if(b.shift()!==1||b[0]!==7||log.join()!=='get,3')throw 'accessors';
+        const c=[1,2,3];Object.defineProperty(c,2,{configurable:false});
+        let threw=false;try{c.shift()}catch(e){threw=e instanceof TypeError}
+        if(!threw || c.join()!=='2,3,3')throw 'partial failure';
+        const d=[1,2];Object.defineProperty(d,'length',{writable:false});
+        threw=false;try{d.shift()}catch(e){threw=e instanceof TypeError}
+        if(!threw || d[0]!==2 || 1 in d || d.length!==2)throw 'readonly length';
+        const steps=[],proxy=new Proxy([5,6],{get(t,k){steps.push('g'+k);return t[k]},
+            has(t,k){steps.push('h'+k);return k in t},set(t,k,v){steps.push('s'+k);t[k]=v;return true},
+            deleteProperty(t,k){steps.push('d'+k);return delete t[k]}});
+        if(Array.prototype.shift.call(proxy)!==5 || steps.join()!=='glength,g0,h1,g1,s0,d1,slength')throw steps.join();
+        """)
+    #expect(result.kind == "return")
+}

@@ -118,6 +118,11 @@ struct PropertyStorage {
         return body(&packed)
     }
 
+    mutating func shiftPacked(at length: Int) -> Value? {
+        guard length > 0, packsIndices, packed.count == length, holes.isEmpty, !hasSparseIndices else { return nil }
+        return packed.removeFirst()
+    }
+
     func packedElement(at index: Int) -> Value? {
         guard packed.indices.contains(index), !holes.contains(index) else { return nil }
         return packed[index]

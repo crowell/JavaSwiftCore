@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 92.994 | 1.901 | 159.9 | 281.3 | 48.930× | Above target | 3 per engine | `3e41939616e3` |
+| Air | 92.994 | 1.901 | 159.9 | 281.3 | 48.930× | Above target | 3 per engine | `f96fa44f3dc5` |
 | Basic | 203.172 | 2.607 | 169.0 | 273.8 | — | Scored, unverified | Development | `2d1ff077d314` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
@@ -55,7 +55,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | regex-dna-SP | 6.512 | 20.439 | 112.4 | 43.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | string-unpack-code-SP | 73.507 | 0.926 | 124.9 | 139.7 | — | Scored, unverified | Inventory | `c7b1632` |
 | tagcloud-SP | 213.094 | 5.590 | 253.5 | 153.1 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
-| HashSet-wasm | 200.735 | 12.107 | 71.4 | 9.5 | — | Scored, unverified | Development | `77e60781a04e` |
+| HashSet-wasm | 342.976 | 7.233 | 48.7 | 9.5 | 47.417× | Above target | 3 per engine | `38c056e71ae2` |
 | tsf-wasm | 505.489 | 17.716 | 1810.3 | 362.8 | — | Scored, unverified | Development | `d03bff75ee2c` |
 | quicksort-wasm | 8.628 | 0.249 | 20.8 | 7.4 | — | Scored, unverified | Inventory | `c7b1632` |
 | gcc-loops-wasm | — | 82.867 | 50.0 | 10.3 | — | Scored, unverified | Development | `15e8748a104b` |
@@ -63,10 +63,10 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
-| chai-wtb | 24.374 | 0.938 | 536.1 | 301.3 | 25.979× | Above target | 3 per engine | `38c056e71ae2` |
+| chai-wtb | 24.561 | 0.930 | 560.6 | 301.4 | 26.400× | Above target | 3 per engine | `f96fa44f3dc5` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
-| jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |
+| jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900× | Above target | 3 per engine | `14b051cd1ed8` |
 | lebab-wtb | 78.393 | 1.240 | 663.3 | 421.2 | 63.198× | Above target | 3 per engine | `49f9fcf4b83b` |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031× | Above target | 3 per engine | `a43e29abf42f` |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017× | Above target | 3 per engine | `9463ac05dbdf` |

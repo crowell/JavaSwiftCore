@@ -52,6 +52,11 @@ struct PackedElements: RandomAccessCollection, ExpressibleByArrayLiteral {
         for value in items { append(value) }
     }
 
+    mutating func removeFirst() -> Value {
+        if numbers != nil { return .number(numbers!.removeFirst()) }
+        return values.removeFirst()
+    }
+
     mutating func popLast() -> Value? {
         if numbers != nil { return numbers!.popLast().map(Value.number) }
         return values.popLast()
