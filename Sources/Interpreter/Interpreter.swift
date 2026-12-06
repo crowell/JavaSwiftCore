@@ -1685,11 +1685,14 @@ public final class JavaScriptRealm {
     private static let iteratorNextKey = PropertyKey.string(Units("next".utf16))
 
     private func canForwardFreshRest() -> Bool {
-        guard let array = prototypes["Array"], let iterator = prototypes["Array Iterator"],
+        let realm = realmRecords[activeRealm]
+        if let observed = realm.freshRestIterator, observed.values.valid, observed.next.valid { return true }
+        guard let array = realm.prototypes["Array"], let iterator = realm.prototypes["Array Iterator"],
               case .value(let values) = heap.ordinaryDataLookup(array,.symbol(.wellKnown("iterator"))),
               values.same(builtin("Array.prototype.values")),
               case .value(let next) = heap.ordinaryDataLookup(iterator,Self.iteratorNextKey),
               next.same(builtin("ArrayIterator.prototype.next")) else { return false }
+        realm.freshRestIterator = (heap.observe(array),heap.observe(iterator))
         return true
     }
 

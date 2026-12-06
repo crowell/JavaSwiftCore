@@ -6,13 +6,13 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 6 measured above target. 38 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `8a8406956cdd`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `47ec8b508701`.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 114.387 | 1.912 | 130.6 | 281.4 | 59.833 | `8a8406956cdd` | over target |
+| Air | 113.820 | 1.906 | 131.1 | 281.4 | 59.721 | `01e817ce6932` | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -53,7 +53,7 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` | over target |
-| chai-wtb | 27.033 | 0.930 | 549.8 | 300.3 | 29.054 | `f4508295405f` | over target |
+| chai-wtb | 27.033 | 0.930 | 549.8 | 300.3 | 29.054 | `47ec8b508701` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | — | — | — | — | — | — | unverified |
@@ -71,7 +71,7 @@ Comparisons made while two CPU-intensive project workers were running are retain
 | `5e313a89b9e1` | navier-stokes | 4.740 | 3.827 | 30.06 | 9.41 | 1.2386 |
 | `5e313a89b9e1` | float-mm.c | 133.643 | 200.199 | 89.41 | 9.81 | 0.6676 |
 
-Isolated repeats are complete for 11 of 16 previously scored workload and revision pairs.
+Isolated repeats are complete for 12 of 16 previously scored workload and revision pairs.
 
 ## Partial isolated comparisons
 
@@ -119,10 +119,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [71dd55217c](https://github.com/crowell/JavaSwiftCore/commit/71dd55217c69e404b8cab0030230ab38cbe15a1d) | Air, storage for specialized internal slots | 125.389 | 119.294 | 271.34 | 131.42 | 127 release regressions |
 | [da9e0c2986](https://github.com/crowell/JavaSwiftCore/commit/da9e0c2986c73dacc7698954bf8349a1a6bb820b) | chai-wtb, checked packed Array.prototype.slice | 29.284 | 27.278 | 546.73 | 551.53 | 128 release regressions |
 | [8a8406956c](https://github.com/crowell/JavaSwiftCore/commit/8a8406956cddf8446c839de86ffe02d831a6a993) | Air, prepare strict forwarding calls from ordinary operand reads | 119.462 | 114.387 | 130.66 | 130.56 | 129 release regressions |
+| [47ec8b5087](https://github.com/crowell/JavaSwiftCore/commit/47ec8b50870186f7e0a641f3ddd3728622683a8a) | chai-wtb, use packed data elements for argument-list snapshots | 27.162 | 27.009 | 552.17 | 549.23 | 130 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `retry-8a8406956cdd-densearguments` before-and-after workload measured 27.161553 s and 552.17 MiB on the parent, and 27.008824 s and 549.23 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `32767dfdef66b4fa34410c8d29b3b2e5b935c5bc9e4d0ba600df7fac99ad7ef1`.
+The checked `retry-47ec8b508701-restwitness` before-and-after workload measured 113.637041 s and 128.42 MiB on the parent, and 113.473495 s and 132.69 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `13e053536cc1f07263df6353b6fd8297c7c183df49410f3a1a97dfd796e39d18`.
 
 ## Changes without a repeatable speedup
 
@@ -135,7 +136,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `f4508295405f`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `01e817ce6932`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
@@ -144,19 +145,22 @@ Each profile ran the original workload through its score checks. Native entries 
 | Workload | Swift source | Profiler | Windows or samples |
 |---|---|---|---:|
 | Air | `09fc689c8907` | guest | 40,342 |
+| Air | `47ec8b508701` | native | 5 |
 | Air | `71dd55217c69` | guest | 40,040 |
-| Air | `da9e0c2986c7` | native | 5 |
 | Babylon | `feebcb1b88f4` | guest | 52,028 |
 | Babylon | `feebcb1b88f4` | native | 9 |
 | Basic | `feebcb1b88f4` | guest | 45,882 |
 | Basic | `feebcb1b88f4` | native | 8 |
 | Box2D | `feebcb1b88f4` | native | 13 |
+| ML | `feebcb1b88f4` | native | 35 |
 | cdjs | `feebcb1b88f4` | native | 18 |
 | chai-wtb | `09fc689c8907` | guest | 9,036 |
 | chai-wtb | `2193445ce653` | guest | 7,498 |
 | chai-wtb | `71dd55217c69` | guest | 12,706 |
 | chai-wtb | `8a8406956cdd` | native | 4 |
+| crypto | `71dd55217c69` | guest | 31,805 |
 | crypto | `feebcb1b88f4` | native | 7 |
+| delta-blue | `feebcb1b88f4` | native | 10 |
 
 
 ## Single-run development measurements
@@ -218,8 +222,9 @@ The JSC column contains a completed reference score when available. Swift column
 
 Each round ran JSC, optimized Swift, then parent Swift. The medians cover three fresh processes per engine.
 
-| Workload | Parent time / RSS | Optimized time / RSS | JSC time / RSS | Swift/JSC | Faster Swift pairs |
-|---|---:|---:|---:|---:|---:|
-| chai-wtb | 27.132 s / 556.0 MiB | 27.033 s / 549.8 MiB | 0.930 s / 300.3 MiB | 29.05× | 2/3 |
+| Workload | Tested source | Parent time / RSS | Candidate time / RSS | JSC time / RSS | Swift/JSC | Faster Swift pairs | Outcome |
+|---|---|---:|---:|---:|---:|---:|---|
+| Air | `01e817ce6932` | 114.060 s / 131.8 MiB | 113.820 s / 131.1 MiB | 1.906 s / 281.4 MiB | 59.72× | 3/3 | Replicated |
+| chai-wtb | `f4508295405f` | 27.132 s / 556.0 MiB | 27.033 s / 549.8 MiB | 0.930 s / 300.3 MiB | 29.05× | 2/3 | Replicated |
 
 [Machine-readable results](jetstream-2.2-apple-m5-pro-timeout-workloads.json)

@@ -35,7 +35,10 @@ final class RealmRecord {
     var wasmJSTag: Int?
     var intlFallback: JSSymbol?
     var rejectionCallback: Value?
-    var prototypes: [String:Int] = [:]
+    var freshRestIterator: (values: ReadWitness, next: ReadWitness)?
+    var prototypes: [String:Int] = [:] {
+        didSet { freshRestIterator = nil }
+    }
     var members: [String:[Units:Value]] = [:]
     var intrinsics: [String:Int] = [:]
     var moduleParseFailures: [ModuleID:Value] = [:]

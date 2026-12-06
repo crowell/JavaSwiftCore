@@ -1896,3 +1896,29 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func cachedRestIteratorsObserveReplacementsAfterWarmup() throws {
+    let result = try evaluate("""
+        "use strict";
+        function relay(fn,...values){return fn(...values)}
+        function sub(x,y){return x-y}
+        function warm(){for(let i=0;i<12;i++)if(relay(sub,5,3)!==2)throw "values"}
+        warm();
+        const iterator=Array.prototype[Symbol.iterator], proto=Object.getPrototypeOf(iterator.call([]));
+        const next=Object.getOwnPropertyDescriptor(proto,"next");
+        let reads=0;
+        Object.defineProperty(proto,"next",{configurable:true,get(){
+            ++reads;
+            return function(){return {done:true}};
+        }});
+        if(!Number.isNaN(relay(sub,5,3)) || reads!==1)throw "replaced next";
+        Object.defineProperty(proto,"next",next);
+        warm();
+        Object.defineProperty(Array.prototype,Symbol.iterator,{configurable:true,get(){++reads;throw 42}});
+        try {relay(sub,5,3);throw "missing throw"}catch(e){if(e!==42)throw e}
+        Object.defineProperty(Array.prototype,Symbol.iterator,{configurable:true,writable:true,value:iterator});
+        warm();
+        if(reads!==2)throw "revalidation";
+        """)
+    #expect(result.kind == "return")
+}
