@@ -1833,3 +1833,39 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func forwardedCallsKeepReceiversLookupOrderAndTailPositions() throws {
+    var parser = try Parser(Units("""
+        "use strict"; function method(o,a,b) {return o.run(a,b)}
+        function target(fn,a,b) {return fn(a,b)}
+        function observer(o,fn){ const x=o.x;return fn(x) }
+        """.utf16))
+    let functions = try parser.parse().declarations
+    for function in functions {
+        if case .forwardingCall = function.body.code.first {
+            #expect(function.name != "observer")
+        } else { #expect(function.name == "observer") }
+    }
+    JavaScriptRealm.runOnCommandLine { realm in
+        let result = try? realm.evaluate("""
+            "use strict";
+            function relay(o,a){return o.method(a.x)}
+            let reads=[];
+            const x={get x(){reads.push("x"); return 3}};
+            const proto={get method(){reads.push("method");return function(a){return a+this.k}}};
+            const o=Object.create(proto);o.k=8;
+            if(relay(o,x)!==11 || reads.join()!=="method,x")throw "order";
+            Object.defineProperty(o,"method",{value:function(a){return a+this.k}});
+            if(relay(o,{x:7})!==15)throw "receiver";
+            function forward(fn,x){return fn(x)}
+            function arms(n){return n>0?forward(arms,n-1):73}
+            if(arms(2500)!==73)throw "tail";
+            let fn=x=>x+1;function capture(x){return fn(x)}
+            if(capture(2)!==3)throw "capture";fn=x=>x+5;if(capture(2)!==7)throw "write";
+            let thrown=false;
+            try{relay(null,x)}catch(e){thrown=e instanceof TypeError}
+            if(!thrown || reads.join()!=="method,x")throw "failure";
+            """)
+        #expect(result?.kind == "return")
+    }
+}

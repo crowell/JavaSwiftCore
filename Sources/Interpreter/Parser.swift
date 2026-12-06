@@ -2,6 +2,7 @@ enum BindingKind { case mutable, constant, variable, functionName }
 
 indirect enum Instruction {
     case forwardRestArguments(slot: Int, skip: Int, original: Instruction)
+    case forwardingCall(ForwardingCall, original: Instruction)
     case dispatchSwitch(SwitchTable)
     case typedDotLoop(TypedDotLoop)
     case saveIterationResource(Int?), addResource(asynchronous: Bool), disposeResources(resumeAt: Int)
@@ -242,6 +243,10 @@ struct Program {
             case .call(_, construct: false) where returnsValue.contains(i + 1): tailCalls.insert(i)
             default: break
             }
+        }
+        if parameters.simple, declarations.isEmpty, let activation,
+           let forwarding = ForwardingCall(code,tails:tailCalls,layout:activation) {
+            code[0] = .forwardingCall(forwarding,original:code[0])
         }
     }
 

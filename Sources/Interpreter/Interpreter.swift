@@ -1755,6 +1755,10 @@ public final class JavaScriptRealm {
         }
         let args = try popArguments(count)
         guard case .callee(let target, let receiver, let direct) = try pop() else { throw InterpreterFault.invalidProgram }
+        try callPrepared(target, receiver:receiver, arguments:args, construct:construct, direct:direct)
+    }
+
+    private func callPrepared(_ target: Value, receiver: Value, arguments args: [Value], construct: Bool, direct: Bool) throws {
         let invalidNew: Bool
         if construct, case .constructor(let name, _) = target, name == "Symbol" || name == "BigInt" {
             invalidNew = true
@@ -2013,6 +2017,18 @@ public final class JavaScriptRealm {
                 frame.pendingRest = false
                 try step(original)
             }
+        case .forwardingCall(let plan, let original):
+            let receiver: Value? = if let binding = frame.binding { binding.receiver } else { frame.receiver }
+            guard frame.environment == frame.variableEnvironment, plan.cost-1 < min(instructionBudget,nextPoll)-steps,
+                  let prepared = plan.prepare(in:self,environment:frame.environment,receiver:receiver) else {
+                try step(original)
+                return
+            }
+            // Keep the real call instruction as the origin for exceptions and tail calls.
+            frame.pc = plan.callPC + 1
+            steps += plan.cost - 1
+            try callPrepared(prepared.target,receiver:prepared.receiver,arguments:prepared.arguments,
+                             construct:false,direct:false)
         case .dispatchSwitch(let table):
             guard let operand = frame.stack.last else { throw InterpreterFault.invalidProgram }
             if case .value(let value) = operand,
