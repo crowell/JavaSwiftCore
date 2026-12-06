@@ -1609,3 +1609,36 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func switchDispatchKeepsInstructionAndTerminationPolls() throws {
+    let labels = (0..<128).map { "case \($0): return \($0);" }.joined()
+    let script = """
+        var finished = 0;
+        function lookup(key) { switch (key) { \(labels) } }
+        for (var i = 0; i < 6000; ++i) {
+            if (lookup(127) !== 127) throw "case";
+            ++finished;
+        }
+        """
+    func progress(_ poll: (() -> Bool)?) throws -> (Int, String?) {
+        let realm = JavaScriptRealm()
+        realm.browserTerminationRequested = poll
+        let result = try realm.evaluate(script)
+        #expect(result.kind == "limit")
+        realm.browserTerminationRequested = nil
+        var count = -1
+        _ = try realm.runScriptWithCompletion("finished") { value in
+            if case .number(let n) = value { count = Int(n) }
+        }
+        return (count, result.detail)
+    }
+    let idle = try progress(nil)
+    let polling = try progress { false }
+    #expect(idle.1 == "instruction budget")
+    #expect(idle.0 > 0 && idle.0 < 6000)
+    #expect(polling.0 == idle.0 && polling.1 == idle.1)
+    var polls = 0
+    let stopped = try progress { polls += 1; return polls == 3 }
+    #expect(stopped.1 == "worker terminated")
+    #expect(stopped.0 > 0 && stopped.0 < idle.0)
+}

@@ -1933,6 +1933,24 @@ public final class JavaScriptRealm {
         }
     }
 
+    private func canChargeSwitch(_ cost: Int) -> Bool {
+        // The dispatch itself already consumed one instruction.
+        let remaining = cost - 1
+        guard remaining <= instructionBudget - steps else { return false }
+        let lastStep = steps + remaining
+        if lastStep < nextPoll { return true }
+
+        // These case labels cannot allocate guest objects or run guest code.
+        // An idle poll can advance at the same step as in ordinary dispatch.
+        // Use ordinary dispatch when collection or host callbacks can run.
+        guard browserTerminationRequested == nil, shellDeadline == nil,
+              !heap.collectionOptions.continuous, !heap.collectionRequested,
+              heap.count < heap.nextCollection, !heap.packedCollectionDue,
+              nextPoll <= Int.max - 8192, lastStep - nextPoll < 8192 else { return false }
+        nextPoll += 8192
+        return true
+    }
+
     private func step(_ opInstruction: Instruction) throws {
         switch opInstruction {
         case .dispatchSwitch(let table):
@@ -1940,7 +1958,7 @@ public final class JavaScriptRealm {
             if case .value(let value) = operand,
                let target = table.lookup(value,scopes:scopes,from:frame.environment,
                                          enclosing:frame.calleeID.flatMap { heap.read($0) { $0.closure?.environment } } ?? frame.environment),
-               target.cost <= min(instructionBudget - steps + 1, nextPoll - steps) {
+               canChargeSwitch(target.cost) {
                 frame.stack.removeLast()
                 frame.pc += target.offset - 1
                 steps += target.cost - 1

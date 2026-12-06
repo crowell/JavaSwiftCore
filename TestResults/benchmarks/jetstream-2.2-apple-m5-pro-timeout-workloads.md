@@ -6,13 +6,13 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 6 measured above target. 38 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `f912a21a029e`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `9dcbe44d1eff`.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 163.322 | 1.908 | 157.2 | 281.3 | 85.620 | `b83a06573105` | over target |
+| Air | 160.735 | 1.906 | 252.6 | 281.4 | 84.318 | `89c3c3aefdbc` | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -53,7 +53,7 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` | over target |
-| chai-wtb | 42.317 | 0.931 | 704.7 | 300.8 | 45.475 | `51491b057d71` | over target |
+| chai-wtb | 42.317 | 0.931 | 704.7 | 300.8 | 45.475 | `9dcbe44d1eff` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | — | — | — | — | — | — | unverified |
@@ -109,10 +109,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [5e313a89b9](https://github.com/crowell/JavaSwiftCore/commit/5e313a89b9e190803d12483fc8c0875676acb124) | gaussian-blur, numeric updates to captured bindings | 26.760 | 24.120 | 45.19 | 45.38 | 116 release regressions |
 | [e2c6f0d494](https://github.com/crowell/JavaSwiftCore/commit/e2c6f0d494cc07d03945df1b5f2a81a6c7ccacd4) | Air, guarded case dispatch | 191.617 | 164.540 | 255.95 | 257.09 | 118 release regressions |
 | [f912a21a02](https://github.com/crowell/JavaSwiftCore/commit/f912a21a029e31fa910929d7967bf5837b602ca9) | chai-wtb, decoding lexer token ranges | 56.875 | 54.632 | 704.41 | 708.42 | 119 release regressions |
+| [9dcbe44d1e](https://github.com/crowell/JavaSwiftCore/commit/9dcbe44d1eff133b1e11e3c87882af75811ee22e) | chai-wtb, checked byte appends | 54.448 | 42.317 | 701.78 | 704.73 | 120 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `retry-f912a21a029e-chaibytes` before-and-after workload measured 54.447656 s and 701.78 MiB on the parent, and 42.317383 s and 704.73 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `159779ed598436061c78061755bedd32f50af5d2f51ad9a2ce465571be7a794d`.
+The checked `retry-9dcbe44d1eff-switchpolls` before-and-after workload measured 163.703859 s and 246.03 MiB on the parent, and 160.734844 s and 252.64 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `a7c46c1d7e57b17a8abbf94f02e1691eb07ae61a279c1dc63eae09e2dde5b780`.
 
 ## Changes without a repeatable speedup
 
@@ -125,7 +126,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `51491b057d71`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `89c3c3aefdbc`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Single-run development measurements
 
