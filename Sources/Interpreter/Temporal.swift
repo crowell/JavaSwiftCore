@@ -69,7 +69,7 @@ extension JavaScriptRealm {
     }
 
     func temporalObject(_ value: TemporalValue, prototype: Int?) -> Value {
-        allocate(HeapObject(temporal:TemporalRecord(value), prototype:prototype))
+        allocate(HeapObject(slots: .init(temporal:TemporalRecord(value)), prototype:prototype))
     }
 
     func checkedEpoch(_ epoch: BigInteger) throws -> BigInteger {

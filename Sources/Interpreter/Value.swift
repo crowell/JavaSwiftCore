@@ -246,11 +246,12 @@ final class HostIndexedProperties {
 
 typealias RegExpPropertyWatch = (keys: Set<PropertyKey>, changes: MutationWatch, watchesParent: Bool)
 
-struct HeapObject {
+// These internal slots belong to particular host objects and built-ins.
+// Ordinary objects need only an optional pointer to them.
+struct SpecializedObjectSlots {
     var indexedHost: HostIndexedProperties?
     var virtualGetter: (key: PropertyKey, getter: Value)?
     var childNodeList: Value?
-    var realmID = 0
     var shadowRealmID: Int?
     var remoteFunctionName: Units?
     var segments: TextSegments?
@@ -259,22 +260,15 @@ struct HeapObject {
     var locale: LocaleIdentifier?
     var moduleBindings: [Units: ModuleBinding]?
     var deferredModule: ModuleID?
-    var deferredThenExport = false
     var rawJSON: Units?
-    var proxy: JSProxy?
     var iteratorHelper: IteratorHelper?
     var wrappedIterator: Iteration?
     var finalizationRegistry: FinalizationRegistryRecord?
     var weakTarget: Value?
     var disposable: DisposalStack?
     var temporal: TemporalRecord?
-    var dateValue: Double?
-    var collection: KeyedCollection?
     var collectionIterator: CollectionIterator?
-    var regexpLegacy = true
-    var customizedRegExp = false
     var regExpPropertyWatches: [RegExpPropertyWatch]?
-    var regexp: JSRegExp?
     var regexIterator: RXIterator?
     var wasmTagIdentity: Int?
     var wasmTagModule: WasmModuleData?
@@ -287,6 +281,41 @@ struct HeapObject {
     var wasmMemory: WasmMemory?
     var wasmTable: WasmTable?
     var wasmGlobal: WasmGlobal?
+    var builtinPrivateFields: [Units:Value]?
+    var shellHiddenValue: Value?
+    var bound: BoundFunction?
+}
+
+final class ObjectSlotStorage {
+    fileprivate(set) var slots: SpecializedObjectSlots
+    fileprivate init(_ slots: SpecializedObjectSlots) { self.slots = slots }
+}
+
+@dynamicMemberLookup
+struct HeapObject {
+    var specializedStorage: ObjectSlotStorage?
+
+    subscript<T>(dynamicMember slot: WritableKeyPath<SpecializedObjectSlots, T?>) -> T? {
+        get { specializedStorage?.slots[keyPath:slot] }
+        set {
+            if specializedStorage == nil {
+                guard newValue != nil else { return }
+                specializedStorage = ObjectSlotStorage(SpecializedObjectSlots())
+            } else if !isKnownUniquelyReferenced(&specializedStorage) {
+                specializedStorage = ObjectSlotStorage(specializedStorage!.slots)
+            }
+            specializedStorage!.slots[keyPath:slot] = newValue
+        }
+    }
+
+    var realmID = 0
+    var deferredThenExport = false
+    var proxy: JSProxy?
+    var dateValue: Double?
+    var collection: KeyedCollection?
+    var regexpLegacy = true
+    var customizedRegExp = false
+    var regexp: JSRegExp?
     var byteStore: ByteStore?
     var view: BinaryView?
     var masqueradesAsUndefined = false
@@ -297,10 +326,7 @@ struct HeapObject {
     var classDefinition: ClassDefinition?
     var homeObject: Int?
     var privateElements: [PrivateName: PrivateElement] = [:]
-    var builtinPrivateFields: [Units:Value]?
-    var shellHiddenValue: Value?
     var extensible = true
-    var bound: BoundFunction?
     var accessors: [PropertyKey: Accessor] = [:] { didSet { values.invalidateGlobalLayout() } }
     var prototype: Int?
     var closure: Closure?
@@ -327,7 +353,7 @@ struct HeapObject {
     mutating func set(_ key: Units, _ value: Value) { set(.string(key), value) }
 
     mutating func set(_ key: PropertyKey, _ value: Value) {
-        regExpPropertyWatches?.forEach { if $0.keys.contains(key) { $0.changes.invalidate() } }
+        self.regExpPropertyWatches?.forEach { if $0.keys.contains(key) { $0.changes.invalidate() } }
         if regexp != nil && key != .string(Units("lastIndex".utf16)) { customizedRegExp = true }
         argumentMap?[key]?.value = value
         accessors.removeValue(forKey: key)
@@ -338,7 +364,7 @@ struct HeapObject {
 
     mutating func remove(_ key: PropertyKey) {
         if values[key] != nil {
-            regExpPropertyWatches?.forEach { if $0.keys.contains(key) { $0.changes.invalidate() } }
+            self.regExpPropertyWatches?.forEach { if $0.keys.contains(key) { $0.changes.invalidate() } }
             values[key] = nil
             argumentMap?.removeValue(forKey: key)
             accessors.removeValue(forKey: key)
@@ -369,7 +395,7 @@ struct HeapObject {
     }
 
     var orderedKeys: [Units] {
-        if moduleBindings != nil {
+        if self.moduleBindings != nil {
             let names: [Units] = keys.compactMap { if case .string(let k) = $0 { k } else { nil } }
             // A deferred namespace reports an exported "then" only through [[OwnPropertyKeys]].
             if deferredThenExport { return (names + [Units("then".utf16)]).sorted { $0.lexicographicallyPrecedes($1) } }
@@ -391,4 +417,10 @@ func uint32(_ n: Double) -> UInt32 {
     guard n.isFinite else { return 0 }
     let residue = n.rounded(.towardZero).truncatingRemainder(dividingBy: 4294967296)
     return UInt32(residue < 0 ? residue + 4294967296 : residue)
+}
+
+extension HeapObject {
+    init(slots: SpecializedObjectSlots, extensible: Bool = true, prototype: Int? = nil) {
+        self.init(specializedStorage:ObjectSlotStorage(slots), extensible:extensible, prototype:prototype)
+    }
 }

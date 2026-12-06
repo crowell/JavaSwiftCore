@@ -36,7 +36,7 @@ extension JavaScriptRealm {
             if key == "Global" { heap[proto].accessors[Units("value".utf16)]?.setter = builtin(name+".prototype.set value") }
             setTag(proto,name)
         }
-        let special = allocate(HeapObject(wasmTag:[.externref],prototype:prototypes["WebAssembly.Tag"]))
+        let special = allocate(HeapObject(slots: .init(wasmTag:[.externref]),prototype:prototypes["WebAssembly.Tag"]))
         realmRecords[activeRealm].wasmJSTag = objectID(special)
         ns.hidden("JSTag",special)
         let id = heap.count
@@ -124,25 +124,25 @@ extension JavaScriptRealm {
             }
             guard values.count == types.count else { throw typeError("incorrect number of exception arguments") }
             let payload = try zip(types,values).map { try $0.convert($1,in:self,module:heap[tag].wasmTagModule) }
-            return allocate(HeapObject(wasmException:WasmException(tag:identity,arguments:payload),prototype:proto))
+            return allocate(HeapObject(slots: .init(wasmException:WasmException(tag:identity,arguments:payload)),prototype:proto))
         default: break
         }
         guard objectID(a) != nil else { throw typeError("WebAssembly descriptor must be an object") }
         switch name {
         case "WebAssembly.Memory":
-            return allocate(try HeapObject(wasmMemory:WasmMemory(wasmLimits(a,memory:true),realm:self),prototype:proto))
+            return allocate(try HeapObject(slots: .init(wasmMemory:WasmMemory(wasmLimits(a,memory:true),realm:self)),prototype:proto))
         case "WebAssembly.Global":
             let mutable = try property(a,Units("mutable".utf16)).booleanValue(in:self)
             let type = try wasmName(property(a,Units("value".utf16)))
             let initial = try b.same(.undefined) && type != .externref ? WasmValue.zero(type) : type.convert(b,in:self)
-            return allocate(HeapObject(wasmGlobal:WasmGlobal(WasmGlobalType(type:type,mutable:mutable),initial),prototype:proto))
+            return allocate(HeapObject(slots: .init(wasmGlobal:WasmGlobal(WasmGlobalType(type:type,mutable:mutable),initial)),prototype:proto))
         case "WebAssembly.Table":
             let type = try wasmName(property(a,Units("element".utf16)))
             guard type.reference else { throw typeError("invalid WebAssembly.Table element type") }
             let limits = try wasmLimits(a,memory:false)
             let initial = args.count < 2 ? (type == .funcref ? Value.null : .undefined) : b
             let value = try type.convert(initial,in:self).reference ?? .null
-            return allocate(try HeapObject(wasmTable:WasmTable(WasmTableType(element:type,limits:limits),value:value),prototype:proto))
+            return allocate(try HeapObject(slots: .init(wasmTable:WasmTable(WasmTableType(element:type,limits:limits),value:value)),prototype:proto))
         case "WebAssembly.Tag":
             let params = try property(a,Units("parameters".utf16)), it = try iteration(params,keys:false)
             var types: [WasmType] = []
@@ -150,7 +150,7 @@ extension JavaScriptRealm {
                 guard types.count < 100_000 else { throw rangeError("Too many WebAssembly.Tag parameters") }
                 types.append(try wasmName(v))
             }
-            return allocate(HeapObject(wasmTag:types,prototype:proto))
+            return allocate(HeapObject(slots: .init(wasmTag:types),prototype:proto))
         default: throw InterpreterFault.invalidProgram
         }
     }

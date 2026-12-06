@@ -1281,7 +1281,7 @@ public final class WebKitDocumentRealm: NSObject {
             case .string(let units): return .string(Units(units))
             case .nodeList(let count, let item):
                 let indices = HostIndexedProperties(length: count) { [weak self] index in self?.listNode(item(index)) }
-                let list = realm.allocate(HeapObject(indexedHost: indices, prototype: realm.objectID(self.nodeListPrototype)))
+                let list = realm.allocate(HeapObject(slots: .init(indexedHost: indices), prototype: realm.objectID(self.nodeListPrototype)))
                 if kind == .childNodesGetter, let listID = realm.objectID(list) {
                     let pristine = self.originalWrappers[target.key]?.valid == true
                     realm.heap[id].childNodeList = list

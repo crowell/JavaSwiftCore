@@ -274,7 +274,7 @@ extension JavaScriptRealm {
             try store.insert(key, v)
             return method.hasPrefix("getOrInsert") ? v : receiver
         case "keys", "values", "entries":
-            return allocate(HeapObject(collectionIterator: CollectionIterator(store, method), prototype: prototypes[kind.rawValue + " Iterator"]))
+            return allocate(HeapObject(slots: .init(collectionIterator: CollectionIterator(store, method)), prototype: prototypes[kind.rawValue + " Iterator"]))
         case "forEach":
             guard isCallable(key) else { throw typeError("\(kind.rawValue).prototype.forEach callback must be a function") }
             var i = 0

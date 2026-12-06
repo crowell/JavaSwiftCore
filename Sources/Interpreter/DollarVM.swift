@@ -29,7 +29,7 @@ extension JavaScriptRealm {
     func dollarVMMethod(_ name: String, _ args: [Value]) throws -> Value {
         let value = args.first ?? .undefined
         switch name {
-        case "DollarVM.SimpleObject": return allocate(HeapObject(shellHiddenValue:.undefined,prototype:nil))
+        case "DollarVM.SimpleObject": return allocate(HeapObject(slots: .init(shellHiddenValue:.undefined),prototype:nil))
         case "DollarVM.getHiddenValue","DollarVM.setHiddenValue":
             guard let id = objectID(value), let stored = heap[id].shellHiddenValue else {
                 throw typeError("Invalid use of " + String(name.dropFirst("DollarVM.".count)) + " test function")

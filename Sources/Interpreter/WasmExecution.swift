@@ -266,7 +266,7 @@ extension JavaScriptRealm {
                 if realmRecords.contains(where:{ $0.wasmJSTag == tag }), let raw = args.first?.reference {
                     try handle(raw)
                 } else {
-                    let e = allocate(HeapObject(wasmException:WasmException(tag:tag,arguments:args),prototype:prototypes["WebAssembly.Exception"]))
+                    let e = allocate(HeapObject(slots: .init(wasmException:WasmException(tag:tag,arguments:args)),prototype:prototypes["WebAssembly.Exception"]))
                     try handle(e)
                 }
             case 0x09:

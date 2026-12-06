@@ -75,7 +75,7 @@ extension JavaScriptRealm {
     }
 
     func makeBoundFunction(_ record: BoundFunction, prototype: Int?, length: Double, name: Units) -> Value {
-        var object = HeapObject(bound:record,prototype:prototype)
+        var object = HeapObject(slots: .init(bound:record),prototype:prototype)
         object.hidden("length",.number(length))
         object.hidden("name",.string(name))
         object.readOnly = [.string(Units("name".utf16)),.string(Units("length".utf16))]

@@ -60,7 +60,7 @@ extension JavaScriptRealm {
     }
 
     func helperObject(_ helper: IteratorHelper) -> Value {
-        allocate(HeapObject(iteratorHelper: helper, prototype: prototypes["IteratorHelper"]))
+        allocate(HeapObject(slots: .init(iteratorHelper: helper), prototype: prototypes["IteratorHelper"]))
     }
 
     func iteratorBuiltin(_ name: String, _ receiver: Value, _ args: [Value]) throws -> Value {
@@ -69,7 +69,7 @@ extension JavaScriptRealm {
             let record = try flattenable(callback, strings: true)
             guard case .protocolIterator(let obj, _) = record.source else { throw InterpreterFault.invalidProgram }
             if try ordinaryInstanceOf(obj, builtin("Iterator")) { return obj }
-            return allocate(HeapObject(wrappedIterator: record, prototype: prototypes["WrapForValidIterator"]))
+            return allocate(HeapObject(slots: .init(wrappedIterator: record), prototype: prototypes["WrapForValidIterator"]))
         }
         if name == "Iterator.concat" {
             let parts = try args.map { value -> (Value, Value) in

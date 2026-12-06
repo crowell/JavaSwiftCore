@@ -149,7 +149,7 @@ extension JavaScriptRealm {
                 try configureNumeric(service, options: opts, requested: requested, tag: &tag)
             }
             service.tag = tag; service.put("locale", tag.identifier)
-            let result = allocate(HeapObject(intlService:service,prototype:prototypes[kind.rawValue]))
+            let result = allocate(HeapObject(slots: .init(intlService:service),prototype:prototypes[kind.rawValue]))
             if !construct, kind == .number || kind == .dateTime, let id = objectID(receiver),
                try ordinaryInstanceOf(receiver,builtin(kind.rawValue)), let key = realmRecords[activeRealm].intlFallback {
                 try defineOwn(id,.symbol(key),PropertyDescriptor(enumerable:false,configurable:false,writable:false,value:result))

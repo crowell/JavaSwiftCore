@@ -184,11 +184,11 @@ extension JavaScriptRealm {
                 value = .object(wrapBuffer(store))
             case .memory(let backing,let limits):
                 let memory = WasmMemory(sharing:backing,limits:limits,realm:self)
-                value = allocate(HeapObject(wasmMemory:memory,prototype:prototypes["WebAssembly.Memory"]))
+                value = allocate(HeapObject(slots: .init(wasmMemory:memory),prototype:prototypes["WebAssembly.Memory"]))
             case .module(let binary,let features):
                 // Parsed code and guest wrappers belong to the receiving realm.
                 let data = try WasmModuleData(binary,features:features)
-                value = allocate(HeapObject(wasmModule:data,prototype:prototypes["WebAssembly.Module"]))
+                value = allocate(HeapObject(slots: .init(wasmModule:data),prototype:prototypes["WebAssembly.Module"]))
             }
             return try invokeCallback(a,receiver:.null,arguments:[value,.number(Double(message.identifier))])
         case "Agent.leaving": agentHost.leave()

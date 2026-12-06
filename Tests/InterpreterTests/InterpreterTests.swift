@@ -1766,3 +1766,33 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func specializedInternalSlotsPreserveValueAndObjectIdentity() throws {
+    let field = PropertyKey.string([120])
+    var original = HeapObject(slots:.init(virtualGetter:(field,.number(1)), childNodeList:.object(4)))
+    var copy = original
+    original.virtualGetter?.getter = .number(9)
+    copy.childNodeList = nil
+    #expect(copy.virtualGetter?.getter.same(.number(1)) == true)
+    #expect(original.virtualGetter?.getter.same(.number(9)) == true)
+    #expect(original.childNodeList?.same(.object(4)) == true)
+    #expect(copy.childNodeList == nil)
+    var ordinary = HeapObject()
+    ordinary.rawJSON = nil
+    #expect(ordinary.specializedStorage == nil)
+    ordinary.rawJSON = [55]
+    #expect(ordinary.rawJSON == [55])
+    let realm = JavaScriptRealm()
+    realm.installTestShell(arguments:[], dollarVM:true, output:{_ in})
+    let result = try realm.evaluate("""
+        const target={}, weak=new WeakRef(target), bound=(function(x){return this.v+x}).bind({v:6},9);
+        const tag=new Intl.Locale("sr-Latn-RS"), iter=new Map([[1,2],[3,4]]).entries();
+        const mem=new WebAssembly.Memory({initial:1});
+        new Uint8Array(mem.buffer)[9]=23;
+        if(iter.next().value.join()!=="1,2")throw "start";
+        gc();
+        if(weak.deref()!==target || bound()!==15 || tag.region!=="RS") throw "internal slots";
+        if(iter.next().value.join()!=="3,4" || new Uint8Array(mem.buffer)[9]!==23) throw "live slots";
+        """)
+    #expect(result.kind == "return")
+}

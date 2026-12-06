@@ -76,7 +76,7 @@ extension JavaScriptRealm {
         }
         guard !newTarget.same(.undefined) else { throw typeError("calling " + name + " constructor without new is invalid") }
         let prototype = try constructorPrototype(newTarget,default:name)
-        return allocate(HeapObject(disposable:DisposalStack(asynchronous:name == "AsyncDisposableStack"),prototype:prototype))
+        return allocate(HeapObject(slots: .init(disposable:DisposalStack(asynchronous:name == "AsyncDisposableStack")),prototype:prototype))
     }
 
     private func suppressed(_ error: Value, earlier: Value?) -> Value {
@@ -138,7 +138,7 @@ extension JavaScriptRealm {
         case "move":
             let dest = DisposalStack(asynchronous:async)
             dest.resources = stack.takeResources()
-            return allocate(HeapObject(disposable:dest,prototype:prototypes[kind]))
+            return allocate(HeapObject(slots: .init(disposable:dest),prototype:prototypes[kind]))
         case "use":
             if let entry = try disposalEntry(for:value,async:async) { resources.entries.append(entry) }
             return value

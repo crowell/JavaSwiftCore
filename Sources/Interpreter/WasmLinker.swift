@@ -1,6 +1,6 @@
 extension JavaScriptRealm {
     func wasmModuleObject(_ bytes: [UInt8], prototype: Int?) throws -> Value {
-        do { return allocate(try HeapObject(wasmModule:WasmModuleData(bytes,features:wasmFeatures),prototype:prototype)) }
+        do { return allocate(try HeapObject(slots: .init(wasmModule:WasmModuleData(bytes,features:wasmFeatures)),prototype:prototype)) }
         catch let error as WasmBinaryError {
             let prefix = error.isValidation && error.function != nil ? "WebAssembly.Module doesn't validate: " :
                 "WebAssembly.Module doesn't parse at byte " + String(error.position) + ": "
@@ -12,7 +12,7 @@ extension JavaScriptRealm {
     func wasmInstanceObject(_ module: WasmModuleData, imports: Value, prototype: Int?) throws -> Value {
         guard imports.same(.undefined) || objectID(imports) != nil else { throw typeError("import object must be an Object") }
         let state = WasmInstance(module)
-        let instance = allocate(HeapObject(wasmInstance:state,prototype:prototype))
+        let instance = allocate(HeapObject(slots: .init(wasmInstance:state),prototype:prototype))
         guard let id = objectID(instance) else { throw InterpreterFault.invalidProgram }
         func linkError(_ message: String) -> GuestThrow {
             GuestThrow(value:newError("WebAssembly.LinkError",message:Units(message.utf16)))
@@ -80,7 +80,7 @@ extension JavaScriptRealm {
                     }
                     let initial = try g.type.convert(value,in:self,module:module)
                     let ident = heap.count
-                    _ = allocate(HeapObject(wasmGlobal:WasmGlobal(g,initial),prototype:prototypes["WebAssembly.Global"]))
+                    _ = allocate(HeapObject(slots: .init(wasmGlobal:WasmGlobal(g,initial)),prototype:prototypes["WebAssembly.Global"]))
                     heap[ident].wasmGlobal?.module = module
                     state.globals.append(ident)
                 }
@@ -89,24 +89,24 @@ extension JavaScriptRealm {
         for i in module.importedFunctions..<module.functions.count { state.functions.append(try wrapper(i)) }
         for descriptor in module.memories.dropFirst(module.importedMemories) {
             let m = try WasmMemory(descriptor,realm:self), ident = heap.count
-            _ = allocate(HeapObject(wasmMemory:m,prototype:prototypes["WebAssembly.Memory"]))
+            _ = allocate(HeapObject(slots: .init(wasmMemory:m),prototype:prototypes["WebAssembly.Memory"]))
             state.memories.append(ident)
         }
         for type in module.tags.dropFirst(module.importedTags) {
             let id = heap.count
-            _ = allocate(HeapObject(wasmTagModule:module,wasmTag:try module.signature(type).parameters,prototype:prototypes["WebAssembly.Tag"]))
+            _ = allocate(HeapObject(slots: .init(wasmTagModule:module,wasmTag:try module.signature(type).parameters),prototype:prototypes["WebAssembly.Tag"]))
             state.tags.append(id)
         }
         for (descriptor,initial) in zip(module.tables.dropFirst(module.importedTables),module.initialTables) {
             let value = try initial.flatMap { try constant($0).reference } ?? .null
             let t = try WasmTable(descriptor,value:value), ident = heap.count
             t.module = module
-            _ = allocate(HeapObject(wasmTable:t,prototype:prototypes["WebAssembly.Table"]))
+            _ = allocate(HeapObject(slots: .init(wasmTable:t),prototype:prototypes["WebAssembly.Table"]))
             state.tables.append(ident)
         }
         for (g,expr) in zip(module.globals.dropFirst(module.importedGlobals),module.initialGlobals) {
             let value = try constant(expr), ident = heap.count
-            _ = allocate(HeapObject(wasmGlobal:WasmGlobal(g,value),prototype:prototypes["WebAssembly.Global"]))
+            _ = allocate(HeapObject(slots: .init(wasmGlobal:WasmGlobal(g,value)),prototype:prototypes["WebAssembly.Global"]))
             heap[ident].wasmGlobal?.module = module
             state.globals.append(ident)
         }
@@ -138,7 +138,7 @@ extension JavaScriptRealm {
             case 3: v = .object(state.globals[item.index])
             default:
                 let tag = state.tags[item.index]
-                v = allocate(HeapObject(wasmTagIdentity:tag,wasmTagModule:heap[tag].wasmTagModule,wasmTag:heap[tag].wasmTag,prototype:prototypes["WebAssembly.Tag"]))
+                v = allocate(HeapObject(slots: .init(wasmTagIdentity:tag,wasmTagModule:heap[tag].wasmTagModule,wasmTag:heap[tag].wasmTag),prototype:prototypes["WebAssembly.Tag"]))
             }
             let key = Units(item.name.utf16)
             exports.set(key,v); exports.readOnly.insert(key); exports.permanent.insert(key)

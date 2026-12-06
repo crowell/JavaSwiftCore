@@ -112,7 +112,7 @@ extension JavaScriptRealm {
                 }
                 tag.canonicalize()
             }
-            return allocate(HeapObject(locale: tag, prototype: prototypes["Intl.Locale"]))
+            return allocate(HeapObject(slots: .init(locale: tag), prototype: prototypes["Intl.Locale"]))
         }
         guard let id = objectID(receiver), let tag = heap[id].locale else { throw Problem.js("TypeError") }
         let method = String(name.dropFirst("Intl.Locale.prototype.".count))
@@ -132,7 +132,7 @@ extension JavaScriptRealm {
         switch method {
         case "toString": return string(tag.identifier)
         case "maximize", "minimize":
-            return allocate(HeapObject(locale: method == "maximize" ? tag.maximized() : tag.minimized(), prototype: prototypes["Intl.Locale"]))
+            return allocate(HeapObject(slots: .init(locale: method == "maximize" ? tag.maximized() : tag.minimized()), prototype: prototypes["Intl.Locale"]))
         case "getCalendars": return list(tag.keywords["ca"].map { [$0] } ?? LocaleIdentifier.list(LocaleData.calendars[region] ?? LocaleData.calendars["001"]))
         case "getCollations":
             if let value = tag.keywords["co"] { return list([value]) }

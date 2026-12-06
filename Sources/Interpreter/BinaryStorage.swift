@@ -378,13 +378,13 @@ func numericIndex(_ key: PropertyKey) -> Int? {
 
 extension HeapObject {
     func ownValue(_ key: PropertyKey) -> Value? {
-        if let indexedHost, let index = arrayIndex(key), let value = indexedHost.item(index) { return value }
+        if let indexedHost = self.indexedHost, let index = arrayIndex(key), let value = indexedHost.item(index) { return value }
         if let view, view.kind != nil, let i = numericIndex(key) { return i >= 0 && i < view.length ? view.get(i) : nil }
         return argumentMap?[key]?.value ?? values[key]
     }
     func ownValue(_ key: Units) -> Value? { ownValue(.string(key)) }
     func elementExists(_ key: PropertyKey) -> Bool {
-        if indexedHost?.contains(key) == true { return true }
+        if self.indexedHost?.contains(key) == true { return true }
         guard let view, view.kind != nil, let i = numericIndex(key) else { return false }
         return i >= 0 && i < view.length
     }

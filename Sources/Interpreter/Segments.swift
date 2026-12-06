@@ -30,7 +30,7 @@ extension JavaScriptRealm {
     func makeSegments(_ units: Units, granularity: String) -> Value {
         let data = TextSegments(input: units, granularity: granularity,
                                 boundaries: HostText.boundaries(units, granularity: granularity))
-        return allocate(HeapObject(segments: data, prototype: prototypes["Segments"]))
+        return allocate(HeapObject(slots: .init(segments: data), prototype: prototypes["Segments"]))
     }
     func segmentMethod(_ name: String, receiver: Value, argument: Value) throws -> Value {
         guard let id = objectID(receiver), let segments = heap[id].segments else { throw Problem.js("TypeError") }
@@ -42,7 +42,7 @@ extension JavaScriptRealm {
         } else {
             guard heap[id].segmentCursor == nil else { throw Problem.js("TypeError") }
             if name.hasSuffix("[Symbol.iterator]") {
-                return allocate(HeapObject(segments: segments, segmentCursor: 0, prototype: prototypes["SegmentIterator"]))
+                return allocate(HeapObject(slots: .init(segments: segments, segmentCursor: 0), prototype: prototypes["SegmentIterator"]))
             }
             let index = try numberValue(argument).rounded(.towardZero)
             let value = index.isNaN ? 0 : index

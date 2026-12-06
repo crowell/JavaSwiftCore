@@ -236,7 +236,7 @@ extension JavaScriptRealm {
                source.count > keyword.utf16.count { throw reader.syntax("Unexpected content at end of JSON literal") }
             _ = try reader.parse()
             guard reader.position == source.count else { throw reader.syntax("Unexpected content at end of JSON literal") }
-            var obj = HeapObject(rawJSON: source, extensible: false)
+            var obj = HeapObject(slots: .init(rawJSON: source), extensible: false)
             let key = Units("rawJSON".utf16)
             obj.set(key, .string(source)); obj.permanent.insert(key); obj.readOnly.insert(key)
             return allocate(obj)

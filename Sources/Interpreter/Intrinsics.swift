@@ -424,7 +424,7 @@ extension JavaScriptRealm {
         }
         if name == "FinalizationRegistry" {
             guard construct, isCallable(a) else { throw Problem.js("TypeError") }
-            return allocate(HeapObject(finalizationRegistry: FinalizationRegistryRecord(cleanup: a), prototype: prototypes[name]))
+            return allocate(HeapObject(slots: .init(finalizationRegistry: FinalizationRegistryRecord(cleanup: a)), prototype: prototypes[name]))
         }
         if name.hasPrefix("FinalizationRegistry.prototype.") {
             guard let id = objectID(receiver), let registry = heap[id].finalizationRegistry else { throw Problem.js("TypeError") }
@@ -436,7 +436,7 @@ extension JavaScriptRealm {
             guard construct else { throw typeError("calling WeakRef constructor without new is invalid") }
             guard canHoldWeakly(a) else { throw typeError("First argument to WeakRef should be an object or a non-registered symbol") }
             keepDuringJob(a)
-            return allocate(HeapObject(weakTarget: a, prototype: prototypes["WeakRef"]))
+            return allocate(HeapObject(slots: .init(weakTarget: a), prototype: prototypes["WeakRef"]))
         }
         if name == "WeakRef.prototype.deref" {
             guard let id = objectID(receiver), let target = heap[id].weakTarget else { throw Problem.js("TypeError") }
