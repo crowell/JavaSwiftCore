@@ -16,10 +16,11 @@ struct NumericFunction {
     private let ops: [Op]
     private let calls: [Call]
     private let result: Int
+    private(set) var capturedRegister: Int?
     let cost: Int
 
-    init?(_ code: [Instruction], parameters: Parameters, layout: SimpleActivation) {
-        guard code.count <= 128 else { return nil }
+    init?(_ code: [Instruction], parameters: Parameters, layout: SimpleActivation, capturing key: Units? = nil) {
+        guard code.count <= (key == nil ? 128 : 256) else { return nil }
         var ops: [Op] = [], stack: [Operand] = []
         var calls: [Call] = []
         var locals: [Units:Int] = [:]
@@ -29,6 +30,10 @@ struct NumericFunction {
             ops.append(op)
             return ops.count - 1
         }
+        if let key {
+            guard parameters.simple, parameters.names.isEmpty, layout.kinds[key] == nil else { return nil }
+        }
+        var assignedCapture = false
         var arithmetic = false, fusedReads = 0
         for (pc, instruction) in code.enumerated() {
             switch instruction {
@@ -39,6 +44,10 @@ struct NumericFunction {
                     locals[key] = register
                     stack.append(.register(register))
                 } else { return nil }
+            case .readIdentifier(_, let site) where site.key == key:
+                let register = locals[site.key] ?? append(.argument(0))
+                locals[site.key] = register
+                stack.append(.register(register))
             case .push(.number(let n)): stack.append(.register(append(.literal(n))))
             case .arithmetic(let op):
                 guard case .register(let rhs) = stack.popLast(), case .register(let lhs) = stack.popLast() else { return nil }
@@ -59,18 +68,19 @@ struct NumericFunction {
                 arithmetic = true
             case .bindingReference(_, let site):
                 let kind = layout.kinds[site.key]
-                guard kind == .variable || (kind == .mutable && locals[site.key] != nil) else { return nil }
+                guard site.key == key || kind == .variable || (kind == .mutable && locals[site.key] != nil) else { return nil }
                 stack.append(.reference(site.key))
             case .assign:
                 guard case .register(let value) = stack.popLast(), case .reference(let name) = stack.popLast() else { return nil }
                 locals[name] = value
+                if name == key { assignedCapture = true }
                 stack.append(.register(value))
             case .initialize(let name):
                 let key = Units(name.utf16)
                 guard layout.slots[key] != nil, locals[key] == nil, case .register(let value) = stack.popLast() else { return nil }
                 locals[key] = value
             case .identifierCallee(_, let site, _):
-                guard layout.slots[site.key] == nil else { return nil }
+                guard key == nil, layout.slots[site.key] == nil else { return nil }
                 stack.append(.callee(site.key))
             case .prepareCall:
                 guard pc > 0, case .identifierCallee = code[pc - 1] else { return nil }
@@ -88,14 +98,23 @@ struct NumericFunction {
                 calls.append(Call(name:key, inputs:inputs))
             case .read:
                 // prepareReads leaves this instruction behind each fused local read.
-                guard pc > 0, case .localValue = code[pc - 1] else { return nil }
+                guard pc > 0 else { return nil }
+                switch code[pc-1] {
+                case .localValue: break
+                case .readIdentifier(_,let site) where site.key == key: break
+                default: return nil
+                }
                 fusedReads += 1
             case .complete, .discard:
                 guard case .register = stack.popLast() else { return nil }
             case .clearCompletion: break
             case .finishReturn:
                 guard arithmetic || !calls.isEmpty, case .register(let register) = stack.last else { return nil }
-                if calls.isEmpty, let (lhs,rhs) = Self.splitWordSum(ops, result:register) {
+                if let key {
+                    guard assignedCapture, calls.isEmpty, let stored = locals[key] else { return nil }
+                    capturedRegister = stored
+                }
+                if key == nil, calls.isEmpty, let (lhs,rhs) = Self.splitWordSum(ops, result:register) {
                     self.ops = [.argument(lhs),.argument(rhs),.wordAdd(0,1)]
                     result = 2
                 } else {

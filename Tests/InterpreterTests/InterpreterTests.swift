@@ -1470,3 +1470,36 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func numericClosuresPublishTheFinalCapturedValueAndPreserveCoercion() throws {
+    let source = "function advance() { n = (n * 3 + 2) | 0; n = n ^ 13; return (n >>> 1) / 4; }"
+    var parser = try Parser(Units(source.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    #expect(fn.body.capturedNumberFunction?.key == Units("n".utf16))
+    let result = try evaluate("""
+        function make(n) {
+            const alias = arguments;
+            return {step: function() { n = (n * 3 + 2) | 0; n = n ^ 13; return (n >>> 1) / 4; },
+                    read: () => n, set(v) { alias[0] = v; }};
+        }
+        function oracle(n) { return ((n * 3 + 2) | 0) ^ 13; }
+        const a = make(2), b = make(-3);
+        for (let i = 0, x = 2, y = -3; i < 200; ++i) {
+            x = oracle(x); y = oracle(y);
+            if (a.step() !== (x >>> 1) / 4 || a.read() !== x ||
+                b.step() !== (y >>> 1) / 4 || b.read() !== y) throw "owner";
+        }
+        let calls = 0;
+        a.set({valueOf() { ++calls; return 19; }});
+        a.step();
+        if (calls !== 1 || a.read() !== oracle(19)) throw "coercion";
+        const bad = {valueOf() { throw 11; }};
+        a.set(bad);
+        try { a.step(); throw "missing exception"; } catch (e) { if (e !== 11) throw e; }
+        if (a.read() !== bad) throw "partial state";
+        const n = 9;
+        function locked() { n = n + 4; return n; }
+        try { locked(); throw "assignment"; } catch (e) { if (!(e instanceof TypeError)) throw e; }
+        """)
+    #expect(result.kind == "return")
+}

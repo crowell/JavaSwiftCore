@@ -154,6 +154,7 @@ struct Program {
     var scalarFunction: ScalarFunction?
     var localDateFunction: LocalDateFunction?
     var numericObjectFunction: NumericObjectFunction?
+    var capturedNumberFunction: (key: Units, function: NumericFunction)?
 
     mutating func prepareReads() {
         branchSites.removeAll()
@@ -213,6 +214,10 @@ struct Program {
         }
         prepareReads()
         if synchronous, let activation, declarations.isEmpty {
+            if case .bindingReference(_,let site) = code.first, activation.kinds[site.key] == nil,
+               let function = NumericFunction(code,parameters:parameters,layout:activation,capturing:site.key) {
+                capturedNumberFunction = (site.key,function)
+            }
             numericObjectFunction = NumericObjectFunction(code,parameters:parameters,layout:activation)
             scalarFunction = ScalarFunction(code,parameters:parameters,layout:activation)
             if scalarFunction == nil { localDateFunction = LocalDateFunction(code,layout:activation,parameters:parameters) }

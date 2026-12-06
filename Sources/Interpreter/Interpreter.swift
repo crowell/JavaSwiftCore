@@ -1448,6 +1448,28 @@ public final class JavaScriptRealm {
         return result
     }
 
+    // The plan contains only arithmetic and writes to one lexical binding.
+    // No guest callback or VM poll can observe intermediate writes in the batch.
+    private func callCapturedNumber(_ plan: (key: Units, function: NumericFunction), environment: ScopeHandle) -> Value? {
+        guard plan.function.cost <= min(instructionBudget,nextPoll) - steps,
+              let stored = plan.function.capturedRegister else { return nil }
+        var current: ScopeHandle? = environment
+        while let scope = current, scope != rootScope {
+            let record = scopes[scope]
+            guard record.withBase == nil, record.imports.isEmpty else { return nil }
+            if let kind = record.kinds[plan.key] {
+                guard kind == .mutable || kind == .variable,
+                      case .number(let initial) = record.values[plan.key],
+                      let result = plan.function.evaluate(registers:&blockRegisters,argument:{ _ in initial }) else { return nil }
+                scopes[scope].values[plan.key] = .number(blockRegisters[stored])
+                steps += plan.function.cost
+                return .number(result)
+            }
+            current = record.parent
+        }
+        return nil
+    }
+
     private func invokeGuestFunction(_ id: Int, _ fn: Closure, receiver: Value, arguments: [Value], construct: Bool, actualTarget: Value, tail: Bool) throws {
         let target = Value.object(id)
         guard tail || callers.count < 1024 else { throw stackOverflow() }
@@ -1460,6 +1482,12 @@ public final class JavaScriptRealm {
             if construct { preparation.constructed = true } else { preparation.called = true }
         }
         let cls = heap.read(id) { $0.classDefinition }
+        if !construct, callers.count < 1018, cls == nil, !fn.function.arrow,
+           let captured = fn.function.body.capturedNumberFunction,
+           let result = callCapturedNumber(captured,environment:fn.environment) {
+            push(result)
+            return
+        }
         if !construct, callers.count < 1018, cls == nil, !fn.function.arrow, let numeric = fn.function.body.numericObjectFunction {
             var budget = min(instructionBudget-steps,nextPoll-steps)
             if numeric.previousCost > budget, instructionBudget-steps > budget {
