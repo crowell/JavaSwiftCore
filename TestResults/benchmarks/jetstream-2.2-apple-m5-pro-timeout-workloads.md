@@ -73,14 +73,15 @@ Each entry compares the public parent and optimized release in three interleaved
 | [11a1f42bcf](https://github.com/crowell/JavaSwiftCore/commit/11a1f42bcfbf3aa41786466b6695be5cab5cdfc4) | n-body-SP, upstream iterations | 428.893 | 15.834 | 115.50 | 115.61 | 99 release regressions (background load) |
 | [267853cb8a](https://github.com/crowell/JavaSwiftCore/commit/267853cb8ab3784e2bb863c67f46ba16ced56215) | n-body-SP, cached field offsets | 15.574 | 8.466 | 117.95 | 106.34 | 100 release regressions |
 | [af16ae79fa](https://github.com/crowell/JavaSwiftCore/commit/af16ae79faddec158041740ccee772b2ca2d1c70) | Reverse-filled 128-word numeric scan, checked microbenchmark | 0.274 | 0.251 | 13.12 | 13.36 | 101 release regressions |
+| [a2c707ed4e](https://github.com/crowell/JavaSwiftCore/commit/a2c707ed4ecf0e7bcf9fe448d9b345eeffc2cb90) | Checked strided Float32 dot product from float-mm.c | 0.273 | 0.031 | 10.53 | 10.30 | 103 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `strideddot` before-and-after workload measured 0.273432 s and 10.53 MiB on the parent, and 0.031026 s and 10.30 MiB on the candidate. Each median uses three fresh runs with both background workers parked. Tested Swift source SHA-256 `fad1a715b959003d7fcc72a1422a1c4bdb9bc9e122c6c4bbf86fdd2bb682706e`.
+The checked `literalfields` before-and-after workload measured 0.406067 s and 44.17 MiB on the parent, and 0.146023 s and 36.64 MiB on the candidate. Each median uses three fresh runs with both background workers parked. Tested Swift source SHA-256 `87622923618977a47254902b3496b415e8e0ed5b4362f21143bb4b7ce03b4f03`.
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `ccdd79a5efce`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `f27c86e91b70`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Single-run development measurements
 
@@ -94,7 +95,7 @@ The JSC column contains a completed reference score when available. Swift column
 | Babylon | 2.623 | 144.7 | 394.290 | 300.1 | `sha256:9bcbef3dad98` |
 | cdjs | 6.187 | 199.4 | 692.978 | 107.9 | `064cdf12f4c7` |
 | Box2D | 5.979 | 65.7 | 534.927 | 146.0 | `0dd2cc1ae215` |
-| crypto | 4.153 | 17.3 | 309.055 | 52.4 | `e068079bbd90` |
+| crypto | 4.153 | 17.3 | 52.962 | 47.8 | `02640783bda0` |
 | delta-blue | 6.687 | 65.3 | 515.270 | 181.0 | `sha256:3794e7f90a14` |
 | earley-boyer | 3.972 | 275.8 | 978.241 | 238.2 | `0dd2cc1ae215` |
 | gbemu | 19.818 | 50.1 | 1176.870 | 280.1 | `30e807e93e18` |
@@ -105,7 +106,7 @@ The JSC column contains a completed reference score when available. Swift column
 | regexp | 9.329 | 162.9 | 580.654 | 175.4 | `0d14d5c1b48c` |
 | richards | 9.917 | 18.1 | 3259.005 | 66.9 | `30e807e93e18` |
 | octane-zlib | 61.623 | 13.8 | — | — | — |
-| FlightPlanner | 1.333 | 484.6 | 102.093 | 557.9 | `41ee442313a1` |
+| FlightPlanner | 1.333 | 484.6 | 126.291 | 563.6 | `f27c86e91b70` |
 | OfflineAssembler | 8522.060 | 47.6 | 934.051 | 332.3 | `0dd2cc1ae215` |
 | UniPoker | 7.053 | 94.6 | 540.136 | 98.1 | `0dd2cc1ae215` |
 | ai-astar | 3.713 | 128.0 | 761.850 | 1059.8 | `30e807e93e18` |
@@ -113,8 +114,8 @@ The JSC column contains a completed reference score when available. Swift column
 | stanford-crypto-aes | 11.649 | 196.2 | 286.271 | 113.4 | `30e807e93e18` |
 | stanford-crypto-pbkdf2 | 8.475 | 72.1 | 113.142 | 61.9 | `3106b0e4f308` |
 | stanford-crypto-sha256 | 9.775 | 70.5 | 117.709 | 66.1 | `3106b0e4f308` |
-| async-fs | 12.585 | 45.7 | 522.501 | 438.0 | `0dd2cc1ae215` |
-| float-mm.c | 352.850 | 9.6 | 252.379 | 71.2 | `d022d1b2086a` |
+| async-fs | 12.585 | 45.7 | 566.564 | 361.3 | `02640783bda0` |
+| float-mm.c | 352.850 | 9.6 | 1251.272 | 89.5 | `a2c707ed4ecf` |
 | hash-map | 13.356 | 85.2 | 1658.617 | 302.3 | `48c16d79f438` |
 | 3d-cube-SP | 6.353 | 202.0 | 271.233 | 195.5 | `sha256:6c8fa4074365` |
 | 3d-raytrace-SP | 8.222 | 85.5 | 445.197 | 83.5 | `30e807e93e18` |
@@ -125,10 +126,10 @@ The JSC column contains a completed reference score when available. Swift column
 | tagcloud-SP | 5.590 | 153.1 | 213.094 | 253.5 | `sha256:687712b2d03a` |
 | HashSet-wasm | 12.107 | 9.5 | 403.308 | 71.9 | `15e8748a104b` |
 | tsf-wasm | 17.716 | 362.8 | 709.746 | 490.5 | `15e8748a104b` |
-| gcc-loops-wasm | 82.867 | 10.3 | 4761.584 | 49.5 | `370edac3073e` |
+| gcc-loops-wasm | 82.867 | 10.3 | 935.845 | 50.0 | `15e8748a104b` |
 | WSL | 213.016 | 267.0 | 1598.807 | 1030.6 | `30e807e93e18` |
-| acorn-wtb | 6.678 | 288.4 | 206.761 | 953.6 | `30e807e93e18` |
-| babylon-wtb | 4.185 | 283.0 | 155.200 | 1523.5 | `30e807e93e18` |
+| acorn-wtb | 6.678 | 288.4 | 178.748 | 770.4 | `f27c86e91b70` |
+| babylon-wtb | 4.185 | 283.0 | 119.818 | 1140.5 | `f27c86e91b70` |
 | chai-wtb | 1.633 | 300.8 | 47.420 | 638.2 | `633e78664f8d` |
 | coffeescript-wtb | 38.434 | 293.9 | 335.044 | 906.4 | `30e807e93e18` |
 | espree-wtb | 7.779 | 310.2 | 342.759 | 1048.8 | `94853f75bdf7` |

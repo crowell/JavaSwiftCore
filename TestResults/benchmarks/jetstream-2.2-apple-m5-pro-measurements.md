@@ -17,7 +17,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | multi-inspector-code-load | 74.918 | 0.279 | 7641.5 | 256.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | Box2D | 534.927 | 5.979 | 146.0 | 65.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | octane-code-load | 9.236 | 0.252 | 400.1 | 72.3 | — | Scored, unverified | Inventory | `c7b1632` |
-| crypto | 505.036 | 4.153 | 95.9 | 17.3 | — | Scored, unverified | Development | `182fe5bc39e1` |
+| crypto | 52.962 | 4.153 | 47.8 | 17.3 | — | Scored, unverified | Development | `02640783bda0` |
 | delta-blue | 515.270 | 6.687 | 181.0 | 65.3 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -30,7 +30,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | splay | — | 4.878 | — | 306.4 | — | Error / no score | Inventory | `c7b1632` |
 | typescript | — | 15.226 | — | 130.8 | — | Error / no score | Inventory | `c7b1632` |
 | octane-zlib | — | 61.623 | — | 13.8 | — | Timeout | Inventory | `c7b1632` |
-| FlightPlanner | 102.093 | 1.333 | 557.9 | 484.6 | — | Scored, unverified | Development | `41ee442313a1` |
+| FlightPlanner | 126.291 | 1.333 | 563.6 | 484.6 | — | Scored, unverified | Development | `f27c86e91b70` |
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -40,8 +40,8 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | stanford-crypto-sha256 | 117.709 | 9.775 | 66.1 | 70.5 | — | Scored, unverified | Development | `3106b0e4f308` |
 | json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
 | json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |
-| async-fs | — | 12.585 | 438.0 | 45.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
-| float-mm.c | — | 352.850 | 71.6 | 9.6 | — | Scored, unverified | Development | `f39540a03916` |
+| async-fs | 566.564 | 12.585 | 361.3 | 45.7 | — | Scored, unverified | Development | `02640783bda0` |
+| float-mm.c | 1251.272 | 352.850 | 89.5 | 9.6 | — | Scored, unverified | Development | `a2c707ed4ecf` |
 | hash-map | — | 13.356 | 302.3 | 85.2 | — | Scored, unverified | Development | `48c16d79f438` |
 | 3d-cube-SP | 271.233 | 6.353 | 195.5 | 202.0 | — | Scored, unverified | Development | `sha256:6c8fa4074365` |
 | 3d-raytrace-SP | — | 8.222 | 83.5 | 85.5 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -58,11 +58,11 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | HashSet-wasm | 200.735 | 12.107 | 71.4 | 9.5 | — | Scored, unverified | Development | `77e60781a04e` |
 | tsf-wasm | 505.489 | 17.716 | 1810.3 | 362.8 | — | Scored, unverified | Development | `d03bff75ee2c` |
 | quicksort-wasm | 8.628 | 0.249 | 20.8 | 7.4 | — | Scored, unverified | Inventory | `c7b1632` |
-| gcc-loops-wasm | — | 82.867 | 49.5 | 10.3 | — | Scored, unverified | Development | `370edac3073e` |
+| gcc-loops-wasm | — | 82.867 | 50.0 | 10.3 | — | Scored, unverified | Development | `15e8748a104b` |
 | richards-wasm | — | 10.539 | — | 208.2 | — | Error / no score | Inventory | `c7b1632` |
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
-| acorn-wtb | 206.761 | 6.678 | 953.6 | 288.4 | — | Scored, unverified | Development | `30e807e93e18` |
-| babylon-wtb | 155.200 | 4.185 | 1523.5 | 283.0 | — | Scored, unverified | Development | `30e807e93e18` |
+| acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
+| babylon-wtb | 119.818 | 4.185 | 1140.5 | 283.0 | — | Scored, unverified | Development | `f27c86e91b70` |
 | chai-wtb | 47.420 | 1.633 | 638.2 | 300.8 | — | Scored, unverified | Development | `633e78664f8d` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |

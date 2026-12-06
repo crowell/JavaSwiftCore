@@ -2270,7 +2270,7 @@ public final class JavaScriptRealm {
                 heap[fn].homeObject = id
             }
             switch form {
-            case .data: heap[id].set(key, v)
+            case .data: heap.update(id) { $0.set(key, v) }
             case .getter, .setter:
                 var pair = heap[id].accessors[key] ?? Accessor()
                 if form == .getter { pair.getter = v } else { pair.setter = v }
