@@ -42,6 +42,12 @@ struct PackedElements: RandomAccessCollection, ExpressibleByArrayLiteral {
         values.append(value)
     }
 
+    mutating func append(numbers new: [Double]) {
+        if numbers == nil && values.isEmpty { numbers = new }
+        else if numbers != nil { numbers!.append(contentsOf:new) }
+        else { for n in new { append(.number(n)) } }
+    }
+
     mutating func append<S: Sequence>(contentsOf items: S) where S.Element == Value {
         for value in items { append(value) }
     }

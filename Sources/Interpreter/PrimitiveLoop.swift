@@ -798,7 +798,9 @@ final class PrimitiveLoop {
                !realm.heap.canWritePackedPrefix(tableIDs[t],count:tables[t].count) { return nil }
         }
         if undefinedLocals.isEmpty, let packedMap,
-           let batch = packedMap.run(registers:&regs,tables:tables,views:views,budget:budget) {
+           let batch = packedMap.run(registers:&regs,tables:tables,views:views,budget:budget,canFillPrefix:{ table,last in
+               last < tableLengths[table] && realm.heap.canWritePackedPrefix(tableIDs[table],count:tables[table].count)
+           }) {
             for update in batch.writes {
                 if let view = views[update.table], view.store.isPaged, let kind = view.kind, !update.values.isEmpty {
                     let last = update.first+(update.values.count-1)*update.stride
@@ -812,7 +814,8 @@ final class PrimitiveLoop {
                 }
                 tables[update.table] = []
                 realm.heap.commitPackedPrefix(tableIDs[update.table]) { elements in
-                    if update.stride == 1 { elements.write(update.values,startingAt:update.first) }
+                    if update.first == elements.count { elements.append(numbers:update.values) }
+                    else if update.stride == 1 { elements.write(update.values,startingAt:update.first) }
                     else {
                         for (i,n) in update.values.enumerated() { elements[update.first+i*update.stride] = .number(n) }
                     }

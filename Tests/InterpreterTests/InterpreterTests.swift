@@ -1439,3 +1439,34 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func batchedPrefixFillsPreserveChainedStoreOrderAndHoles() throws {
+    let result = try evaluate("""
+        function fill(a, b, n) {
+            "use strict";
+            for (var i = 0; i < n; i++) a[i] = b[i] = -0;
+        }
+        const a = new Array(602), b = new Array(700);
+        fill(a, b, 600);
+        if (a.length !== 602 || b.length !== 700 || 600 in a || 600 in b) throw "length";
+        for (let i = 0; i < 600; i++) if (!Object.is(a[i], -0) || !Object.is(b[i], -0)) throw "fill";
+        const same = new Array(20);
+        fill(same, same, 12);
+        if (12 in same || !Object.is(same[11], -0)) throw "aliased destinations";
+        const first = new Array(602), second = new Array(602);
+        const proto = Object.create(Array.prototype);
+        Object.defineProperty(proto, 270, {set(v) {
+            if (this !== second || !Object.is(v, -0) || 270 in first || !Object.is(first[269], -0)) throw "order";
+            Object.defineProperty(first, 270, {value: 12});
+        }});
+        Object.setPrototypeOf(second, proto);
+        let caught = false;
+        try { fill(first, second, 600); } catch (e) { if (!(e instanceof TypeError)) throw e; caught = true; }
+        if (!caught || first[270] !== 12 || 271 in first || Object.hasOwn(second, 270)) throw "partial writes";
+        const sealed = Object.preventExtensions(new Array(300)), right = new Array(300);
+        caught = false;
+        try { fill(sealed, right, 300); } catch (e) { if (!(e instanceof TypeError)) throw e; caught = true; }
+        if (!caught || 0 in sealed || !Object.is(right[0], -0) || 1 in right) throw "extensibility";
+        """)
+    #expect(result.kind == "return")
+}

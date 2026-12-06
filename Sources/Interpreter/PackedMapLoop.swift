@@ -173,7 +173,8 @@ struct PackedMapLoop {
         let finished: Bool
         let result: Double
     }
-    func run(registers: inout [Double], tables: [PackedElements], views: [BinaryView?], budget: Int) -> Batch? {
+    func run(registers: inout [Double], tables: [PackedElements], views: [BinaryView?], budget: Int,
+             canFillPrefix: (_ table: Int, _ last: Int) -> Bool) -> Batch? {
         guard let start = Int(exactly:registers[counter]), let end = Int(exactly:registers[limit]),
               (0...Int(UInt32.max)).contains(start), (0...Int(UInt32.max)).contains(end) else { return nil }
         let remaining = end-start+(inclusive ? 1 : 0)
@@ -195,12 +196,20 @@ struct PackedMapLoop {
         }
         var bound: [BoundAccess] = []
         for op in access {
-            guard let length = views[op.table]?.length ?? tables[op.table].numbers?.count,
-                  let idx = address(op.index,registers:registers,count:count) else { return nil }
+            guard let idx = address(op.index,registers:registers,count:count) else { return nil }
             let last = idx.last(count)
             let range = min(idx.first,last)...max(idx.first,last)
-            guard range.lowerBound >= 0, range.upperBound < length else { return nil }
             let write = op.stored != nil
+            guard range.lowerBound >= 0 else { return nil }
+            if let view = views[op.table] {
+                guard range.upperBound < view.length else { return nil }
+            } else {
+                let prefix = tables[op.table]
+                if range.upperBound >= prefix.count {
+                    guard write, idx.first == prefix.count, idx.step == 1,
+                          canFillPrefix(op.table,last) else { return nil }
+                } else if !write && prefix.numbers == nil { return nil }
+            }
             if write && idx.step == 0 { return nil }
             for prior in bound where prior.table == op.table && (prior.store || write) && prior.range.overlaps(range) {
                 // A load followed by a store to the same lane can read its

@@ -6,7 +6,7 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 3 of 48 workloads met the target. 7 measured above target. 38 have no completed six-run comparison.
 
-Published revisions account for 1 of the 3 passing workloads as of `origin/main` commit `98c225e9f6a3`. The remaining passes used local development revisions.
+Published revisions account for 1 of the 3 passing workloads as of `origin/main` commit `6b1fc9fd01c4`. The remaining passes used local development revisions.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -23,7 +23,7 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | earley-boyer | — | — | — | — | — | — | unverified |
 | gbemu | — | — | — | — | — | — | unverified |
 | mandreel | — | — | — | — | — | — | unverified |
-| navier-stokes | 4.972 | 3.827 | 31.1 | 9.4 | 1.299 | `05c97d54746f` | over target |
+| navier-stokes | 4.749 | 3.829 | 30.1 | 9.4 | 1.240 | `68212d92f437` | pass |
 | pdfjs | — | — | — | — | — | — | unverified |
 | raytrace | — | — | — | — | — | — | unverified |
 | regexp | — | — | — | — | — | — | unverified |
@@ -33,7 +33,7 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | OfflineAssembler | — | — | — | — | — | — | unverified |
 | UniPoker | — | — | — | — | — | — | unverified |
 | ai-astar | — | — | — | — | — | — | unverified |
-| gaussian-blur | 21.386 | 19.379 | 45.6 | 41.2 | 1.104 | `c57f857261c0` | pass |
+| gaussian-blur | 26.509 | 19.354 | 46.3 | 41.2 | 1.370 | `98c225e9f6a3` | over target |
 | stanford-crypto-aes | — | — | — | — | — | — | unverified |
 | stanford-crypto-pbkdf2 | — | — | — | — | — | — | unverified |
 | stanford-crypto-sha256 | — | — | — | — | — | — | unverified |
@@ -71,12 +71,9 @@ Each count covers a completed process with a valid score and a record of both wo
 
 | Workload | Swift scored | JSC scored | Swift revision |
 |---|---:|---:|---|
-| navier-stokes | 1/3 | 1/3 | `d022d1b2086a` |
+| navier-stokes | 2/3 | 3/3 | `d022d1b2086a` |
 | OfflineAssembler | 0/3 | 1/3 | `0dd2cc1ae215` |
 | gaussian-blur | 1/3 | 1/3 | `98c225e9f6a3` |
-| gaussian-blur | 1/3 | 2/3 | `98c225e9f6a3` |
-| gaussian-blur | 1/3 | 2/3 | `d022d1b2086a` |
-| gaussian-blur | 1/3 | 1/3 | `3d09a6724f85` |
 
 ## Changes pushed to main
 
@@ -98,10 +95,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [c6045cc844](https://github.com/crowell/JavaSwiftCore/commit/c6045cc8448d3849e9fa91629c841fbfd7270624) | navier-stokes, batched dense row updates | 177.036 | 55.773 | 42.64 | 41.67 | 107 release regressions |
 | [1fad5d3b5e](https://github.com/crowell/JavaSwiftCore/commit/1fad5d3b5e26ee6b0b46078e7323bdc6e7b25108) | Checked forty-by-forty Float32 row updates from float-mm.c | 0.205 | 0.067 | 10.73 | 10.67 | 108 release regressions |
 | [98c225e9f6](https://github.com/crowell/JavaSwiftCore/commit/98c225e9f6a332defdf9770fe9d9fe224b7a910e) | navier-stokes, checked numeric loops over dense arrays and typed views | 56.881 | 5.330 | 42.91 | 30.11 | 113 release regressions |
+| [6b1fc9fd01](https://github.com/crowell/JavaSwiftCore/commit/6b1fc9fd01c40935bb35aa27dfbe3616d26e1e12) | navier-stokes, filling the packed prefix of pre-sized arrays | 5.335 | 4.972 | 30.62 | 31.14 | 114 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `retry-98c225e9f6a3-presizedstores` before-and-after workload measured 5.335221 s and 30.62 MiB on the parent, and 4.971668 s and 31.14 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `fd43b0a8f8ef3a0fb6ca971010a60adf3dc7efa2aefce7a73eb57111cec97b16`.
+The checked `retry-6b1fc9fd01c4-packedappendmap` before-and-after workload measured 4.946685 s and 30.73 MiB on the parent, and 4.749186 s and 30.14 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `760259e20bf33258e2e401eb891faf2f9ae7195a0fa2568a7d12a86ead70ed7b`.
 
 ## Changes without a repeatable speedup
 
@@ -113,7 +111,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `05c97d54746f`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `68212d92f437`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Single-run development measurements
 
@@ -142,7 +140,7 @@ The JSC column contains a completed reference score when available. Swift column
 | OfflineAssembler | 8522.060 | 47.6 | 934.051 | 332.3 | `0dd2cc1ae215` |
 | UniPoker | 7.053 | 94.6 | 540.136 | 98.1 | `0dd2cc1ae215` |
 | ai-astar | 3.713 | 128.0 | 761.850 | 1059.8 | `30e807e93e18` |
-| gaussian-blur | 25.248 | 41.2 | 33.397 | 62.9 | `065304ee11cb` |
+| gaussian-blur | 25.248 | 41.2 | 2557.090 | 58.5 | `1fad5d3b5e26` |
 | stanford-crypto-aes | 11.649 | 196.2 | 286.271 | 113.4 | `30e807e93e18` |
 | stanford-crypto-pbkdf2 | 8.475 | 72.1 | 68.207 | 63.3 | `dfc0aa7b653a` |
 | stanford-crypto-sha256 | 9.775 | 70.5 | 769.333 | 58.0 | `dfc0aa7b653a` |
