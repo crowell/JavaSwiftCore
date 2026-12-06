@@ -1554,3 +1554,23 @@ import Testing
     let later = try realm.evaluate("if (pick(20)!==11 || pick(1)!==0 || pick(2)!==22) throw 'stale';")
     #expect(later.kind == "return")
 }
+
+@Test func decodingLexerRangesPreservesExactUTF16() throws {
+    let pattern: Units = [65, 0xd83d, 0xde00, 0xd800, 66, 0xdc00]
+    let prefix = Units(repeating: 120, count: 2050)
+    let repeated = pattern.repeated(to: 6011)
+    let source = prefix + pattern + repeated
+    let joined = source.sliced(2048..<source.count)
+    for units in [pattern, repeated, joined] {
+        for start in [0, 1, 2, 4, 5, 7, units.count - 4, units.count] where start <= units.count {
+            for width in [0, 1, 2, 5, 17] {
+                let bounds = start..<min(start + width, units.count)
+                let expected = String(decoding: Array(units[bounds]), as: UTF16.self)
+                #expect(Array(units.decodedString(in: bounds).utf8) == Array(expected.utf8))
+            }
+        }
+    }
+    var lexer = Lexer(Units("var alpha".utf16) + Units(repeating: 120, count: 4096) + Units("π123=0".utf16))
+    #expect(try lexer.next().token == .word("var"))
+    #expect(try lexer.next().token == .word("alpha" + String(repeating: "x", count: 4096) + "π123"))
+}

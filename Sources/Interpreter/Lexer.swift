@@ -103,7 +103,7 @@ struct Lexer {
     func source(_ start: Int, _ end: Int) -> Slice<Units> { units[start..<end] }
 
     private func ascii(_ start: Int) -> String {
-        String(decoding: units[start..<i], as: UTF16.self)
+        units.decodedString(in: start..<i)
     }
 
     // Web Inspector uses these distinctions to decide whether Return should

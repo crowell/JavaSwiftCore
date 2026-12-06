@@ -164,6 +164,18 @@ struct Units: RandomAccessCollection, MutableCollection, RangeReplaceableCollect
             else { replaceSubrange(i..<(i+1),with:CollectionOfOne(newValue)) }
         }
     }
+    func decodedString(in bounds: Range<Int>) -> String {
+        precondition(bounds.lowerBound >= 0 && bounds.upperBound <= count)
+        guard !bounds.isEmpty else { return "" }
+        guard let tree else { return String(decoding: flat[bounds], as: UTF16.self) }
+        let (leaf, offset, available) = tree.run(at: bounds.lowerBound)
+        let start = leaf.startIndex + offset
+        if bounds.count <= available && bounds.count <= leaf.endIndex - start {
+            return String(decoding: leaf[start..<(start + bounds.count)], as: UTF16.self)
+        }
+        return String(decoding: self[bounds], as: UTF16.self)
+    }
+
     func sliced(_ bounds: Range<Int>) -> Units {
         precondition(bounds.lowerBound >= 0 && bounds.upperBound <= count)
         if bounds.count == count { return self }
