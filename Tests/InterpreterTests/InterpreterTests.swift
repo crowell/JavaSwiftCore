@@ -1869,3 +1869,30 @@ import Testing
         #expect(result?.kind == "return")
     }
 }
+
+@Test func denseArgumentSnapshotsObserveLengthHolesAndEntryMutation() throws {
+    let result = try evaluate("""
+        const token={}, src=[token,undefined,-0,NaN];
+        function inspect(){src[0]=0;src.length=0;
+            if(arguments.length!==4 || arguments[0]!==token || arguments[1]!==undefined ||
+               !Object.is(arguments[2],-0) || !Number.isNaN(arguments[3]))throw "snapshot";
+        }
+        Reflect.apply(inspect,null,src);
+        const events=[];
+        let sparse=[,1,];
+        const proto=Object.create(Array.prototype);
+        Object.defineProperty(proto,0,{get(){events.push(0);sparse[1]=7;return 3}});
+        Object.setPrototypeOf(sparse,proto);
+        function pair(x,y){return x+":"+y}
+        if(pair.apply(null,sparse)!=="3:7" || events.join()!=="0")throw "inherited";
+        const array=[1,2,3];Object.defineProperty(array,1,{get(){events.push(1);array[2]=9;return 6}});
+        function list(...a){return a.join()}
+        if(Reflect.apply(list,null,array)!=="1,6,9" || events.join()!=="0,1")throw "getter";
+        const proxy=new Proxy({0:8,1:3,length:2},{get(t,k){events.push(k);return t[k]}});
+        if(pair.apply(null,proxy)!=="8:3" || events.slice(-3).join()!=="length,0,1")throw "proxy";
+        const codes=Array.from({length:4096},(_,i)=>i+0xd7ff);
+        const text=String.fromCharCode.apply(null,codes);
+        if(text.length!==4096 || text.charCodeAt(4095)!==codes[4095])throw "packed";
+        """)
+    #expect(result.kind == "return")
+}

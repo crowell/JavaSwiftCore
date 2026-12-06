@@ -197,6 +197,12 @@ extension JavaScriptRealm {
         let n = try numberValue(property(value, Units("length".utf16)))
         guard !n.isNaN && n > 0 else { return [] }
         guard n <= 100_000 else { throw Problem.limit("array operation length") }
+        // Length has already been read. A complete prefix of own data elements
+        // can supply the same argument snapshot without indexed property Gets.
+        if case .object(let id) = value, let elements = heap.existingNumericPrefix(id,writing:false),
+           elements.count == Int(n) {
+            return elements.boxed
+        }
         if case .object(let id) = value, heap[id].arrayLength != nil {
             return try (0..<Int(n)).map { i in
                 let key = indexedKey(i)
