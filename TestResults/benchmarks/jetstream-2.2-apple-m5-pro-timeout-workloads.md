@@ -6,13 +6,13 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 6 measured above target. 38 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `74dde8eaa02a`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `ade7a0b35296`.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 113.820 | 1.906 | 131.1 | 281.4 | 59.721 | `74dde8eaa02a` | over target |
+| Air | 117.200 | 1.904 | 134.1 | 281.3 | 61.552 | `e95b208e8e79` | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -71,7 +71,7 @@ Comparisons made while two CPU-intensive project workers were running are retain
 | `5e313a89b9e1` | navier-stokes | 4.740 | 3.827 | 30.06 | 9.41 | 1.2386 |
 | `5e313a89b9e1` | float-mm.c | 133.643 | 200.199 | 89.41 | 9.81 | 0.6676 |
 
-Isolated repeats are complete for 13 of 16 previously scored workload and revision pairs.
+Isolated repeats are complete for 14 of 16 previously scored workload and revision pairs.
 
 ## Partial isolated comparisons
 
@@ -130,6 +130,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 |---|---|---|---|---:|---:|---:|---:|
 | Basic | hashwords | `369c7acbe436` | `d7efe44323998ee7` | 182.584 | 182.829 | 463.00 | 478.53 |
 | chai-wtb | retry-74dde8eaa02a-guardedreads | `74dde8eaa02a` | `406003feab369698` | 27.289 | 27.338 | 551.14 | 551.55 |
+| Air | retry-74dde8eaa02a-operandruns | `74dde8eaa02a` | `dd45597217b82bfe` | 113.405 | 117.200 | 132.77 | 134.14 |
 | Air | retry-f912a21a029e-optionalfields | `f912a21a029e` | `5fd8702a90f3fcae` | 162.912 | 163.322 | 253.23 | 157.20 |
 
 ## Pinned Test262 verdicts
@@ -143,8 +144,8 @@ Each profile ran the original workload through its score checks. Native entries 
 | Workload | Swift source | Profiler | Windows or samples |
 |---|---|---|---:|
 | Air | `09fc689c8907` | guest | 40,342 |
-| Air | `47ec8b508701` | native | 5 |
 | Air | `71dd55217c69` | guest | 40,040 |
+| Air | `74dde8eaa02a` | native | 5 |
 | Babylon | `feebcb1b88f4` | guest | 52,028 |
 | Babylon | `feebcb1b88f4` | native | 9 |
 | Basic | `feebcb1b88f4` | guest | 45,882 |
@@ -155,7 +156,7 @@ Each profile ran the original workload through its score checks. Native entries 
 | chai-wtb | `09fc689c8907` | guest | 9,036 |
 | chai-wtb | `2193445ce653` | guest | 7,498 |
 | chai-wtb | `71dd55217c69` | guest | 12,706 |
-| chai-wtb | `74dde8eaa02a` | native | 4 |
+| chai-wtb | `ade7a0b35296` | native | 4 |
 | crypto | `71dd55217c69` | guest | 31,805 |
 | crypto | `feebcb1b88f4` | native | 7 |
 | delta-blue | `feebcb1b88f4` | native | 10 |
