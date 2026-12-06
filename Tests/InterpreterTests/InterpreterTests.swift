@@ -1663,3 +1663,15 @@ import Testing
         """
     #expect(try JavaScriptRealm().evaluate(fn+js).kind == "return")
 }
+
+@Test func namedRestParametersHaveFreshArraysAndUnmappedValues() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        function f(a, ...rest) { var rest; return [a, rest]; }
+        let first = f(2, 3, 4), second = f(5), empty = f();
+        first[1][0] = 7;
+        if (first.join() !== "2,7,4" || second[1].length || empty[0] !== undefined || empty[1] === second[1]) throw "rest";
+        function args(a,...xs) { a = 8; return [eval('arguments[0]'),xs.length]; }
+        if (args(2,4).join() !== "2,1") throw "unmapped";
+        """)
+    #expect(result.kind == "return")
+}

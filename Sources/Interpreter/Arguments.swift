@@ -11,6 +11,7 @@ struct SimpleActivation {
     let kinds: [Units: BindingKind]
     let slots: [Units:Int]
     let parameterSlots: [Int]
+    private let restSlot: Int?
     let initialValues: ScopeValues
 
     init(parameters: Parameters, bindings: [Units: BindingKind]) {
@@ -20,7 +21,9 @@ struct SimpleActivation {
         let slots = Dictionary(uniqueKeysWithValues:kinds.keys.enumerated().map { ($0.element,$0.offset) })
         self.kinds = kinds
         self.slots = slots
-        parameterSlots = names.map { slots[$0]! }
+        parameterSlots = names.prefix(parameters.items.count).map { slots[$0]! }
+        if case .name(let name) = parameters.rest { restSlot = slots[Units(name.utf16)] }
+        else { restSlot = nil }
         var values = ScopeValues(slots:slots)
         for (key, kind) in bindings where kind == .variable { values[key] = .undefined }
         initialValues = values
@@ -32,6 +35,12 @@ struct SimpleActivation {
             values[slot:slot] = i < arguments.count ? arguments[i] : .undefined
         }
         return Scope(parent:parent, hasWith:hasWith, kinds:kinds, values:values)
+    }
+
+    func initializeRest(in realm: JavaScriptRealm, environment: ScopeHandle, arguments: [Value]) {
+        guard let restSlot else { return }
+        let rest = realm.makeArray(Array(arguments.dropFirst(parameterSlots.count)))
+        realm.scopes[environment].values[slot:restSlot] = rest
     }
 
     func writableSlot(for key: Units) -> Int? {

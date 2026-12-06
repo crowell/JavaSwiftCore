@@ -52,6 +52,10 @@ struct Parameters {
     var simple: Bool {
         rest == nil && items.allSatisfy { if case .name = $0 { return true }; return false }
     }
+    var hasOnlyNamedParameters: Bool {
+        if let rest { guard case .name = rest else { return false } }
+        return items.allSatisfy { if case .name = $0 { true } else { false } }
+    }
     var hasExpression: Bool { items.contains(where: \.hasExpression) || rest?.hasExpression == true }
 }
 

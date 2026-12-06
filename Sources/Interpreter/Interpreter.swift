@@ -1564,7 +1564,8 @@ public final class JavaScriptRealm {
         frame.binding = fn.function.arrow ? fn.lexicalThis : CallBinding(cls?.derived == true ? nil : thisValue,
             newTarget: actualTarget, function: id, home: heap[id].homeObject)
         if let cls, !cls.derived { try initializeElements(cls.instance, on: thisValue) }
-        if fn.function.body.activation != nil {
+        if let layout = fn.function.body.activation {
+            layout.initializeRest(in:self,environment:env,arguments:arguments)
             for declaration in fn.function.body.declarations {
                 let value = function(declaration)
                 scopes[env].values[declaration.name] = value

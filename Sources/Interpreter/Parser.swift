@@ -203,7 +203,7 @@ struct Program {
     mutating func finishFunction(_ parameters: Parameters, synchronous: Bool) {
         // Eval, arrow functions and parameter initializers can observe the binding
         // even if no ordinary instruction reads arguments in the function body.
-        needsArgumentsObject = !parameters.simple || code.contains { op in
+        needsArgumentsObject = !parameters.hasOnlyNamedParameters || code.contains { op in
             switch op {
             case .name("arguments"), .name("eval"), .readIdentifier("arguments", _),
                  .readIdentifier("eval", _), .forwardSuper, .beginClass: return true
@@ -211,11 +211,11 @@ struct Program {
             default: return false
             }
         }
-        if parameters.simple && !needsArgumentsObject && annexDeclarations.isEmpty {
+        if parameters.hasOnlyNamedParameters && !needsArgumentsObject && annexDeclarations.isEmpty {
             activation = SimpleActivation(parameters:parameters, bindings:bindings)
         }
         prepareReads()
-        if synchronous, let activation, declarations.isEmpty {
+        if synchronous, parameters.simple, let activation, declarations.isEmpty {
             if case .bindingReference(_,let site) = code.first, activation.kinds[site.key] == nil,
                let function = NumericFunction(code,parameters:parameters,layout:activation,capturing:site.key) {
                 capturedNumberFunction = (site.key,function)
