@@ -4,61 +4,61 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 ## Three-run verification
 
-4 of 48 workloads met the target. 6 measured above target. 38 have no completed six-run comparison.
+4 of 48 workloads met the target. 8 measured above target. 36 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `ade7a0b35296`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `ad7dcd224e9c`.
 
-Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
+Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 117.200 | 1.904 | 134.1 | 281.3 | 61.552 | `e95b208e8e79` | over target |
+| Air | 113.405 | 1.904 | 132.8 | 281.3 | 59.559 | `74dde8eaa02a` (published) | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
 | cdjs | — | — | — | — | — | — | unverified |
 | Box2D | — | — | — | — | — | — | unverified |
-| crypto | 39.889 | 3.598 | 47.5 | 17.4 | 11.087 | `9c449836e2ee` | over target |
+| crypto | 39.889 | 3.598 | 47.5 | 17.4 | 11.087 | `9c449836e2ee` (development) | over target |
 | delta-blue | — | — | — | — | — | — | unverified |
 | earley-boyer | — | — | — | — | — | — | unverified |
 | gbemu | — | — | — | — | — | — | unverified |
 | mandreel | — | — | — | — | — | — | unverified |
-| navier-stokes | 4.740 | 3.827 | 30.1 | 9.4 | 1.239 | `5e313a89b9e1` | pass |
+| navier-stokes | 4.740 | 3.827 | 30.1 | 9.4 | 1.239 | `5e313a89b9e1` (published) | pass |
 | pdfjs | — | — | — | — | — | — | unverified |
 | raytrace | — | — | — | — | — | — | unverified |
 | regexp | — | — | — | — | — | — | unverified |
 | richards | — | — | — | — | — | — | unverified |
 | octane-zlib | — | — | — | — | — | — | unverified |
-| FlightPlanner | 80.148 | 1.241 | 538.0 | 485.0 | 64.574 | `e068079bbd90` | over target |
+| FlightPlanner | 80.148 | 1.241 | 538.0 | 485.0 | 64.574 | `e068079bbd90` (development) | over target |
 | OfflineAssembler | — | — | — | — | — | — | unverified |
 | UniPoker | — | — | — | — | — | — | unverified |
 | ai-astar | — | — | — | — | — | — | unverified |
-| gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242 | `5e313a89b9e1` | pass |
+| gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242 | `5e313a89b9e1` (published) | pass |
 | stanford-crypto-aes | — | — | — | — | — | — | unverified |
-| stanford-crypto-pbkdf2 | — | — | — | — | — | — | unverified |
-| stanford-crypto-sha256 | — | — | — | — | — | — | unverified |
+| stanford-crypto-pbkdf2 | 78.581 | 5.403 | 65.2 | 108.5 | 14.543 | `d7e33a936028` (development) | over target |
+| stanford-crypto-sha256 | 90.631 | 5.915 | 66.8 | 107.9 | 15.324 | `b0a8fd85da29` (development) | over target |
 | async-fs | — | — | — | — | — | — | unverified |
-| float-mm.c | 133.643 | 200.199 | 89.4 | 9.8 | 0.668 | `5e313a89b9e1` | pass |
+| float-mm.c | 133.643 | 200.199 | 89.4 | 9.8 | 0.668 | `5e313a89b9e1` (published) | pass |
 | hash-map | — | — | — | — | — | — | unverified |
 | 3d-cube-SP | — | — | — | — | — | — | unverified |
 | 3d-raytrace-SP | — | — | — | — | — | — | unverified |
 | crypto-aes-SP | — | — | — | — | — | — | unverified |
 | date-format-tofte-SP | — | — | — | — | — | — | unverified |
 | date-format-xparb-SP | — | — | — | — | — | — | unverified |
-| n-body-SP | 7.088 | 5.952 | 105.5 | 9.3 | 1.191 | `cc20abf5e606` | pass |
+| n-body-SP | 7.088 | 5.952 | 105.5 | 9.3 | 1.191 | `cc20abf5e606` (published) | pass |
 | tagcloud-SP | — | — | — | — | — | — | unverified |
 | HashSet-wasm | — | — | — | — | — | — | unverified |
 | tsf-wasm | — | — | — | — | — | — | unverified |
 | gcc-loops-wasm | — | — | — | — | — | — | unverified |
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
-| babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` | over target |
-| chai-wtb | 27.338 | 0.934 | 551.5 | 300.9 | 29.255 | `d2d4b75ecd0a` | over target |
+| babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
+| chai-wtb | 27.051 | 0.938 | 550.3 | 301.2 | 28.851 | `ade7a0b35296` (published) | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | — | — | — | — | — | — | unverified |
 | lebab-wtb | — | — | — | — | — | — | unverified |
-| prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031 | `a43e29abf42f` | over target |
+| prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031 | `a43e29abf42f` (development) | over target |
 | uglify-js-wtb | — | — | — | — | — | — | unverified |
 
 Comparisons made while two CPU-intensive project workers were running are retained under `background_load_history` in the JSON. They are excluded from target counts. Each timing window records whether the two workers were paused or had already exited. Workers paused by the runner are resumed afterward.
@@ -71,7 +71,7 @@ Comparisons made while two CPU-intensive project workers were running are retain
 | `5e313a89b9e1` | navier-stokes | 4.740 | 3.827 | 30.06 | 9.41 | 1.2386 |
 | `5e313a89b9e1` | float-mm.c | 133.643 | 200.199 | 89.41 | 9.81 | 0.6676 |
 
-Isolated repeats are complete for 14 of 16 previously scored workload and revision pairs.
+Isolated repeats are complete for 15 of 16 previously scored workload and revision pairs.
 
 ## Partial isolated comparisons
 
@@ -131,6 +131,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 | Basic | hashwords | `369c7acbe436` | `d7efe44323998ee7` | 182.584 | 182.829 | 463.00 | 478.53 |
 | chai-wtb | retry-74dde8eaa02a-guardedreads | `74dde8eaa02a` | `406003feab369698` | 27.289 | 27.338 | 551.14 | 551.55 |
 | Air | retry-74dde8eaa02a-operandruns | `74dde8eaa02a` | `dd45597217b82bfe` | 113.405 | 117.200 | 132.77 | 134.14 |
+| chai-wtb | retry-ade7a0b35296-codeunitapply | `ade7a0b35296` | `ce5bfcf99058d154` | 27.051 | 27.139 | 550.33 | 550.05 |
 | Air | retry-f912a21a029e-optionalfields | `f912a21a029e` | `5fd8702a90f3fcae` | 162.912 | 163.322 | 253.23 | 157.20 |
 
 ## Pinned Test262 verdicts
@@ -145,12 +146,14 @@ Each profile ran the original workload through its score checks. Native entries 
 |---|---|---|---:|
 | Air | `09fc689c8907` | guest | 40,342 |
 | Air | `71dd55217c69` | guest | 40,040 |
-| Air | `74dde8eaa02a` | native | 5 |
+| Air | `ad7dcd224e9c` | native | 5 |
 | Babylon | `feebcb1b88f4` | guest | 52,028 |
 | Babylon | `feebcb1b88f4` | native | 9 |
 | Basic | `feebcb1b88f4` | guest | 45,882 |
 | Basic | `feebcb1b88f4` | native | 8 |
+| Box2D | `71dd55217c69` | guest | 105,591 |
 | Box2D | `feebcb1b88f4` | native | 13 |
+| ML | `feebcb1b88f4` | guest | 589,009 |
 | ML | `feebcb1b88f4` | native | 35 |
 | cdjs | `feebcb1b88f4` | native | 18 |
 | chai-wtb | `09fc689c8907` | guest | 9,036 |

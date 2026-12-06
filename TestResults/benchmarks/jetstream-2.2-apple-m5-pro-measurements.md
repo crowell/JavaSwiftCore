@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 117.200 | 1.904 | 134.1 | 281.3 | 61.552× | Above target | 3 per engine | `e95b208e8e79` |
+| Air | 113.405 | 1.904 | 132.8 | 281.3 | 59.559× | Above target | 3 per engine | `74dde8eaa02a` |
 | Basic | 203.172 | 2.607 | 169.0 | 273.8 | — | Scored, unverified | Development | `2d1ff077d314` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
@@ -36,8 +36,8 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242× | Met target | 3 per engine | `5e313a89b9e1` |
 | stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
-| stanford-crypto-pbkdf2 | 68.207 | 8.475 | 63.3 | 72.1 | — | Scored, unverified | Development | `dfc0aa7b653a` |
-| stanford-crypto-sha256 | 117.709 | 9.775 | 66.1 | 70.5 | — | Scored, unverified | Development | `3106b0e4f308` |
+| stanford-crypto-pbkdf2 | 78.581 | 5.403 | 65.2 | 108.5 | 14.543× | Above target | 3 per engine | `d7e33a936028` |
+| stanford-crypto-sha256 | 90.631 | 5.915 | 66.8 | 107.9 | 15.324× | Above target | 3 per engine | `b0a8fd85da29` |
 | json-stringify-inspector | 11.823 | 0.172 | 516.5 | 221.2 | — | Scored, unverified | Inventory | `c7b1632` |
 | json-parse-inspector | — | 0.260 | — | 307.8 | — | Error / no score | Inventory | `c7b1632` |
 | async-fs | 566.564 | 12.585 | 361.3 | 45.7 | — | Scored, unverified | Development | `02640783bda0` |
@@ -63,7 +63,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
-| chai-wtb | 27.338 | 0.934 | 551.5 | 300.9 | 29.255× | Above target | 3 per engine | `d2d4b75ecd0a` |
+| chai-wtb | 27.051 | 0.938 | 550.3 | 301.2 | 28.851× | Above target | 3 per engine | `ade7a0b35296` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |
