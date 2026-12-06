@@ -1184,3 +1184,17 @@ import Testing
     #expect(props["x"]?.same(.number(8)) == true && props["y"]?.same(.number(7)) == true)
     #expect(saved["x"]?.same(.number(2)) == true && saved["y"]?.same(.number(3)) == true)
 }
+
+@Test func collectionCallsPreserveLiveMethodsAndReceiverBrands() throws {
+    let source = """
+        const k={}, m=new Map([[k,3]]), s=new Set([k]), weak=new WeakMap([[k,9]]);
+        if(m.get(k)!==3 || !s.has(k) || weak.get(k)!==9 || m.size!==1) throw "lookup";
+        if(Set.prototype.keys!==Set.prototype.values) throw "key alias";
+        let caught=false;
+        try { Map.prototype.get.call(s,k); } catch(e) { caught=e instanceof TypeError; }
+        if(!caught) throw "brand";
+        const get=m.get; m.get=()=>99;
+        if(m.get(k)!==99 || get.call(m,k)!==3) throw "overridden method";
+        """
+    #expect(try JavaScriptRealm().evaluate(source).kind == "return")
+}

@@ -62,6 +62,27 @@ enum CollectionKind: String, CaseIterable {
     case map = "Map", set = "Set", weakMap = "WeakMap", weakSet = "WeakSet"
     var keyed: Bool { self == .map || self == .weakMap }
     var weakKeys: Bool { self == .weakMap || self == .weakSet }
+
+    var methods: [String] {
+        var methods = ["delete", "has"] + (keyed ? ["set", "get", "getOrInsert", "getOrInsertComputed"] : ["add"])
+        if !weakKeys { methods += ["clear", "forEach", "entries", "values", "keys"] }
+        if self == .set { methods += ["union", "intersection", "difference", "symmetricDifference", "isSubsetOf", "isSupersetOf", "isDisjointFrom"] }
+        return methods
+    }
+
+    static let builtins: [String:(kind: CollectionKind, method: String)] = {
+        var result: [String:(CollectionKind, String)] = [:]
+        for kind in allCases {
+            for method in kind.methods {
+                result[kind.rawValue + ".prototype." + method] = (kind,method)
+            }
+            if !kind.weakKeys {
+                result[kind.rawValue + ".prototype.get size"] = (kind,"get size")
+            }
+        }
+        return result
+    }()
+
 }
 
 // ECMAScript SameValueZero makes all NaNs equal and folds the two zeros.
@@ -150,10 +171,7 @@ extension JavaScriptRealm {
         for kind in CollectionKind.allCases {
             let name = kind.rawValue
             let id = installPrototype(name, parent: prototypes["Object"])
-            var methods = ["delete", "has"] + (kind.keyed ? ["set", "get", "getOrInsert", "getOrInsertComputed"] : ["add"])
-            if !kind.weakKeys { methods += ["clear", "forEach", "entries", "values", "keys"] }
-            if kind == .set { methods += ["union", "intersection", "difference", "symmetricDifference", "isSubsetOf", "isSupersetOf", "isDisjointFrom"] }
-            for method in methods {
+            for method in kind.methods {
                 let implementation = kind == .set && method == "keys" ? "values" : method
                 heap[id].hidden(method, builtin(name + ".prototype." + implementation))
             }

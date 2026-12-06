@@ -362,6 +362,9 @@ extension JavaScriptRealm {
 
     func native(_ name: String, _ receiver: Value, _ args: [Value], construct: Bool) throws -> Value {
         if construct && ((name.contains(".") && name != "Intl.Locale" && IntlKind(rawValue: name) == nil) || ["isNaN", "isFinite", "parseInt", "parseFloat"].contains(name)) { throw Problem.js("TypeError") }
+        if let entry = CollectionKind.builtins[name] {
+            return try collectionMethod(entry.kind,entry.method,receiver,args)
+        }
         if name.hasPrefix("WebAssembly.") { return try wasmMethod(name, receiver: receiver, args: args) }
         if name.hasSuffix(".get [Symbol.species]") { return receiver }
         if name == "RegExp" || name.hasPrefix("RegExp.") || name == "RegExpStringIterator.prototype.next" {
@@ -458,8 +461,8 @@ extension JavaScriptRealm {
         if name.hasPrefix("Temporal.") || name == "Date.prototype.toTemporalInstant" { return try temporalMethod(name, receiver, args) }
         if name == "Date" || name.hasPrefix("Date.") { return try dateMethod(name, receiver, args, construct: construct) }
         if name == "Object.groupBy" || name == "Map.groupBy" { return try groupItems(name, args) }
-        if let kind = CollectionKind(rawValue: String(name.prefix(while: { $0 != "." }))) {
-            return try collectionMethod(kind, String(name.split(separator: ".").last ?? ""), receiver, args)
+        if let kind = CollectionKind(rawValue:name) {
+            return try collectionMethod(kind,name,receiver,args)
         }
         if name == "MapIterator.prototype.next" || name == "SetIterator.prototype.next" {
             return try collectionNext(name, receiver)

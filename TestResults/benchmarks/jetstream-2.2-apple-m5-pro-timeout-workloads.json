@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-06T01:54:03.357984+00:00",
+  "updated_utc": "2026-12-06T01:54:09.459719+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -680,6 +680,13 @@
               "wall_seconds": 90.230808959,
               "peak_rss_bytes": 121798656,
               "score": 6.625
+            },
+            {
+              "engine": "jsc",
+              "trial": 3,
+              "wall_seconds": 1.865747209,
+              "peak_rss_bytes": 295059456,
+              "score": 283.482
             }
           ]
         }
@@ -11886,22 +11893,13 @@
         "wall_seconds": 0.146022792,
         "peak_rss_bytes": 38420480
       }
-    }
-  ],
-  "optimization_in_this_snapshot": {
-    "name": "recordslots",
-    "tested_build": {
-      "source_sha256": "5f703302aa3fff49451dfc80d7ce2c74a9a4e19b6d575a41d0595933a838c447",
-      "shell_sha256": "69185e4a6d72fb114536b2ab0bb8fd67b82c167116f455d004d8b85f62e07428",
-      "parent_source_sha256": "87622923618977a47254902b3496b415e8e0ed5b4362f21143bb4b7ce03b4f03"
     },
-    "before_after": {
-      "hashes": {
-        "before": "fd5c2a4ee37b47f5a4e074d4b612323a94a1c0c62edcc40a7629130561285b4e",
-        "after": "69185e4a6d72fb114536b2ab0bb8fd67b82c167116f455d004d8b85f62e07428"
-      },
-      "name": "n-body-SP",
-      "results": [
+    {
+      "revision": "cc20abf5e60646fbb41192b61689734fd118536f",
+      "workload": "n-body-SP, batched record slots",
+      "safety": "passed",
+      "regressions": "104 release regressions",
+      "runs": [
         {
           "trial": 1,
           "version": "before",
@@ -12004,6 +12002,184 @@
           ],
           "diagnostic": null
         }
+      ],
+      "background_workers_paused": true,
+      "timing_windows": [
+        {
+          "started": "1796519767244701000",
+          "finished": "2026-12-06T01:16:17.839511+00:00",
+          "workers": {
+            "86493": "paused",
+            "86551": "paused"
+          }
+        },
+        {
+          "started": "1796520917572564000",
+          "finished": "2026-12-06T01:35:26.830028+00:00",
+          "workers": {
+            "86493": "paused",
+            "86551": "paused"
+          },
+          "worker_states": {
+            "86493": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            },
+            "86551": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            }
+          }
+        },
+        {
+          "started": "1796522008598363000",
+          "finished": "2026-12-06T01:53:36.671360+00:00",
+          "workers": {
+            "86493": "paused",
+            "86551": "paused"
+          },
+          "worker_states": {
+            "86493": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            },
+            "86551": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            }
+          }
+        },
+        {
+          "started": "1796522016690694000",
+          "finished": "2026-12-06T01:53:43.991322+00:00",
+          "workers": {
+            "86493": "paused",
+            "86551": "paused"
+          },
+          "worker_states": {
+            "86493": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            },
+            "86551": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            }
+          }
+        },
+        {
+          "started": "1796522024003042000",
+          "finished": "2026-12-06T01:53:52.004660+00:00",
+          "workers": {
+            "86493": "paused",
+            "86551": "paused"
+          },
+          "worker_states": {
+            "86493": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            },
+            "86551": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            }
+          }
+        },
+        {
+          "started": "1796522032015948000",
+          "finished": "2026-12-06T01:53:59.669331+00:00",
+          "workers": {
+            "86493": "paused",
+            "86551": "paused"
+          },
+          "worker_states": {
+            "86493": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            },
+            "86551": {
+              "before": "Rs",
+              "during": "Ts",
+              "after": "Rs"
+            }
+          }
+        }
+      ],
+      "before": {
+        "wall_seconds": 8.030006457999999,
+        "peak_rss_bytes": 110837760
+      },
+      "after": {
+        "wall_seconds": 7.258206374999999,
+        "peak_rss_bytes": 110673920
+      }
+    }
+  ],
+  "optimization_in_this_snapshot": {
+    "name": "collectioncalls",
+    "tested_build": {
+      "source_sha256": "95ba38f3c480d5f0cb6aaadbdf1526d01ec2b2506862f74a5f2d2f2de73d8f9d",
+      "shell_sha256": "cddfaf9a371646e54dddede8db3b9cc0739774df6287c0687d7115245d79f66d",
+      "parent_source_sha256": "5f703302aa3fff49451dfc80d7ce2c74a9a4e19b6d575a41d0595933a838c447"
+    },
+    "before_after": {
+      "hashes": {
+        "before": "69185e4a6d72fb114536b2ab0bb8fd67b82c167116f455d004d8b85f62e07428",
+        "after": "cddfaf9a371646e54dddede8db3b9cc0739774df6287c0687d7115245d79f66d"
+      },
+      "script_sha256": "916ae5db390a708613d026a458ebb85ecde67ee83733a23287a9e53de8e8547d",
+      "results": [
+        {
+          "trial": 1,
+          "version": "before",
+          "wall_seconds": 0.428981291,
+          "peak_rss_bytes": 10960896,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 1,
+          "version": "after",
+          "wall_seconds": 0.390951583,
+          "peak_rss_bytes": 10928128,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 2,
+          "version": "before",
+          "wall_seconds": 0.183954625,
+          "peak_rss_bytes": 10878976,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 2,
+          "version": "after",
+          "wall_seconds": 0.139620667,
+          "peak_rss_bytes": 10911744,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 3,
+          "version": "before",
+          "wall_seconds": 0.183220417,
+          "peak_rss_bytes": 10944512,
+          "stdout": "PASS\n"
+        },
+        {
+          "trial": 3,
+          "version": "after",
+          "wall_seconds": 0.138476791,
+          "peak_rss_bytes": 10895360,
+          "stdout": "PASS\n"
+        }
       ]
     },
     "background_workers": {
@@ -12012,117 +12188,17 @@
     },
     "timing_windows": [
       {
-        "started": "1796519767244701000",
-        "finished": "2026-12-06T01:16:17.839511+00:00",
+        "started": "1796518982855497000",
+        "finished": "2026-12-06T01:03:06.467341+00:00",
         "workers": {
           "86493": "paused",
           "86551": "paused"
-        }
-      },
-      {
-        "started": "1796520917572564000",
-        "finished": "2026-12-06T01:35:26.830028+00:00",
-        "workers": {
-          "86493": "paused",
-          "86551": "paused"
-        },
-        "worker_states": {
-          "86493": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          },
-          "86551": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          }
-        }
-      },
-      {
-        "started": "1796522008598363000",
-        "finished": "2026-12-06T01:53:36.671360+00:00",
-        "workers": {
-          "86493": "paused",
-          "86551": "paused"
-        },
-        "worker_states": {
-          "86493": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          },
-          "86551": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          }
-        }
-      },
-      {
-        "started": "1796522016690694000",
-        "finished": "2026-12-06T01:53:43.991322+00:00",
-        "workers": {
-          "86493": "paused",
-          "86551": "paused"
-        },
-        "worker_states": {
-          "86493": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          },
-          "86551": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          }
-        }
-      },
-      {
-        "started": "1796522024003042000",
-        "finished": "2026-12-06T01:53:52.004660+00:00",
-        "workers": {
-          "86493": "paused",
-          "86551": "paused"
-        },
-        "worker_states": {
-          "86493": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          },
-          "86551": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          }
-        }
-      },
-      {
-        "started": "1796522032015948000",
-        "finished": "2026-12-06T01:53:59.669331+00:00",
-        "workers": {
-          "86493": "paused",
-          "86551": "paused"
-        },
-        "worker_states": {
-          "86493": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          },
-          "86551": {
-            "before": "Rs",
-            "during": "Ts",
-            "after": "Rs"
-          }
         }
       }
     ]
   },
   "verification_on_main": {
-    "as_of": "7266042b1521da954a296940141cda1df801c708",
+    "as_of": "cc20abf5e60646fbb41192b61689734fd118536f",
     "passing_workloads": []
   }
 }

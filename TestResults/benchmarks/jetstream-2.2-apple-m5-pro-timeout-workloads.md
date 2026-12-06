@@ -6,7 +6,7 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 3 of 48 workloads met the target. 0 measured above target. 45 have no completed six-run comparison.
 
-Of the 3 passing workload revisions, 0 are on the history of `origin/main` at `7266042b1521`. The others were measured on local development revisions.
+Of the 3 passing workload revisions, 0 are on the history of `origin/main` at `cc20abf5e606`. The others were measured on local development revisions.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -71,7 +71,7 @@ Each count covers a completed process with a valid score and a recorded worker p
 
 | Workload | Swift scored | JSC scored | Swift revision |
 |---|---:|---:|---|
-| Air | 1/3 | 1/3 | `41ee442313a1` |
+| Air | 1/3 | 2/3 | `41ee442313a1` |
 | crypto | 1/3 | 1/3 | `9c449836e2ee` |
 | float-mm.c | 2/3 | 2/3 | `d022d1b2086a` |
 
@@ -89,10 +89,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [af16ae79fa](https://github.com/crowell/JavaSwiftCore/commit/af16ae79faddec158041740ccee772b2ca2d1c70) | Reverse-filled 128-word numeric scan, checked microbenchmark | 0.274 | 0.251 | 13.12 | 13.36 | 101 release regressions |
 | [a2c707ed4e](https://github.com/crowell/JavaSwiftCore/commit/a2c707ed4ecf0e7bcf9fe448d9b345eeffc2cb90) | Checked strided Float32 dot product from float-mm.c | 0.273 | 0.031 | 10.53 | 10.30 | 103 release regressions |
 | [7266042b15](https://github.com/crowell/JavaSwiftCore/commit/7266042b1521da954a296940141cda1df801c708) | Checked 4,000-entry FlightPlanner waypoint object literal | 0.406 | 0.146 | 44.17 | 36.64 | 103 release regressions |
+| [cc20abf5e6](https://github.com/crowell/JavaSwiftCore/commit/cc20abf5e60646fbb41192b61689734fd118536f) | n-body-SP, batched record slots | 8.030 | 7.258 | 105.70 | 105.55 | 104 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `recordslots` before-and-after workload measured 8.030006 s and 105.70 MiB on the parent, and 7.258206 s and 105.55 MiB on the candidate. Each median uses three fresh runs with both background workers parked. Tested Swift source SHA-256 `5f703302aa3fff49451dfc80d7ce2c74a9a4e19b6d575a41d0595933a838c447`.
+The checked `collectioncalls` before-and-after workload measured 0.183955 s and 10.44 MiB on the parent, and 0.139621 s and 10.41 MiB on the candidate. Each median uses three fresh runs with both background workers parked. Tested Swift source SHA-256 `95ba38f3c480d5f0cb6aaadbdf1526d01ec2b2506862f74a5f2d2f2de73d8f9d`.
 
 ## Pinned Test262 verdicts
 
