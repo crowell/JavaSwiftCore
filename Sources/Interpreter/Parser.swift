@@ -1,6 +1,7 @@
 enum BindingKind { case mutable, constant, variable, functionName }
 
 indirect enum Instruction {
+    case argumentCount
     case forwardRestArguments(slot: Int, skip: Int, original: Instruction)
     case forwardingCall(ForwardingCall, original: Instruction)
     case dispatchSwitch(SwitchTable)
@@ -210,7 +211,39 @@ struct Program {
         }
     }
 
-    mutating func finishFunction(_ parameters: Parameters, synchronous: Bool) {
+    // Prove that every use of the implicit binding reads its own length.
+    // Keep all intervening instructions available at their original jump targets.
+    private mutating func prepareArgumentCounts(_ parameters: Parameters) -> Bool {
+        guard parameters.simple, !parameters.names.contains("arguments"),
+              bindings["arguments"] == nil, declarations.isEmpty, annexDeclarations.isEmpty else { return false }
+        var sites: [Int] = []
+        for (pc, instruction) in code.enumerated() {
+            switch instruction {
+            case .name("arguments"):
+                guard pc + 4 < code.count, case .read = code[pc+1],
+                      case .push(.string(let key)) = code[pc+2], key == Units("length".utf16),
+                      case .property = code[pc+3], case .read = code[pc+4] else { return false }
+                sites.append(pc)
+            case .name("eval"), .initialize("arguments"), .storeName("arguments",_):
+                return false
+            case .enterBlock(let locals, let functions):
+                guard locals["arguments"] == nil, functions.isEmpty else { return false }
+            case .enter(let locals):
+                guard locals["arguments"] == nil else { return false }
+            case .name, .read, .storeName, .initialize, .push, .property, .call, .prepareCall,
+                 .thisValue, .array, .arrayElement, .object, .binary, .unary, .assign,
+                 .complete, .finishReturn, .jump, .jumpIfFalse, .shortCircuit,
+                 .clearCompletion, .discard, .leave, .duplicate, .readForUpdate, .update:
+                break
+            default: return false
+            }
+        }
+        guard !sites.isEmpty else { return false }
+        for pc in sites { code[pc] = .argumentCount }
+        return true
+    }
+
+    mutating func finishFunction(_ parameters: Parameters, synchronous: Bool, ownArguments: Bool = true) {
         // An arrow resolves arguments in its enclosing function. Its completed
         // body includes nested arrows, direct eval and parameter initializers.
         needsArgumentsObject = !parameters.hasOnlyNamedParameters || code.contains { op in
@@ -223,6 +256,9 @@ struct Program {
             case .closure(let function): return function.arrow && function.body.needsArgumentsObject
             default: return false
             }
+        }
+        if needsArgumentsObject, ownArguments, synchronous, prepareArgumentCounts(parameters) {
+            needsArgumentsObject = false
         }
         if parameters.hasOnlyNamedParameters && !needsArgumentsObject && annexDeclarations.isEmpty {
             activation = SimpleActivation(parameters:parameters, bindings:bindings)
@@ -1496,7 +1532,8 @@ struct Parser {
             emit(.finishReturn)
         } else { throw Problem.js("SyntaxError") }
         try validateParameters(params, name: method ? "" : name, unique: arrow || method)
-        program.finishFunction(params, synchronous: !asynchronous && !generator)
+        program.finishFunction(params, synchronous: !asynchronous && !generator,
+                               ownArguments: !arrow && !field && !blockInitializer)
         return FunctionCode(name: name, source: lexer.source(start, previousEnd), parameters: params, executable: ExecutableProgram(program),
                             arrow: arrow, generator: generator, asynchronous: asynchronous, fieldInitializer: field,
                             constructible: !arrow && !method && !generator && !asynchronous)

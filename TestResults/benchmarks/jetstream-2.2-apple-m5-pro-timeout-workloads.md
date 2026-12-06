@@ -6,7 +6,7 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 10 measured above target. 34 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `2a573e7d1052`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `12381283ca82`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -53,7 +53,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
-| chai-wtb | 27.006 | 0.932 | 547.9 | 301.0 | 28.980 | `4abf743236d6` (candidate) | over target |
+| chai-wtb | 24.374 | 0.938 | 536.1 | 301.3 | 25.979 | `ca138aad129d` (candidate) | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | — | — | — | — | — | — | unverified |
@@ -80,7 +80,7 @@ Each count covers a completed process with a valid score and a record of both wo
 | Workload | Swift scored | JSC scored | Swift revision |
 |---|---:|---:|---|
 | navier-stokes | 2/3 | 3/3 | `d022d1b2086a` |
-| OfflineAssembler | 1/3 | 1/3 | `0dd2cc1ae215` |
+| OfflineAssembler | 1/3 | 2/3 | `0dd2cc1ae215` |
 | gaussian-blur | 1/3 | 1/3 | `98c225e9f6a3` |
 | float-mm.c | 0/3 | 1/3 | `98c225e9f6a3` |
 
@@ -124,10 +124,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [8687468e6d](https://github.com/crowell/JavaSwiftCore/commit/8687468e6d65c75b6415ab447ba06f5c0746cce8) | Air, allocate lexical arguments only for arrows that can observe them | 114.118 | 107.007 | 133.80 | 121.81 | 132 release regressions |
 | [49f9fcf4b8](https://github.com/crowell/JavaSwiftCore/commit/49f9fcf4b83b1c8d1aff9ffc903231041f6aa35a) | stanford-crypto-sha256, fuse numeric rotations and word mixes | 110.314 | 104.861 | 58.33 | 56.61 | 133 release regressions |
 | [2a573e7d10](https://github.com/crowell/JavaSwiftCore/commit/2a573e7d1052e3397d1ad1977adb47bf1ac28535) | Air, enter ordinary callees directly through proven strict tail forwarders | 106.565 | 101.739 | 123.42 | 121.66 | 134 release regressions |
+| [12381283ca](https://github.com/crowell/JavaSwiftCore/commit/12381283ca823b3af5e7ae4787b6ffc7c1a5002b) | chai-wtb, share immutable binary view descriptions | 27.303 | 27.078 | 553.75 | 546.06 | 135 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `retry-2a573e7d1052-viewmetadata` before-and-after workload measured 27.302534 s and 553.75 MiB on the parent, and 27.078005 s and 546.06 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `020ab582165314ebdc7bed338c02b1ed2e3e63dadd941944fcdf567cdbad925b`.
+The checked `retry-12381283ca82-argumentcounts` before-and-after workload measured 27.152164 s and 544.25 MiB on the parent, and 24.374060 s and 536.08 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `5acbc042884f9289c174a064961d579ebb392d0bd46548b58ce466a3902cdf7a`.
 
 ## Changes without a repeatable speedup
 
@@ -144,7 +145,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `4abf743236d6`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `ca138aad129d`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
@@ -153,6 +154,7 @@ Each profile ran the original workload through its score checks. Native entries 
 | Workload | Swift source | Profiler | Windows or samples |
 |---|---|---|---:|
 | 3d-cube-SP | `2a573e7d1052` | native | 8 |
+| 3d-raytrace-SP | `2a573e7d1052` | native | 7 |
 | Air | `09fc689c8907` | guest | 40,342 |
 | Air | `49f9fcf4b83b` | native | 5 |
 | Air | `71dd55217c69` | guest | 40,040 |
@@ -167,8 +169,8 @@ Each profile ran the original workload through its score checks. Native entries 
 | cdjs | `71dd55217c69` | guest | 242,638 |
 | cdjs | `feebcb1b88f4` | native | 18 |
 | chai-wtb | `09fc689c8907` | guest | 9,036 |
+| chai-wtb | `12381283ca82` | native | 3 |
 | chai-wtb | `2193445ce653` | guest | 7,498 |
-| chai-wtb | `2a573e7d1052` | native | 4 |
 | chai-wtb | `71dd55217c69` | guest | 12,706 |
 | crypto | `71dd55217c69` | guest | 31,805 |
 | crypto | `feebcb1b88f4` | native | 7 |
@@ -176,8 +178,11 @@ Each profile ran the original workload through its score checks. Native entries 
 | earley-boyer | `feebcb1b88f4` | native | 16 |
 | gaussian-blur | `98c225e9f6a3` | native | 3 |
 | gbemu | `feebcb1b88f4` | native | 18 |
+| jshint-wtb | `71dd55217c69` | guest | 80,680 |
 | lebab-wtb | `9463ac05dbdf` | native | 7 |
 | navier-stokes | `6b1fc9fd01c4` | native | 1 |
+| richards | `71dd55217c69` | guest | 164,760 |
+| stanford-crypto-aes | `2a573e7d1052` | native | 9 |
 | stanford-crypto-pbkdf2 | `49f9fcf4b83b` | native | 7 |
 | stanford-crypto-sha256 | `9463ac05dbdf` | native | 5 |
 | uglify-js-wtb | `9463ac05dbdf` | native | 7 |

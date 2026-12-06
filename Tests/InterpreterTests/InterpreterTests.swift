@@ -2055,3 +2055,38 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func argumentCountReadsKeepShadowingCaptureAndLegacySemantics() throws {
+    var parser = try Parser(Units("""
+        function count(o,key,value){var flags=o.flags||(o.flags=Object.create(null));if(arguments.length===3){flags[key]=value}else{return flags[key]}}
+        function alias(x){let a=arguments;return [arguments.length,a]}
+        function nested(x){return ()=>arguments.length}
+        function dynamic(x){eval("arguments.length=9");return arguments.length}
+        function shadow(arguments){return arguments.length}
+        function block(){if(true){let arguments=[2];return arguments.length}}
+        """.utf16))
+    let decls = try parser.parse().declarations
+    for f in decls {
+        let compiled = f.body.code.contains { if case .argumentCount = $0 { true } else { false } }
+        #expect(compiled == (f.name == "count"))
+    }
+    let result=try evaluate("""
+        function count(x){return arguments.length}
+        if(count()!==0 || count(1,2,3)!==3 || new count() instanceof count !== true)throw "count";
+        function original(x){x=19;original.arguments.length=2;return arguments.length}
+        if(original(8)!==1)throw "legacy snapshot";
+        function read(x){arguments.length=7;x=13;return [arguments.length,arguments[0]]}
+        if(read(2).join()!=="7,13")throw "mapped";
+        function lexical(x){return (...a)=>arguments.length}
+        if(lexical(1,2,3)()!==3 || lexical()(9,8)!==0)throw "arrow";
+        function dynamic(){eval('arguments.length=9');return arguments.length}
+        function scope(){with({arguments:"hello"})return arguments.length}
+        if(dynamic()!==9 || scope(1,2)!==5)throw "dynamic";
+        function shadow(){ {let arguments="string";return arguments.length} }
+        function caught(){try{throw {length:13}}catch(arguments){return arguments.length}}
+        if(shadow()!==6 || caught()!==13)throw "shadow";
+        function join(c,o){return (c ? o : arguments).length}
+        if(join(true,{length:12})!==12 || join(false)!==1)throw "branch";
+        """)
+    #expect(result.kind == "return")
+}

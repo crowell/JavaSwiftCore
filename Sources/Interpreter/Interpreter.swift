@@ -2081,6 +2081,9 @@ public final class JavaScriptRealm {
             } else { try step(original) }
         case .regex(let re): push(makeRegExp(re))
         case .push(let v): push(v)
+        case .argumentCount:
+            frame.pc += 4
+            push(.number(Double(frame.parameterArguments.count)))
         case .shellBuiltinValue(let name, let fallback):
             var scope: ScopeHandle? = frame.environment
             while let id = scope {
