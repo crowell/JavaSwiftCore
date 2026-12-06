@@ -1922,3 +1922,37 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func arrowCapturesCreateArgumentsOnlyForLexicalUses() throws {
+    var parser = try Parser(Units("""
+        function mapped(x){return [x].map(v=>v+x)}
+        function deep(x){return ()=>()=>arguments[0]}
+        function dynamic(x){return ()=>eval("arguments[0]")}
+        function defaults(x){return (v=arguments[0])=>v}
+        """.utf16))
+    let declarations = try parser.parse().declarations
+    for f in declarations {
+        #expect(f.body.needsArgumentsObject == (f.name != "mapped"))
+    }
+    let result = try evaluate("""
+        function mapped(x){let f=()=>x; x++;return f}
+        if(mapped(4)()!==5)throw "escaping activation";
+        function sloppy(x){const read=()=>()=>arguments[0];x++;return read}
+        if(sloppy(9)()()!==10)throw "mapped";
+        function strict(x){"use strict";let read=()=>arguments[0];x++;return read}
+        if(strict(9)()!==9)throw "unmapped";
+        function dynamic(x){return ()=>eval("arguments[0]")}
+        if(dynamic(12)()!==12)throw "eval";
+        function defaults(x){return (v=arguments[0])=>v}
+        if(defaults(16)()!==16)throw "initializer";
+        function replace(x){(()=>{[arguments]=[[37]]})();return eval("arguments[0]")}
+        if(replace(1)!==37)throw "destructuring";
+        function writeOnly(){return a=>{[arguments]=[a]}}
+        delete globalThis.arguments;
+        writeOnly()("owned");
+        if(Object.hasOwn(globalThis,"arguments"))throw "lexical assignment";
+        function legacy(x){const read=()=>legacy.arguments[0];x++;return read()}
+        if(legacy(21)!==21)throw "legacy snapshot";
+        """)
+    #expect(result.kind == "return")
+}

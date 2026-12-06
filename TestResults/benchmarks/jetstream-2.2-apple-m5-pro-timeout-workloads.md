@@ -6,19 +6,19 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 4 of 48 workloads met the target. 8 measured above target. 36 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `ad7dcd224e9c`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `cfe5e2dc2998`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 113.405 | 1.904 | 132.8 | 281.3 | 59.559 | `74dde8eaa02a` (published) | over target |
+| Air | 107.007 | 1.908 | 121.8 | 281.3 | 56.090 | `1acbd0753a6b` (candidate) | over target |
 | Basic | — | — | — | — | — | — | unverified |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
 | cdjs | — | — | — | — | — | — | unverified |
 | Box2D | — | — | — | — | — | — | unverified |
-| crypto | 39.889 | 3.598 | 47.5 | 17.4 | 11.087 | `9c449836e2ee` (development) | over target |
+| crypto | 329.672 | 3.654 | 95.7 | 17.4 | 90.220 | `1e36207e75a2` (development) | over target |
 | delta-blue | — | — | — | — | — | — | unverified |
 | earley-boyer | — | — | — | — | — | — | unverified |
 | gbemu | — | — | — | — | — | — | unverified |
@@ -71,7 +71,7 @@ Comparisons made while two CPU-intensive project workers were running are retain
 | `5e313a89b9e1` | navier-stokes | 4.740 | 3.827 | 30.06 | 9.41 | 1.2386 |
 | `5e313a89b9e1` | float-mm.c | 133.643 | 200.199 | 89.41 | 9.81 | 0.6676 |
 
-Isolated repeats are complete for 15 of 16 previously scored workload and revision pairs.
+Isolated repeats are complete for 16 of 16 previously scored workload and revision pairs.
 
 ## Partial isolated comparisons
 
@@ -122,6 +122,10 @@ Each entry compares the public parent and optimized release in three interleaved
 | [47ec8b5087](https://github.com/crowell/JavaSwiftCore/commit/47ec8b50870186f7e0a641f3ddd3728622683a8a) | chai-wtb, use packed data elements for argument-list snapshots | 27.162 | 27.009 | 552.17 | 549.23 | 130 release regressions |
 | [74dde8eaa0](https://github.com/crowell/JavaSwiftCore/commit/74dde8eaa02aa0d3fa3bfe36a4484eb9db755e5c) | Air, watch the default iterator functions used by rest spreads | 113.637 | 113.473 | 128.42 | 132.69 | 131 release regressions |
 
+## Optimization in this snapshot
+
+The checked `retry-ad7dcd224e9c-arrowarguments` before-and-after workload measured 114.118294 s and 133.80 MiB on the parent, and 107.006655 s and 121.81 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `79a2e8da185d55585c63e1338e575493f60c7b6fc1fcb4a7415a0874de06d289`.
+
 ## Changes without a repeatable speedup
 
 These experiments ran three interleaved fresh processes per Swift build. Publication requires a lower median and a faster result in at least two paired runs.
@@ -136,7 +140,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `74dde8eaa02a`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `1acbd0753a6b`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
@@ -163,6 +167,7 @@ Each profile ran the original workload through its score checks. Native entries 
 | crypto | `71dd55217c69` | guest | 31,805 |
 | crypto | `feebcb1b88f4` | native | 7 |
 | delta-blue | `feebcb1b88f4` | native | 10 |
+| earley-boyer | `feebcb1b88f4` | native | 16 |
 
 
 ## Single-run development measurements

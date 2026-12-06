@@ -204,13 +204,16 @@ struct Program {
     }
 
     mutating func finishFunction(_ parameters: Parameters, synchronous: Bool) {
-        // Eval, arrow functions and parameter initializers can observe the binding
-        // even if no ordinary instruction reads arguments in the function body.
+        // An arrow resolves arguments in its enclosing function. Its completed
+        // body includes nested arrows, direct eval and parameter initializers.
         needsArgumentsObject = !parameters.hasOnlyNamedParameters || code.contains { op in
             switch op {
-            case .name("arguments"), .name("eval"), .readIdentifier("arguments", _),
-                 .readIdentifier("eval", _), .forwardSuper, .beginClass: return true
-            case .closure(let code): return code.arrow
+            case .name(let name), .readIdentifier(let name, _), .storeName(let name, _),
+                 .bindingReference(let name, _), .identifierCallee(let name, _, _),
+                 .updateIdentifier(let name, _, _, _, _), .localValue(let name, _, _):
+                return name == "arguments" || name == "eval"
+            case .forwardSuper, .beginClass: return true
+            case .closure(let function): return function.arrow && function.body.needsArgumentsObject
             default: return false
             }
         }

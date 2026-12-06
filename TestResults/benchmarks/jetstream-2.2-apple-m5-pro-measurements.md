@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 113.405 | 1.904 | 132.8 | 281.3 | 59.559× | Above target | 3 per engine | `74dde8eaa02a` |
+| Air | 107.007 | 1.908 | 121.8 | 281.3 | 56.090× | Above target | 3 per engine | `1acbd0753a6b` |
 | Basic | 203.172 | 2.607 | 169.0 | 273.8 | — | Scored, unverified | Development | `2d1ff077d314` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
@@ -17,7 +17,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | multi-inspector-code-load | 74.918 | 0.279 | 7641.5 | 256.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | Box2D | 534.927 | 5.979 | 146.0 | 65.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | octane-code-load | 9.236 | 0.252 | 400.1 | 72.3 | — | Scored, unverified | Inventory | `c7b1632` |
-| crypto | 39.889 | 3.598 | 47.5 | 17.4 | 11.087× | Above target | 3 per engine | `9c449836e2ee` |
+| crypto | 329.672 | 3.654 | 95.7 | 17.4 | 90.220× | Above target | 3 per engine | `1e36207e75a2` |
 | delta-blue | 515.270 | 6.687 | 181.0 | 65.3 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
