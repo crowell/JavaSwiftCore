@@ -1574,3 +1574,38 @@ import Testing
     #expect(try lexer.next().token == .word("var"))
     #expect(try lexer.next().token == .word("alpha" + String(repeating: "x", count: 4096) + "π123"))
 }
+
+@Test func indexedByteAppendBatchesOnlyProvenIterations() throws {
+    let source = """
+        function copy(buf,start,end,dst) {
+            var i=start, value, n;
+            while(i<end) {
+                value=buf[i]; n=value>127 ? 2 : 1;
+                if(i+n<=end) {
+                    switch(n) {case 1: break; case 3: value=301; break; case 4: value=302; break; case 5: value=303; break; default: value=300}
+                }
+                dst.push(value); i+=n;
+            }
+            return [i,value,n];
+        }
+        """
+    var parser = try Parser(Units(source.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    #expect(fn.body.code.contains { if case .codeUnitAppendLoop = $0 { true } else { false } })
+    let result = try JavaScriptRealm().evaluate(source + """
+        const src=new Uint8Array([92,65,66,201,18,67,68]);
+        const out=[];
+        if(copy(src.subarray(1),0,6,out).join()!=="6,68,1" || out.join()!=="65,66,300,67,68") throw "bytes";
+        const calls=[],custom={push(v){calls.push(v)}};
+        if(copy(new Uint8ClampedArray([19,255]),0,2,custom).join()!=="3,255,2" || calls.join()!=="19,255") throw "custom push";
+        let reads=0; const a={get 0(){reads++;return 1},get 1(){reads++;return 2}};
+        if(copy(a,0,2,[])[0]!==2 || reads!==2)throw "getters";
+        const short=[]; copy(src.subarray(2,3),0,2,short);
+        if(short.length!==2 || short[0]!==66 || short[1]!==undefined)throw "bounds";
+        const z=[]; const proto=Object.create(Array.prototype);
+        let set=0; Object.defineProperty(proto,0,{set(v){set+=v}});
+        Object.setPrototypeOf(z,proto);copy(src,1,3,z);
+        if(set!==65||Object.hasOwn(z,0)||z[1]!==66)throw "inherited setter";
+        """)
+    #expect(result.kind == "return")
+}
