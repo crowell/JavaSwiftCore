@@ -114,9 +114,18 @@ extension JavaScriptRealm {
             let end = try b.same(.undefined) ? n : relativePosition(b,length:n), count = max(0,end-start)
             let result = try arraySpecies(obj, count: count)
             guard let dest = objectID(result) else { throw InterpreterFault.invalidProgram }
-            for i in 0..<count {
-                guard i < 1_048_576 else { throw Problem.limit("array slice length") }
-                if try hasProperty(obj, key(start+i)) { try createDataProperty(dest, key(i), property(obj, key(start+i))) }
+            // Species construction and argument conversion can mutate either
+            // array. Inspect their current elements after both have finished.
+            if count > 0, count <= 1_048_576, case .object(let source) = obj, source != dest,
+               let elements = heap.existingNumericPrefix(source, writing: false),
+               start + count <= elements.count, heap.canWritePackedPrefix(dest, count: 0) {
+                let slice = elements.slice(start..<(start + count))
+                heap.commitPackedPrefix(dest) { $0 = slice }
+            } else {
+                for i in 0..<count {
+                    guard i < 1_048_576 else { throw Problem.limit("array slice length") }
+                    if try hasProperty(obj, key(start+i)) { try createDataProperty(dest, key(i), property(obj, key(start+i))) }
+                }
             }
             try setProperty(dest, Units("length".utf16), .number(Double(count)), throwing: true)
             return result

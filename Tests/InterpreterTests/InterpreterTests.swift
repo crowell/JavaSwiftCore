@@ -1796,3 +1796,40 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func packedSlicePreservesSpeciesOrderDescriptorsAndHoles() throws {
+    let result = try evaluate("""
+        const token = {};
+        const a = [4, undefined, token, -0];
+        const b = a.slice(1);
+        if (!Object.hasOwn(b,0) || b[1]!==token || !Object.is(b[2],-0)) throw "values";
+        a[2]=7;
+        if (b[1]!==token) throw "sharing";
+        const seen=[];
+        class K extends Array {
+            static get [Symbol.species]() {
+                seen.push("species");
+                return function(n) {
+                    seen.push(n);
+                    Object.defineProperty(k,1,{get(){seen.push("read");return 23}});
+                    return new Array(n);
+                };
+            }
+        }
+        const k = new K(17,19,21);
+        const result=k.slice({valueOf(){seen.push("start");return 1}},3);
+        if(result.join()!=="23,21" || seen.join()!=="start,species,2,read") throw "order";
+        const sparse=[,9,,]; const proto=Object.create(Array.prototype);
+        Object.defineProperty(proto,2,{get(){return 12}}); Object.setPrototypeOf(sparse,proto);
+        const sliced=sparse.slice();
+        if(0 in sliced || sliced[1]!==9 || sliced[2]!==12) throw "holes";
+        const dest=[];
+        class Custom extends Array {
+            static get [Symbol.species](){return function(){return dest}}
+        }
+        Object.defineProperty(dest,"1",{value:88, configurable:false});
+        try {new Custom(4,5,6).slice(); throw "no throw"} catch(e){if(!(e instanceof TypeError)) throw e}
+        if(dest[0]!==4 || dest[1]!==88 || (2 in dest)) throw "partial";
+        """)
+    #expect(result.kind == "return")
+}
