@@ -39,6 +39,44 @@ final class ByteStore {
     var residentBytes: Int { backing == nil ? paged?.residentBytes ?? count : 0 }
     var isPaged: Bool { paged != nil }
 
+    // A synchronous numeric traversal reads a private buffer without guest
+    // callbacks. Cache just the current sparse page. Untouched pages share
+    // zero-filled storage and never charge an allocation to the guest.
+    struct NumericReader {
+        private let paged: PagedBytes?
+        private var bytes: [UInt8]
+        private var base: Int
+
+        fileprivate init?(_ store: ByteStore, offset: Int) {
+            guard !store.shared, !store.detached, offset >= 0, offset < store.count else { return nil }
+            paged = store.paged
+            if let paged {
+                base = offset - offset % PagedBytes.width
+                bytes = paged.page(containing:offset)
+            } else {
+                base = 0
+                bytes = store.local
+            }
+        }
+
+        mutating func bits(at offset: Int, width: Int) -> UInt64 {
+            let relative = offset-base
+            if relative >= 0, relative <= bytes.count-width {
+                return ByteStore.read(bytes,relative,width,true)
+            }
+            // The caller has proved the complete progression is in bounds.
+            // A typed view is aligned, but handle a cross-page word as well.
+            guard let paged else { preconditionFailure("invalid numeric traversal") }
+            base = offset - offset % PagedBytes.width
+            bytes = paged.page(containing:offset)
+            let inside = offset-base
+            if inside <= bytes.count-width { return ByteStore.read(bytes,inside,width,true) }
+            return paged.read(at:offset,width:width,little:true)
+        }
+    }
+
+    func numericReader(at offset: Int) -> NumericReader? { NumericReader(self,offset:offset) }
+
     init(size: Int, maximum: Int?, shared: Bool, owner: JavaScriptRealm, sparse: Bool = false) throws {
         self.maximum = maximum
         self.shared = shared

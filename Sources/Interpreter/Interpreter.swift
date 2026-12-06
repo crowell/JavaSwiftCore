@@ -2144,6 +2144,16 @@ public final class JavaScriptRealm {
                 if let completion = batch.completion { frame.completion = completion }
                 frame.pc = loop.test
             } else { frame.pc = loop.body }
+        case .typedDotLoop(let loop):
+            let env = frame.environment
+            if env == frame.variableEnvironment, frame.handlers.isEmpty,
+               let batch = loop.run(in:self,environment:env,budget:min(instructionBudget-steps,nextPoll-steps)) {
+                scopes[env].values[slot:loop.accumulator] = .number(batch.sum)
+                scopes[env].values[slot:loop.counter] = .number(Double(batch.index))
+                frame.completion = .number(Double(batch.index))
+                steps += batch.cost
+                frame.pc = batch.next
+            } else { frame.pc = loop.body }
         case .primitiveLoop(let loop):
             let env = frame.environment
             if env == frame.variableEnvironment, callers.count < 1018, frame.handlers.isEmpty,

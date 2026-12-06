@@ -4,7 +4,7 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 ## Three-run verification
 
-2 of 48 workloads met the target. 0 measured above target. 46 have no completed six-run comparison.
+3 of 48 workloads met the target. 0 measured above target. 45 have no completed six-run comparison.
 
 Each wall-time and peak-RSS entry below requires three interleaved fresh processes per engine producing individual and total scores. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -31,7 +31,7 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | OfflineAssembler | — | — | — | — | — | — | unverified |
 | UniPoker | — | — | — | — | — | — | unverified |
 | ai-astar | — | — | — | — | — | — | unverified |
-| gaussian-blur | — | — | — | — | — | — | unverified |
+| gaussian-blur | 21.386 | 19.379 | 45.6 | 41.2 | 1.104 | `c57f857261c0` | pass |
 | stanford-crypto-aes | — | — | — | — | — | — | unverified |
 | stanford-crypto-pbkdf2 | — | — | — | — | — | — | unverified |
 | stanford-crypto-sha256 | — | — | — | — | — | — | unverified |
@@ -59,7 +59,7 @@ Each wall-time and peak-RSS entry below requires three interleaved fresh process
 | prepack-wtb | — | — | — | — | — | — | unverified |
 | uglify-js-wtb | — | — | — | — | — | — | unverified |
 
-Comparisons made while two CPU-intensive project workers were running are retained under `background_load_history` in the JSON. They are excluded from target counts. New verification parks both workers for the entire comparison.
+Comparisons made while two CPU-intensive project workers were running are retained under `background_load_history` in the JSON. They are excluded from target counts. Each new timing window pauses both workers before the measured process starts and resumes them when the window closes.
 
 ## Changes pushed to main
 
@@ -68,14 +68,15 @@ Each entry compares the public parent and optimized release in three interleaved
 | Public commit | Checked workload | Before s | After s | Before peak MiB | After peak MiB | Release tests |
 |---|---|---:|---:|---:|---:|---|
 | [a8ded11f24](https://github.com/crowell/JavaSwiftCore/commit/a8ded11f24af1a1cac6d0ba3272aef7537f45dd2) | Array.push, 32,768 checked elements | 1.639 | 0.095 | 26.41 | 13.28 | 95 release regressions |
-| [7267ae861c](https://github.com/crowell/JavaSwiftCore/commit/7267ae861c7815acbfd89c6372a961b5261f8673) | chai-wtb, upstream iterations | 73.348 | 57.228 | 797.77 | 796.48 | 96 release regressions (background load) |
+| [7267ae861c](https://github.com/crowell/JavaSwiftCore/commit/7267ae861c7815acbfd89c6372a961b5261f8673) | chai-wtb, upstream iterations | 73.091 | 56.832 | 771.91 | 773.50 | 96 release regressions |
 | [8b15a69bce](https://github.com/crowell/JavaSwiftCore/commit/8b15a69bcea418ceb73426469ad42a7809489872) | Wasm i32 summation, four checked lengths | 0.135 | 0.081 | 11.58 | 11.62 | 97 release regressions |
 | [11a1f42bcf](https://github.com/crowell/JavaSwiftCore/commit/11a1f42bcfbf3aa41786466b6695be5cab5cdfc4) | n-body-SP, upstream iterations | 428.893 | 15.834 | 115.50 | 115.61 | 99 release regressions (background load) |
-| [267853cb8a](https://github.com/crowell/JavaSwiftCore/commit/267853cb8ab3784e2bb863c67f46ba16ced56215) | n-body-SP, cached field offsets | 15.257 | 8.329 | 115.69 | 105.45 | 100 release regressions (background load) |
+| [267853cb8a](https://github.com/crowell/JavaSwiftCore/commit/267853cb8ab3784e2bb863c67f46ba16ced56215) | n-body-SP, cached field offsets | 15.574 | 8.466 | 117.95 | 106.34 | 100 release regressions |
+| [af16ae79fa](https://github.com/crowell/JavaSwiftCore/commit/af16ae79faddec158041740ccee772b2ca2d1c70) | Reverse-filled 128-word numeric scan, checked microbenchmark | 0.274 | 0.251 | 13.12 | 13.36 | 101 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `packprefix` before-and-after workload measured 0.274192 s and 13.12 MiB on the parent, and 0.250936 s and 13.36 MiB on the candidate. Each median uses three fresh runs with both background workers parked. Tested Swift source SHA-256 `4e1723d06206c0fc31d2d4f04564436c65d5eb4caa2d2a83abc4021741b1ecc0`.
+The checked `strideddot` before-and-after workload measured 0.273432 s and 10.53 MiB on the parent, and 0.031026 s and 10.30 MiB on the candidate. Each median uses three fresh runs with both background workers parked. Tested Swift source SHA-256 `fad1a715b959003d7fcc72a1422a1c4bdb9bc9e122c6c4bbf86fdd2bb682706e`.
 
 ## Pinned Test262 verdicts
 
@@ -87,7 +88,7 @@ The JSC column contains a completed reference score when available. Swift column
 
 | Workload | JSC s | JSC peak MiB | Swift s | Swift peak MiB | Swift source revision or digest |
 |---|---:|---:|---:|---:|---|
-| Air | 2.233 | 281.4 | 136.329 | 139.2 | `48c16d79f438` |
+| Air | 2.233 | 281.4 | 138.136 | 125.5 | `32f0a585b9b4` |
 | Basic | 2.607 | 273.8 | 251.876 | 196.9 | `8363b26ab767` |
 | ML | 23.037 | 124.4 | 2298.214 | 231.0 | `sha256:1612f9aee7fe` |
 | Babylon | 2.623 | 144.7 | 394.290 | 300.1 | `sha256:9bcbef3dad98` |
@@ -104,7 +105,7 @@ The JSC column contains a completed reference score when available. Swift column
 | regexp | 9.329 | 162.9 | 580.654 | 175.4 | `0d14d5c1b48c` |
 | richards | 9.917 | 18.1 | 3259.005 | 66.9 | `30e807e93e18` |
 | octane-zlib | 61.623 | 13.8 | — | — | — |
-| FlightPlanner | 1.333 | 484.6 | 127.717 | 692.2 | `0d14d5c1b48c` |
+| FlightPlanner | 1.333 | 484.6 | 102.093 | 557.9 | `41ee442313a1` |
 | OfflineAssembler | 8522.060 | 47.6 | 934.051 | 332.3 | `0dd2cc1ae215` |
 | UniPoker | 7.053 | 94.6 | 540.136 | 98.1 | `0dd2cc1ae215` |
 | ai-astar | 3.713 | 128.0 | 761.850 | 1059.8 | `30e807e93e18` |
@@ -122,8 +123,8 @@ The JSC column contains a completed reference score when available. Swift column
 | date-format-xparb-SP | 4.932 | 272.9 | 499.261 | 203.2 | `sha256:687712b2d03a` |
 | n-body-SP | 10.716 | 9.4 | 23.073 | 89.5 | `50a309eb9224` |
 | tagcloud-SP | 5.590 | 153.1 | 213.094 | 253.5 | `sha256:687712b2d03a` |
-| HashSet-wasm | 12.107 | 9.5 | 200.735 | 71.4 | `77e60781a04e` |
-| tsf-wasm | 17.716 | 362.8 | 760.788 | 497.5 | `77e60781a04e` |
+| HashSet-wasm | 12.107 | 9.5 | 403.308 | 71.9 | `15e8748a104b` |
+| tsf-wasm | 17.716 | 362.8 | 709.746 | 490.5 | `15e8748a104b` |
 | gcc-loops-wasm | 82.867 | 10.3 | 4761.584 | 49.5 | `370edac3073e` |
 | WSL | 213.016 | 267.0 | 1598.807 | 1030.6 | `30e807e93e18` |
 | acorn-wtb | 6.678 | 288.4 | 206.761 | 953.6 | `30e807e93e18` |
@@ -133,7 +134,7 @@ The JSC column contains a completed reference score when available. Swift column
 | espree-wtb | 7.779 | 310.2 | 342.759 | 1048.8 | `94853f75bdf7` |
 | jshint-wtb | 2.543 | 399.9 | 455.255 | 1199.7 | `6be25b0c1700` |
 | lebab-wtb | 2.345 | 410.0 | 142.346 | 848.0 | `71c0988cbaac` |
-| prepack-wtb | 2.308 | 345.4 | 983.870 | 833.7 | `633e78664f8d` |
+| prepack-wtb | 2.308 | 345.4 | 89.816 | 822.8 | `32f0a585b9b4` |
 | uglify-js-wtb | 2.902 | 375.8 | 128.218 | 928.4 | `91cbd7a57e2f` |
 
 [Machine-readable results](jetstream-2.2-apple-m5-pro-timeout-workloads.json)

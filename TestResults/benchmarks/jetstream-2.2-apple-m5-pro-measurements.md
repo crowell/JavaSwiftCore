@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 136.329 | 2.233 | 139.2 | 281.4 | — | Scored, unverified | Development | `48c16d79f438` |
+| Air | 138.136 | 2.233 | 125.5 | 281.4 | — | Scored, unverified | Development | `32f0a585b9b4` |
 | Basic | 251.876 | 2.607 | 196.9 | 273.8 | — | Scored, unverified | Development | `8363b26ab767` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 394.290 | 2.623 | 300.1 | 144.7 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
@@ -30,11 +30,11 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | splay | — | 4.878 | — | 306.4 | — | Error / no score | Inventory | `c7b1632` |
 | typescript | — | 15.226 | — | 130.8 | — | Error / no score | Inventory | `c7b1632` |
 | octane-zlib | — | 61.623 | — | 13.8 | — | Timeout | Inventory | `c7b1632` |
-| FlightPlanner | 127.717 | 1.333 | 692.2 | 484.6 | — | Scored, unverified | Development | `0d14d5c1b48c` |
+| FlightPlanner | 102.093 | 1.333 | 557.9 | 484.6 | — | Scored, unverified | Development | `41ee442313a1` |
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
-| gaussian-blur | 33.397 | 25.248 | 62.9 | 41.2 | — | Scored, unverified | Development | `065304ee11cb` |
+| gaussian-blur | 21.386 | 19.379 | 45.6 | 41.2 | 1.104× | Met target | 3 per engine | `c57f857261c0` |
 | stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | stanford-crypto-pbkdf2 | 113.142 | 8.475 | 61.9 | 72.1 | — | Scored, unverified | Development | `3106b0e4f308` |
 | stanford-crypto-sha256 | 117.709 | 9.775 | 66.1 | 70.5 | — | Scored, unverified | Development | `3106b0e4f308` |
@@ -68,5 +68,5 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 455.255 | 2.543 | 1199.7 | 399.9 | — | Scored, unverified | Development | `6be25b0c1700` |
 | lebab-wtb | 142.346 | 2.345 | 848.0 | 410.0 | — | Scored, unverified | Development | `71c0988cbaac` |
-| prepack-wtb | 95.891 | 2.308 | 844.4 | 345.4 | — | Scored, unverified | Development | `70e26f9dc37f` |
+| prepack-wtb | 89.816 | 2.308 | 822.8 | 345.4 | — | Scored, unverified | Development | `32f0a585b9b4` |
 | uglify-js-wtb | 128.218 | 2.902 | 928.4 | 375.8 | — | Scored, unverified | Development | `91cbd7a57e2f` |

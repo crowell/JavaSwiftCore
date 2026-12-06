@@ -6,11 +6,11 @@
   <text x="22" y="62" fill="#172e39" font-size="16">56/62 scored on Swift    ·    62/62 scored on JSC (JIT off)    ·    Time target ≤ 1.25× JSC</text>
   <circle cx="28" cy="93" r="6" fill="#14735a" />
   <path d="M25 93l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
-  <text x="40" y="98" fill="#465d68" font-size="14">Met target (2)</text>
+  <text x="40" y="98" fill="#465d68" font-size="14">Met target (3)</text>
   <path d="M190 87l6 11h-12z" fill="#a9571c" />
   <text x="202" y="98" fill="#465d68" font-size="14">Above target (0)</text>
   <circle cx="366" cy="93" r="4.6" fill="#38698b" />
-  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (54)</text>
+  <text x="378" y="98" fill="#465d68" font-size="14">Scored, unverified (53)</text>
   <path d="M595 93h10" stroke="#755827" stroke-width="2" />
   <text x="612" y="98" fill="#465d68" font-size="14">Timeout (2)</text>
   <path d="M743 89l8 8m0 -8l-8 8" stroke="#875264" stroke-width="1.8" />
@@ -147,8 +147,9 @@
     <text x="353" y="217" fill="#172e39" font-size="14">float-mm.c</text>
   </g>
   <g data-workload="gaussian-blur">
-    <title>gaussian-blur · Scored, unverified</title>
-    <circle cx="340" cy="234" r="4.6" fill="#38698b" />
+    <title>gaussian-blur · Met target</title>
+    <circle cx="340" cy="234" r="6" fill="#14735a" />
+    <path d="M337 234l2 2 4 -4" fill="none" stroke="white" stroke-width="1.3" />
     <text x="353" y="238" fill="#172e39" font-size="14">gaussian-blur</text>
   </g>
   <g data-workload="gbemu">

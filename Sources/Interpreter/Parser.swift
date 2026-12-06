@@ -1,6 +1,7 @@
 enum BindingKind { case mutable, constant, variable, functionName }
 
 indirect enum Instruction {
+    case typedDotLoop(TypedDotLoop)
     case saveIterationResource(Int?), addResource(asynchronous: Bool), disposeResources(resumeAt: Int)
     case fillLoop(ArrayFillLoop)
     case indexedNumericLoop(IndexedNumericLoop)
@@ -233,8 +234,16 @@ struct Program {
     private mutating func prepareNumericBlocks() {
         var lower = code.count
         var starts: [Int] = []
+        var repeatEdges: [Int:Int] = [:]
         for i in code.indices.reversed() {
-            if case .jump(let target) = code[i], target < i { lower = min(lower,target) }
+            if case .jump(let target) = code[i], target < i {
+                lower = min(lower,target)
+                if i > 0, case .jumpIfFalse(let exit) = code[i-1], exit == i+1 { repeatEdges[target] = i }
+            }
+            if let edge = repeatEdges[i], let loop = TypedDotLoop(code,head:i,edge:edge) {
+                code[i] = .typedDotLoop(loop)
+                continue
+            }
             if case .jump(let body) = code[i], body > i, let loop = IndexedNumericLoop(code,branch:i) {
                 code[i] = .indexedNumericLoop(loop)
             } else if case .jump(let body) = code[i], body > i, let loop = CodeUnitAppendLoop(code,branch:i) {

@@ -28,6 +28,10 @@ struct BytePages: Sendable {
         return result
     }
 
+    func page(containing offset: Int) -> [UInt8] {
+        pages[offset / Self.width] ?? Self.zero
+    }
+
     func read(at offset: Int) -> UInt8 {
         pages[offset / Self.width]?[offset % Self.width] ?? 0
     }
@@ -138,6 +142,7 @@ final class PagedBytes {
         else { owner?.releaseBytes(-delta) }
     }
     func chunks(in range: Range<Int>) -> [Chunk] { storage.chunks(in:range) }
+    func page(containing offset: Int) -> [UInt8] { storage.page(containing:offset) }
     func read(at offset: Int, width: Int, little: Bool) -> UInt64 {
         storage.read(at:offset,width:width,little:little)
     }

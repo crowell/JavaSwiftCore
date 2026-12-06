@@ -1113,3 +1113,58 @@ import Testing
         """
     #expect(try JavaScriptRealm().evaluate(js).kind == "return")
 }
+
+@Test func typedDotChecksAffineIndexBoundsAndAccumulatorOrder() throws {
+    let source = """
+        function dot(a,b,j,k,n) {
+            var total=-0, i=0;
+            do {
+                total=total + +a[(j+(i<<2))>>2] * +b[(k+i*8|0)>>2];
+                i=i+1|0;
+            } while ((i|0)!==n);
+            return total;
+        }
+        const buf=new ArrayBuffer(64);
+        const a=new Float32Array(buf,4,8), b=new Float32Array(buf,8,8);
+        a.set([1,2,3,4,5,6,7,8]);
+        if(dot(a,b,0,0,3)!==28) throw "strides";
+        if(!Number.isNaN(dot(a,b,2147483644,0,3))) throw "wrapped index";
+        let calls=0;
+        const obj={valueOf(){++calls;return 2;}};
+        if(dot([obj],[3],0,0,1)!==6 || calls!==1) throw "coercion";
+        """
+    var parser = try Parser(Units(source.utf16))
+    let program = try parser.parse()
+    #expect(program.declarations.first?.body.code.contains {
+        if case .typedDotLoop = $0 { return true }; return false
+    } == true)
+    #expect(try JavaScriptRealm().evaluate(source).kind == "return")
+}
+
+
+@Test func sparseDotStreamsCrossPagesInBothDirectionsAndReadZeros() throws {
+    let realm = JavaScriptRealm()
+    // The standalone realm pages a two-MiB buffer. The last word in the
+    // first page and the first in its neighbor use distinct backing arrays.
+    let store = try ByteStore(size:2_097_152,maximum:nil,shared:false,owner:realm)
+    #expect(store.isPaged)
+    let js = """
+        function dot(a,b,j,k,n){
+            var sum=0,i=0;
+            do{sum=sum+ +a[(j+(i<<2))>>2]*+b[(k-(i<<2))>>2];i=i+1|0;}while((i|0)!==n);
+            return sum;
+        }
+        const ab=new ArrayBuffer(2097152);
+        const v=new Float32Array(ab,4);
+        v[1022]=2;v[1023]=-3;v[1024]=4;
+        v[2046]=10;v[2047]=5;v[2048]=-1;
+        if(dot(v,v,4088,8192,3)!==23)throw 'cross-page dot';
+        if(dot(v,v,4088,32764,3)!==0)throw 'unallocated page';
+        v[2047]=6;
+        if(dot(v,v,4088,8192,3)!==20)throw 'stale snapshot';
+        """
+    var parser = try Parser(Units(js.utf16))
+    let code = try parser.parse().declarations[0].body.code
+    #expect(code.contains { if case .typedDotLoop = $0 { true } else { false } })
+    #expect(try realm.evaluate(js).kind == "return")
+}
