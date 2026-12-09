@@ -182,6 +182,7 @@ struct Program {
     }
 
     var receiverComparison: ReceiverComparison?
+    var returnedReceiverField: Units?
     var localDateFunction: LocalDateFunction?
     var numericObjectFunction: NumericObjectFunction?
     var capturedNumberFunction: (key: Units, function: NumericFunction)?
@@ -300,6 +301,11 @@ struct Program {
             guardedReturn = GuardedReturn(code,layout:activation)
             if parameters.simple && parameters.names.isEmpty {
                 receiverComparison = ReceiverComparison(code,activation:activation)
+            }
+            if parameters.simple && parameters.names.isEmpty, code.count >= 5,
+               case .thisValue = code[0], case .memberValue(let key,false) = code[1],
+               case .indexedValue = code[2], case .read = code[3], case .finishReturn = code[4] {
+                returnedReceiverField = key
             }
             numericObjectFunction = NumericObjectFunction(code,parameters:parameters,layout:activation)
             scalarFunction = ScalarFunction(code,parameters:parameters,layout:activation)

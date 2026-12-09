@@ -8,8 +8,8 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 92.994 | 1.901 | 159.9 | 281.3 | 48.930× | Above target | 3 per engine | `f96fa44f3dc5` |
-| Basic | 203.172 | 2.607 | 169.0 | 273.8 | — | Scored, unverified | Development | `2d1ff077d314` |
+| Air | 82.562 | 1.835 | 150.7 | 281.5 | 44.990× | Above target | 3 per engine | `ba650bd27bdd` |
+| Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555× | Above target | 3 per engine | `e64dd5c34735` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
 | cdjs | 788.349 | 6.187 | 277.5 | 199.4 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
@@ -66,7 +66,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | chai-wtb | 24.561 | 0.930 | 560.6 | 301.4 | 26.400× | Above target | 3 per engine | `f96fa44f3dc5` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
-| jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900× | Above target | 3 per engine | `14b051cd1ed8` |
+| jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900× | Above target | 3 per engine | `e64dd5c34735` |
 | lebab-wtb | 78.393 | 1.240 | 663.3 | 421.2 | 63.198× | Above target | 3 per engine | `49f9fcf4b83b` |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031× | Above target | 3 per engine | `a43e29abf42f` |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017× | Above target | 3 per engine | `9463ac05dbdf` |

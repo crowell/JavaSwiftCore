@@ -2140,3 +2140,33 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func receiverFieldGettersPreserveTrapsAccessorsAndCallOrder() throws {
+    var parser = try Parser(Units("function getter() { return this.field; }".utf16))
+    let function = try #require(parser.parse().declarations.first)
+    #expect(function.body.returnedReceiverField == Units("field".utf16))
+    let result = try evaluate("""
+        class Box { get data() { return this.field; } }
+        const box = new Box();
+        for (let i = 0; i < 20; ++i) { box.field = i; if (box.data !== i) throw "stale"; }
+        if (Reflect.get(Box.prototype, "data", {field: 21}) !== 21) throw "receiver";
+        let calls = 0;
+        Object.defineProperty(box, "field", {configurable: true, get() { return ++calls; }});
+        if (box.data !== 1 || box.data !== 2) throw "inner getter";
+        const proxy = new Proxy(box, {get(o,k,r) {
+            if (k === "field") return ++calls;
+            return Reflect.get(o,k,r);
+        }});
+        if (proxy.data !== 3) throw "trap";
+        delete box.field;
+        Box.prototype.field = 4;
+        if (box.data !== 4) throw "prototype";
+        const get = Object.getOwnPropertyDescriptor(Box.prototype, "data").get;
+        let threw = false;
+        try { get.call(null); } catch (e) { threw = e instanceof TypeError; }
+        if (!threw) throw "null receiver";
+        Object.defineProperty(box, "data", {get() { ++calls; return this.field; }});
+        if (box.data !== 4 || calls !== 4) throw "side effect";
+        """)
+    #expect(result.kind == "return")
+}

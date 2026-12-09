@@ -6,16 +6,16 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 The first HashSet-wasm comparison and the interrupted Air comparison on December 6 overlapped Spotlight indexing. The raw trials are recorded under `excluded_nonidle_series`. Fresh comparisons after that event also sample external CPU use before and during each timed engine process.
 
-4 of 48 workloads met the target. 12 measured above target. 32 have no completed six-run comparison.
+4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `f96fa44f3dc5`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `e64dd5c34735`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 92.994 | 1.901 | 159.9 | 281.3 | 48.930 | `f96fa44f3dc5` (published) | over target |
-| Basic | — | — | — | — | — | — | unverified |
+| Air | 82.562 | 1.835 | 150.7 | 281.5 | 44.990 | `ba650bd27bdd` (candidate) | over target |
+| Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555 | `e64dd5c34735` (published) | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
 | cdjs | — | — | — | — | — | — | unverified |
@@ -58,7 +58,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | chai-wtb | 24.561 | 0.930 | 560.6 | 301.4 | 26.400 | `f96fa44f3dc5` (published) | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
-| jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900 | `14b051cd1ed8` (candidate) | over target |
+| jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900 | `e64dd5c34735` (published) | over target |
 | lebab-wtb | 78.393 | 1.240 | 663.3 | 421.2 | 63.198 | `49f9fcf4b83b` (published) | over target |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031 | `a43e29abf42f` (development) | over target |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017 | `9463ac05dbdf` (published) | over target |
@@ -129,10 +129,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [12381283ca](https://github.com/crowell/JavaSwiftCore/commit/12381283ca823b3af5e7ae4787b6ffc7c1a5002b) | chai-wtb, share immutable binary view descriptions | 27.303 | 27.078 | 553.75 | 546.06 | 135 release regressions |
 | [38c056e71a](https://github.com/crowell/JavaSwiftCore/commit/38c056e71ae2508f6652afb902b8fd0afbc43ad4) | chai-wtb, read unescaped arguments length from the active call | 27.152 | 24.374 | 544.25 | 536.08 | 136 release regressions |
 | [f96fa44f3d](https://github.com/crowell/JavaSwiftCore/commit/f96fa44f3dc56585730098d72f47df74ef40b900) | Air, complete early returns guarded by primitive comparison getters | 101.318 | 92.994 | 118.30 | 159.91 | 137 release regressions |
+| [e64dd5c347](https://github.com/crowell/JavaSwiftCore/commit/e64dd5c3473553d13a73bf86b263c47f4ff9147f) | jshint-wtb, shift ordinary dense arrays in their packed element storage | 214.794 | 43.619 | 783.52 | 764.75 | 138 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `retry-f96fa44f3dc5-shiftpacked` before-and-after workload measured 214.794417 s and 783.52 MiB on the parent, and 43.618645 s and 764.75 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `02c62dac152ed2ee039b71de1b583cfa94cb48397479a44a4d7e626c1752e4fa`.
+The checked `retry-e64dd5c34735-fieldgetters` before-and-after workload measured 88.649002 s and 149.73 MiB on the parent, and 82.562025 s and 150.72 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `e6304883eb62331c43a2186cdff4d9bed000cbb14b28a33bef2bd29ce290cb93`.
 
 ## Full-workload profiling failures
 
@@ -171,12 +172,14 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 | Air | retry-74dde8eaa02a-operandruns | `74dde8eaa02a` | `dd45597217b82bfe` | 113.405 | 117.200 | 132.77 | 134.14 |
 | chai-wtb | retry-9463ac05dbdf-heapsurvivors | `9463ac05dbdf` | `56248972506e5d03` | 27.365 | 27.199 | 559.56 | 547.38 |
 | chai-wtb | retry-ade7a0b35296-codeunitapply | `ade7a0b35296` | `ce5bfcf99058d154` | 27.051 | 27.139 | 550.33 | 550.05 |
+| Air | retry-e64dd5c34735-ordinarycallsites | `e64dd5c34735` | `a68e48d70b8392f6` | 90.778 | 91.028 | 141.77 | 142.36 |
+| Air | retry-e64dd5c34735-resolvedgetters | `e64dd5c34735` | `cecf71b34eb0da9a` | 91.089 | 91.941 | 177.88 | 179.06 |
 | Air | retry-f912a21a029e-optionalfields | `f912a21a029e` | `5fd8702a90f3fcae` | 162.912 | 163.322 | 253.23 | 157.20 |
 | chai-wtb | retry-f96fa44f3dc5-guardprefixes | `f96fa44f3dc5` | `0b1960dc7d924689` | 24.561 | 24.745 | 560.56 | 550.42 |
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `14b051cd1ed8`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `ba650bd27bdd`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
@@ -188,8 +191,8 @@ Each profile ran the original workload through its score checks. Native entries 
 | 3d-raytrace-SP | `2a573e7d1052` | native | 7 |
 | Air | `09fc689c8907` | guest | 40,342 |
 | Air | `38c056e71ae2` | guest | 22,161 |
-| Air | `38c056e71ae2` | native | 5 |
 | Air | `71dd55217c69` | guest | 40,040 |
+| Air | `e64dd5c34735` | native | 5 |
 | Air | `f96fa44f3dc5` | native | 5 |
 | Babylon | `feebcb1b88f4` | guest | 52,028 |
 | Babylon | `feebcb1b88f4` | native | 9 |
@@ -210,7 +213,7 @@ Each profile ran the original workload through its score checks. Native entries 
 | chai-wtb | `38c056e71ae2` | guest | 5,127 |
 | chai-wtb | `38c056e71ae2` | native | 3 |
 | chai-wtb | `71dd55217c69` | guest | 12,706 |
-| chai-wtb | `f96fa44f3dc5` | native | 3 |
+| chai-wtb | `e64dd5c34735` | native | 2 |
 | crypto | `71dd55217c69` | guest | 31,805 |
 | crypto | `feebcb1b88f4` | native | 7 |
 | crypto-aes-SP | `2a573e7d1052` | native | 11 |
@@ -221,6 +224,8 @@ Each profile ran the original workload through its score checks. Native entries 
 | earley-boyer | `feebcb1b88f4` | native | 16 |
 | gaussian-blur | `98c225e9f6a3` | native | 3 |
 | gbemu | `feebcb1b88f4` | native | 18 |
+| gcc-loops-wasm | `feebcb1b88f4` | native | 26 |
+| hash-map | `feebcb1b88f4` | native | 13 |
 | jshint-wtb | `38c056e71ae2` | native | 9 |
 | jshint-wtb | `71dd55217c69` | guest | 80,680 |
 | jshint-wtb | `f96fa44f3dc5` | native | 5 |
@@ -229,8 +234,10 @@ Each profile ran the original workload through its score checks. Native entries 
 | navier-stokes | `6b1fc9fd01c4` | native | 1 |
 | pdfjs | `feebcb1b88f4` | native | 11 |
 | raytrace | `71dd55217c69` | guest | 162,250 |
+| raytrace | `feebcb1b88f4` | native | 9 |
 | regexp | `feebcb1b88f4` | native | 8 |
 | richards | `71dd55217c69` | guest | 164,760 |
+| richards | `feebcb1b88f4` | native | 14 |
 | stanford-crypto-aes | `2a573e7d1052` | native | 9 |
 | stanford-crypto-pbkdf2 | `49f9fcf4b83b` | native | 7 |
 | stanford-crypto-sha256 | `9463ac05dbdf` | native | 5 |

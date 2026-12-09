@@ -517,6 +517,23 @@ public final class JavaScriptRealm {
 
     func readAccessor(_ getter: Value, receiver: Value) throws -> Value {
         if case .undefined = getter { return .undefined }
+
+        // A prepared synchronous getter that only returns this.field can skip
+        // its callback frame when every property lookup is an ordinary data read.
+        if case .object(let id) = getter, case .object(let base) = receiver,
+           reentries < callbackNestingLimit, callers.count < 1018,
+           !heap.collectionRequested, collectionBarrierDepth == nil, scopes.count < 249_998,
+           heap.liveCount < HeapStorage.maximumLiveObjects, min(instructionBudget,nextPoll) - steps > 3,
+           let function = heap.read(id, { object -> FunctionCode? in
+               guard object.realmID == activeRealm, object.classDefinition == nil, object.proxy == nil,
+                     object.nativeClosure == nil, object.bound == nil, !object.masqueradesAsUndefined else { return nil }
+               return object.closure?.function
+           }), function.preparation.called,
+           !function.arrow, let key = function.body.returnedReceiverField,
+           let value = directDataProperty(base,key) {
+            steps += 3
+            return value
+        }
         if case .constructor(let name, _) = getter, case .object(let id) = receiver,
            let view = heap[id].view, view.kind != nil {
             switch name {
