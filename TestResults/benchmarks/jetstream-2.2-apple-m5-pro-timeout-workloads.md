@@ -8,13 +8,13 @@ The first HashSet-wasm comparison and the interrupted Air comparison on December
 
 4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `e64dd5c34735`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `5c782c047f46`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 82.562 | 1.835 | 150.7 | 281.5 | 44.990 | `ba650bd27bdd` (candidate) | over target |
+| Air | 74.465 | 1.880 | 172.5 | 281.5 | 39.607 | `28278f52b898` (candidate) | over target |
 | Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555 | `e64dd5c34735` (published) | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -130,10 +130,11 @@ Each entry compares the public parent and optimized release in three interleaved
 | [38c056e71a](https://github.com/crowell/JavaSwiftCore/commit/38c056e71ae2508f6652afb902b8fd0afbc43ad4) | chai-wtb, read unescaped arguments length from the active call | 27.152 | 24.374 | 544.25 | 536.08 | 136 release regressions |
 | [f96fa44f3d](https://github.com/crowell/JavaSwiftCore/commit/f96fa44f3dc56585730098d72f47df74ef40b900) | Air, complete early returns guarded by primitive comparison getters | 101.318 | 92.994 | 118.30 | 159.91 | 137 release regressions |
 | [e64dd5c347](https://github.com/crowell/JavaSwiftCore/commit/e64dd5c3473553d13a73bf86b263c47f4ff9147f) | jshint-wtb, shift ordinary dense arrays in their packed element storage | 214.794 | 43.619 | 783.52 | 764.75 | 138 release regressions |
+| [5c782c047f](https://github.com/crowell/JavaSwiftCore/commit/5c782c047f46b3663b69787fb854211807554c24) | Air, direct receiver-field getters | 88.649 | 82.562 | 149.73 | 150.72 | 139 release regressions |
 
 ## Optimization in this snapshot
 
-The checked `retry-e64dd5c34735-fieldgetters` before-and-after workload measured 88.649002 s and 149.73 MiB on the parent, and 82.562025 s and 150.72 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `e6304883eb62331c43a2186cdff4d9bed000cbb14b28a33bef2bd29ce290cb93`.
+The checked `retry-5c782c047f46-forwardedpredicates` before-and-after workload measured 82.923212 s and 169.06 MiB on the parent, and 74.464555 s and 172.52 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `cbadcde1094446ba4e965db372e7a6575b7c0e8663c1308854c5ab508c6db3b0`.
 
 ## Full-workload profiling failures
 
@@ -179,7 +180,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `ba650bd27bdd`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `28278f52b898`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
@@ -191,8 +192,8 @@ Each profile ran the original workload through its score checks. Native entries 
 | 3d-raytrace-SP | `2a573e7d1052` | native | 7 |
 | Air | `09fc689c8907` | guest | 40,342 |
 | Air | `38c056e71ae2` | guest | 22,161 |
+| Air | `5c782c047f46` | native | 5 |
 | Air | `71dd55217c69` | guest | 40,040 |
-| Air | `e64dd5c34735` | native | 5 |
 | Air | `f96fa44f3dc5` | native | 5 |
 | Babylon | `feebcb1b88f4` | guest | 52,028 |
 | Babylon | `feebcb1b88f4` | native | 9 |

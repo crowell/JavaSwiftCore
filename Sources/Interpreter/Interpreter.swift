@@ -1532,6 +1532,62 @@ public final class JavaScriptRealm {
         return nil
     }
 
+    private func skipsCallbackBody(_ plan: CallbackPredicate, wrapper: Closure, receiver: Value, arguments: [Value]) -> Bool {
+        guard arguments.indices.contains(plan.callback), reentries < callbackNestingLimit,
+              !heap.collectionRequested, collectionBarrierDepth == nil,
+              scopes.count < 249_996, heap.liveCount < HeapStorage.maximumLiveObjects,
+              plan.rest == nil || canForwardFreshRest() else { return false }
+        let budget = min(nextPoll,instructionBudget) - steps
+        guard plan.cost < budget,
+              var inputs = plan.callArguments(arguments,
+                  receiver:wrapper.function.arrow ? wrapper.lexicalThis.receiver : receiver,in:self) else { return false }
+        var target = arguments[plan.callback], receiver = Value.undefined, cost = plan.cost
+        // A forwarding call reads only primitive literals, parameters or
+        // ordinary data. Replay the complete original call at any other
+        // operation. Keep speculation bounded even for cyclic forwarders.
+        for depth in 0...6 {
+            guard case .object(let id) = target,
+                  let callback = heap.read(id, { object -> Closure? in
+                      guard object.realmID == activeRealm, object.proxy == nil, object.bound == nil,
+                            object.nativeClosure == nil, object.classDefinition == nil, !object.masqueradesAsUndefined else { return nil }
+                      return object.closure
+                  }), callback.function.preparation.called else { return false }
+            let body = callback.function.body
+            if let guarded = body.guardedReturn, let condition = guarded.fieldCondition {
+                // The innermost strict forwarder's return executes after the
+                // callback has supplied its immediate value.
+                let prefixCost = cost + (depth == 0 ? 0 : 1)
+                guard prefixCost + guarded.cost + 6 < budget, !condition.result.booleanValue(in:self),
+                      inputs.indices.contains(condition.argument), case .object(let base) = inputs[condition.argument],
+                      let guardCost = matchingFieldCost(condition,base:base) else { return false }
+                steps += prefixCost + guarded.cost + guardCost
+                return true
+            }
+            guard depth < 6, case .forwardingCall(let forward,_) = body.code.first,
+                  forward.callPC+1 < body.code.count, case .finishReturn = body.code[forward.callPC+1],
+                  forward.cost < budget-cost,
+                  let next = forward.prepare(in:self,closure:callback,arguments:inputs,
+                      receiver:callback.function.arrow ? callback.lexicalThis.receiver : receiver) else { return false }
+            target = next.target
+            receiver = next.receiver
+            inputs = next.arguments
+            cost += forward.cost
+        }
+        return false
+    }
+
+    private func matchingFieldCost(_ condition: GuardedReturn.FieldCondition, base: Int) -> Int? {
+        let truth: Bool, getterCost: Int
+        if let value = directDataProperty(base,condition.key) {
+            truth = value.booleanValue(in:self)
+            getterCost = 0
+        } else if let result = comparisonGetter(base,key:condition.key) {
+            truth = result
+            getterCost = 6
+        } else { return nil }
+        return truth == condition.requiredTruth ? getterCost : nil
+    }
+
     private func invokeGuestFunction(_ id: Int, _ fn: Closure, receiver: Value, arguments: [Value], construct: Bool,
                                      actualTarget: Value, tail: Bool, canForward: Bool = true) throws {
         let target = Value.object(id)
@@ -1545,6 +1601,11 @@ public final class JavaScriptRealm {
             if construct { preparation.constructed = true } else { preparation.called = true }
         }
         let cls = heap.read(id) { $0.classDefinition }
+        if !construct, cls == nil, callers.count < 1016, let predicate = fn.function.body.callbackPredicate,
+           skipsCallbackBody(predicate,wrapper:fn,receiver:receiver,arguments:arguments) {
+            push(.undefined)
+            return
+        }
         if canForward, !construct, cls == nil, callers.count < 1018,
            case .forwardingCall(let plan,_) = fn.function.body.code.first,
            plan.cost < min(instructionBudget,nextPoll)-steps,

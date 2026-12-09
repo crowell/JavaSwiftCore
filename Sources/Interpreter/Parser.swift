@@ -156,6 +156,7 @@ struct Program {
     var forwardsRest = false
     var needsArgumentsObject = true
     var activation: SimpleActivation?
+    var callbackPredicate: CallbackPredicate?
     var guardedReturn: GuardedReturn?
     var scalarFunction: ScalarFunction?
     struct ReceiverComparison {
@@ -292,6 +293,9 @@ struct Program {
         if strict, synchronous, declarations.isEmpty, let activation, let slot = activation.restSlot,
            case .name(let rest) = parameters.rest, bindings[Units(rest.utf16)] == nil {
             prepareRestForwarding(rest, slot:slot, skip:activation.parameterSlots.count)
+        }
+        if strict, synchronous, let activation, declarations.isEmpty {
+            callbackPredicate = CallbackPredicate(code,layout:activation)
         }
         if synchronous, parameters.simple, let activation, declarations.isEmpty {
             if case .bindingReference(_,let site) = code.first, activation.kinds[site.key] == nil,

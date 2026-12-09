@@ -2170,3 +2170,60 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func callbacksThatSkipAConditionalBodyPreserveObservableReadsAndCalls() throws {
+    let wrapper = "function visit(index, callback, ...args){ const r=callback(this.items[index],...args); if(r)this.items[index]=r }"
+    var parser = try Parser(Units(("\"use strict\";"+wrapper).utf16))
+    #expect(try parser.parse().declarations.first?.body.callbackPredicate != nil)
+    let result = try evaluate("""
+        "use strict";
+        let tag={accepted:Symbol()}, count=0, log=[];
+        class Item {get accepted(){return this.kind===tag.accepted}}
+        function check(o,v){if(!o.accepted)return;count++;return v}
+        \(wrapper)
+        function consume(a,b,callback){if(callback(a,b))throw 'unexpected'}
+        const item=new Item(), obj={items:[item],visit}; item.kind=Symbol();
+        for(let i=0;i<16;++i)obj.visit(0,check,17);
+        if(count || obj.items[0]!==item)throw 'early';
+        item.kind=tag.accepted;obj.visit(0,check,17);
+        if(count!==1 || obj.items[0]!==17)throw 'body';
+        let descriptor={configurable:true,get(){log.push('get');return false}};
+        Object.defineProperty(item,'accepted',descriptor);obj.items[0]=item;obj.visit(0,check,8);
+        const prox=new Proxy(check,{apply(f,t,args){log.push('proxy');return Reflect.apply(f,t,args)}});
+        obj.visit(0,prox,0);
+        if(log.join()!=='get,proxy,get')throw 'getter/proxy order';
+        const boom={}, extras={get next(){throw boom}};
+        function more(a,b,callback){if(callback(a,b.next))throw 'unexpected'}
+        try{more(item,extras,check);throw 'missing'}catch(e){if(e!==boom)throw e}
+        const iterator=Array.prototype[Symbol.iterator];
+        Array.prototype[Symbol.iterator]=function(){Array.prototype[Symbol.iterator]=iterator;log.push('iter');return iterator.call(this)};
+        obj.visit(0,check,7);
+        if(log.slice(-2).join()!=='iter,get')throw 'iterator order';
+        consume(item,0,check);if(log.pop()!=='get')throw 'condition';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func forwardedCallbackGuardsRespectReceiversReplacementsAndExceptions() throws {
+    let result = try evaluate("""
+        "use strict";
+        const tags={on:Symbol()}, calls=[];
+        class Item{get enabled(){return this.kind===tags.on}}
+        class Handler{dispatch(o,f){return f(o,this)}}
+        const handler=new Handler(), owner={values:[new Item()],visit(i,f,...tail){
+            const v=f(this.values[i],...tail);if(v)this.values[i]=v
+        }};
+        function check(o,h){if(!o.enabled)return;calls.push(h);return 27}
+        function forward(o,h){return h.dispatch(o,check)}
+        for(let i=0;i<32;++i)owner.visit(0,forward,handler);
+        if(calls.length||!(owner.values[0] instanceof Item))throw 'false';
+        owner.values[0].kind=tags.on;owner.visit(0,forward,handler);
+        if(owner.values[0]!==27 || calls[0]!==handler)throw 'receiver';
+        const error={};
+        handler.dispatch=function(){calls.push(9);throw error};
+        try{owner.visit(0,forward,handler);throw 'missing'}catch(e){if(e!==error||calls[1]!==9)throw e}
+        let argsSeen=0;Object.defineProperty(handler,'dispatch',{get(){++argsSeen;return ()=>0}});
+        owner.visit(0,forward,handler);if(argsSeen!==1 || owner.values[0]!==27)throw 'lookup';
+        """)
+    #expect(result.kind == "return")
+}
