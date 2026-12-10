@@ -3508,3 +3508,48 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func mapPreservesHolesAndRechecksElementDescriptorsAfterCallbacks() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        let hits=0;
+        const a=[1,2,3,4];
+        const b=a.map((x,i)=>{
+            if (i===0) {
+                delete a[1];
+                Object.defineProperty(a,"2",{get(){ ++hits; return 9 }});
+                a.push(5);
+            }
+            return x+1;
+        });
+        if(hits!==1 || b.length!==4 || 1 in b || b.join()!=="2,,10,5")throw "mutation";
+        const sparse=Array(90);
+        sparse[65]=1;
+        const c=sparse.map(x=>x+1);
+        if(c.length!==90 || c[65]!==2 || Object.keys(c).join()!=="65")throw "sparse";
+        const frozen=Object.freeze([1,2]);
+        const d=frozen.map(x=>x);
+        if(!Object.isExtensible(d) || d.join()!=="1,2")throw "frozen";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func mapGuardsSpeciesAndConstructorBeforeAllocatingResults() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        let hits="";
+        const a=[1,2];
+        for(let i=0;i<12;i++)a.map(x=>x);
+        function Out(n){ hits+="o"+n; this.size=n }
+        Object.defineProperty(Array,Symbol.species,{configurable:true,get(){hits+="s";return Out}});
+        const r=a.map(x=>x+1);
+        if(!(r instanceof Out) || r.size!==2 || r[1]!==3 || hits!=="so2")throw "species";
+        Object.defineProperty(a,"constructor",{get(){hits+="g"; a[0]=7;return Array}});
+        const q=a.map(x=>x);
+        if(q[0]!==7 || hits!=="so2gso2")throw "constructor";
+        const proxy=new Proxy([3],{get(t,k){hits+=":"+String(k);return t[k]}});
+        const v=Array.prototype.map.call(proxy,x=>2*x);
+        if(v[0]!==6 || !hits.endsWith(":length:constructorso1:0"))throw "proxy";
+        """)
+    #expect(result.kind == "return")
+}

@@ -187,8 +187,16 @@ extension JavaScriptRealm {
     }
 
     func makeArray(_ values: [Value]) -> Value {
-        var obj = HeapObject(prototype: prototypes["Array"], arrayLength: UInt32(values.count), values: PropertyStorage(packed:values))
-        obj.hidden("length", .number(Double(values.count)))
+        makeArray(values, length:UInt32(values.count))
+    }
+
+    func makeArrayWithHoles(length: UInt32) -> Value {
+        makeArray([], length:length)
+    }
+
+    private func makeArray(_ values: [Value], length: UInt32) -> Value {
+        var obj = HeapObject(prototype: prototypes["Array"], arrayLength:length, values:PropertyStorage(packed:values))
+        obj.hidden("length", .number(Double(length)))
         obj.permanent.insert(Units("length".utf16))
         return allocate(obj)
     }
@@ -368,6 +376,7 @@ extension JavaScriptRealm {
 
     func native(_ name: String, _ receiver: Value, _ args: [Value], construct: Bool) throws -> Value {
         if construct && ((name.contains(".") && name != "Intl.Locale" && IntlKind(rawValue: name) == nil) || ["isNaN", "isFinite", "parseInt", "parseFloat"].contains(name)) { throw Problem.js("TypeError") }
+        if name == "Array.prototype.map" { return try arrayCallback(name,receiver,args) }
         if let entry = CollectionKind.builtins[name] {
             return try collectionMethod(entry.kind,entry.method,receiver,args)
         }

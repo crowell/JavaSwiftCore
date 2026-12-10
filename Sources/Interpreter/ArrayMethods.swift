@@ -1,30 +1,58 @@
 extension JavaScriptRealm {
+    private static let arrayConstructorKey = Units("constructor".utf16)
+
+    // Prove that ArraySpeciesCreate would invoke this realm's Array. Do not
+    // run a getter speculatively. Even a constructor getter that returns the
+    // default constructor can change the elements before the first callback.
+    private func usesIntrinsicArraySpecies(_ id: Int) -> Bool {
+        guard case .constructor("Array",let owner) = directDataProperty(id,Self.arrayConstructorKey),
+              owner == activeRealm, let ctor = realmRecords[owner].intrinsics["Array"],
+              let getter = heap.read(ctor,{ $0.accessors[.symbol(.wellKnown("species"))]?.getter }) else { return false }
+        return getter.same(builtin("Array.get [Symbol.species]"))
+    }
+
     func arrayCallback(_ name: String, _ receiver: Value, _ args: [Value]) throws -> Value {
         guard !receiver.same(.null), !receiver.same(.undefined) else { throw Problem.js("TypeError") }
         // Retain values the enclosing native operation could already hold.
         // Between elements, the new JS values kept by this loop are precisely
         // the receiver, callback, accumulator, current item and result array.
         let watermark = callbackWatermark
-        let base = try native("Object", .undefined, [receiver], construct: false)
-        let length = try toLength(property(base, Units("length".utf16)))
+        let base: Value, length: Int
+        let ordinaryArray: Int?
+        if case .object(let id) = receiver, let count = heap.read(id,{
+            $0.proxy == nil && $0.specializedStorage == nil ? $0.arrayLength : nil
+        }) {
+            ordinaryArray = id
+            base = receiver
+            length = Int(count)
+        } else {
+            ordinaryArray = nil
+            base = try native("Object", .undefined, [receiver], construct: false)
+            length = try toLength(property(base, Units("length".utf16)))
+        }
         let fn = args.first ?? .undefined
         guard isCallable(fn) else { throw Problem.js("TypeError") }
         let thisArg = args.count > 1 ? args[1] : .undefined
         let reducing = name.hasSuffix(".reduce") || name.hasSuffix(".reduceRight")
         var accumulator: Value? = reducing && args.count > 1 ? args[1] : nil
-        let collecting = name.hasSuffix(".map") || name.hasSuffix(".filter")
+        let mapping = name == "Array.prototype.map"
         var result = Value.undefined
         var outputIndex = 0
-        if collecting {
-            result = try arraySpecies(base,count:name.hasSuffix(".map") ? length : 0)
+        var freshMap: Int?
+        if mapping, let id = ordinaryArray, usesIntrinsicArraySpecies(id) {
+            result = makeArrayWithHoles(length:UInt32(length))
+            if case .object(let output) = result { freshMap = output }
+        } else if mapping || name.hasSuffix(".filter") {
+            result = try arraySpecies(base,count:mapping ? length : 0)
         }
         for step in 0..<length {
             guard step < 1_048_576 else { throw Problem.limit("array iteration length") }
             let i = name.hasSuffix(".reduceRight") ? length - 1 - step : step
             let key = indexedKey(i)
             let item: Value
-            if case .object(let id) = base, heap[id].accessors.isEmpty,
-               let packed = heap[id].values.packedElement(at:i) {
+            // Recheck presence after every callback, including on arrays
+            // that had a packed representation at the start of the call.
+            if let id = ordinaryArray, let packed = heap.existingArrayElement(id,at:i) {
                 item = packed
             } else {
                 if !name.hasSuffix(".find"), !name.hasSuffix(".findIndex"), try !hasProperty(base, key) { continue }
@@ -37,12 +65,18 @@ extension JavaScriptRealm {
                 continue
             }
             let v = try invokeCallback(fn, receiver: thisArg, arguments: [item, .number(Double(i)), base], watermark:watermark, holding:result)
+            if let output = freshMap {
+                if !heap.setPackedArrayElement(output,at:i,to:v,allowGaps:true) {
+                    try createDataProperty(output,key,v)
+                }
+                continue
+            }
             if name.hasSuffix(".some") && v.booleanValue(in:self) { return .bool(true) }
             if name.hasSuffix(".every") && !v.booleanValue(in:self) { return .bool(false) }
             if name.hasSuffix(".find") && v.booleanValue(in:self) { return item }
             if name.hasSuffix(".findIndex") && v.booleanValue(in:self) { return .number(Double(i)) }
             if case .object(let id) = result {
-                if name.hasSuffix(".map") { try createDataProperty(id, key, v) }
+                if mapping { try createDataProperty(id, key, v) }
                 else if v.booleanValue(in:self) {
                     try createDataProperty(id, Units(String(outputIndex).utf16), item)
                     outputIndex += 1
