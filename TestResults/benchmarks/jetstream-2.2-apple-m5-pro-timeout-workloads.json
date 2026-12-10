@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-10T16:22:04.949443+00:00",
+  "updated_utc": "2026-12-10T18:10:31.141865+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -867,7 +867,7 @@
         }
       ],
       "verification": {
-        "source_commit": "sha256:319b4d9cac0bd4f2d1e3c0ef8520ad130b2da7188ab7ca32a7e25519d1c83741",
+        "source_commit": "sha256:8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
         "status": "over_target",
         "trials": [
           {
@@ -876,29 +876,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.882589167,
-                "peak_rss_bytes": 295206912,
-                "cpu_seconds": 1.889635,
-                "score": 287.243,
+                "wall_seconds": 1.830943083,
+                "peak_rss_bytes": 295223296,
+                "cpu_seconds": 1.831257,
+                "score": 290.207,
                 "workload_scores": {
-                  "Air": 287.243
+                  "Air": 290.207
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.044,
-                  "other_cores": 0.755,
-                  "peak_cores": 0.276
+                  "elapsed": 3.042,
+                  "other_cores": 0.155,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 1.958,
-                    "other_cores": 0.495,
-                    "peak_cores": 0.163
+                    "elapsed": 1.92,
+                    "other_cores": 0.073,
+                    "peak_cores": 0.026
                   }
                 },
                 "deadline_seconds": 14400
@@ -911,29 +911,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 25.370359,
-                "peak_rss_bytes": 94404608,
-                "cpu_seconds": 25.346811,
-                "score": 23.562,
+                "wall_seconds": 25.417240125,
+                "peak_rss_bytes": 89538560,
+                "cpu_seconds": 25.392055,
+                "score": 23.518,
                 "workload_scores": {
-                  "Air": 23.562
+                  "Air": 23.518
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.037,
-                  "other_cores": 0.797,
-                  "peak_cores": 0.267
+                  "elapsed": 3.049,
+                  "other_cores": 0.266,
+                  "peak_cores": 0.134
                 },
                 "check": {
                   "accepted": true,
                   "observations": 7,
                   "peak_external_sample": {
-                    "elapsed": 1.245,
-                    "other_cores": 0.667,
-                    "peak_cores": 0.313
+                    "elapsed": 4.04,
+                    "other_cores": 0.391,
+                    "peak_cores": 0.062
                   }
                 },
                 "deadline_seconds": 14400
@@ -946,29 +946,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.8712831250000002,
-                "peak_rss_bytes": 295141376,
-                "cpu_seconds": 1.8783509999999999,
-                "score": 281.849,
+                "wall_seconds": 1.831387583,
+                "peak_rss_bytes": 295321600,
+                "cpu_seconds": 1.8382509999999999,
+                "score": 286.619,
                 "workload_scores": {
-                  "Air": 281.849
+                  "Air": 286.619
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.045,
-                  "other_cores": 0.805,
-                  "peak_cores": 0.328
+                  "elapsed": 3.051,
+                  "other_cores": 0.141,
+                  "peak_cores": 0.039
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 1.938,
-                    "other_cores": 0.831,
-                    "peak_cores": 0.206
+                    "elapsed": 1.951,
+                    "other_cores": 0.102,
+                    "peak_cores": 0.046
                   }
                 },
                 "deadline_seconds": 14400
@@ -981,29 +981,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 25.409191999999997,
-                "peak_rss_bytes": 95109120,
-                "cpu_seconds": 25.385526000000002,
-                "score": 23.615,
+                "wall_seconds": 26.142093250000002,
+                "peak_rss_bytes": 92110848,
+                "cpu_seconds": 26.115664000000002,
+                "score": 23.104,
                 "workload_scores": {
-                  "Air": 23.615
+                  "Air": 23.104
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.039,
-                  "other_cores": 0.77,
-                  "peak_cores": 0.306
+                  "elapsed": 3.048,
+                  "other_cores": 0.138,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 7,
                   "peak_external_sample": {
-                    "elapsed": 4.033,
-                    "other_cores": 0.712,
-                    "peak_cores": 0.255
+                    "elapsed": 2.03,
+                    "other_cores": 0.138,
+                    "peak_cores": 0.059
                   }
                 },
                 "deadline_seconds": 14400
@@ -1016,29 +1016,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.884086,
-                "peak_rss_bytes": 295075840,
-                "cpu_seconds": 1.891698,
-                "score": 279.841,
+                "wall_seconds": 1.852519958,
+                "peak_rss_bytes": 295092224,
+                "cpu_seconds": 1.858739,
+                "score": 282.725,
                 "workload_scores": {
-                  "Air": 279.841
+                  "Air": 282.725
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.043,
-                  "other_cores": 0.858,
-                  "peak_cores": 0.237
+                  "elapsed": 3.053,
+                  "other_cores": 0.206,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 2.003,
-                    "other_cores": 0.469,
-                    "peak_cores": 0.19
+                    "elapsed": 1.966,
+                    "other_cores": 0.061,
+                    "peak_cores": 0.01
                   }
                 },
                 "deadline_seconds": 14400
@@ -1051,29 +1051,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 25.423108167,
-                "peak_rss_bytes": 91930624,
-                "cpu_seconds": 25.399333,
-                "score": 23.507,
+                "wall_seconds": 25.213530374999998,
+                "peak_rss_bytes": 91095040,
+                "cpu_seconds": 25.188292,
+                "score": 23.565,
                 "workload_scores": {
-                  "Air": 23.507
+                  "Air": 23.565
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.041,
-                  "other_cores": 0.75,
-                  "peak_cores": 0.247
+                  "elapsed": 3.053,
+                  "other_cores": 0.187,
+                  "peak_cores": 0.023
                 },
                 "check": {
                   "accepted": true,
                   "observations": 7,
                   "peak_external_sample": {
-                    "elapsed": 4.033,
-                    "other_cores": 0.883,
-                    "peak_cores": 0.218
+                    "elapsed": 4.036,
+                    "other_cores": 0.161,
+                    "peak_cores": 0.04
                   }
                 },
                 "deadline_seconds": 14400
@@ -1081,22 +1081,22 @@
             ]
           }
         ],
-        "swift_over_jsc": 13.496939452005249,
+        "swift_over_jsc": 13.878678855823606,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "build": "air-sharedfn"
+          "build": "window5"
         },
-        "shell_sha256": "36d977caf2defa368ab3fffe634a016d23a9077583364bbba01ef3154604b186",
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
         "jsc": {
-          "median_wall_seconds": 1.882589167,
-          "median_peak_rss_bytes": 295141376
+          "median_wall_seconds": 1.831387583,
+          "median_peak_rss_bytes": 295223296
         },
         "swift": {
-          "median_wall_seconds": 25.409191999999997,
-          "median_peak_rss_bytes": 94404608
+          "median_wall_seconds": 25.417240125,
+          "median_peak_rss_bytes": 91095040
         }
       },
       "verification_history": [
@@ -15161,6 +15161,239 @@
             "median_wall_seconds": 26.682345917000003,
             "median_peak_rss_bytes": 163479552
           }
+        },
+        {
+          "source_commit": "sha256:319b4d9cac0bd4f2d1e3c0ef8520ad130b2da7188ab7ca32a7e25519d1c83741",
+          "status": "over_target",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.882589167,
+                  "peak_rss_bytes": 295206912,
+                  "cpu_seconds": 1.889635,
+                  "score": 287.243,
+                  "workload_scores": {
+                    "Air": 287.243
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.044,
+                    "other_cores": 0.755,
+                    "peak_cores": 0.276
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.958,
+                      "other_cores": 0.495,
+                      "peak_cores": 0.163
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 25.370359,
+                  "peak_rss_bytes": 94404608,
+                  "cpu_seconds": 25.346811,
+                  "score": 23.562,
+                  "workload_scores": {
+                    "Air": 23.562
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.037,
+                    "other_cores": 0.797,
+                    "peak_cores": 0.267
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 1.245,
+                      "other_cores": 0.667,
+                      "peak_cores": 0.313
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.8712831250000002,
+                  "peak_rss_bytes": 295141376,
+                  "cpu_seconds": 1.8783509999999999,
+                  "score": 281.849,
+                  "workload_scores": {
+                    "Air": 281.849
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.045,
+                    "other_cores": 0.805,
+                    "peak_cores": 0.328
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.938,
+                      "other_cores": 0.831,
+                      "peak_cores": 0.206
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 25.409191999999997,
+                  "peak_rss_bytes": 95109120,
+                  "cpu_seconds": 25.385526000000002,
+                  "score": 23.615,
+                  "workload_scores": {
+                    "Air": 23.615
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.039,
+                    "other_cores": 0.77,
+                    "peak_cores": 0.306
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 4.033,
+                      "other_cores": 0.712,
+                      "peak_cores": 0.255
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.884086,
+                  "peak_rss_bytes": 295075840,
+                  "cpu_seconds": 1.891698,
+                  "score": 279.841,
+                  "workload_scores": {
+                    "Air": 279.841
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.043,
+                    "other_cores": 0.858,
+                    "peak_cores": 0.237
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 2.003,
+                      "other_cores": 0.469,
+                      "peak_cores": 0.19
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 25.423108167,
+                  "peak_rss_bytes": 91930624,
+                  "cpu_seconds": 25.399333,
+                  "score": 23.507,
+                  "workload_scores": {
+                    "Air": 23.507
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.041,
+                    "other_cores": 0.75,
+                    "peak_cores": 0.247
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 4.033,
+                      "other_cores": 0.883,
+                      "peak_cores": 0.218
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift_over_jsc": 13.496939452005249,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "build": "air-sharedfn"
+          },
+          "shell_sha256": "36d977caf2defa368ab3fffe634a016d23a9077583364bbba01ef3154604b186",
+          "jsc": {
+            "median_wall_seconds": 1.882589167,
+            "median_peak_rss_bytes": 295141376
+          },
+          "swift": {
+            "median_wall_seconds": 25.409191999999997,
+            "median_peak_rss_bytes": 94404608
+          }
         }
       ],
       "background_load_history": [],
@@ -15485,7 +15718,7 @@
         }
       ],
       "verification": {
-        "source_commit": "sha256:401acb946b7b9f9141c3805bf79d752209a1f3d11d171aeea319453be70e5c52",
+        "source_commit": "sha256:8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
         "status": "over_target",
         "trials": [
           {
@@ -15494,29 +15727,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 2.314653666,
-                "peak_rss_bytes": 287309824,
-                "cpu_seconds": 2.318076,
-                "score": 251.487,
+                "wall_seconds": 2.321368375,
+                "peak_rss_bytes": 287277056,
+                "cpu_seconds": 2.3236,
+                "score": 251.231,
                 "workload_scores": {
-                  "Basic": 251.487
+                  "Basic": 251.231
                 },
                 "started_workloads": [
                   "Basic"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.049,
-                  "other_cores": 0.197,
-                  "peak_cores": 0.069
+                  "elapsed": 3.048,
+                  "other_cores": 0.253,
+                  "peak_cores": 0.049
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 2.415,
-                    "other_cores": 0.199,
-                    "peak_cores": 0.054
+                    "elapsed": 2.433,
+                    "other_cores": 0.074,
+                    "peak_cores": 0.021
                   }
                 },
                 "deadline_seconds": 14400
@@ -15529,28 +15762,28 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 102.40710374999999,
-                "peak_rss_bytes": 192757760,
-                "cpu_seconds": 102.314911,
-                "score": 5.932,
+                "wall_seconds": 42.8060935,
+                "peak_rss_bytes": 83902464,
+                "cpu_seconds": 42.76601599999999,
+                "score": 13.957,
                 "workload_scores": {
-                  "Basic": 5.932
+                  "Basic": 13.957
                 },
                 "started_workloads": [
                   "Basic"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.039,
-                  "other_cores": 0.132,
-                  "peak_cores": 0.056
+                  "elapsed": 3.05,
+                  "other_cores": 0.134,
+                  "peak_cores": 0.049
                 },
                 "check": {
                   "accepted": true,
-                  "observations": 26,
+                  "observations": 11,
                   "peak_external_sample": {
-                    "elapsed": 4.038,
-                    "other_cores": 0.262,
+                    "elapsed": 4.04,
+                    "other_cores": 0.168,
                     "peak_cores": 0.04
                   }
                 },
@@ -15564,29 +15797,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 2.330545291,
-                "peak_rss_bytes": 287162368,
-                "cpu_seconds": 2.33296,
-                "score": 242.146,
+                "wall_seconds": 2.3394528749999997,
+                "peak_rss_bytes": 287244288,
+                "cpu_seconds": 2.342367,
+                "score": 246.628,
                 "workload_scores": {
-                  "Basic": 242.146
+                  "Basic": 246.628
                 },
                 "started_workloads": [
                   "Basic"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.051,
-                  "other_cores": 0.072,
-                  "peak_cores": 0.016
+                  "elapsed": 3.048,
+                  "other_cores": 0.207,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 2.42,
-                    "other_cores": 0.169,
-                    "peak_cores": 0.05
+                    "elapsed": 2.461,
+                    "other_cores": 0.158,
+                    "peak_cores": 0.089
                   }
                 },
                 "deadline_seconds": 14400
@@ -15599,29 +15832,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 102.476642,
-                "peak_rss_bytes": 197345280,
-                "cpu_seconds": 102.382992,
-                "score": 5.895,
+                "wall_seconds": 45.787815957999996,
+                "peak_rss_bytes": 85082112,
+                "cpu_seconds": 45.744383,
+                "score": 13.139,
                 "workload_scores": {
-                  "Basic": 5.895
+                  "Basic": 13.139
                 },
                 "started_workloads": [
                   "Basic"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.044,
-                  "other_cores": 0.217,
-                  "peak_cores": 0.066
+                  "elapsed": 3.05,
+                  "other_cores": 0.151,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
-                  "observations": 26,
+                  "observations": 12,
                   "peak_external_sample": {
-                    "elapsed": 4.039,
-                    "other_cores": 0.203,
-                    "peak_cores": 0.042
+                    "elapsed": 4.036,
+                    "other_cores": 0.198,
+                    "peak_cores": 0.069
                   }
                 },
                 "deadline_seconds": 14400
@@ -15634,29 +15867,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 2.332107875,
-                "peak_rss_bytes": 287293440,
-                "cpu_seconds": 2.334651,
-                "score": 246.819,
+                "wall_seconds": 2.324653208,
+                "peak_rss_bytes": 287326208,
+                "cpu_seconds": 2.327824,
+                "score": 251.084,
                 "workload_scores": {
-                  "Basic": 246.819
+                  "Basic": 251.084
                 },
                 "started_workloads": [
                   "Basic"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.045,
-                  "other_cores": 0.131,
-                  "peak_cores": 0.053
+                  "elapsed": 3.049,
+                  "other_cores": 0.102,
+                  "peak_cores": 0.023
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 2.396,
-                    "other_cores": 0.071,
-                    "peak_cores": 0.017
+                    "elapsed": 2.393,
+                    "other_cores": 0.117,
+                    "peak_cores": 0.054
                   }
                 },
                 "deadline_seconds": 14400
@@ -15669,29 +15902,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 103.605206666,
-                "peak_rss_bytes": 190464000,
-                "cpu_seconds": 103.510809,
-                "score": 5.848,
+                "wall_seconds": 43.756979792,
+                "peak_rss_bytes": 82886656,
+                "cpu_seconds": 43.715422,
+                "score": 13.54,
                 "workload_scores": {
-                  "Basic": 5.848
+                  "Basic": 13.54
                 },
                 "started_workloads": [
                   "Basic"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.052,
-                  "other_cores": 0.429,
-                  "peak_cores": 0.295
+                  "elapsed": 3.05,
+                  "other_cores": 0.125,
+                  "peak_cores": 0.052
                 },
                 "check": {
                   "accepted": true,
-                  "observations": 26,
+                  "observations": 11,
                   "peak_external_sample": {
-                    "elapsed": 4.033,
-                    "other_cores": 0.243,
-                    "peak_cores": 0.079
+                    "elapsed": 4.038,
+                    "other_cores": 0.156,
+                    "peak_cores": 0.04
                   }
                 },
                 "deadline_seconds": 14400
@@ -15699,22 +15932,22 @@
             ]
           }
         ],
-        "swift_over_jsc": 43.97110083882082,
+        "swift_over_jsc": 18.823013962433574,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "build": "basic-map-v1"
+          "build": "window5"
         },
-        "shell_sha256": "ddaff729d935989a5b233446f8a9681451962f1d9f2b1940b74686b1ca336b7d",
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
         "jsc": {
-          "median_wall_seconds": 2.330545291,
-          "median_peak_rss_bytes": 287293440
+          "median_wall_seconds": 2.324653208,
+          "median_peak_rss_bytes": 287277056
         },
         "swift": {
-          "median_wall_seconds": 102.476642,
-          "median_peak_rss_bytes": 192757760
+          "median_wall_seconds": 43.756979792,
+          "median_peak_rss_bytes": 83902464
         }
       },
       "verification_history": [
@@ -16732,6 +16965,239 @@
           "swift": {
             "median_wall_seconds": 113.942309875,
             "median_peak_rss_bytes": 194002944
+          }
+        },
+        {
+          "source_commit": "sha256:401acb946b7b9f9141c3805bf79d752209a1f3d11d171aeea319453be70e5c52",
+          "status": "over_target",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 2.314653666,
+                  "peak_rss_bytes": 287309824,
+                  "cpu_seconds": 2.318076,
+                  "score": 251.487,
+                  "workload_scores": {
+                    "Basic": 251.487
+                  },
+                  "started_workloads": [
+                    "Basic"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.049,
+                    "other_cores": 0.197,
+                    "peak_cores": 0.069
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 2.415,
+                      "other_cores": 0.199,
+                      "peak_cores": 0.054
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 102.40710374999999,
+                  "peak_rss_bytes": 192757760,
+                  "cpu_seconds": 102.314911,
+                  "score": 5.932,
+                  "workload_scores": {
+                    "Basic": 5.932
+                  },
+                  "started_workloads": [
+                    "Basic"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.039,
+                    "other_cores": 0.132,
+                    "peak_cores": 0.056
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 26,
+                    "peak_external_sample": {
+                      "elapsed": 4.038,
+                      "other_cores": 0.262,
+                      "peak_cores": 0.04
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 2.330545291,
+                  "peak_rss_bytes": 287162368,
+                  "cpu_seconds": 2.33296,
+                  "score": 242.146,
+                  "workload_scores": {
+                    "Basic": 242.146
+                  },
+                  "started_workloads": [
+                    "Basic"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.051,
+                    "other_cores": 0.072,
+                    "peak_cores": 0.016
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 2.42,
+                      "other_cores": 0.169,
+                      "peak_cores": 0.05
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 102.476642,
+                  "peak_rss_bytes": 197345280,
+                  "cpu_seconds": 102.382992,
+                  "score": 5.895,
+                  "workload_scores": {
+                    "Basic": 5.895
+                  },
+                  "started_workloads": [
+                    "Basic"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.044,
+                    "other_cores": 0.217,
+                    "peak_cores": 0.066
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 26,
+                    "peak_external_sample": {
+                      "elapsed": 4.039,
+                      "other_cores": 0.203,
+                      "peak_cores": 0.042
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 2.332107875,
+                  "peak_rss_bytes": 287293440,
+                  "cpu_seconds": 2.334651,
+                  "score": 246.819,
+                  "workload_scores": {
+                    "Basic": 246.819
+                  },
+                  "started_workloads": [
+                    "Basic"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.045,
+                    "other_cores": 0.131,
+                    "peak_cores": 0.053
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 2.396,
+                      "other_cores": 0.071,
+                      "peak_cores": 0.017
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 103.605206666,
+                  "peak_rss_bytes": 190464000,
+                  "cpu_seconds": 103.510809,
+                  "score": 5.848,
+                  "workload_scores": {
+                    "Basic": 5.848
+                  },
+                  "started_workloads": [
+                    "Basic"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.052,
+                    "other_cores": 0.429,
+                    "peak_cores": 0.295
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 26,
+                    "peak_external_sample": {
+                      "elapsed": 4.033,
+                      "other_cores": 0.243,
+                      "peak_cores": 0.079
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift_over_jsc": 43.97110083882082,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "build": "basic-map-v1"
+          },
+          "shell_sha256": "ddaff729d935989a5b233446f8a9681451962f1d9f2b1940b74686b1ca336b7d",
+          "jsc": {
+            "median_wall_seconds": 2.330545291,
+            "median_peak_rss_bytes": 287293440
+          },
+          "swift": {
+            "median_wall_seconds": 102.476642,
+            "median_peak_rss_bytes": 192757760
           }
         }
       ],
@@ -20423,7 +20889,7 @@
         }
       ],
       "verification": {
-        "source_commit": "5e313a89b9e190803d12483fc8c0875676acb124",
+        "source_commit": "sha256:8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
         "status": "pass",
         "trials": [
           {
@@ -20432,17 +20898,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 3.8268912090000002,
-                "peak_rss_bytes": 9863168,
-                "cpu_seconds": 3.811882,
-                "score": 155.902,
+                "wall_seconds": 3.707710042,
+                "peak_rss_bytes": 9961472,
+                "cpu_seconds": 3.699693,
+                "score": 162.578,
                 "workload_scores": {
-                  "navier-stokes": 155.902
+                  "navier-stokes": 162.578
                 },
                 "started_workloads": [
                   "navier-stokes"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.049,
+                  "other_cores": 0.115,
+                  "peak_cores": 0.049
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 3.8,
+                    "other_cores": 0.079,
+                    "peak_cores": 0.013
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -20453,17 +20933,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 4.740104125,
-                "peak_rss_bytes": 31883264,
-                "cpu_seconds": 4.7255910000000005,
-                "score": 122.032,
+                "wall_seconds": 3.75442575,
+                "peak_rss_bytes": 25231360,
+                "cpu_seconds": 3.7482219999999997,
+                "score": 156.16,
                 "workload_scores": {
-                  "navier-stokes": 122.032
+                  "navier-stokes": 156.16
                 },
                 "started_workloads": [
                   "navier-stokes"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.051,
+                  "other_cores": 0.052,
+                  "peak_cores": 0.01
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 3.839,
+                    "other_cores": 0.164,
+                    "peak_cores": 0.052
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -20474,17 +20968,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 3.851845541,
-                "peak_rss_bytes": 9863168,
-                "cpu_seconds": 3.8407489999999997,
-                "score": 153.909,
+                "wall_seconds": 3.697228417,
+                "peak_rss_bytes": 9945088,
+                "cpu_seconds": 3.6911519999999998,
+                "score": 162.284,
                 "workload_scores": {
-                  "navier-stokes": 153.909
+                  "navier-stokes": 162.284
                 },
                 "started_workloads": [
                   "navier-stokes"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.05,
+                  "other_cores": 0.131,
+                  "peak_cores": 0.056
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 3.812,
+                    "other_cores": 0.058,
+                    "peak_cores": 0.008
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -20495,17 +21003,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 4.6676681250000005,
-                "peak_rss_bytes": 30523392,
-                "cpu_seconds": 4.659477000000001,
-                "score": 127.051,
+                "wall_seconds": 3.744310167,
+                "peak_rss_bytes": 24903680,
+                "cpu_seconds": 3.737663,
+                "score": 157.098,
                 "workload_scores": {
-                  "navier-stokes": 127.051
+                  "navier-stokes": 157.098
                 },
                 "started_workloads": [
                   "navier-stokes"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.043,
+                  "other_cores": 0.414,
+                  "peak_cores": 0.069
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 3.818,
+                    "other_cores": 0.251,
+                    "peak_cores": 0.042
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -20516,17 +21038,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 3.824546625,
-                "peak_rss_bytes": 9879552,
-                "cpu_seconds": 3.8180009999999998,
-                "score": 156.278,
+                "wall_seconds": 3.677383291,
+                "peak_rss_bytes": 9945088,
+                "cpu_seconds": 3.671951,
+                "score": 161.667,
                 "workload_scores": {
-                  "navier-stokes": 156.278
+                  "navier-stokes": 161.667
                 },
                 "started_workloads": [
                   "navier-stokes"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.043,
+                  "other_cores": 0.151,
+                  "peak_cores": 0.053
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 3.755,
+                    "other_cores": 0.165,
+                    "peak_cores": 0.045
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -20537,198 +21073,53 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 4.773334333,
-                "peak_rss_bytes": 31522816,
-                "cpu_seconds": 4.764228999999999,
-                "score": 125.284,
+                "wall_seconds": 3.7067175000000003,
+                "peak_rss_bytes": 24887296,
+                "cpu_seconds": 3.7004360000000003,
+                "score": 158.033,
                 "workload_scores": {
-                  "navier-stokes": 125.284
+                  "navier-stokes": 158.033
                 },
                 "started_workloads": [
                   "navier-stokes"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.046,
+                  "other_cores": 0.151,
+                  "peak_cores": 0.056
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 3.774,
+                    "other_cores": 0.058,
+                    "peak_cores": 0.013
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
           }
         ],
-        "swift": {
-          "median_wall_seconds": 4.740104125,
-          "median_peak_rss_bytes": 31522816
-        },
-        "jsc": {
-          "median_wall_seconds": 3.8268912090000002,
-          "median_peak_rss_bytes": 9863168
-        },
-        "swift_over_jsc": 1.2386304878101384,
+        "swift_over_jsc": 1.0127343362891825,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "started": "1796539801474605000",
-          "finished": "2026-12-06T06:50:38.673290+00:00",
-          "build": "public-retry-57c00aaba150-capturednumber",
-          "tests": [
-            "navier-stokes"
-          ],
-          "status": 0,
-          "timing_windows": [
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796539801474605000",
-              "finished": "2026-12-06T06:50:05.334055+00:00",
-              "build": "public-retry-57c00aaba150-capturednumber",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "navier-stokes",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/1-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796539807607269000",
-              "finished": "2026-12-06T06:50:12.381896+00:00",
-              "build": "public-retry-57c00aaba150-capturednumber",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-57c00aaba150-capturednumber/swiftjs-jsc",
-                "navier-stokes",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/2-swift/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796539814649556000",
-              "finished": "2026-12-06T06:50:18.538416+00:00",
-              "build": "public-retry-57c00aaba150-capturednumber",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "navier-stokes",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/3-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796539820799745000",
-              "finished": "2026-12-06T06:50:25.500297+00:00",
-              "build": "public-retry-57c00aaba150-capturednumber",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-57c00aaba150-capturednumber/swiftjs-jsc",
-                "navier-stokes",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/4-swift/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796539827763460000",
-              "finished": "2026-12-06T06:50:31.619265+00:00",
-              "build": "public-retry-57c00aaba150-capturednumber",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "navier-stokes",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/5-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796539833868176000",
-              "finished": "2026-12-06T06:50:38.673290+00:00",
-              "build": "public-retry-57c00aaba150-capturednumber",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-57c00aaba150-capturednumber/swiftjs-jsc",
-                "navier-stokes",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/6-swift/1"
-              ],
-              "status": 0
-            }
-          ],
-          "historical_repeat": false
+          "build": "window5"
         },
-        "source_kind": "published"
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+        "jsc": {
+          "median_wall_seconds": 3.697228417,
+          "median_peak_rss_bytes": 9945088
+        },
+        "swift": {
+          "median_wall_seconds": 3.744310167,
+          "median_peak_rss_bytes": 24903680
+        }
       },
       "verification_history": [
         {
@@ -23951,6 +24342,314 @@
             ],
             "historical_repeat": false
           }
+        },
+        {
+          "source_commit": "5e313a89b9e190803d12483fc8c0875676acb124",
+          "status": "pass",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 3.8268912090000002,
+                  "peak_rss_bytes": 9863168,
+                  "cpu_seconds": 3.811882,
+                  "score": 155.902,
+                  "workload_scores": {
+                    "navier-stokes": 155.902
+                  },
+                  "started_workloads": [
+                    "navier-stokes"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 4.740104125,
+                  "peak_rss_bytes": 31883264,
+                  "cpu_seconds": 4.7255910000000005,
+                  "score": 122.032,
+                  "workload_scores": {
+                    "navier-stokes": 122.032
+                  },
+                  "started_workloads": [
+                    "navier-stokes"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 3.851845541,
+                  "peak_rss_bytes": 9863168,
+                  "cpu_seconds": 3.8407489999999997,
+                  "score": 153.909,
+                  "workload_scores": {
+                    "navier-stokes": 153.909
+                  },
+                  "started_workloads": [
+                    "navier-stokes"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 4.6676681250000005,
+                  "peak_rss_bytes": 30523392,
+                  "cpu_seconds": 4.659477000000001,
+                  "score": 127.051,
+                  "workload_scores": {
+                    "navier-stokes": 127.051
+                  },
+                  "started_workloads": [
+                    "navier-stokes"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 3.824546625,
+                  "peak_rss_bytes": 9879552,
+                  "cpu_seconds": 3.8180009999999998,
+                  "score": 156.278,
+                  "workload_scores": {
+                    "navier-stokes": 156.278
+                  },
+                  "started_workloads": [
+                    "navier-stokes"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 4.773334333,
+                  "peak_rss_bytes": 31522816,
+                  "cpu_seconds": 4.764228999999999,
+                  "score": 125.284,
+                  "workload_scores": {
+                    "navier-stokes": 125.284
+                  },
+                  "started_workloads": [
+                    "navier-stokes"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift": {
+            "median_wall_seconds": 4.740104125,
+            "median_peak_rss_bytes": 31522816
+          },
+          "jsc": {
+            "median_wall_seconds": 3.8268912090000002,
+            "median_peak_rss_bytes": 9863168
+          },
+          "swift_over_jsc": 1.2386304878101384,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "started": "1796539801474605000",
+            "finished": "2026-12-06T06:50:38.673290+00:00",
+            "build": "public-retry-57c00aaba150-capturednumber",
+            "tests": [
+              "navier-stokes"
+            ],
+            "status": 0,
+            "timing_windows": [
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796539801474605000",
+                "finished": "2026-12-06T06:50:05.334055+00:00",
+                "build": "public-retry-57c00aaba150-capturednumber",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "navier-stokes",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/1-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796539807607269000",
+                "finished": "2026-12-06T06:50:12.381896+00:00",
+                "build": "public-retry-57c00aaba150-capturednumber",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-57c00aaba150-capturednumber/swiftjs-jsc",
+                  "navier-stokes",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/2-swift/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796539814649556000",
+                "finished": "2026-12-06T06:50:18.538416+00:00",
+                "build": "public-retry-57c00aaba150-capturednumber",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "navier-stokes",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/3-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796539820799745000",
+                "finished": "2026-12-06T06:50:25.500297+00:00",
+                "build": "public-retry-57c00aaba150-capturednumber",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-57c00aaba150-capturednumber/swiftjs-jsc",
+                  "navier-stokes",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/4-swift/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796539827763460000",
+                "finished": "2026-12-06T06:50:31.619265+00:00",
+                "build": "public-retry-57c00aaba150-capturednumber",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "navier-stokes",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/5-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796539833868176000",
+                "finished": "2026-12-06T06:50:38.673290+00:00",
+                "build": "public-retry-57c00aaba150-capturednumber",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-retry-57c00aaba150-capturednumber/swiftjs-jsc",
+                  "navier-stokes",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-retry-57c00aaba150-capturednumber-1796539799207580000/navier-stokes/6-swift/1"
+                ],
+                "status": 0
+              }
+            ],
+            "historical_repeat": false
+          },
+          "source_kind": "published"
         }
       ],
       "background_load_history": [
@@ -26832,7 +27531,7 @@
         }
       ],
       "verification": {
-        "source_commit": "e068079bbd90f2d0d63f9b4191a6f332b61278e3",
+        "source_commit": "sha256:8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
         "status": "over_target",
         "trials": [
           {
@@ -26841,17 +27540,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.240974083,
-                "peak_rss_bytes": 507920384,
-                "cpu_seconds": 1.253529,
-                "score": 461.496,
+                "wall_seconds": 1.137639542,
+                "peak_rss_bytes": 516472832,
+                "cpu_seconds": 1.1432479999999998,
+                "score": 535.717,
                 "workload_scores": {
-                  "FlightPlanner": 461.496
+                  "FlightPlanner": 535.717
                 },
                 "started_workloads": [
                   "FlightPlanner"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.043,
+                  "other_cores": 0.21,
+                  "peak_cores": 0.062
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 1.228,
+                    "other_cores": 0.383,
+                    "peak_cores": 0.155
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -26862,17 +27575,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 81.909216709,
-                "peak_rss_bytes": 579698688,
-                "cpu_seconds": 81.6777,
-                "score": 7.169,
+                "wall_seconds": 83.279247208,
+                "peak_rss_bytes": 379912192,
+                "cpu_seconds": 83.204759,
+                "score": 7.258,
                 "workload_scores": {
-                  "FlightPlanner": 7.169
+                  "FlightPlanner": 7.258
                 },
                 "started_workloads": [
                   "FlightPlanner"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.048,
+                  "other_cores": 0.217,
+                  "peak_cores": 0.085
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 21,
+                  "peak_external_sample": {
+                    "elapsed": 4.034,
+                    "other_cores": 0.151,
+                    "peak_cores": 0.04
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -26883,17 +27610,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.28858925,
-                "peak_rss_bytes": 515063808,
-                "cpu_seconds": 1.29697,
-                "score": 432.561,
+                "wall_seconds": 1.154517209,
+                "peak_rss_bytes": 515768320,
+                "cpu_seconds": 1.165114,
+                "score": 536.208,
                 "workload_scores": {
-                  "FlightPlanner": 432.561
+                  "FlightPlanner": 536.208
                 },
                 "started_workloads": [
                   "FlightPlanner"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.047,
+                  "other_cores": 0.194,
+                  "peak_cores": 0.066
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 1.241,
+                    "other_cores": 0.073,
+                    "peak_cores": 0.024
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -26904,17 +27645,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 80.147988125,
-                "peak_rss_bytes": 562331648,
-                "cpu_seconds": 79.93718,
-                "score": 7.372,
+                "wall_seconds": 84.575668916,
+                "peak_rss_bytes": 369557504,
+                "cpu_seconds": 84.500275,
+                "score": 7.198,
                 "workload_scores": {
-                  "FlightPlanner": 7.372
+                  "FlightPlanner": 7.198
                 },
                 "started_workloads": [
                   "FlightPlanner"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.048,
+                  "other_cores": 0.095,
+                  "peak_cores": 0.016
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 21,
+                  "peak_external_sample": {
+                    "elapsed": 3.934,
+                    "other_cores": 0.216,
+                    "peak_cores": 0.043
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -26925,17 +27680,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.241187208,
-                "peak_rss_bytes": 508592128,
-                "cpu_seconds": 1.258244,
-                "score": 481.317,
+                "wall_seconds": 1.138249541,
+                "peak_rss_bytes": 517472256,
+                "cpu_seconds": 1.146007,
+                "score": 524.633,
                 "workload_scores": {
-                  "FlightPlanner": 481.317
+                  "FlightPlanner": 524.633
                 },
                 "started_workloads": [
                   "FlightPlanner"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.052,
+                  "other_cores": 0.098,
+                  "peak_cores": 0.013
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 1.199,
+                    "other_cores": 0.225,
+                    "peak_cores": 0.1
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -26946,198 +27715,53 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 79.982540708,
-                "peak_rss_bytes": 564117504,
-                "cpu_seconds": 79.807703,
-                "score": 7.372,
+                "wall_seconds": 79.163328041,
+                "peak_rss_bytes": 377176064,
+                "cpu_seconds": 79.091283,
+                "score": 7.602,
                 "workload_scores": {
-                  "FlightPlanner": 7.372
+                  "FlightPlanner": 7.602
                 },
                 "started_workloads": [
                   "FlightPlanner"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.054,
+                  "other_cores": 0.082,
+                  "peak_cores": 0.01
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 20,
+                  "peak_external_sample": {
+                    "elapsed": 4.031,
+                    "other_cores": 0.769,
+                    "peak_cores": 0.258
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
           }
         ],
-        "swift": {
-          "median_wall_seconds": 80.147988125,
-          "median_peak_rss_bytes": 564117504
-        },
-        "jsc": {
-          "median_wall_seconds": 1.241187208,
-          "median_peak_rss_bytes": 508592128
-        },
-        "swift_over_jsc": 64.57364981560461,
+        "swift_over_jsc": 73.16431433377578,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "started": "1796532928037944000",
-          "finished": "2026-12-06T04:59:34.131138+00:00",
-          "build": "entryreads",
-          "tests": [
-            "FlightPlanner"
-          ],
-          "status": 1,
-          "timing_windows": [
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796532928037944000",
-              "finished": "2026-12-06T04:55:29.317203+00:00",
-              "build": "entryreads",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "FlightPlanner",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/1-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796532929343016000",
-              "finished": "2026-12-06T04:56:51.302757+00:00",
-              "build": "entryreads",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/builds/entryreads/swiftjs-jsc",
-                "FlightPlanner",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/2-swift/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796533011310661000",
-              "finished": "2026-12-06T04:56:52.634312+00:00",
-              "build": "entryreads",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "FlightPlanner",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/3-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796533012641028000",
-              "finished": "2026-12-06T04:58:12.821848+00:00",
-              "build": "entryreads",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/builds/entryreads/swiftjs-jsc",
-                "FlightPlanner",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/4-swift/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796533092828318000",
-              "finished": "2026-12-06T04:58:14.103072+00:00",
-              "build": "entryreads",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "FlightPlanner",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/5-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "exited",
-                "86551": "exited"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": null
-                },
-                "86551": {
-                  "before": null
-                }
-              },
-              "started": "1796533094110546000",
-              "finished": "2026-12-06T04:59:34.131138+00:00",
-              "build": "entryreads",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/builds/entryreads/swiftjs-jsc",
-                "FlightPlanner",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/6-swift/1"
-              ],
-              "status": 0
-            }
-          ],
-          "historical_repeat": false
+          "build": "window5"
         },
-        "source_kind": "development"
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+        "jsc": {
+          "median_wall_seconds": 1.138249541,
+          "median_peak_rss_bytes": 516472832
+        },
+        "swift": {
+          "median_wall_seconds": 83.279247208,
+          "median_peak_rss_bytes": 377176064
+        }
       },
       "verification_history": [
         {
@@ -27446,6 +28070,314 @@
             ],
             "historical_repeat": false
           }
+        },
+        {
+          "source_commit": "e068079bbd90f2d0d63f9b4191a6f332b61278e3",
+          "status": "over_target",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.240974083,
+                  "peak_rss_bytes": 507920384,
+                  "cpu_seconds": 1.253529,
+                  "score": 461.496,
+                  "workload_scores": {
+                    "FlightPlanner": 461.496
+                  },
+                  "started_workloads": [
+                    "FlightPlanner"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 81.909216709,
+                  "peak_rss_bytes": 579698688,
+                  "cpu_seconds": 81.6777,
+                  "score": 7.169,
+                  "workload_scores": {
+                    "FlightPlanner": 7.169
+                  },
+                  "started_workloads": [
+                    "FlightPlanner"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.28858925,
+                  "peak_rss_bytes": 515063808,
+                  "cpu_seconds": 1.29697,
+                  "score": 432.561,
+                  "workload_scores": {
+                    "FlightPlanner": 432.561
+                  },
+                  "started_workloads": [
+                    "FlightPlanner"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 80.147988125,
+                  "peak_rss_bytes": 562331648,
+                  "cpu_seconds": 79.93718,
+                  "score": 7.372,
+                  "workload_scores": {
+                    "FlightPlanner": 7.372
+                  },
+                  "started_workloads": [
+                    "FlightPlanner"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.241187208,
+                  "peak_rss_bytes": 508592128,
+                  "cpu_seconds": 1.258244,
+                  "score": 481.317,
+                  "workload_scores": {
+                    "FlightPlanner": 481.317
+                  },
+                  "started_workloads": [
+                    "FlightPlanner"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 79.982540708,
+                  "peak_rss_bytes": 564117504,
+                  "cpu_seconds": 79.807703,
+                  "score": 7.372,
+                  "workload_scores": {
+                    "FlightPlanner": 7.372
+                  },
+                  "started_workloads": [
+                    "FlightPlanner"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift": {
+            "median_wall_seconds": 80.147988125,
+            "median_peak_rss_bytes": 564117504
+          },
+          "jsc": {
+            "median_wall_seconds": 1.241187208,
+            "median_peak_rss_bytes": 508592128
+          },
+          "swift_over_jsc": 64.57364981560461,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "started": "1796532928037944000",
+            "finished": "2026-12-06T04:59:34.131138+00:00",
+            "build": "entryreads",
+            "tests": [
+              "FlightPlanner"
+            ],
+            "status": 1,
+            "timing_windows": [
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796532928037944000",
+                "finished": "2026-12-06T04:55:29.317203+00:00",
+                "build": "entryreads",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "FlightPlanner",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/1-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796532929343016000",
+                "finished": "2026-12-06T04:56:51.302757+00:00",
+                "build": "entryreads",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/builds/entryreads/swiftjs-jsc",
+                  "FlightPlanner",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/2-swift/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796533011310661000",
+                "finished": "2026-12-06T04:56:52.634312+00:00",
+                "build": "entryreads",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "FlightPlanner",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/3-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796533012641028000",
+                "finished": "2026-12-06T04:58:12.821848+00:00",
+                "build": "entryreads",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/builds/entryreads/swiftjs-jsc",
+                  "FlightPlanner",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/4-swift/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796533092828318000",
+                "finished": "2026-12-06T04:58:14.103072+00:00",
+                "build": "entryreads",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "FlightPlanner",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/5-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": null
+                  },
+                  "86551": {
+                    "before": null
+                  }
+                },
+                "started": "1796533094110546000",
+                "finished": "2026-12-06T04:59:34.131138+00:00",
+                "build": "entryreads",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/builds/entryreads/swiftjs-jsc",
+                  "FlightPlanner",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/entryreads-1796531699919063000/FlightPlanner/6-swift/1"
+                ],
+                "status": 0
+              }
+            ],
+            "historical_repeat": false
+          },
+          "source_kind": "development"
         }
       ],
       "background_load_history": [
@@ -38352,7 +39284,7 @@
         }
       ],
       "verification": {
-        "source_commit": "cc20abf5e60646fbb41192b61689734fd118536f",
+        "source_commit": "sha256:8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
         "status": "pass",
         "trials": [
           {
@@ -38361,17 +39293,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 5.964848708,
-                "peak_rss_bytes": 9732096,
-                "cpu_seconds": 5.962032,
-                "score": 100.769,
+                "wall_seconds": 5.9289313749999994,
+                "peak_rss_bytes": 10010624,
+                "cpu_seconds": 5.925222,
+                "score": 101.677,
                 "workload_scores": {
-                  "n-body-SP": 100.769
+                  "n-body-SP": 101.677
                 },
                 "started_workloads": [
                   "n-body-SP"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.047,
+                  "other_cores": 0.131,
+                  "peak_cores": 0.02
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 2.008,
+                    "other_cores": 0.154,
+                    "peak_cores": 0.08
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -38382,17 +39328,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 7.105642625,
-                "peak_rss_bytes": 110624768,
-                "cpu_seconds": 7.095422,
-                "score": 82.281,
+                "wall_seconds": 6.4633182499999995,
+                "peak_rss_bytes": 41467904,
+                "cpu_seconds": 6.4546410000000005,
+                "score": 89.579,
                 "workload_scores": {
-                  "n-body-SP": 82.281
+                  "n-body-SP": 89.579
                 },
                 "started_workloads": [
                   "n-body-SP"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.052,
+                  "other_cores": 0.115,
+                  "peak_cores": 0.046
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 4.043,
+                    "other_cores": 0.168,
+                    "peak_cores": 0.045
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -38403,17 +39363,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 5.950068791,
-                "peak_rss_bytes": 9748480,
-                "cpu_seconds": 5.947736,
-                "score": 100.344,
+                "wall_seconds": 5.908827042,
+                "peak_rss_bytes": 9945088,
+                "cpu_seconds": 5.906846,
+                "score": 100.751,
                 "workload_scores": {
-                  "n-body-SP": 100.344
+                  "n-body-SP": 100.751
                 },
                 "started_workloads": [
                   "n-body-SP"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.047,
+                  "other_cores": 0.138,
+                  "peak_cores": 0.049
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 4.042,
+                    "other_cores": 0.099,
+                    "peak_cores": 0.042
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -38424,17 +39398,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 7.087604666000001,
-                "peak_rss_bytes": 110624768,
-                "cpu_seconds": 7.078232,
-                "score": 82.917,
+                "wall_seconds": 6.244938458,
+                "peak_rss_bytes": 41648128,
+                "cpu_seconds": 6.236122,
+                "score": 94.075,
                 "workload_scores": {
-                  "n-body-SP": 82.917
+                  "n-body-SP": 94.075
                 },
                 "started_workloads": [
                   "n-body-SP"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.05,
+                  "other_cores": 0.066,
+                  "peak_cores": 0.013
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 2.266,
+                    "other_cores": 0.159,
+                    "peak_cores": 0.057
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -38445,17 +39433,31 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 5.952484292,
-                "peak_rss_bytes": 9797632,
-                "cpu_seconds": 5.9498679999999995,
-                "score": 99.673,
+                "wall_seconds": 5.9331046249999995,
+                "peak_rss_bytes": 9895936,
+                "cpu_seconds": 5.930709,
+                "score": 100.454,
                 "workload_scores": {
-                  "n-body-SP": 99.673
+                  "n-body-SP": 100.454
                 },
                 "started_workloads": [
                   "n-body-SP"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.045,
+                  "other_cores": 0.092,
+                  "peak_cores": 0.02
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 4.042,
+                    "other_cores": 0.257,
+                    "peak_cores": 0.054
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
@@ -38466,222 +39468,53 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 7.062789792,
-                "peak_rss_bytes": 111099904,
-                "cpu_seconds": 7.051313,
-                "score": 82.184,
+                "wall_seconds": 6.284987833,
+                "peak_rss_bytes": 41598976,
+                "cpu_seconds": 6.276198,
+                "score": 92.875,
                 "workload_scores": {
-                  "n-body-SP": 82.184
+                  "n-body-SP": 92.875
                 },
                 "started_workloads": [
                   "n-body-SP"
                 ],
                 "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.052,
+                  "other_cores": 0.118,
+                  "peak_cores": 0.049
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 2.338,
+                    "other_cores": 0.192,
+                    "peak_cores": 0.064
+                  }
+                },
                 "deadline_seconds": 14400
               }
             ]
           }
         ],
-        "swift": {
-          "median_wall_seconds": 7.087604666000001,
-          "median_peak_rss_bytes": 110624768
-        },
-        "jsc": {
-          "median_wall_seconds": 5.952484292,
-          "median_peak_rss_bytes": 9748480
-        },
-        "swift_over_jsc": 1.1906969121322295,
+        "swift_over_jsc": 1.0600540696931242,
         "isolation": {
           "workers": {
-            "86493": "paused",
-            "86551": "paused"
+            "86493": "exited",
+            "86551": "exited"
           },
-          "started": "1796524011589381000",
-          "finished": "2026-12-06T02:27:31.032678+00:00",
-          "build": "public-recordslots",
-          "tests": [
-            "n-body-SP"
-          ],
-          "status": 0,
-          "timing_windows": [
-            {
-              "workers": {
-                "86493": "paused",
-                "86551": "paused"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                },
-                "86551": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                }
-              },
-              "started": "1796524011589381000",
-              "finished": "2026-12-06T02:26:57.595977+00:00",
-              "build": "public-recordslots",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "n-body-SP",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/1-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "paused",
-                "86551": "paused"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                },
-                "86551": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                }
-              },
-              "started": "1796524017615070000",
-              "finished": "2026-12-06T02:27:04.764054+00:00",
-              "build": "public-recordslots",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-recordslots/swiftjs-jsc",
-                "n-body-SP",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/2-swift/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "paused",
-                "86551": "paused"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                },
-                "86551": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                }
-              },
-              "started": "1796524024775411000",
-              "finished": "2026-12-06T02:27:10.768208+00:00",
-              "build": "public-recordslots",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "n-body-SP",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/3-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "paused",
-                "86551": "paused"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                },
-                "86551": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                }
-              },
-              "started": "1796524030779980000",
-              "finished": "2026-12-06T02:27:17.910510+00:00",
-              "build": "public-recordslots",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-recordslots/swiftjs-jsc",
-                "n-body-SP",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/4-swift/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "paused",
-                "86551": "paused"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                },
-                "86551": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                }
-              },
-              "started": "1796524037921304000",
-              "finished": "2026-12-06T02:27:23.915967+00:00",
-              "build": "public-recordslots",
-              "tests": [
-                "--fresh",
-                "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
-                "n-body-SP",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/5-jsc/1"
-              ],
-              "status": 0
-            },
-            {
-              "workers": {
-                "86493": "paused",
-                "86551": "paused"
-              },
-              "worker_states": {
-                "86493": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                },
-                "86551": {
-                  "before": "Rs",
-                  "during": "Ts",
-                  "after": "Rs"
-                }
-              },
-              "started": "1796524043927725000",
-              "finished": "2026-12-06T02:27:31.032678+00:00",
-              "build": "public-recordslots",
-              "tests": [
-                "--fresh",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-recordslots/swiftjs-jsc",
-                "n-body-SP",
-                "14400",
-                "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/6-swift/1"
-              ],
-              "status": 0
-            }
-          ],
-          "historical_repeat": false
+          "build": "window5"
         },
-        "source_kind": "published"
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+        "jsc": {
+          "median_wall_seconds": 5.9289313749999994,
+          "median_peak_rss_bytes": 9945088
+        },
+        "swift": {
+          "median_wall_seconds": 6.284987833,
+          "median_peak_rss_bytes": 41598976
+        }
       },
       "verification_history": [
         {
@@ -39475,6 +40308,338 @@
             ],
             "historical_repeat": true
           }
+        },
+        {
+          "source_commit": "cc20abf5e60646fbb41192b61689734fd118536f",
+          "status": "pass",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 5.964848708,
+                  "peak_rss_bytes": 9732096,
+                  "cpu_seconds": 5.962032,
+                  "score": 100.769,
+                  "workload_scores": {
+                    "n-body-SP": 100.769
+                  },
+                  "started_workloads": [
+                    "n-body-SP"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 7.105642625,
+                  "peak_rss_bytes": 110624768,
+                  "cpu_seconds": 7.095422,
+                  "score": 82.281,
+                  "workload_scores": {
+                    "n-body-SP": 82.281
+                  },
+                  "started_workloads": [
+                    "n-body-SP"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 5.950068791,
+                  "peak_rss_bytes": 9748480,
+                  "cpu_seconds": 5.947736,
+                  "score": 100.344,
+                  "workload_scores": {
+                    "n-body-SP": 100.344
+                  },
+                  "started_workloads": [
+                    "n-body-SP"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 7.087604666000001,
+                  "peak_rss_bytes": 110624768,
+                  "cpu_seconds": 7.078232,
+                  "score": 82.917,
+                  "workload_scores": {
+                    "n-body-SP": 82.917
+                  },
+                  "started_workloads": [
+                    "n-body-SP"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 5.952484292,
+                  "peak_rss_bytes": 9797632,
+                  "cpu_seconds": 5.9498679999999995,
+                  "score": 99.673,
+                  "workload_scores": {
+                    "n-body-SP": 99.673
+                  },
+                  "started_workloads": [
+                    "n-body-SP"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 7.062789792,
+                  "peak_rss_bytes": 111099904,
+                  "cpu_seconds": 7.051313,
+                  "score": 82.184,
+                  "workload_scores": {
+                    "n-body-SP": 82.184
+                  },
+                  "started_workloads": [
+                    "n-body-SP"
+                  ],
+                  "diagnostic": null,
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift": {
+            "median_wall_seconds": 7.087604666000001,
+            "median_peak_rss_bytes": 110624768
+          },
+          "jsc": {
+            "median_wall_seconds": 5.952484292,
+            "median_peak_rss_bytes": 9748480
+          },
+          "swift_over_jsc": 1.1906969121322295,
+          "isolation": {
+            "workers": {
+              "86493": "paused",
+              "86551": "paused"
+            },
+            "started": "1796524011589381000",
+            "finished": "2026-12-06T02:27:31.032678+00:00",
+            "build": "public-recordslots",
+            "tests": [
+              "n-body-SP"
+            ],
+            "status": 0,
+            "timing_windows": [
+              {
+                "workers": {
+                  "86493": "paused",
+                  "86551": "paused"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  },
+                  "86551": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  }
+                },
+                "started": "1796524011589381000",
+                "finished": "2026-12-06T02:26:57.595977+00:00",
+                "build": "public-recordslots",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "n-body-SP",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/1-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "paused",
+                  "86551": "paused"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  },
+                  "86551": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  }
+                },
+                "started": "1796524017615070000",
+                "finished": "2026-12-06T02:27:04.764054+00:00",
+                "build": "public-recordslots",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-recordslots/swiftjs-jsc",
+                  "n-body-SP",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/2-swift/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "paused",
+                  "86551": "paused"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  },
+                  "86551": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  }
+                },
+                "started": "1796524024775411000",
+                "finished": "2026-12-06T02:27:10.768208+00:00",
+                "build": "public-recordslots",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "n-body-SP",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/3-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "paused",
+                  "86551": "paused"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  },
+                  "86551": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  }
+                },
+                "started": "1796524030779980000",
+                "finished": "2026-12-06T02:27:17.910510+00:00",
+                "build": "public-recordslots",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-recordslots/swiftjs-jsc",
+                  "n-body-SP",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/4-swift/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "paused",
+                  "86551": "paused"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  },
+                  "86551": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  }
+                },
+                "started": "1796524037921304000",
+                "finished": "2026-12-06T02:27:23.915967+00:00",
+                "build": "public-recordslots",
+                "tests": [
+                  "--fresh",
+                  "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+                  "n-body-SP",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/5-jsc/1"
+                ],
+                "status": 0
+              },
+              {
+                "workers": {
+                  "86493": "paused",
+                  "86551": "paused"
+                },
+                "worker_states": {
+                  "86493": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  },
+                  "86551": {
+                    "before": "Rs",
+                    "during": "Ts",
+                    "after": "Rs"
+                  }
+                },
+                "started": "1796524043927725000",
+                "finished": "2026-12-06T02:27:31.032678+00:00",
+                "build": "public-recordslots",
+                "tests": [
+                  "--fresh",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/public-recordslots/swiftjs-jsc",
+                  "n-body-SP",
+                  "14400",
+                  "/Users/jeff/Documents/ChatGPT/JavaSwiftCore/.build/jetstream-timeouts/verified/public-recordslots-1796522050712785000/n-body-SP/6-swift/1"
+                ],
+                "status": 0
+              }
+            ],
+            "historical_repeat": false
+          },
+          "source_kind": "published"
         }
       ],
       "background_load_history": [
@@ -42642,7 +43807,7 @@
         }
       ],
       "verification": {
-        "source_commit": "sha256:6af918ef8b863525e520caadb97e7fea2cdb56bb1762abb6e548a00557c4345d",
+        "source_commit": "sha256:8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
         "status": "over_target",
         "trials": [
           {
@@ -42651,29 +43816,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 0.926005583,
-                "peak_rss_bytes": 316129280,
-                "cpu_seconds": 0.933638,
-                "score": 57.332,
+                "wall_seconds": 0.903248875,
+                "peak_rss_bytes": 315654144,
+                "cpu_seconds": 0.903633,
+                "score": 59.193,
                 "workload_scores": {
-                  "chai-wtb": 57.332
+                  "chai-wtb": 59.193
                 },
                 "started_workloads": [
                   "chai-wtb"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.044,
-                  "other_cores": 0.959,
-                  "peak_cores": 0.394
+                  "elapsed": 3.049,
+                  "other_cores": 0.174,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 1.027,
-                    "other_cores": 0.828,
-                    "peak_cores": 0.282
+                    "elapsed": 0.978,
+                    "other_cores": 0.133,
+                    "peak_cores": 0.02
                   }
                 },
                 "deadline_seconds": 14400
@@ -42686,29 +43851,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 16.129059625,
-                "peak_rss_bytes": 582860800,
-                "cpu_seconds": 16.103749,
-                "score": 1.89,
+                "wall_seconds": 15.279107792000001,
+                "peak_rss_bytes": 522665984,
+                "cpu_seconds": 15.259404,
+                "score": 1.974,
                 "workload_scores": {
-                  "chai-wtb": 1.89
+                  "chai-wtb": 1.974
                 },
                 "started_workloads": [
                   "chai-wtb"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.042,
-                  "other_cores": 0.967,
-                  "peak_cores": 0.404
+                  "elapsed": 3.05,
+                  "other_cores": 0.072,
+                  "peak_cores": 0.016
                 },
                 "check": {
                   "accepted": true,
-                  "observations": 5,
+                  "observations": 4,
                   "peak_external_sample": {
-                    "elapsed": 0.072,
-                    "other_cores": 3.35,
-                    "peak_cores": 1.117
+                    "elapsed": 4.039,
+                    "other_cores": 0.139,
+                    "peak_cores": 0.037
                   }
                 },
                 "deadline_seconds": 14400
@@ -42721,29 +43886,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 0.93250825,
-                "peak_rss_bytes": 316407808,
-                "cpu_seconds": 0.939134,
-                "score": 57.437,
+                "wall_seconds": 0.894056792,
+                "peak_rss_bytes": 315752448,
+                "cpu_seconds": 0.899295,
+                "score": 59.483,
                 "workload_scores": {
-                  "chai-wtb": 57.437
+                  "chai-wtb": 59.483
                 },
                 "started_workloads": [
                   "chai-wtb"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.046,
-                  "other_cores": 0.962,
-                  "peak_cores": 0.394
+                  "elapsed": 3.049,
+                  "other_cores": 0.164,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 1.029,
-                    "other_cores": 0.748,
-                    "peak_cores": 0.311
+                    "elapsed": 0.997,
+                    "other_cores": 0.14,
+                    "peak_cores": 0.01
                   }
                 },
                 "deadline_seconds": 14400
@@ -42756,12 +43921,12 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 15.906336583,
-                "peak_rss_bytes": 595771392,
-                "cpu_seconds": 15.885059,
-                "score": 1.916,
+                "wall_seconds": 15.350560375,
+                "peak_rss_bytes": 525959168,
+                "cpu_seconds": 15.330624,
+                "score": 1.971,
                 "workload_scores": {
-                  "chai-wtb": 1.916
+                  "chai-wtb": 1.971
                 },
                 "started_workloads": [
                   "chai-wtb"
@@ -42769,16 +43934,16 @@
                 "diagnostic": null,
                 "pre": {
                   "elapsed": 3.046,
-                  "other_cores": 0.873,
-                  "peak_cores": 0.387
+                  "other_cores": 0.141,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 4,
                   "peak_external_sample": {
-                    "elapsed": 4.037,
-                    "other_cores": 0.756,
-                    "peak_cores": 0.255
+                    "elapsed": 3.349,
+                    "other_cores": 0.185,
+                    "peak_cores": 0.054
                   }
                 },
                 "deadline_seconds": 14400
@@ -42791,29 +43956,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 0.934094209,
-                "peak_rss_bytes": 316162048,
-                "cpu_seconds": 0.9413039999999999,
-                "score": 57.595,
+                "wall_seconds": 0.891351,
+                "peak_rss_bytes": 318341120,
+                "cpu_seconds": 0.89621,
+                "score": 59.422,
                 "workload_scores": {
-                  "chai-wtb": 57.595
+                  "chai-wtb": 59.422
                 },
                 "started_workloads": [
                   "chai-wtb"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.043,
-                  "other_cores": 0.766,
-                  "peak_cores": 0.279
+                  "elapsed": 3.052,
+                  "other_cores": 0.134,
+                  "peak_cores": 0.049
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 1.025,
-                    "other_cores": 0.663,
-                    "peak_cores": 0.293
+                    "elapsed": 1.006,
+                    "other_cores": 0.159,
+                    "peak_cores": 0.07
                   }
                 },
                 "deadline_seconds": 14400
@@ -42826,29 +43991,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 16.012734333,
-                "peak_rss_bytes": 594182144,
-                "cpu_seconds": 15.991113,
-                "score": 1.9,
+                "wall_seconds": 15.288381375,
+                "peak_rss_bytes": 520568832,
+                "cpu_seconds": 15.268359,
+                "score": 1.995,
                 "workload_scores": {
-                  "chai-wtb": 1.9
+                  "chai-wtb": 1.995
                 },
                 "started_workloads": [
                   "chai-wtb"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.042,
-                  "other_cores": 0.802,
-                  "peak_cores": 0.302
+                  "elapsed": 3.05,
+                  "other_cores": 0.193,
+                  "peak_cores": 0.062
                 },
                 "check": {
                   "accepted": true,
                   "observations": 4,
                   "peak_external_sample": {
-                    "elapsed": 4.035,
-                    "other_cores": 0.615,
-                    "peak_cores": 0.218
+                    "elapsed": 4.038,
+                    "other_cores": 0.141,
+                    "peak_cores": 0.04
                   }
                 },
                 "deadline_seconds": 14400
@@ -42856,22 +44021,22 @@
             ]
           }
         ],
-        "swift_over_jsc": 17.171681143839745,
+        "swift_over_jsc": 17.10001144423944,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "build": "rec-pairs"
+          "build": "window5"
         },
-        "shell_sha256": "121b363164f719431360a879d5ab435f7d7e0a51950033f27e35f8dffe38891f",
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
         "jsc": {
-          "median_wall_seconds": 0.93250825,
-          "median_peak_rss_bytes": 316162048
+          "median_wall_seconds": 0.894056792,
+          "median_peak_rss_bytes": 315752448
         },
         "swift": {
-          "median_wall_seconds": 16.012734333,
-          "median_peak_rss_bytes": 594182144
+          "median_wall_seconds": 15.288381375,
+          "median_peak_rss_bytes": 522665984
         }
       },
       "verification_history": [
@@ -53164,6 +54329,239 @@
             "median_wall_seconds": 21.027510209,
             "median_peak_rss_bytes": 571277312
           }
+        },
+        {
+          "source_commit": "sha256:6af918ef8b863525e520caadb97e7fea2cdb56bb1762abb6e548a00557c4345d",
+          "status": "over_target",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 0.926005583,
+                  "peak_rss_bytes": 316129280,
+                  "cpu_seconds": 0.933638,
+                  "score": 57.332,
+                  "workload_scores": {
+                    "chai-wtb": 57.332
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.044,
+                    "other_cores": 0.959,
+                    "peak_cores": 0.394
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.027,
+                      "other_cores": 0.828,
+                      "peak_cores": 0.282
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 16.129059625,
+                  "peak_rss_bytes": 582860800,
+                  "cpu_seconds": 16.103749,
+                  "score": 1.89,
+                  "workload_scores": {
+                    "chai-wtb": 1.89
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.042,
+                    "other_cores": 0.967,
+                    "peak_cores": 0.404
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 5,
+                    "peak_external_sample": {
+                      "elapsed": 0.072,
+                      "other_cores": 3.35,
+                      "peak_cores": 1.117
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 0.93250825,
+                  "peak_rss_bytes": 316407808,
+                  "cpu_seconds": 0.939134,
+                  "score": 57.437,
+                  "workload_scores": {
+                    "chai-wtb": 57.437
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.046,
+                    "other_cores": 0.962,
+                    "peak_cores": 0.394
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.029,
+                      "other_cores": 0.748,
+                      "peak_cores": 0.311
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 15.906336583,
+                  "peak_rss_bytes": 595771392,
+                  "cpu_seconds": 15.885059,
+                  "score": 1.916,
+                  "workload_scores": {
+                    "chai-wtb": 1.916
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.046,
+                    "other_cores": 0.873,
+                    "peak_cores": 0.387
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 4,
+                    "peak_external_sample": {
+                      "elapsed": 4.037,
+                      "other_cores": 0.756,
+                      "peak_cores": 0.255
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 0.934094209,
+                  "peak_rss_bytes": 316162048,
+                  "cpu_seconds": 0.9413039999999999,
+                  "score": 57.595,
+                  "workload_scores": {
+                    "chai-wtb": 57.595
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.043,
+                    "other_cores": 0.766,
+                    "peak_cores": 0.279
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.025,
+                      "other_cores": 0.663,
+                      "peak_cores": 0.293
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 16.012734333,
+                  "peak_rss_bytes": 594182144,
+                  "cpu_seconds": 15.991113,
+                  "score": 1.9,
+                  "workload_scores": {
+                    "chai-wtb": 1.9
+                  },
+                  "started_workloads": [
+                    "chai-wtb"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.042,
+                    "other_cores": 0.802,
+                    "peak_cores": 0.302
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 4,
+                    "peak_external_sample": {
+                      "elapsed": 4.035,
+                      "other_cores": 0.615,
+                      "peak_cores": 0.218
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift_over_jsc": 17.171681143839745,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "build": "rec-pairs"
+          },
+          "shell_sha256": "121b363164f719431360a879d5ab435f7d7e0a51950033f27e35f8dffe38891f",
+          "jsc": {
+            "median_wall_seconds": 0.93250825,
+            "median_peak_rss_bytes": 316162048
+          },
+          "swift": {
+            "median_wall_seconds": 16.012734333,
+            "median_peak_rss_bytes": 594182144
+          }
         }
       ],
       "background_load_history": [
@@ -58768,6 +60166,13 @@
       "all_verdicts_match": true
     },
     "sha256:401acb946b7b9f9141c3805bf79d752209a1f3d11d171aeea319453be70e5c52": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "swift_passed": 86966,
+      "all_verdicts_match": true
+    },
+    "sha256:8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd": {
       "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
       "scenarios": 102362,
       "matching_verdicts": 102362,
@@ -66597,13 +68002,13 @@
     }
   ],
   "optimization_in_this_snapshot": {
-    "name": "Construct ordinary Array.map results directly after checking the intrinsic species",
+    "name": "Execute nested calls and guarded generator delegation on a reusable register stack",
     "tested_build": {
-      "source_sha256": "401acb946b7b9f9141c3805bf79d752209a1f3d11d171aeea319453be70e5c52",
-      "shell_sha256": "ddaff729d935989a5b233446f8a9681451962f1d9f2b1940b74686b1ca336b7d",
-      "parent_shell_sha256": "286c4eba3bcdb66064edfcad34663fa01230957054ae88b50cbe169ae4ee7807"
+      "source_sha256": "8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
+      "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+      "parent_shell_sha256": "ddaff729d935989a5b233446f8a9681451962f1d9f2b1940b74686b1ca336b7d"
     },
-    "parent": "f567833a7f5f0d034d1ea261a13522b39973739e",
+    "parent": "33ea43abff1be3c4b170a284ff8db11425a627b3",
     "before_after": {
       "name": "Basic",
       "method": "Three rounds of JSC, parent Swift and candidate Swift",
@@ -66611,103 +68016,609 @@
         {
           "status": "complete",
           "exit_code": 0,
-          "wall_seconds": 117.312814167,
-          "peak_rss_bytes": 196050944,
-          "cpu_seconds": 117.205233,
-          "score": 5.189,
+          "wall_seconds": 100.4151665,
+          "peak_rss_bytes": 195706880,
+          "cpu_seconds": 100.323162,
+          "score": 6.001,
           "workload_scores": {
-            "Basic": 5.189
+            "Basic": 6.001
           },
           "started_workloads": [
             "Basic"
           ],
           "diagnostic": null,
           "pre": {
-            "elapsed": 3.051,
-            "other_cores": 0.079,
-            "peak_cores": 0.016
-          },
-          "check": {
-            "accepted": true,
-            "observations": 30,
-            "peak_external_sample": {
-              "elapsed": 4.037,
-              "other_cores": 0.424,
-              "peak_cores": 0.28
-            }
-          }
-        },
-        {
-          "status": "complete",
-          "exit_code": 0,
-          "wall_seconds": 123.273548875,
-          "peak_rss_bytes": 192741376,
-          "cpu_seconds": 123.163026,
-          "score": 4.983,
-          "workload_scores": {
-            "Basic": 4.983
-          },
-          "started_workloads": [
-            "Basic"
-          ],
-          "diagnostic": null,
-          "pre": {
-            "elapsed": 3.046,
-            "other_cores": 0.095,
-            "peak_cores": 0.016
-          },
-          "check": {
-            "accepted": true,
-            "observations": 31,
-            "peak_external_sample": {
-              "elapsed": 4.039,
-              "other_cores": 0.347,
-              "peak_cores": 0.151
-            }
-          }
-        },
-        {
-          "status": "complete",
-          "exit_code": 0,
-          "wall_seconds": 124.707123083,
-          "peak_rss_bytes": 189759488,
-          "cpu_seconds": 124.594701,
-          "score": 4.961,
-          "workload_scores": {
-            "Basic": 4.961
-          },
-          "started_workloads": [
-            "Basic"
-          ],
-          "diagnostic": null,
-          "pre": {
-            "elapsed": 3.051,
-            "other_cores": 0.125,
+            "elapsed": 3.044,
+            "other_cores": 0.174,
             "peak_cores": 0.049
           },
           "check": {
             "accepted": true,
-            "observations": 31,
+            "observations": 25,
             "peak_external_sample": {
-              "elapsed": 4.039,
-              "other_cores": 0.329,
-              "peak_cores": 0.183
+              "elapsed": 4.04,
+              "other_cores": 0.29,
+              "peak_cores": 0.047
+            }
+          }
+        },
+        {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 101.888546542,
+          "peak_rss_bytes": 198148096,
+          "cpu_seconds": 101.794516,
+          "score": 5.956,
+          "workload_scores": {
+            "Basic": 5.956
+          },
+          "started_workloads": [
+            "Basic"
+          ],
+          "diagnostic": null,
+          "pre": {
+            "elapsed": 3.052,
+            "other_cores": 0.19,
+            "peak_cores": 0.056
+          },
+          "check": {
+            "accepted": true,
+            "observations": 26,
+            "peak_external_sample": {
+              "elapsed": 4.04,
+              "other_cores": 0.28,
+              "peak_cores": 0.062
+            }
+          }
+        },
+        {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 101.214236834,
+          "peak_rss_bytes": 191381504,
+          "cpu_seconds": 101.121378,
+          "score": 5.988,
+          "workload_scores": {
+            "Basic": 5.988
+          },
+          "started_workloads": [
+            "Basic"
+          ],
+          "diagnostic": null,
+          "pre": {
+            "elapsed": 3.05,
+            "other_cores": 0.164,
+            "peak_cores": 0.056
+          },
+          "check": {
+            "accepted": true,
+            "observations": 26,
+            "peak_external_sample": {
+              "elapsed": 4.04,
+              "other_cores": 0.151,
+              "peak_cores": 0.037
             }
           }
         }
       ],
       "before": {
-        "wall_seconds": 123.273548875,
-        "peak_rss_bytes": 192741376
+        "wall_seconds": 101.214236834,
+        "peak_rss_bytes": 195706880
       },
       "after": {
-        "wall_seconds": 102.476642,
-        "peak_rss_bytes": 192757760
+        "wall_seconds": 43.756979792,
+        "peak_rss_bytes": 83902464
       }
     },
-    "additional_comparisons": [],
-    "release_tests": 191,
-    "differential_cases": 1080,
+    "additional_comparisons": [
+      {
+        "name": "Air",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 24.281432875,
+            "peak_rss_bytes": 88457216,
+            "cpu_seconds": 24.257118,
+            "score": 24.753,
+            "workload_scores": {
+              "Air": 24.753
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.05,
+              "other_cores": 0.177,
+              "peak_cores": 0.052
+            },
+            "check": {
+              "accepted": true,
+              "observations": 7,
+              "peak_external_sample": {
+                "elapsed": 4.04,
+                "other_cores": 0.131,
+                "peak_cores": 0.04
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 24.875647708000002,
+            "peak_rss_bytes": 89391104,
+            "cpu_seconds": 24.850338999999998,
+            "score": 24.35,
+            "workload_scores": {
+              "Air": 24.35
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.05,
+              "other_cores": 0.062,
+              "peak_cores": 0.01
+            },
+            "check": {
+              "accepted": true,
+              "observations": 7,
+              "peak_external_sample": {
+                "elapsed": 4.034,
+                "other_cores": 0.121,
+                "peak_cores": 0.032
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 24.337922542,
+            "peak_rss_bytes": 91455488,
+            "cpu_seconds": 24.314059999999998,
+            "score": 24.373,
+            "workload_scores": {
+              "Air": 24.373
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.04,
+              "other_cores": 0.171,
+              "peak_cores": 0.053
+            },
+            "check": {
+              "accepted": true,
+              "observations": 7,
+              "peak_external_sample": {
+                "elapsed": 4.03,
+                "other_cores": 0.258,
+                "peak_cores": 0.042
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 24.337922542,
+          "peak_rss_bytes": 89391104
+        },
+        "after": {
+          "wall_seconds": 25.417240125,
+          "peak_rss_bytes": 91095040
+        }
+      },
+      {
+        "name": "chai-wtb",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.296198416,
+            "peak_rss_bytes": 521912320,
+            "cpu_seconds": 15.276668,
+            "score": 1.983,
+            "workload_scores": {
+              "chai-wtb": 1.983
+            },
+            "started_workloads": [
+              "chai-wtb"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.049,
+              "other_cores": 0.184,
+              "peak_cores": 0.056
+            },
+            "check": {
+              "accepted": true,
+              "observations": 4,
+              "peak_external_sample": {
+                "elapsed": 4.039,
+                "other_cores": 0.119,
+                "peak_cores": 0.037
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.126731416999998,
+            "peak_rss_bytes": 522600448,
+            "cpu_seconds": 15.107249,
+            "score": 2.005,
+            "workload_scores": {
+              "chai-wtb": 2.005
+            },
+            "started_workloads": [
+              "chai-wtb"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.052,
+              "other_cores": 0.164,
+              "peak_cores": 0.043
+            },
+            "check": {
+              "accepted": true,
+              "observations": 4,
+              "peak_external_sample": {
+                "elapsed": 4.039,
+                "other_cores": 0.156,
+                "peak_cores": 0.037
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 15.121253542,
+            "peak_rss_bytes": 538673152,
+            "cpu_seconds": 15.102043,
+            "score": 2.001,
+            "workload_scores": {
+              "chai-wtb": 2.001
+            },
+            "started_workloads": [
+              "chai-wtb"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.044,
+              "other_cores": 0.112,
+              "peak_cores": 0.02
+            },
+            "check": {
+              "accepted": true,
+              "observations": 4,
+              "peak_external_sample": {
+                "elapsed": 4.041,
+                "other_cores": 0.121,
+                "peak_cores": 0.037
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 15.126731416999998,
+          "peak_rss_bytes": 522600448
+        },
+        "after": {
+          "wall_seconds": 15.288381375,
+          "peak_rss_bytes": 522665984
+        }
+      },
+      {
+        "name": "FlightPlanner",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 84.206424458,
+            "peak_rss_bytes": 375406592,
+            "cpu_seconds": 84.13047999999999,
+            "score": 7.191,
+            "workload_scores": {
+              "FlightPlanner": 7.191
+            },
+            "started_workloads": [
+              "FlightPlanner"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.049,
+              "other_cores": 0.085,
+              "peak_cores": 0.013
+            },
+            "check": {
+              "accepted": true,
+              "observations": 21,
+              "peak_external_sample": {
+                "elapsed": 4.039,
+                "other_cores": 0.161,
+                "peak_cores": 0.05
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 87.580895833,
+            "peak_rss_bytes": 370753536,
+            "cpu_seconds": 87.50246,
+            "score": 6.891,
+            "workload_scores": {
+              "FlightPlanner": 6.891
+            },
+            "started_workloads": [
+              "FlightPlanner"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.053,
+              "other_cores": 0.131,
+              "peak_cores": 0.016
+            },
+            "check": {
+              "accepted": true,
+              "observations": 22,
+              "peak_external_sample": {
+                "elapsed": 4.037,
+                "other_cores": 0.201,
+                "peak_cores": 0.037
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 86.18788658300001,
+            "peak_rss_bytes": 381566976,
+            "cpu_seconds": 86.110715,
+            "score": 6.932,
+            "workload_scores": {
+              "FlightPlanner": 6.932
+            },
+            "started_workloads": [
+              "FlightPlanner"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.054,
+              "other_cores": 0.2,
+              "peak_cores": 0.056
+            },
+            "check": {
+              "accepted": true,
+              "observations": 22,
+              "peak_external_sample": {
+                "elapsed": 4.035,
+                "other_cores": 0.404,
+                "peak_cores": 0.268
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 86.18788658300001,
+          "peak_rss_bytes": 375406592
+        },
+        "after": {
+          "wall_seconds": 83.279247208,
+          "peak_rss_bytes": 377176064
+        }
+      },
+      {
+        "name": "n-body-SP",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.152173584,
+            "peak_rss_bytes": 41533440,
+            "cpu_seconds": 6.143898,
+            "score": 95.109,
+            "workload_scores": {
+              "n-body-SP": 95.109
+            },
+            "started_workloads": [
+              "n-body-SP"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.049,
+              "other_cores": 0.115,
+              "peak_cores": 0.062
+            },
+            "check": {
+              "accepted": true,
+              "observations": 2,
+              "peak_external_sample": {
+                "elapsed": 4.039,
+                "other_cores": 0.183,
+                "peak_cores": 0.077
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.214062875000001,
+            "peak_rss_bytes": 41533440,
+            "cpu_seconds": 6.205345,
+            "score": 94.377,
+            "workload_scores": {
+              "n-body-SP": 94.377
+            },
+            "started_workloads": [
+              "n-body-SP"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.047,
+              "other_cores": 0.135,
+              "peak_cores": 0.056
+            },
+            "check": {
+              "accepted": true,
+              "observations": 2,
+              "peak_external_sample": {
+                "elapsed": 2.28,
+                "other_cores": 0.175,
+                "peak_cores": 0.057
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 6.204306208999999,
+            "peak_rss_bytes": 41517056,
+            "cpu_seconds": 6.19579,
+            "score": 94.428,
+            "workload_scores": {
+              "n-body-SP": 94.428
+            },
+            "started_workloads": [
+              "n-body-SP"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.05,
+              "other_cores": 0.216,
+              "peak_cores": 0.052
+            },
+            "check": {
+              "accepted": true,
+              "observations": 2,
+              "peak_external_sample": {
+                "elapsed": 4.042,
+                "other_cores": 0.168,
+                "peak_cores": 0.049
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 6.204306208999999,
+          "peak_rss_bytes": 41533440
+        },
+        "after": {
+          "wall_seconds": 6.284987833,
+          "peak_rss_bytes": 41598976
+        }
+      },
+      {
+        "name": "navier-stokes",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 3.738821125,
+            "peak_rss_bytes": 25133056,
+            "cpu_seconds": 3.73222,
+            "score": 156.825,
+            "workload_scores": {
+              "navier-stokes": 156.825
+            },
+            "started_workloads": [
+              "navier-stokes"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.049,
+              "other_cores": 0.138,
+              "peak_cores": 0.056
+            },
+            "check": {
+              "accepted": true,
+              "observations": 1,
+              "peak_external_sample": {
+                "elapsed": 3.822,
+                "other_cores": 0.107,
+                "peak_cores": 0.044
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 3.6913166250000002,
+            "peak_rss_bytes": 25149440,
+            "cpu_seconds": 3.684775,
+            "score": 158.69,
+            "workload_scores": {
+              "navier-stokes": 158.69
+            },
+            "started_workloads": [
+              "navier-stokes"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.053,
+              "other_cores": 0.422,
+              "peak_cores": 0.095
+            },
+            "check": {
+              "accepted": true,
+              "observations": 1,
+              "peak_external_sample": {
+                "elapsed": 3.776,
+                "other_cores": 0.376,
+                "peak_cores": 0.05
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 3.686981042,
+            "peak_rss_bytes": 25182208,
+            "cpu_seconds": 3.6807209999999997,
+            "score": 160.828,
+            "workload_scores": {
+              "navier-stokes": 160.828
+            },
+            "started_workloads": [
+              "navier-stokes"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.046,
+              "other_cores": 0.039,
+              "peak_cores": 0.016
+            },
+            "check": {
+              "accepted": true,
+              "observations": 1,
+              "peak_external_sample": {
+                "elapsed": 3.77,
+                "other_cores": 0.095,
+                "peak_cores": 0.04
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 3.6913166250000002,
+          "peak_rss_bytes": 25149440
+        },
+        "after": {
+          "wall_seconds": 3.744310167,
+          "peak_rss_bytes": 24903680
+        }
+      }
+    ],
+    "release_tests": 199,
+    "differential_cases": 6456,
     "corpus": 312,
     "runner_tests": 84,
     "safety": "passed",
@@ -66718,9 +68629,9 @@
           "engine": "swift",
           "monitor": {
             "peak_process": "corespotlightd",
-            "elapsed": 4.034,
-            "other_cores": 1.986,
-            "peak_cores": 1.725
+            "elapsed": 4.036,
+            "other_cores": 1.37,
+            "peak_cores": 1.271
           }
         },
         {
@@ -66728,9 +68639,74 @@
           "engine": "swift",
           "monitor": {
             "peak_process": "corespotlightd",
+            "elapsed": 4.035,
+            "other_cores": 1.609,
+            "peak_cores": 1.465
+          }
+        },
+        {
+          "round": 3,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.035,
+            "other_cores": 0.88,
+            "peak_cores": 0.801
+          }
+        },
+        {
+          "round": 3,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
             "elapsed": 4.038,
-            "other_cores": 1.174,
-            "peak_cores": 1.104
+            "other_cores": 1.157,
+            "peak_cores": 1.067
+          }
+        }
+      ],
+      "Air": [
+        {
+          "round": 3,
+          "engine": "jsc",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 1.921,
+            "other_cores": 1.77,
+            "peak_cores": 1.624
+          }
+        },
+        {
+          "round": 3,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.037,
+            "other_cores": 1.434,
+            "peak_cores": 1.382
+          }
+        }
+      ],
+      "chai-wtb": [],
+      "FlightPlanner": [
+        {
+          "round": 2,
+          "engine": "swift",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.04,
+            "other_cores": 1.963,
+            "peak_cores": 1.874
+          }
+        },
+        {
+          "round": 2,
+          "engine": "swift",
+          "monitor": {
+            "peak_process": "photolibraryd",
+            "elapsed": 4.033,
+            "other_cores": 1.026,
+            "peak_cores": 0.615
           }
         },
         {
@@ -66739,8 +68715,18 @@
           "monitor": {
             "peak_process": "corespotlightd",
             "elapsed": 4.035,
-            "other_cores": 0.756,
-            "peak_cores": 0.629
+            "other_cores": 1.242,
+            "peak_cores": 1.175
+          }
+        },
+        {
+          "round": 3,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.038,
+            "other_cores": 2.726,
+            "peak_cores": 2.31
           }
         },
         {
@@ -66749,84 +68735,17 @@
           "monitor": {
             "peak_process": "corespotlightd",
             "elapsed": 4.039,
-            "other_cores": 2.686,
-            "peak_cores": 1.181
-          }
-        },
-        {
-          "round": 3,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "corespotlightd",
-            "elapsed": 4.034,
-            "other_cores": 2.122,
-            "peak_cores": 1.715
+            "other_cores": 0.626,
+            "peak_cores": 0.51
           }
         }
-      ]
+      ],
+      "n-body-SP": [],
+      "navier-stokes": []
     },
     "diagnostics": {
       "workload": "Basic",
-      "method": "Separate native sampling on parent release during conformance checks, outside timing windows",
-      "source_sha256": "6c1f2a7873e5a1540ebdff6456e50158124f9f02ae79c88a4ee76bc44b003819",
-      "shell_sha256": "286c4eba3bcdb66064edfcad34663fa01230957054ae88b50cbe169ae4ee7807",
-      "score": 4.068,
-      "flags": [
-        "--useJIT=false",
-        "--watchdog=0"
-      ],
-      "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
-      "active_thread_samples": 3737,
-      "deepest_interpreter_frame": [
-        [
-          "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
-          265
-        ],
-        [
-          "JavaScriptRealm.extraString(_:_:_:)",
-          113
-        ],
-        [
-          "JavaScriptRealm.step(_:)",
-          105
-        ],
-        [
-          "destroy for HeapObject",
-          96
-        ],
-        [
-          "JavaScriptRealm.nativeBuiltin(_:_:_:construct:)",
-          96
-        ],
-        [
-          "destroy for Frame",
-          93
-        ],
-        [
-          "JavaScriptRealm.invokeInRealm(_:receiver:arguments:construct:directEval:newTarget:tail:)",
-          85
-        ],
-        [
-          "JavaScriptRealm.push(_:)",
-          79
-        ],
-        [
-          "JavaScriptRealm.resumeRegisterExecution()",
-          78
-        ],
-        [
-          "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)",
-          74
-        ]
-      ],
-      "inclusive_samples": {
-        "JavaScriptRealm.arrayCallback(_:_:_:)": 947,
-        "JavaScriptRealm.arraySpecies(_:count:)": 377
-      }
-    },
-    "candidate_diagnostics": {
-      "workload": "Basic",
-      "method": "Separate native sampling on candidate during conformance checks, outside timing windows",
+      "method": "Separate CPU sampling of the parent release outside timing windows",
       "source_sha256": "401acb946b7b9f9141c3805bf79d752209a1f3d11d171aeea319453be70e5c52",
       "shell_sha256": "ddaff729d935989a5b233446f8a9681451962f1d9f2b1940b74686b1ca336b7d",
       "score": 4.107,
@@ -66877,14 +68796,280 @@
           "DYLD-STUB$$swift_beginAccess",
           82
         ]
+      ]
+    },
+    "candidate_diagnostics": {
+      "workload": "Basic",
+      "method": "Separate CPU sampling on the candidate outside timing windows",
+      "source_sha256": "8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
+      "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+      "score": 10.534,
+      "flags": [
+        "--useJIT=false",
+        "--watchdog=0"
+      ],
+      "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+      "active_thread_samples": 3892,
+      "deepest_interpreter_frame": [
+        [
+          "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+          668
+        ],
+        [
+          "specialized RegisterBank.subscript.setter",
+          160
+        ],
+        [
+          "HeapStorage.member(_:at:realm:)",
+          156
+        ],
+        [
+          "destroy for HeapObject",
+          139
+        ],
+        [
+          "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
+          113
+        ],
+        [
+          "specialized static RegisterFunction.primitiveCall(_:registers:base:count:realm:)",
+          92
+        ],
+        [
+          "initializeWithCopy for PropertyStorage",
+          83
+        ],
+        [
+          "JavaScriptRealm.step(_:)",
+          83
+        ],
+        [
+          "destroy for PropertyStorage",
+          78
+        ],
+        [
+          "DYLD-STUB$$swift_release",
+          72
+        ]
       ],
       "inclusive_samples": {
-        "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 757,
-        "JavaScriptRealm.arrayCallback(_:_:_:)": 713,
-        "JavaScriptRealm.extraString(_:_:_:)": 249,
-        "specialized suspend #1 (child:) in RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 32
+        "JavaScriptRealm.step(_:)": 3892,
+        "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 2238,
+        "HeapStorage.member(_:at:realm:)": 391,
+        "JavaScriptRealm.installRegisterState(_:)": 239,
+        "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)": 191,
+        "JavaScriptRealm.arrayCallback(_:_:_:)": 148,
+        "JavaScriptRealm.stepControl(_:)": 58,
+        "JavaScriptRealm.stepLiteral(_:)": 50,
+        "KeyedCollection.lookup(_:)": 40,
+        "$defer #1 () in RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 36
       }
-    }
+    },
+    "counters": {
+      "workload": "Basic",
+      "method": "Separate instrumented builds at upstream iterations. Counts exclude all timing trials. Each VM installation is counted once per materialized activation.",
+      "before": {
+        "dispatches": 222368292,
+        "normalFrames": 15056694,
+        "regStateInstalls": 39118056,
+        "callExits": 30307488,
+        "generatorResumes": 2474520,
+        "scopes": 20826227,
+        "heapAppends": 10621041
+      },
+      "after": {
+        "dispatches": 62381455,
+        "normalFrames": 1229546,
+        "regStateInstalls": 5411983,
+        "callExits": 4054847,
+        "generatorResumes": 528825,
+        "scopes": 6735514,
+        "heapAppends": 4761578
+      },
+      "direct_windows": 19178979,
+      "linked_exits": 19655004,
+      "short_nonempty_maps": 838606
+    },
+    "runtime_profiles": {
+      "Basic": {
+        "source_sha256": "8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+        "score": 10.534,
+        "flags": [
+          "--useJIT=false",
+          "--watchdog=0"
+        ],
+        "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+        "sample_count": 3892,
+        "leaf_samples": {
+          "other": 2164,
+          "allocation": 446,
+          "ARC": 924,
+          "access": 358
+        },
+        "deepest_interpreter_frame": [
+          [
+            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+            668
+          ],
+          [
+            "specialized RegisterBank.subscript.setter",
+            160
+          ],
+          [
+            "HeapStorage.member(_:at:realm:)",
+            156
+          ],
+          [
+            "destroy for HeapObject",
+            139
+          ],
+          [
+            "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
+            113
+          ],
+          [
+            "specialized static RegisterFunction.primitiveCall(_:registers:base:count:realm:)",
+            92
+          ],
+          [
+            "initializeWithCopy for PropertyStorage",
+            83
+          ],
+          [
+            "JavaScriptRealm.step(_:)",
+            83
+          ],
+          [
+            "destroy for PropertyStorage",
+            78
+          ],
+          [
+            "DYLD-STUB$$swift_release",
+            72
+          ]
+        ]
+      },
+      "Air": {
+        "source_sha256": "8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+        "score": 21.974,
+        "flags": [
+          "--useJIT=false",
+          "--watchdog=0"
+        ],
+        "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+        "sample_count": 4195,
+        "leaf_samples": {
+          "allocation": 552,
+          "access": 506,
+          "other": 2155,
+          "ARC": 982
+        },
+        "deepest_interpreter_frame": [
+          [
+            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+            351
+          ],
+          [
+            "HeapStorage.member(_:at:realm:)",
+            152
+          ],
+          [
+            "JavaScriptRealm.step(_:)",
+            140
+          ],
+          [
+            "destroy for HeapObject",
+            134
+          ],
+          [
+            "specialized RegisterBank.subscript.setter",
+            110
+          ],
+          [
+            "DYLD-STUB$$swift_beginAccess",
+            97
+          ],
+          [
+            "ScopeStorage.read(_:from:in:)",
+            91
+          ],
+          [
+            "destroy for Scope",
+            82
+          ],
+          [
+            "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
+            82
+          ],
+          [
+            "DYLD-STUB$$swift_bridgeObjectRelease",
+            78
+          ]
+        ]
+      },
+      "FlightPlanner": {
+        "source_sha256": "8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+        "score": 6.992,
+        "flags": [
+          "--useJIT=false",
+          "--watchdog=0"
+        ],
+        "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+        "sample_count": 4203,
+        "leaf_samples": {
+          "other": 2254,
+          "allocation": 587,
+          "ARC": 957,
+          "access": 405
+        },
+        "deepest_interpreter_frame": [
+          [
+            "JavaScriptRealm.regexGetter(_:_:_:)",
+            170
+          ],
+          [
+            "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
+            170
+          ],
+          [
+            "Units.hash(into:)",
+            147
+          ],
+          [
+            "specialized rxRun<A>(_:points:flags:backwards:initial:budget:)",
+            138
+          ],
+          [
+            "JavaScriptRealm.invokeInRealm(_:receiver:arguments:construct:directEval:newTarget:tail:)",
+            128
+          ],
+          [
+            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+            125
+          ],
+          [
+            "JavaScriptRealm.step(_:)",
+            122
+          ],
+          [
+            "destroy for HeapObject",
+            118
+          ],
+          [
+            "destroy for Frame",
+            96
+          ],
+          [
+            "initializeWithCopy for HeapObject",
+            92
+          ]
+        ]
+      }
+    },
+    "profile_method": "Three separate two-second windows at 1 ms intervals per workload. Categories use the leaf frame, mapped to Swift retain/release, allocator and Swift begin/end access symbols. Basic overlapped Test262. Air and FlightPlanner ran after it. No measured trial overlapped sampling."
   },
   "experiments_without_repeatable_gain": [
     {
@@ -69074,7 +71259,7 @@
     }
   ],
   "verification_on_main": {
-    "as_of": "f567833a7f5f0d034d1ea261a13522b39973739e",
+    "as_of": "33ea43abff1be3c4b170a284ff8db11425a627b3",
     "passing_workloads": [
       "navier-stokes",
       "gaussian-blur",
@@ -77852,6 +80037,296 @@
           "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 655,
           "JavaScriptRealm.arraySpecies(_:count:)": 377,
           "JavaScriptRealm.resolvedIdentifier(_:key:site:)": 77
+        }
+      }
+    },
+    "33ea43abff1be3c4b170a284ff8db11425a627b3": {
+      "name": "Construct ordinary Array.map results directly after checking the intrinsic species",
+      "tested_build": {
+        "source_sha256": "401acb946b7b9f9141c3805bf79d752209a1f3d11d171aeea319453be70e5c52",
+        "shell_sha256": "ddaff729d935989a5b233446f8a9681451962f1d9f2b1940b74686b1ca336b7d",
+        "parent_shell_sha256": "286c4eba3bcdb66064edfcad34663fa01230957054ae88b50cbe169ae4ee7807"
+      },
+      "parent": "f567833a7f5f0d034d1ea261a13522b39973739e",
+      "before_after": {
+        "name": "Basic",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 117.312814167,
+            "peak_rss_bytes": 196050944,
+            "cpu_seconds": 117.205233,
+            "score": 5.189,
+            "workload_scores": {
+              "Basic": 5.189
+            },
+            "started_workloads": [
+              "Basic"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.051,
+              "other_cores": 0.079,
+              "peak_cores": 0.016
+            },
+            "check": {
+              "accepted": true,
+              "observations": 30,
+              "peak_external_sample": {
+                "elapsed": 4.037,
+                "other_cores": 0.424,
+                "peak_cores": 0.28
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 123.273548875,
+            "peak_rss_bytes": 192741376,
+            "cpu_seconds": 123.163026,
+            "score": 4.983,
+            "workload_scores": {
+              "Basic": 4.983
+            },
+            "started_workloads": [
+              "Basic"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.046,
+              "other_cores": 0.095,
+              "peak_cores": 0.016
+            },
+            "check": {
+              "accepted": true,
+              "observations": 31,
+              "peak_external_sample": {
+                "elapsed": 4.039,
+                "other_cores": 0.347,
+                "peak_cores": 0.151
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 124.707123083,
+            "peak_rss_bytes": 189759488,
+            "cpu_seconds": 124.594701,
+            "score": 4.961,
+            "workload_scores": {
+              "Basic": 4.961
+            },
+            "started_workloads": [
+              "Basic"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.051,
+              "other_cores": 0.125,
+              "peak_cores": 0.049
+            },
+            "check": {
+              "accepted": true,
+              "observations": 31,
+              "peak_external_sample": {
+                "elapsed": 4.039,
+                "other_cores": 0.329,
+                "peak_cores": 0.183
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 123.273548875,
+          "peak_rss_bytes": 192741376
+        },
+        "after": {
+          "wall_seconds": 102.476642,
+          "peak_rss_bytes": 192757760
+        }
+      },
+      "additional_comparisons": [],
+      "release_tests": 191,
+      "differential_cases": 1080,
+      "corpus": 312,
+      "runner_tests": 84,
+      "safety": "passed",
+      "excluded_trials": {
+        "Basic": [
+          {
+            "round": 1,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.034,
+              "other_cores": 1.986,
+              "peak_cores": 1.725
+            }
+          },
+          {
+            "round": 1,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.038,
+              "other_cores": 1.174,
+              "peak_cores": 1.104
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.035,
+              "other_cores": 0.756,
+              "peak_cores": 0.629
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.039,
+              "other_cores": 2.686,
+              "peak_cores": 1.181
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.034,
+              "other_cores": 2.122,
+              "peak_cores": 1.715
+            }
+          }
+        ]
+      },
+      "diagnostics": {
+        "workload": "Basic",
+        "method": "Separate native sampling on parent release during conformance checks, outside timing windows",
+        "source_sha256": "6c1f2a7873e5a1540ebdff6456e50158124f9f02ae79c88a4ee76bc44b003819",
+        "shell_sha256": "286c4eba3bcdb66064edfcad34663fa01230957054ae88b50cbe169ae4ee7807",
+        "score": 4.068,
+        "flags": [
+          "--useJIT=false",
+          "--watchdog=0"
+        ],
+        "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+        "active_thread_samples": 3737,
+        "deepest_interpreter_frame": [
+          [
+            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+            265
+          ],
+          [
+            "JavaScriptRealm.extraString(_:_:_:)",
+            113
+          ],
+          [
+            "JavaScriptRealm.step(_:)",
+            105
+          ],
+          [
+            "destroy for HeapObject",
+            96
+          ],
+          [
+            "JavaScriptRealm.nativeBuiltin(_:_:_:construct:)",
+            96
+          ],
+          [
+            "destroy for Frame",
+            93
+          ],
+          [
+            "JavaScriptRealm.invokeInRealm(_:receiver:arguments:construct:directEval:newTarget:tail:)",
+            85
+          ],
+          [
+            "JavaScriptRealm.push(_:)",
+            79
+          ],
+          [
+            "JavaScriptRealm.resumeRegisterExecution()",
+            78
+          ],
+          [
+            "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)",
+            74
+          ]
+        ],
+        "inclusive_samples": {
+          "JavaScriptRealm.arrayCallback(_:_:_:)": 947,
+          "JavaScriptRealm.arraySpecies(_:count:)": 377
+        }
+      },
+      "candidate_diagnostics": {
+        "workload": "Basic",
+        "method": "Separate native sampling on candidate during conformance checks, outside timing windows",
+        "source_sha256": "401acb946b7b9f9141c3805bf79d752209a1f3d11d171aeea319453be70e5c52",
+        "shell_sha256": "ddaff729d935989a5b233446f8a9681451962f1d9f2b1940b74686b1ca336b7d",
+        "score": 4.107,
+        "flags": [
+          "--useJIT=false",
+          "--watchdog=0"
+        ],
+        "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+        "active_thread_samples": 3855,
+        "deepest_interpreter_frame": [
+          [
+            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+            309
+          ],
+          [
+            "JavaScriptRealm.step(_:)",
+            138
+          ],
+          [
+            "JavaScriptRealm.extraString(_:_:_:)",
+            113
+          ],
+          [
+            "destroy for HeapObject",
+            106
+          ],
+          [
+            "JavaScriptRealm.invokeInRealm(_:receiver:arguments:construct:directEval:newTarget:tail:)",
+            102
+          ],
+          [
+            "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)",
+            95
+          ],
+          [
+            "HeapStorage.member(_:at:realm:)",
+            91
+          ],
+          [
+            "JavaScriptRealm.push(_:)",
+            84
+          ],
+          [
+            "destroy for RegisterFunction.Input",
+            84
+          ],
+          [
+            "DYLD-STUB$$swift_beginAccess",
+            82
+          ]
+        ],
+        "inclusive_samples": {
+          "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 757,
+          "JavaScriptRealm.arrayCallback(_:_:_:)": 713,
+          "JavaScriptRealm.extraString(_:_:_:)": 249,
+          "specialized suspend #1 (child:) in RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 32
         }
       }
     }

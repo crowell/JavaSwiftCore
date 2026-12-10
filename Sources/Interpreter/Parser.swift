@@ -94,6 +94,9 @@ final class FunctionPreparation {
     var initialProperties: (name: Units, values: PropertyStorage)?
     static let attributes: Set<PropertyKey> = [.string(Units("name".utf16)),.string(Units("length".utf16))]
     private(set) var inlineCallback: InlineCallback?
+    // Registration is a property of the immutable function code. A link
+    // owns no closure, environment or receiver from the guest heap.
+    var linkedRegisterEntry = false
     private var triedRegisters = false
     private(set) var registerFunction: RegisterFunction?
 
@@ -104,8 +107,16 @@ final class FunctionPreparation {
         if registerFunction?.startsWithCapture == true { inlineCallback = InlineCallback(fn) }
     }
 
-    // Generator code may only enter with an existing activation, never
-    // through the ordinary call path (which would run before next()).
+    // Only the yield* consumer can enter a freshly created generator
+    // directly. Ordinary generator calls must wait for next().
+    private var triedDelegate = false
+    private(set) var delegatedBody: RegisterFunction?
+    func prepareDelegate(_ fn: FunctionCode) {
+        guard !triedDelegate else { return }
+        triedDelegate = true
+        delegatedBody = RegisterFunction(fn,delegated:true)
+    }
+
     private var triedLoop = false
     private(set) var generatorLoop: RegisterFunction?
     func prepareGeneratorLoop(_ fn: FunctionCode) {

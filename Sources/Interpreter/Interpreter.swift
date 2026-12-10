@@ -194,6 +194,8 @@ public final class JavaScriptRealm {
     var dateOffsets = DateHost.OffsetCache()
     var calendarYearMonths: (name:String, year:Int, months:[RegionalCalendar.Month])?
     var scalarResults = ScalarResultCache()
+    var registerBank = RegisterBank()
+    var registerParents: [RegisterFunction.ReturnSite] = []
     // Numeric leaf calls execute to completion without invoking guest code.
     var numericRegisters: [Double] = []
     private var blockRegisters: [Double] = []
@@ -524,6 +526,28 @@ public final class JavaScriptRealm {
         return fn
     }
 
+    // A fresh synchronous generator delegated immediately via yield* cannot
+    // escape when both iterator operations are the original intrinsics and
+    // the body has no suspension point. Never invoke a user getter to check.
+    func immediateDelegate(_ target: Value) -> Closure? {
+        guard case .object(let id) = target, canEnterRegisterGetter,
+              let fn = heap.directClosure(id,realm:activeRealm), fn.function.generator,
+              !fn.function.asynchronous, fn.function.preparation.called else { return nil }
+        let prep = fn.function.preparation
+        prep.prepareDelegate(fn.function)
+        guard prep.delegatedBody != nil,
+              case .value(.object(let proto)) = heap.ordinaryDataLookup(id,.string(Units("prototype".utf16))),
+              let generator = prototypes["%GeneratorPrototype%"], let iterator = prototypes["%IteratorPrototype%"],
+              case .parent(generator) = heap.ordinaryDataLookup(proto,.string(Units("next".utf16))),
+              case .parent(generator) = heap.ordinaryDataLookup(proto,.symbol(.wellKnown("iterator"))),
+              case .value(let next) = heap.ordinaryDataLookup(generator,.string(Units("next".utf16))),
+              next.same(builtin("Generator.prototype.next")),
+              case .parent(iterator) = heap.ordinaryDataLookup(generator,.symbol(.wellKnown("iterator"))),
+              case .value(let method) = heap.ordinaryDataLookup(iterator,.symbol(.wellKnown("iterator"))),
+              method.same(builtin("Iterator.prototype.[Symbol.iterator]")) else { return nil }
+        return fn
+    }
+
     func registerCallee(_ target: Value, caller: RegisterFunction? = nil) -> Closure? {
         guard case .object(let id) = target, canEnterRegisterGetter,
               let fn = heap.directClosure(id,realm:activeRealm), fn.function.preparation.called else { return nil }
@@ -531,8 +555,11 @@ public final class JavaScriptRealm {
         // while rejecting its recursive branch. The active register program
         // already has that branch, including the ordinary VM exit metadata.
         let prep = fn.function.preparation
+        if prep.linkedRegisterEntry { return fn }
         if let caller, prep.registerFunction === caller { return fn }
-        guard fn.function.body.scalarFunction == nil,
+        // A scalar plan is an alternative entry for ordinary VM calls.
+        // Strict nested calls can share the same windows as their caller.
+        guard fn.function.body.scalarFunction == nil || (caller != nil && fn.function.body.strict),
               fn.function.body.numericObjectFunction == nil, fn.function.body.localDateFunction == nil,
               fn.function.body.capturedNumberFunction == nil else { return nil }
         // Callback wrappers with rest parameters can complete without a
@@ -540,7 +567,12 @@ public final class JavaScriptRealm {
         // when the proven early return cannot be taken.
         if fn.function.body.callbackPredicate != nil { return fn }
         prep.prepareRegisters(fn.function)
-        guard let program = prep.registerFunction, !program.startsWithCapture || (caller != nil && prep.inlineCallback != nil) else { return nil }
+        guard let program = prep.registerFunction else { return nil }
+        if program.startsWithCapture {
+            guard caller != nil && (prep.inlineCallback != nil || program.startsWithMap) else { return nil }
+        } else if fn.function.body.scalarFunction == nil {
+            prep.linkedRegisterEntry = true
+        }
         return fn
     }
 
@@ -3409,8 +3441,10 @@ public final class JavaScriptRealm {
             let fn = child.closure
             guard let call = state.pendingArguments(), case .object(let id) = call.target,
                   let layout = fn.function.body.activation else { preconditionFailure("Invalid register child") }
-            frame.pc += 1
-            steps += 1 + child.cost
+            let replaced = frame.program.tailCalls.contains(state.pc) && frame.handlers.isEmpty
+            let consumed = fn.function.generator ? 2 : 1
+            frame.pc += consumed
+            steps += consumed + child.cost
             let env = scopes.allocate(layout.scope(parent:fn.environment,hasWith:scopes[fn.environment].hasWith,
                                                    arguments:call.arguments))
             var receiver = fn.function.arrow ? fn.lexicalThis.receiver ?? .undefined : call.receiver
@@ -3420,7 +3454,7 @@ public final class JavaScriptRealm {
             var next = Frame(realm:activeRealm,executable:fn.function.executable,environment:env,
                              receiver:receiver,variableEnvironment:env)
             swap(&frame,&next)
-            callers.append(consume next)
+            if !replaced { callers.append(consume next) }
             frame.calleeID = id
             frame.parameterArguments = call.arguments
             frame.binding = fn.function.arrow ? fn.lexicalThis : CallBinding(receiver,function:id,home:heap[id].homeObject)
@@ -3444,8 +3478,8 @@ public final class JavaScriptRealm {
               scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
               frame.environment == frame.variableEnvironment, frame.handlers.isEmpty,
               let id = frame.calleeID, let fn = heap.read(id, { $0.closure }),
-              let program = frame.generatorID == nil ? fn.function.preparation.registerFunction
-                                                     : fn.function.preparation.generatorLoop else { return false }
+              let program = caller?.program ?? (frame.generatorID == nil ? fn.function.preparation.registerFunction
+                                                     : fn.function.preparation.generatorLoop) else { return false }
         let input = RegisterFunction.Input(environment:frame.environment,pc:frame.pc,locals:scopes[frame.environment].values,
                                            caller:caller,stack:frame.stack,completion:frame.completion)
         let receiver = fn.function.arrow ? fn.lexicalThis.receiver : frame.receiver

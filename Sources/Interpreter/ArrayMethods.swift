@@ -4,7 +4,7 @@ extension JavaScriptRealm {
     // Prove that ArraySpeciesCreate would invoke this realm's Array. Do not
     // run a getter speculatively. Even a constructor getter that returns the
     // default constructor can change the elements before the first callback.
-    private func usesIntrinsicArraySpecies(_ id: Int) -> Bool {
+    func usesIntrinsicArraySpecies(_ id: Int) -> Bool {
         guard case .constructor("Array",let owner) = directDataProperty(id,Self.arrayConstructorKey),
               owner == activeRealm, let ctor = realmRecords[owner].intrinsics["Array"],
               let getter = heap.read(ctor,{ $0.accessors[.symbol(.wellKnown("species"))]?.getter }) else { return false }

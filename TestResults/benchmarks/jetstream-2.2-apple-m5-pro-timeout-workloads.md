@@ -8,14 +8,14 @@ The first HashSet-wasm comparison and the interrupted Air comparison on December
 
 4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `f567833a7f5f`.
+Before this change, 4 workloads had met the target on published revisions through `33ea43abff1b`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 25.409 | 1.883 | 90.0 | 281.5 | 13.497 | `sha256:319b4d9cac0b` | over target |
-| Basic | 102.477 | 2.331 | 183.8 | 274.0 | 43.971 | `sha256:401acb946b7b` | over target |
+| Air | 25.417 | 1.831 | 86.9 | 281.5 | 13.879 | `sha256:8fd8445a359b` | over target |
+| Basic | 43.757 | 2.325 | 80.0 | 274.0 | 18.823 | `sha256:8fd8445a359b` | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
 | cdjs | — | — | — | — | — | — | unverified |
@@ -25,13 +25,13 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | earley-boyer | — | — | — | — | — | — | unverified |
 | gbemu | — | — | — | — | — | — | unverified |
 | mandreel | — | — | — | — | — | — | unverified |
-| navier-stokes | 4.740 | 3.827 | 30.1 | 9.4 | 1.239 | `5e313a89b9e1` (published) | pass |
+| navier-stokes | 3.744 | 3.697 | 23.8 | 9.5 | 1.013 | `sha256:8fd8445a359b` | pass |
 | pdfjs | — | — | — | — | — | — | unverified |
 | raytrace | — | — | — | — | — | — | unverified |
 | regexp | — | — | — | — | — | — | unverified |
 | richards | — | — | — | — | — | — | unverified |
 | octane-zlib | — | — | — | — | — | — | unverified |
-| FlightPlanner | 80.148 | 1.241 | 538.0 | 485.0 | 64.574 | `e068079bbd90` (development) | over target |
+| FlightPlanner | 83.279 | 1.138 | 359.7 | 492.5 | 73.164 | `sha256:8fd8445a359b` | over target |
 | OfflineAssembler | — | — | — | — | — | — | unverified |
 | UniPoker | — | — | — | — | — | — | unverified |
 | ai-astar | — | — | — | — | — | — | unverified |
@@ -47,7 +47,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | crypto-aes-SP | — | — | — | — | — | — | unverified |
 | date-format-tofte-SP | — | — | — | — | — | — | unverified |
 | date-format-xparb-SP | — | — | — | — | — | — | unverified |
-| n-body-SP | 7.088 | 5.952 | 105.5 | 9.3 | 1.191 | `cc20abf5e606` (published) | pass |
+| n-body-SP | 6.285 | 5.929 | 39.7 | 9.5 | 1.060 | `sha256:8fd8445a359b` | pass |
 | tagcloud-SP | — | — | — | — | — | — | unverified |
 | HashSet-wasm | 342.976 | 7.233 | 48.7 | 9.5 | 47.417 | `38c056e71ae2` (published) | over target |
 | tsf-wasm | — | — | — | — | — | — | unverified |
@@ -55,7 +55,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
-| chai-wtb | 16.013 | 0.933 | 566.7 | 301.5 | 17.172 | `sha256:6af918ef8b86` | over target |
+| chai-wtb | 15.288 | 0.894 | 498.5 | 301.1 | 17.100 | `sha256:8fd8445a359b` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900 | `e64dd5c34735` (published) | over target |
@@ -134,17 +134,58 @@ Each entry compares the public parent and optimized release in three interleaved
 
 ## Optimization in this snapshot
 
-Each column uses the median of three interleaved fresh processes on the same idle Mac. Each round ran JIT-disabled JSC, Swift at `f567833a7f5f`, then the Swift candidate. All nine runs used upstream Basic with the default iterations and result checks. The memory columns report peak RSS.
+**Basic took 56.8% less wall time and 57.1% less peak RSS than the previous Swift release.** It still ran at 18.82× JSC’s time. On this machine it would need to finish in 2.906 seconds to meet the target. Two of six workloads met the target on this release. Air regressed by 4.4%. The medians for chai-wtb, n-body-SP and navier-stokes were 1.1% to 1.4% slower than their parent medians.
+
+Each row is a full, unmodified JetStream 2.2 workload with the upstream iteration count and result checks. Each of three rounds ran JIT-disabled JSC, Swift at `33ea43abff1b` and the candidate in fresh processes on the same idle Apple M5 Pro. The columns show medians. Profiling and conformance checks ran outside these timing windows. All 54 accepted processes produced valid workload and total scores. The [raw report](jetstream-2.2-apple-m5-pro-timeout-workloads.json) records the binaries, individual runs, external CPU checks and excluded trials.
 
 | Workload | Previous s | New s | JSC s | Speedup | Swift/JSC | Previous MiB | New MiB | JSC MiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Basic | 123.274 | 102.477 | 2.331 | 1.20× | 43.971× | 183.8 | 183.8 | 274.0 |
+| Basic | 101.214 | 43.757 | 2.325 | 2.31× | 18.823× | 186.6 | 80.0 | 274.0 |
+| Air | 24.338 | 25.417 | 1.831 | 0.96× | 13.879× | 85.2 | 86.9 | 281.5 |
+| chai-wtb | 15.127 | 15.288 | 0.894 | 0.99× | 17.100× | 498.4 | 498.5 | 301.1 |
+| FlightPlanner | 86.188 | 83.279 | 1.138 | 1.03× | 73.164× | 358.0 | 359.7 | 492.5 |
+| n-body-SP | 6.204 | 6.285 | 5.929 | 0.99× | 1.060× | 39.6 | 39.7 | 9.5 |
+| navier-stokes | 3.691 | 3.744 | 3.697 | 0.99× | 1.013× | 24.0 | 23.8 | 9.5 |
 
-In the parent profile, 947 of 3,737 samples included an array callback, including 377 in array species construction. The candidate profile showed array callbacks in 713 of 3,855 samples. Both profiles overlapped conformance testing and ran outside the timing windows. For ordinary arrays with the original constructor and species getter, the interpreter now allocates the map result directly and writes into packed storage where possible. It rechecks source elements after callbacks and preserves holes. Custom species, proxies and getters retain the ordinary JavaScript behavior.
+### What changed in the interpreter
 
-The release passed the Swift safety check, 191 Swift tests, 312 corpus comparisons, 84 runner tests and 1,080 generated comparisons with JSC (432 array cases and 648 generator cases). It matched all 102,362 pinned JSC verdicts, including 15,396 shared failures.
+Nested JavaScript calls can now share a buffer of 8-byte registers. The interpreter copies argument cells between windows and stores return positions on a separate stack. It creates ordinary frames if an operation requires the full VM. A failed guard resumes at the unexecuted instruction so a completed property write or callback is never repeated. Object cells hold integer heap IDs. Uncommon values and NaNs that collide with a tag live in Swift-managed storage.
 
-The measured source SHA-256 was `401acb946b7b9f9141c3805bf79d752209a1f3d11d171aeea319453be70e5c52`. The shell SHA-256 was `ddaff729d935989a5b233446f8a9681451962f1d9f2b1940b74686b1ca336b7d`.
+Calls can follow a proven early return using the current argument. Property writes check the receiver’s current layout and descriptors. A fresh synchronous generator consumed immediately by `yield*` can use the same stack if its body cannot yield and both iterator methods are the originals. Real yields and overridden iterator methods still use the ordinary generator protocol.
+
+### Why Basic changed
+
+The following counts come from separate instrumented runs of Basic. They describe interpreter work and do not contribute timing samples. A single fallback can materialize several frames.
+
+| Event | Previous | New | Reduction |
+|---|---:|---:|---:|
+| Ordinary VM instructions | 222,368,292 | 62,381,455 | 71.9% |
+| Ordinary frames created at guest call entry | 15,056,694 | 1,229,546 | 91.8% |
+| Register states installed in the VM | 39,118,056 | 5,411,983 | 86.2% |
+| Register exits at calls | 30,307,488 | 4,054,847 | 86.6% |
+| Generator resumes | 2,474,520 | 528,825 | 78.6% |
+| Scope allocations | 20,826,227 | 6,735,514 | 67.7% |
+| Heap object appends | 10,621,041 | 4,761,578 | 55.2% |
+
+The candidate opened 19,178,979 nested register windows and took 19,655,004 guarded returns. The remaining cost includes the register interpreter itself, property lookup, and operations that still require general VM execution. These shell results do not establish browser responsiveness, page-load performance or WebKit compatibility.
+
+### Remaining CPU costs
+
+Each row summarizes three separate two-second sampling windows during a complete run. We counted the leaf frame of each sample once. Reference counting covers retain and release operations. Allocation covers allocating and freeing storage. Access checks cover Swift’s runtime enforcement of exclusive access to mutable state. Other work, including JavaScript dispatch, is outside the total.
+
+| Workload | Samples | Reference counting | Allocation | Access checks | Combined |
+|---|---:|---:|---:|---:|---:|
+| Basic | 3,892 | 23.7% | 11.5% | 9.2% | 44.4% |
+| Air | 4,195 | 23.4% | 13.2% | 12.1% | 48.6% |
+| FlightPlanner | 4,203 | 22.8% | 14.0% | 9.6% | 46.4% |
+
+These samples identify costs within Swift. They do not measure how much faster any particular rewrite would be. The Basic profile overlapped Test262 validation. Air and FlightPlanner were profiled afterward. The timing medians exclude all profiling and validation runs.
+
+### Correctness and provenance
+
+The release passed the Swift safety check, 199 Swift tests, 312 corpus comparisons, 84 runner tests and 6,456 generated comparisons with JIT-disabled JSC. It matched all 102,362 pinned JSC verdicts. Both engines passed 86,966 scenarios and failed 15,396.
+
+The measured source SHA-256 was `8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd`. The shell SHA-256 was `614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643`.
 
 ## Full-workload profiling failures
 
@@ -190,7 +231,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:401acb946b7b`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:8fd8445a359b`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 

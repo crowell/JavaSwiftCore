@@ -173,6 +173,10 @@ final class HeapStorage {
 
     func member(_ receiver: Int, at site: MemberSite, realm: Int) -> Member? {
         let record = pages[receiver >> 8]!.slots[receiver & 255]!
+        if let length = record.object.arrayLength, site.key == Self.lengthName,
+           record.object.proxy == nil, record.object.specializedStorage == nil {
+            return .value(.number(Double(length)))
+        }
         if let definition = record.object.classDefinition {
             guard definition.pendingComputedName == nil else { return nil }
             return ownMember(receiver,at:site).map(Member.value)
@@ -207,7 +211,12 @@ final class HeapStorage {
         guard let owner = record.object.prototype else { return .value(.undefined) }
         switch ordinaryDataLookup(owner,key) {
         case .value(let value):
-            if case .object = value { site.source = .inherited(owner,observe(owner),value) }
+            // Built-in methods use an intrinsic value instead of a heap
+            // closure. The same holder witness protects both representations.
+            switch value {
+            case .object, .constructor: site.source = .inherited(owner,observe(owner),value)
+            default: break
+            }
             return .value(value)
         case .parent: return nil
         case .exotic:
@@ -264,6 +273,47 @@ final class HeapStorage {
         return true
     }
 
+    // A shape proves the offset, never writability. Check descriptors
+    // on every write and invalidate any read witness before modifying it.
+    final class WriteSite {
+        private var layout: FieldLayout?
+        private var offset = 0
+
+        fileprivate func find(_ key: PropertyKey, in shape: FieldLayout) -> Int? {
+            if layout === shape, shape.keys[offset] == key { return offset }
+            guard let found = shape.offsets[key] else { return nil }
+            layout = shape
+            offset = found
+            return found
+        }
+    }
+
+    private func writableField(_ id: Int, _ key: PropertyKey, at site: WriteSite) -> (Slot,Int)? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard let shape = slot.object.values.layout, slot.object.specializedStorage == nil,
+              slot.object.proxy == nil, slot.object.view == nil, slot.object.classDefinition == nil,
+              slot.object.arrayLength == nil, slot.object.regexp == nil, slot.object.boxed == nil,
+              slot.object.argumentMap == nil, slot.object.accessors.isEmpty,
+              slot.object.readOnly.isEmpty || !slot.object.readOnly.contains(key),
+              let offset = site.find(key,in:shape) else { return nil }
+        return (slot,offset)
+    }
+
+    func updateField(_ id: Int, _ key: Units, by delta: Double, at site: WriteSite) -> Double? {
+        guard let (slot,offset) = writableField(id,.string(key),at:site),
+              case .number(let old) = slot.object.values.field(at:offset) else { return nil }
+        slot.invalidate()
+        slot.object.values.replaceField(at:offset,with:.number(old+delta))
+        return old
+    }
+
+    func replaceField(_ id: Int, _ key: Units, with value: Value, at site: WriteSite) -> Bool {
+        guard let (slot,offset) = writableField(id,.string(key),at:site) else { return false }
+        slot.invalidate()
+        slot.object.values.replaceField(at:offset,with:value)
+        return true
+    }
+
     // A successful write is final. All checks that may need the ordinary
     // interpreter (notably inherited setters) precede the first mutation.
     private func storeField(_ slot: Slot, key: PropertyKey, value: Value) -> Bool {
@@ -300,7 +350,8 @@ final class HeapStorage {
         return true
     }
 
-    private static let arrayLengthKey = PropertyKey.string(Units("length".utf16))
+    private static let lengthName = Units("length".utf16)
+    private static let arrayLengthKey = PropertyKey.string(lengthName)
 
     // The borrow is confined to numeric code which cannot run a getter,
     // allocate a guest object, or enter the interpreter. Publish the new
