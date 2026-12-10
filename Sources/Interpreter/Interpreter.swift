@@ -1736,6 +1736,15 @@ public final class JavaScriptRealm {
             if construct { preparation.constructed = true } else { preparation.called = true }
         }
         let cls = heap.read(id) { $0.classDefinition }
+        if let construction = fn.function.body.construction, !tail,
+           construct ? actualTarget.same(target) : cls == nil,
+           canEnterRegisterGetter, heap.collectionOptions.allocationsBetweenCollections == 0,
+           let (instance,cost) = construction.run(in:self,closure:fn,id:id,arguments:arguments,
+               construct:construct,budget:min(instructionBudget,nextPoll)-steps-1) {
+            steps += cost
+            push(instance)
+            return
+        }
         if !construct, cls == nil, callers.count < 1016, let predicate = fn.function.body.callbackPredicate,
            let cost = skippedCallbackCost(predicate,wrapper:fn,receiver:receiver,arguments:.values(arguments),
                                           budget:min(nextPoll,instructionBudget)-steps) {
@@ -2882,7 +2891,15 @@ public final class JavaScriptRealm {
                   case .closeIterator = h.action else { throw InterpreterFault.invalidProgram }
             try close(it)
         case .iterate(let keys):
-            let it = try iteration(popValue(), keys: keys)
+            let input = try popValue()
+            let it: Iteration
+            if !keys, case .object(let id) = input,
+               let prototype = prototypes["Array Iterator"], let array = prototypes["Array"],
+               heap.read(id,{ $0.arrayLength != nil && $0.prototype == array && $0.proxy == nil &&
+                   $0.specializedStorage == nil && $0.accessors.isEmpty && $0.values[.symbol(.wellKnown("iterator"))] == nil }),
+               canForwardFreshRest() {
+                it = Iteration(source:.arrayValues(array:id,prototype:prototype))
+            } else { it = try iteration(input,keys:keys) }
             it.sourceExpression = frame.program.sourceAt[frame.pc-1]
             frame.handlers.append(Handler(action: .closeIterator(it), environment: frame.environment, height: frame.stack.count))
             frame.stack.append(.iterator(it))

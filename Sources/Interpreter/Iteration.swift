@@ -1,5 +1,10 @@
 final class Iteration {
-    enum Source { case protocolIterator(Value, Value), keys([Units], Value) }
+    enum Source {
+        case protocolIterator(Value, Value), keys([Units], Value)
+        // For a pristine array iterator the loop owns the only reference.
+        // Keep its live array and original prototype until IteratorClose.
+        case arrayValues(array: Int, prototype: Int)
+    }
     let source: Source
     var sourceExpression: Slice<Units>?
     var index = 0
@@ -63,7 +68,18 @@ extension JavaScriptRealm {
     }
 
     func close(_ it: Iteration) throws {
-        guard !it.done, case .protocolIterator(let iterator, _) = it.source else { return }
+        guard !it.done else { return }
+        let iterator: Value
+        switch it.source {
+        case .keys: return
+        case .protocolIterator(let value,_): iterator = value
+        case .arrayValues(let id,let prototype):
+            // The body may have installed a return getter or method. Expose
+            // a real cursor at the next unread element to that guest code.
+            let cursor = IteratorCursor(.object(id),.values)
+            cursor.index = it.index
+            iterator = allocate(HeapObject(iteratorCursor:cursor,prototype:prototype))
+        }
         it.done = true
         let method = try property(iterator, Units("return".utf16))
         if method.same(.undefined) || method.same(.null) { return }
@@ -75,6 +91,17 @@ extension JavaScriptRealm {
     func next(_ it: Iteration) throws -> Value? {
         guard !it.done else { return nil }
         switch it.source {
+        case .arrayValues(let id,_):
+            // Array length, holes, accessors and inherited values are live
+            // across arbitrary guest code in the body. A throw from next
+            // marks the iterator done so it is not closed a second time.
+            it.done = true
+            let index = it.index
+            guard let length = heap.read(id,{ $0.arrayLength }), index < Int(length) else { return nil }
+            it.index += 1
+            let value = try heap.existingArrayElement(id,at:index) ?? property(.object(id),indexedKey(index))
+            it.done = false
+            return value
         case .protocolIterator(let iterator, let method):
             it.done = true
             if case .constructor(let name,_) = method, name == "ArrayIterator.prototype.next" || name == "StringIterator.prototype.next",

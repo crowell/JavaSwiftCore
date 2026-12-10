@@ -158,6 +158,13 @@ struct PropertyStorage {
         set { globals?.values[index] = newValue }
     }
 
+    init(layout: FieldLayout, fields: [Value]) {
+        self.init()
+        precondition(fields.count == layout.keys.count)
+        self.layout = layout
+        self.fields = fields
+    }
+
     init(packed: [Value]? = nil, globalObject: Bool = false) {
         globals = globalObject ? Globals() : nil
         self.packed = PackedElements(packed ?? [])

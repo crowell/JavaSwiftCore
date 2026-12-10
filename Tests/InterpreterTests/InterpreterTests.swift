@@ -2929,3 +2929,158 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func freshConstructionPreservesFieldOrderAndObservesChanges() throws {
+    var parser = try Parser(Units("""
+        'use strict';
+        function Pair(a) { this.key = Class.tag; this.x = a; }
+        function make(n) { let obj = new Pair(n); obj.key = Class.next; obj.y = n; return obj; }
+        """.utf16))
+    let declarations = try parser.parse().declarations
+    #expect(declarations.count == 2)
+    for f in declarations { #expect(f.body.construction != nil) }
+    let result = try evaluate("""
+        'use strict';
+        const Class = {tag:1,next:2};
+        class Pair { constructor(a) { this.key = Class.tag; this.x = a; } }
+        let Kind = Pair;
+        function make(n) { let obj = new Kind(n); obj.key = Class.next; obj.y = n; return obj; }
+        let last;
+        for (let i=0; i<100; ++i) {
+            Class.next = i + 3;
+            const obj = make(i);
+            if (!(obj instanceof Pair) || obj === last || obj.x !== i || obj.key !== i+3 ||
+                obj.y !== i || Object.keys(obj).join() !== 'key,x,y') throw 'order';
+            last = obj;
+        }
+        let events = [];
+        Object.defineProperty(Pair.prototype,'x',{set(n){events.push(this.key,n);},configurable:true});
+        if (make(4).x !== undefined || events.join() !== '1,4') throw 'setter';
+        delete Pair.prototype.x;
+        if (make(5).x !== 5) throw 'deletion';
+        Object.defineProperty(Class,'next',{get(){ events.push(7); throw 42; }});
+        try { make(1); throw 'missing'; } catch (e) { if(e!==42) throw e; }
+        if (events.join() !== '1,4,7') throw 'replayed';
+        Kind = new Proxy(Pair,{ construct(){ events.push(9); return {}; } });
+        try { make(2); } catch(e) { if(e!==42) throw e; }
+        if (events.join() !== '1,4,7,9,7') throw 'proxy';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func directConstructionGuardsNewTargetAndInstanceElements() throws {
+    let result = try evaluate("""
+        'use strict';
+        function Box(x) { this.x = x; }
+        function Other() {}
+        const a = new Box(-0), b = new Box(), c = Reflect.construct(Box,[7],Other);
+        if (!Object.is(a.x,-0) || !('x' in b) || b.x !== undefined || !(c instanceof Other) || c.x !== 7) throw 1;
+        Box.prototype = {set x(v) { this.z = v; }};
+        if (new Box(9).z !== 9) throw 2;
+        class WithPrivate { #v=10; constructor(n){ this.n=n; } read(){return this.#v+this.n;} }
+        if (new WithPrivate(3).read() !== 13) throw 3;
+        class Derived extends WithPrivate { constructor(n) { this.n=n; } }
+        try { new Derived(2); throw 4; } catch(e) { if (!(e instanceof ReferenceError)) throw e; }
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func arrayLoopsObserveLiveElementsAndCloseWithTheOriginalCursor() throws {
+    let result = try evaluate("""
+        'use strict';
+        const a = [1,2,3], seen = [];
+        const proto = Object.getPrototypeOf(a.values());
+        const next = proto.next;
+        let closed, reads=0;
+        for (const item of a) {
+            seen.push(item);
+            if (item === 1) {
+                proto.next = () => {throw 'late next'};
+                Object.defineProperty(a,1,{get(){ reads++; a.push(4); return 20; }});
+            }
+            if (item === 3) {
+                Object.defineProperty(proto,'return',{get(){
+                    closed = this;
+                    return function(){ if(this !== closed) throw 'wrong receiver'; return {}; };
+                }, configurable:true});
+                break;
+            }
+        }
+        proto.next = next;
+        if (seen.join() !== '1,20,3' || reads!==1 || next.call(closed).value !== 4 || !closed.next().done) throw 'close';
+        delete proto.return;
+        let hits = 0;
+        const b = [4,5];
+        b[Symbol.iterator] = function*(){ hits++; yield 99; };
+        for (const x of b) if (x!==99) throw 'override';
+        if(hits!==1) throw 'count';
+        const c=[7,,9], captured=[];
+        for(let n of c) { captured.push(()=>n); if(n===7)c.length=2; }
+        if(captured.length!==2 || captured[0]()!==7 || captured[1]()!==undefined) throw 'bindings';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func uncapturedArrayLoopsReuseSlotsWithoutLeakingBindings() throws {
+    let realm = JavaScriptRealm()
+    let setup = try realm.evaluate("""
+        'use strict';
+        function id(x){return x;}
+        function sum(items) {
+            let total=0;
+            for(const x of items) { let v = id(x); total += v; }
+            return total;
+        }
+        const items=[1,2,3,4];
+        if(sum(items)!==10) throw 'setup';
+        """)
+    #expect(setup.kind == "return")
+    let start = realm.heap.count
+    #expect(try realm.evaluate("'use strict'; for(let i=0;i<100;i++) if(sum(items)!==10) throw i;").kind == "return")
+    #expect(realm.heap.count-start < 10)
+    let result = try realm.evaluate("""
+        'use strict';
+        function tdz() { for(let x of id(x)) {} }
+        try { tdz(); throw 'missing'; } catch(e) { if (!(e instanceof ReferenceError)) throw e; }
+        const rows = [[1,2],[3,4]];
+        function nested(rows) {
+            let total=0;
+            for(const row of rows) for(const val of row) total+=id(val);
+            return total;
+        }
+        if(nested(rows)!==10) throw 'nested';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func ordinaryFactoriesAvoidPerInstanceScopeAllocation() throws {
+    let realm = JavaScriptRealm()
+    let setup = try realm.evaluate("""
+        'use strict';
+        class Record {
+            constructor() { this.type = Record.empty; }
+            static make(x) {
+                const obj = new Record();
+                obj.type = Record.ready;
+                obj.payload = x;
+                return obj;
+            }
+        }
+        Record.empty = Symbol(); Record.ready = Symbol();
+        Record.make(1);
+        """)
+    #expect(setup.kind == "return")
+    let start = realm.scopes.nextAllocation
+    let result = try realm.evaluate("""
+        'use strict';
+        var i=0, last;
+        while (i<200) {
+            last = Record.make(i);
+            if (last.type !== Record.ready || last.payload !== i) throw 'bad fields';
+            i++;
+        }
+        """)
+    #expect(result.kind == "return")
+    // A poll near the end of a budget may still take the full VM path.
+    #expect(realm.scopes.nextAllocation-start < 20)
+}

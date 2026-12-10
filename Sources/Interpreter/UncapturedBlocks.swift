@@ -9,7 +9,9 @@ struct UncapturedBlocks {
     init?(_ program: Program, parameters: Parameters) {
         let code = program.code
         guard code.count <= 1024, program.strict, parameters.simple, program.declarations.isEmpty,
-              code.contains(where: { if case .nextIteration = $0 { true } else { false } }),
+              code.contains(where: {
+                  switch $0 { case .nextIteration, .freshIteration: true; default: false }
+              }),
               code.contains(where: { if case .call = $0 { true } else { false } }) else { return nil }
         var bindings = program.bindings
         let parameters = Set(parameters.names.map { Units($0.utf16) })
@@ -34,6 +36,11 @@ struct UncapturedBlocks {
                 guard let block = stack.popLast() else { return nil }
                 for name in block.names { ranges[name] = block.pc..<pc }
                 resets.append((pc,block.names))
+            case .freshIteration:
+                // Unlike a counted loop, for-of initializes the binding
+                // afresh. Clear it before the next binding initialization.
+                guard let block = stack.last else { return nil }
+                resets.append((pc,block.names))
             case .nextIteration:
                 guard !stack.isEmpty else { return nil }
                 iterations.append(pc)
@@ -42,7 +49,8 @@ struct UncapturedBlocks {
                 references.append((pc,Units(name.utf16)))
             case .branch(_,let count,let handlers):
                 guard count == 0, handlers == 0 else { return nil }
-            case .push, .read, .property, .thisValue, .prepareCall, .call, .finishReturn,
+            case .iterate, .advanceIterator, .closeIteration,
+                 .push, .read, .property, .thisValue, .prepareCall, .call, .finishReturn,
                  .jump, .jumpIfFalse, .duplicate, .readForUpdate, .discard, .update,
                  .clearCompletion, .unary, .binary, .assign, .shortCircuit, .complete,
                  .raise, .patternObject, .patternKey, .patternProperty, .swap:

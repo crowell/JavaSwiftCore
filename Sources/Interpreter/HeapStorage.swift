@@ -43,8 +43,24 @@ final class HeapStorage {
         case value(Value), getter(Value), receiverField(Value)
     }
 
-    private let emptyLayout = FieldLayout()
+    let emptyLayout = FieldLayout()
     static let maximumLiveObjects = 250_000
+
+    // Object.prototype carries regexp invalidation watches even in a
+    // pristine realm. A write to a fresh child does not mutate its parents.
+    // Reject exotic property semantics, not unrelated metadata on a parent.
+    func permitsNewFields(_ id: Int, keys: [PropertyKey]) -> Bool {
+        read(id) { object in
+            guard object.proxy == nil, object.view == nil, object.boxed == nil,
+                  object.classDefinition == nil, object.argumentMap == nil else { return false }
+            if object.specializedStorage != nil {
+                guard object.moduleBindings == nil, object.deferredModule == nil,
+                      object.wasmAggregate == nil, object.indexedHost == nil,
+                      object.virtualGetter == nil else { return false }
+            }
+            return keys.allSatisfy { object.accessors[$0] == nil && object.values[$0] == nil }
+        }
+    }
 
     private final class Slot {
         var object: HeapObject
@@ -239,10 +255,7 @@ final class HeapStorage {
                 var cursor: Int? = parent
                 while let owner = cursor {
                     let proto = pages[owner >> 8]!.slots[owner & 255]!
-                    guard guards.count < 8, proto.object.specializedStorage == nil,
-                          proto.object.proxy == nil, proto.object.view == nil, proto.object.boxed == nil,
-                          proto.object.classDefinition == nil, proto.object.argumentMap == nil,
-                          proto.object.accessors[key] == nil, proto.object.values[key] == nil else { return false }
+                    guard guards.count < 8, permitsNewFields(owner,keys:[key]) else { return false }
                     guards.append(observe(owner))
                     cursor = proto.object.prototype
                 }
@@ -636,6 +649,7 @@ final class HeapTrace {
         switch it?.source {
         case .protocolIterator(let obj,let next): value(obj); value(next)
         case .keys(_,let obj): value(obj)
+        case .arrayValues(let array,let prototype): object(array); object(prototype)
         case nil: break
         }
     }

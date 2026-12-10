@@ -212,6 +212,7 @@ struct Program {
     var needsArgumentsObject = true
     var activation: SimpleActivation?
     var callbackPredicate: CallbackPredicate?
+    var construction: ObjectConstruction?
     var guardedReturn: GuardedReturn?
     var scalarFunction: ScalarFunction?
     struct ReceiverComparison {
@@ -360,6 +361,7 @@ struct Program {
                let function = NumericFunction(code,parameters:parameters,layout:activation,capturing:site.key) {
                 capturedNumberFunction = (site.key,function)
             }
+            if strict { construction = ObjectConstruction(code,layout:activation) }
             guardedReturn = GuardedReturn(code,layout:activation)
             if parameters.simple && parameters.names.isEmpty {
                 receiverComparison = ReceiverComparison(code,activation:activation)
