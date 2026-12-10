@@ -1709,7 +1709,7 @@ public final class JavaScriptRealm {
             let forward = binding.plan.forward
             guard forward.cost < budget-cost,
                   let call = forward.prepare(in:self,arguments:inputs,receiver:binding.receiver,into:&outputs,
-                      captured:{ binding.plan.captures[$0.key].map(binding.argument) }) else { return nil }
+                      captured:{ binding.plan.captures[$0.key].flatMap(binding.argument) }) else { return nil }
             target = call.target
             receiver = call.receiver
             cost += forward.cost

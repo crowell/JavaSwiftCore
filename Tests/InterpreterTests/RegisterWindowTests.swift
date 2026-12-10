@@ -193,3 +193,56 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func deferredLastArrowIsMaterializedAtTheFirstObservableUse() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        const seen = [];
+        let calls = 0, saved;
+        class Box {
+            constructor(value) { this.bits = [value]; }
+            visit(index, f, ...tail) {
+                let answer = f(this.bits[index], ...tail);
+                if (answer) this.bits[index] = answer;
+            }
+            each(f) { this.visit(0, f, 15); }
+            apply(mode, f) { this.each((item, n) => item.test(mode, n, f)); }
+        }
+        class Item {
+            constructor(enabled) { this.enabled = enabled; }
+            test(mode, n, f) { return mode.test(this, n, f); }
+        }
+        class Mode {
+            static test(item, n, f) {
+                if (!item.enabled) return;
+                seen.push(f);
+                return f(n);
+            }
+        }
+        function probe(box, a) {
+            box.apply(Mode, n => { saved = a + n; ++calls; });
+            return a;
+        }
+        let value = new Item(true), box = new Box(value);
+        probe(box, 1);
+        value.enabled = false;
+        for (let i=0; i<300; ++i) if (probe(box, i) !== i) throw "bad return";
+        if (calls !== 1 || saved !== 16) throw "unwanted call";
+        value.enabled = true;
+        probe(box, 30);
+        if (saved !== 45 || calls !== 2 || seen[0] === seen[1]) throw "identity";
+        seen[0](2);
+        if (saved !== 3 || calls !== 3) throw "wrong parent";
+        Mode.test = (item, n, f) => f(n+1);
+        probe(box, 8);
+        if (saved !== 24 || calls !== 4) throw "target replacement";
+        Object.defineProperty(value, "enabled", { get() { ++calls; throw 91; } });
+        Mode.test = class { static check(item, n, f) {
+            if (!item.enabled) return;
+            return f(n);
+        }}.check;
+        try { probe(box, 17); throw "did not throw"; } catch (e) { if (e !== 91) throw e; }
+        if (calls !== 5) throw "replayed getter";
+        """)
+    #expect(result.kind == "return")
+}

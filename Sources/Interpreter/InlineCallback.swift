@@ -38,15 +38,20 @@ final class InlineCallback {
         let arguments: RegisterFunction.Arguments
         let receiver: Value?
 
-        func argument(_ index: Int) -> Value {
-            index < arguments.count ? arguments[index] : .undefined
+        let deferredLast: Bool
+
+        // A missing actual argument is undefined. A deferred argument has
+        // no value until the original closure instruction executes.
+        func argument(_ index: Int) -> Value? {
+            if deferredLast && index == arguments.count { return nil }
+            return index < arguments.count ? arguments[index] : .undefined
         }
     }
 
-    func run(in realm: JavaScriptRealm, arguments: RegisterFunction.Arguments, receiver: Value?, budget: Int, depth: Int = 0) -> Int? {
+    func run(in realm: JavaScriptRealm, arguments: RegisterFunction.Arguments, receiver: Value?, budget: Int, depth: Int = 0, deferredLast: Bool = false) -> Int? {
         guard depth < 5, preparation.called, budget > cost else { return nil }
-        let binding = Binding(plan:self,arguments:arguments,receiver:receiver)
-        guard let (target,base) = callee.read(valueAt:{ slots[$0].map(binding.argument) },receiver:receiver,realm:realm),
+        let binding = Binding(plan:self,arguments:arguments,receiver:receiver,deferredLast:deferredLast)
+        guard let (target,base) = callee.read(valueAt:{ slots[$0].flatMap(binding.argument) },receiver:receiver,realm:realm),
               let fn = realm.relayCallee(target),
               let program = fn.function.preparation.relay(for:fn.function,parameter:0),
               case .returned(_,let spent) = program.relay(in:realm,closure:fn,receiver:base,

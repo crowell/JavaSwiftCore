@@ -902,6 +902,31 @@ final class RegisterFunction {
                 }
             case .closure:
                 let dest = entry.a, function = active.constants.functions[entry.index]
+                // Forward an unobserved final argument through a method
+                // without creating the caller's scope or the arrow. A read
+                // of that argument rejects the probe at this instruction.
+                var attemptedForward = false
+                if !speculative, binding == nil, function.arrow,
+                   let call = active.words[next], call.opcode == .call, call.b > 0,
+                   call.a + call.b + 1 == dest, call.index == 0,
+                   call.charge < min(fuel,budget-cost-entry.charge),
+                   let fn = realm.relayCallee(r[call.a]!), let plan = fn.function.preparation.inlineCallback {
+                    attemptedForward = true
+                    exposeLocals()
+                    let base = fn.function.arrow ? fn.lexicalThis.receiver : r[call.a+1]
+                    // A suspended activation has already tried this exact
+                    // forwarding operation before acquiring its environment.
+                    if !(depth == 0 && input?.pc == pc && input?.caller?.pc == pc),
+                       let spent = plan.run(in:realm,arguments:r.arguments(start:call.a+2,count:call.b-1),
+                            receiver:base,budget:min(fuel,budget-cost-entry.charge)-call.charge,
+                            depth:depth+1,deferredLast:true) {
+                        r[call.a] = .undefined
+                        cost += call.charge + spent
+                        fuel -= call.charge + spent
+                        next = call.next
+                        break
+                    }
+                }
                 // The only allocations permitted during a read-only probe
                 // are fresh results which cannot escape on a declined path.
                 if binding == nil, let call = active.words[next],
@@ -932,36 +957,16 @@ final class RegisterFunction {
                 exposeLocals()
                 guard let value = realm.newRegisterClosure(function,in:input.environment) else { break dispatch }
                 r[dest] = value
-                if realm.heap.collectionRequested {
+                // The failed guard requires a real callback. Resume at the
+                // call with the new identity instead of probing it again.
+                if attemptedForward || realm.heap.collectionRequested {
                     cost += entry.charge
                     pc = next
                     break dispatch
                 }
-            case .relay:
+            case .relay, .call:
                 let dest = entry.a, count = entry.b
-                guard let binding, count <= 12, depth < 6,
-                      let fn = realm.relayCallee(r[dest]!), let base = r[dest+1] else { return .untouched }
-                let args = r.arguments(start:dest+2,count:count)
-                let remaining = min(fuel,budget-cost-entry.charge)
-                let spent: Int
-                if let callback = fn.function.body.callbackPredicate {
-                    guard entry.index == callback.callback,
-                          let charge = realm.skippedCallbackCost(callback,wrapper:fn,receiver:base,
-                              arguments:args,budget:remaining,binding:binding) else { return .untouched }
-                    r[dest] = .undefined
-                    spent = charge
-                } else {
-                    guard let program = fn.function.preparation.relay(for:fn.function,parameter:entry.index),
-                          case .returned(let result,let charge) = program.relay(in:realm,closure:fn,receiver:base,
-                              arguments:args,binding:binding,budget:remaining,depth:depth+1) else { return .untouched }
-                    r[dest] = result
-                    spent = charge
-                }
-                cost += spent
-                fuel -= spent
-            case .call:
-                let dest = entry.a, count = entry.b
-                if case .constructor(let name,let owner) = r[dest], owner == realm.activeRealm,
+                if entry.opcode == .call, case .constructor(let name,let owner) = r[dest], owner == realm.activeRealm,
                    let result = Self.primitiveCall(name,registers:r,base:dest+1,count:count,realm:realm) {
                     r[dest] = result
                     break
@@ -970,7 +975,27 @@ final class RegisterFunction {
                 let fn: Closure
                 let callee: RegisterFunction
                 let remaining = budget-cost-entry.charge
-                if entry.index == 2, remaining >= 1, fuel >= 1,
+                if entry.opcode == .relay {
+                    guard let binding, depth < 6, let target = realm.relayCallee(r[dest]!),
+                          let base = r[dest+1] else { return .untouched }
+                    if let predicate = target.function.body.callbackPredicate {
+                        guard entry.index == predicate.callback,
+                              let spent = realm.skippedCallbackCost(predicate,wrapper:target,receiver:base,
+                                arguments:r.arguments(start:dest+2,count:count),
+                                budget:min(fuel,remaining),binding:binding) else { return .untouched }
+                        r[dest] = .undefined
+                        cost += spent
+                        fuel -= spent
+                        break
+                    }
+                    // The callback stays borrowed until the innermost
+                    // predicate. All forwarding calls share this register
+                    // bank and must abandon the entire probe on a miss.
+                    guard let program = target.function.preparation.relay(for:target.function,parameter:entry.index)
+                        else { return .untouched }
+                    fn = target
+                    callee = program
+                } else if entry.index == 2, remaining >= 1, fuel >= 1,
                    let target = realm.immediateDelegate(r[dest]!), let body = target.function.preparation.delegatedBody {
                     fn = target
                     callee = body

@@ -8,7 +8,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 24.841 | 1.806 | 87.6 | 281.4 | 13.759× | Above target | 3 per engine | `sha256:42fe1c674eee` |
+| Air | 23.972 | 1.808 | 87.5 | 281.4 | 13.257× | Above target | 3 per engine | `sha256:9bdb876c841b` |
 | Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673× | Above target | 3 per engine | `sha256:42fe1c674eee` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |

@@ -52,7 +52,7 @@ python3 Tools/test_minibrowser.py --webkit "$webkit"
 
 These graphs track the 62 shell workloads at their upstream iteration counts on an Apple M5 Pro with JSC's JIT disabled. Coverage counts each workload once across the tested Swift revisions. We compare three interleaved fresh-process runs per engine against the 1.25× target. The graphs include follow-up measurements for both inspector code-load workloads alongside the original 48 Swift timeouts.
 
-[Six workloads on the same release](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-timeout-workloads.md#optimization-in-this-snapshot) show the gap to JIT-disabled JSC. Only navier-stokes and n-body-SP met the 1.25× time target. FlightPlanner fell from 80.332 to 63.248 seconds after optimizing RegExp calls. It still took 55.4× as long as JSC. The [register stack comparison](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-timeout-workloads.md#register-stack-at-3a34950e0a3c) records the earlier 2.31× Basic speedup and 4.4% Air regression.
+[Air callback measurements](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-timeout-workloads.md#optimization-in-this-snapshot) show a 3.0% wall-time reduction from 24.704 to 23.972 seconds. Median peak RSS went from 86.3 to 87.5 MiB. Air still took 13.26× JSC’s time. Across the 48 original timeouts, 4 workloads have met the 1.25× target, 13 measured above it and 31 await a complete comparison. The [previous six-workload run](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-timeout-workloads.md#regexp-execution-at-39d6487d5ca0) includes FlightPlanner and Basic.
 
 ![JetStream workload coverage. Each named workload shows whether it scored and, where measured, whether it met the time target.](docs/images/jetstream-shell-coverage.svg)
 

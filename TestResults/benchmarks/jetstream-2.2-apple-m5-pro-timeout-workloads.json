@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-10T18:45:59.987337+00:00",
+  "updated_utc": "2026-12-10T19:23:49.154748+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -867,7 +867,7 @@
         }
       ],
       "verification": {
-        "source_commit": "sha256:42fe1c674eeeb2fe456516a01a96d73a18e609a7995d0f5a25bd5a195f48fba1",
+        "source_commit": "sha256:9bdb876c841b23d7c8dd4f87888bd4a5f0f10d3efa04c58fef521a278975ec09",
         "status": "over_target",
         "trials": [
           {
@@ -876,9 +876,9 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.8055237080000002,
-                "peak_rss_bytes": 295026688,
-                "cpu_seconds": 1.811944,
+                "wall_seconds": 1.804866708,
+                "peak_rss_bytes": 294993920,
+                "cpu_seconds": 1.810904,
                 "score": 292.738,
                 "workload_scores": {
                   "Air": 292.738
@@ -888,156 +888,16 @@
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.048,
-                  "other_cores": 0.095,
-                  "peak_cores": 0.016
+                  "elapsed": 3.041,
+                  "other_cores": 0.132,
+                  "peak_cores": 0.033
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 1.907,
-                    "other_cores": 0.163,
-                    "peak_cores": 0.063
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "swift",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 24.84133775,
-                "peak_rss_bytes": 91881472,
-                "cpu_seconds": 24.815993,
-                "score": 23.955,
-                "workload_scores": {
-                  "Air": 23.955
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.045,
-                  "other_cores": 0.227,
-                  "peak_cores": 0.062
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 7,
-                  "peak_external_sample": {
-                    "elapsed": 4.034,
-                    "other_cores": 0.649,
-                    "peak_cores": 0.196
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "jsc",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 1.8007713749999998,
-                "peak_rss_bytes": 295010304,
-                "cpu_seconds": 1.806476,
-                "score": 292.959,
-                "workload_scores": {
-                  "Air": 292.959
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.048,
-                  "other_cores": 0.128,
-                  "peak_cores": 0.049
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 1,
-                  "peak_external_sample": {
-                    "elapsed": 1.885,
-                    "other_cores": 0.09,
-                    "peak_cores": 0.021
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "swift",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 24.807514041,
-                "peak_rss_bytes": 90800128,
-                "cpu_seconds": 24.782379,
-                "score": 24.155,
-                "workload_scores": {
-                  "Air": 24.155
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.049,
-                  "other_cores": 0.128,
-                  "peak_cores": 0.046
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 7,
-                  "peak_external_sample": {
-                    "elapsed": 0.658,
-                    "other_cores": 0.258,
-                    "peak_cores": 0.076
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "jsc",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 1.817978583,
-                "peak_rss_bytes": 295157760,
-                "cpu_seconds": 1.824436,
-                "score": 293.493,
-                "workload_scores": {
-                  "Air": 293.493
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.049,
-                  "other_cores": 0.243,
-                  "peak_cores": 0.052
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 1,
-                  "peak_external_sample": {
-                    "elapsed": 1.885,
-                    "other_cores": 0.085,
+                    "elapsed": 1.905,
+                    "other_cores": 0.063,
                     "peak_cores": 0.011
                   }
                 },
@@ -1051,29 +911,169 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 25.300873667,
-                "peak_rss_bytes": 96337920,
-                "cpu_seconds": 25.275112,
-                "score": 23.62,
+                "wall_seconds": 23.829429959,
+                "peak_rss_bytes": 91750400,
+                "cpu_seconds": 23.804793,
+                "score": 25.037,
                 "workload_scores": {
-                  "Air": 23.62
+                  "Air": 25.037
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.05,
-                  "other_cores": 0.193,
-                  "peak_cores": 0.056
+                  "elapsed": 3.043,
+                  "other_cores": 0.151,
+                  "peak_cores": 0.036
                 },
                 "check": {
                   "accepted": true,
-                  "observations": 7,
+                  "observations": 6,
                   "peak_external_sample": {
-                    "elapsed": 4.039,
-                    "other_cores": 0.468,
-                    "peak_cores": 0.037
+                    "elapsed": 3.718,
+                    "other_cores": 0.18,
+                    "peak_cores": 0.027
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "jsc",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 1.808284375,
+                "peak_rss_bytes": 295108608,
+                "cpu_seconds": 1.8138210000000001,
+                "score": 289.3,
+                "workload_scores": {
+                  "Air": 289.3
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.041,
+                  "other_cores": 0.881,
+                  "peak_cores": 0.099
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 1.883,
+                    "other_cores": 0.101,
+                    "peak_cores": 0.016
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "swift",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 23.971843917,
+                "peak_rss_bytes": 91095040,
+                "cpu_seconds": 23.946835999999998,
+                "score": 24.745,
+                "workload_scores": {
+                  "Air": 24.745
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.048,
+                  "other_cores": 0.121,
+                  "peak_cores": 0.016
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 6,
+                  "peak_external_sample": {
+                    "elapsed": 3.838,
+                    "other_cores": 0.125,
+                    "peak_cores": 0.029
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "jsc",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 1.829394958,
+                "peak_rss_bytes": 295141376,
+                "cpu_seconds": 1.8356139999999999,
+                "score": 288.53,
+                "workload_scores": {
+                  "Air": 288.53
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.043,
+                  "other_cores": 0.082,
+                  "peak_cores": 0.007
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 1.904,
+                    "other_cores": 0.305,
+                    "peak_cores": 0.152
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "swift",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 24.095565167,
+                "peak_rss_bytes": 98074624,
+                "cpu_seconds": 24.06109,
+                "score": 24.871,
+                "workload_scores": {
+                  "Air": 24.871
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.049,
+                  "other_cores": 0.226,
+                  "peak_cores": 0.036
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 6,
+                  "peak_external_sample": {
+                    "elapsed": 4.041,
+                    "other_cores": 0.312,
+                    "peak_cores": 0.047
                   }
                 },
                 "deadline_seconds": 14400
@@ -1081,22 +1081,22 @@
             ]
           }
         ],
-        "swift_over_jsc": 13.758522050932825,
+        "swift_over_jsc": 13.256678124534478,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "build": "regexp2"
+          "build": "borrow3"
         },
-        "shell_sha256": "cc3ee9f3c9378a841fd387349fa4c03e3d01645eac3931013ef8422894b2a55c",
+        "shell_sha256": "8b62103994bfda9f72efe5b7d5379a529731d49fa4b8fdb1705a24cea9ea16c4",
         "jsc": {
-          "median_wall_seconds": 1.8055237080000002,
-          "median_peak_rss_bytes": 295026688
+          "median_wall_seconds": 1.808284375,
+          "median_peak_rss_bytes": 295108608
         },
         "swift": {
-          "median_wall_seconds": 24.84133775,
-          "median_peak_rss_bytes": 91881472
+          "median_wall_seconds": 23.971843917,
+          "median_peak_rss_bytes": 91750400
         }
       },
       "verification_history": [
@@ -15626,6 +15626,239 @@
           "swift": {
             "median_wall_seconds": 25.417240125,
             "median_peak_rss_bytes": 91095040
+          }
+        },
+        {
+          "source_commit": "sha256:42fe1c674eeeb2fe456516a01a96d73a18e609a7995d0f5a25bd5a195f48fba1",
+          "status": "over_target",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.8055237080000002,
+                  "peak_rss_bytes": 295026688,
+                  "cpu_seconds": 1.811944,
+                  "score": 292.738,
+                  "workload_scores": {
+                    "Air": 292.738
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.048,
+                    "other_cores": 0.095,
+                    "peak_cores": 0.016
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.907,
+                      "other_cores": 0.163,
+                      "peak_cores": 0.063
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 24.84133775,
+                  "peak_rss_bytes": 91881472,
+                  "cpu_seconds": 24.815993,
+                  "score": 23.955,
+                  "workload_scores": {
+                    "Air": 23.955
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.045,
+                    "other_cores": 0.227,
+                    "peak_cores": 0.062
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 4.034,
+                      "other_cores": 0.649,
+                      "peak_cores": 0.196
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.8007713749999998,
+                  "peak_rss_bytes": 295010304,
+                  "cpu_seconds": 1.806476,
+                  "score": 292.959,
+                  "workload_scores": {
+                    "Air": 292.959
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.048,
+                    "other_cores": 0.128,
+                    "peak_cores": 0.049
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.885,
+                      "other_cores": 0.09,
+                      "peak_cores": 0.021
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 24.807514041,
+                  "peak_rss_bytes": 90800128,
+                  "cpu_seconds": 24.782379,
+                  "score": 24.155,
+                  "workload_scores": {
+                    "Air": 24.155
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.049,
+                    "other_cores": 0.128,
+                    "peak_cores": 0.046
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 0.658,
+                      "other_cores": 0.258,
+                      "peak_cores": 0.076
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.817978583,
+                  "peak_rss_bytes": 295157760,
+                  "cpu_seconds": 1.824436,
+                  "score": 293.493,
+                  "workload_scores": {
+                    "Air": 293.493
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.049,
+                    "other_cores": 0.243,
+                    "peak_cores": 0.052
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.885,
+                      "other_cores": 0.085,
+                      "peak_cores": 0.011
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 25.300873667,
+                  "peak_rss_bytes": 96337920,
+                  "cpu_seconds": 25.275112,
+                  "score": 23.62,
+                  "workload_scores": {
+                    "Air": 23.62
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.05,
+                    "other_cores": 0.193,
+                    "peak_cores": 0.056
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 4.039,
+                      "other_cores": 0.468,
+                      "peak_cores": 0.037
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift_over_jsc": 13.758522050932825,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "build": "regexp2"
+          },
+          "shell_sha256": "cc3ee9f3c9378a841fd387349fa4c03e3d01645eac3931013ef8422894b2a55c",
+          "jsc": {
+            "median_wall_seconds": 1.8055237080000002,
+            "median_peak_rss_bytes": 295026688
+          },
+          "swift": {
+            "median_wall_seconds": 24.84133775,
+            "median_peak_rss_bytes": 91881472
           }
         }
       ],
@@ -61583,6 +61816,13 @@
       "matching_verdicts": 102362,
       "swift_passed": 86966,
       "all_verdicts_match": true
+    },
+    "sha256:9bdb876c841b23d7c8dd4f87888bd4a5f0f10d3efa04c58fef521a278975ec09": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "swift_passed": 86966,
+      "all_verdicts_match": true
     }
   },
   "published_optimizations": [
@@ -69407,416 +69647,262 @@
     }
   ],
   "optimization_in_this_snapshot": {
-    "name": "Use canonical flags and direct matching for ordinary regular expressions",
+    "name": "Defer callback allocation through guarded forwarding calls",
     "tested_build": {
-      "source_sha256": "42fe1c674eeeb2fe456516a01a96d73a18e609a7995d0f5a25bd5a195f48fba1",
-      "shell_sha256": "cc3ee9f3c9378a841fd387349fa4c03e3d01645eac3931013ef8422894b2a55c",
-      "parent_shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643"
+      "source_sha256": "9bdb876c841b23d7c8dd4f87888bd4a5f0f10d3efa04c58fef521a278975ec09",
+      "shell_sha256": "8b62103994bfda9f72efe5b7d5379a529731d49fa4b8fdb1705a24cea9ea16c4",
+      "parent_shell_sha256": "cc3ee9f3c9378a841fd387349fa4c03e3d01645eac3931013ef8422894b2a55c"
     },
-    "parent": "3a34950e0a3cce0289da027890b0ef1eed9e5a9d",
+    "parent": "39d6487d5ca0ffb80a857fe310f03e1895823a4a",
     "before_after": {
-      "name": "FlightPlanner",
+      "name": "Air",
       "method": "Three rounds of JSC, parent Swift and candidate Swift",
       "parent_runs": [
         {
           "status": "complete",
           "exit_code": 0,
-          "wall_seconds": 78.215181708,
-          "peak_rss_bytes": 381943808,
-          "cpu_seconds": 78.14317799999999,
-          "score": 7.703,
+          "wall_seconds": 24.26484275,
+          "peak_rss_bytes": 90537984,
+          "cpu_seconds": 24.240779,
+          "score": 24.386,
           "workload_scores": {
-            "FlightPlanner": 7.703
+            "Air": 24.386
           },
           "started_workloads": [
-            "FlightPlanner"
+            "Air"
           ],
           "diagnostic": null,
           "pre": {
-            "elapsed": 3.053,
-            "other_cores": 0.193,
-            "peak_cores": 0.049
+            "elapsed": 3.056,
+            "other_cores": 0.137,
+            "peak_cores": 0.079
           },
           "check": {
             "accepted": true,
-            "observations": 20,
+            "observations": 7,
             "peak_external_sample": {
-              "elapsed": 4.035,
-              "other_cores": 0.258,
-              "peak_cores": 0.094
+              "elapsed": 4.037,
+              "other_cores": 0.364,
+              "peak_cores": 0.146
             }
           }
         },
         {
           "status": "complete",
           "exit_code": 0,
-          "wall_seconds": 80.33169695800001,
-          "peak_rss_bytes": 370524160,
-          "cpu_seconds": 80.259398,
-          "score": 7.524,
+          "wall_seconds": 24.855861958,
+          "peak_rss_bytes": 89866240,
+          "cpu_seconds": 24.831220000000002,
+          "score": 24.014,
           "workload_scores": {
-            "FlightPlanner": 7.524
+            "Air": 24.014
           },
           "started_workloads": [
-            "FlightPlanner"
-          ],
-          "diagnostic": null,
-          "pre": {
-            "elapsed": 3.053,
-            "other_cores": 0.2,
-            "peak_cores": 0.046
-          },
-          "check": {
-            "accepted": true,
-            "observations": 20,
-            "peak_external_sample": {
-              "elapsed": 4.039,
-              "other_cores": 0.186,
-              "peak_cores": 0.037
-            }
-          }
-        },
-        {
-          "status": "complete",
-          "exit_code": 0,
-          "wall_seconds": 83.303575792,
-          "peak_rss_bytes": 372211712,
-          "cpu_seconds": 83.228685,
-          "score": 7.237,
-          "workload_scores": {
-            "FlightPlanner": 7.237
-          },
-          "started_workloads": [
-            "FlightPlanner"
+            "Air"
           ],
           "diagnostic": null,
           "pre": {
             "elapsed": 3.052,
-            "other_cores": 0.21,
-            "peak_cores": 0.059
+            "other_cores": 0.354,
+            "peak_cores": 0.19
           },
           "check": {
             "accepted": true,
-            "observations": 21,
+            "observations": 7,
             "peak_external_sample": {
-              "elapsed": 4.037,
-              "other_cores": 0.22,
-              "peak_cores": 0.094
+              "elapsed": 4.041,
+              "other_cores": 0.475,
+              "peak_cores": 0.277
+            }
+          }
+        },
+        {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 24.704084917,
+          "peak_rss_bytes": 91373568,
+          "cpu_seconds": 24.680062999999997,
+          "score": 24.159,
+          "workload_scores": {
+            "Air": 24.159
+          },
+          "started_workloads": [
+            "Air"
+          ],
+          "diagnostic": null,
+          "pre": {
+            "elapsed": 3.054,
+            "other_cores": 0.095,
+            "peak_cores": 0.02
+          },
+          "check": {
+            "accepted": true,
+            "observations": 7,
+            "peak_external_sample": {
+              "elapsed": 4.035,
+              "other_cores": 0.635,
+              "peak_cores": 0.28
             }
           }
         }
       ],
       "before": {
-        "wall_seconds": 80.33169695800001,
-        "peak_rss_bytes": 372211712
+        "wall_seconds": 24.704084917,
+        "peak_rss_bytes": 90537984
       },
       "after": {
-        "wall_seconds": 63.2483255,
-        "peak_rss_bytes": 373751808
+        "wall_seconds": 23.971843917,
+        "peak_rss_bytes": 91750400
       }
     },
     "additional_comparisons": [],
-    "other_reverified_workloads": [
-      "Basic",
-      "Air",
-      "chai-wtb",
-      "n-body-SP",
-      "navier-stokes"
-    ],
-    "release_tests": 202,
-    "differential_cases": 2880,
+    "other_reverified_workloads": [],
+    "release_tests": 203,
+    "differential_cases": 9912,
     "corpus": 312,
     "runner_tests": 84,
     "safety": "passed",
     "excluded_trials": {
-      "FlightPlanner": [
-        {
-          "round": 1,
-          "engine": "jsc",
-          "monitor": {
-            "peak_process": "corespotlightd",
-            "elapsed": 1.245,
-            "other_cores": 0.804,
-            "peak_cores": 0.747
-          }
-        },
-        {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "corespotlightd",
-            "elapsed": 4.034,
-            "other_cores": 1.267,
-            "peak_cores": 1.18
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.034,
-            "other_cores": 0.592,
-            "peak_cores": 0.538
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.042,
-            "other_cores": 3.38,
-            "peak_cores": 3.251
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "corespotlightd",
-            "elapsed": 4.043,
-            "other_cores": 2.528,
-            "peak_cores": 1.484
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.036,
-            "other_cores": 0.699,
-            "peak_cores": 0.629
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.036,
-            "other_cores": 0.664,
-            "peak_cores": 0.543
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.039,
-            "other_cores": 1.067,
-            "peak_cores": 1.003
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.039,
-            "other_cores": 1.082,
-            "peak_cores": 1.003
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.035,
-            "other_cores": 0.974,
-            "peak_cores": 0.659
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "corespotlightd",
-            "elapsed": 4.04,
-            "other_cores": 1.319,
-            "peak_cores": 1.203
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "TGOnDeviceInferenceProviderService",
-            "elapsed": 4.041,
-            "other_cores": 1.26,
-            "peak_cores": 0.228
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "corespotlightd",
-            "elapsed": 4.035,
-            "other_cores": 1.118,
-            "peak_cores": 1.014
-          }
-        }
-      ],
-      "Basic": [
-        {
-          "round": 2,
-          "engine": "jsc",
-          "monitor": {
-            "peak_process": "corespotlightd",
-            "elapsed": 2.405,
-            "other_cores": 1.239,
-            "peak_cores": 1.147
-          }
-        },
-        {
-          "round": 3,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "duetexpertd",
-            "elapsed": 4.036,
-            "other_cores": 1.162,
-            "peak_cores": 0.842
-          }
-        },
-        {
-          "round": 3,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "corespotlightd",
-            "elapsed": 4.037,
-            "other_cores": 1.395,
-            "peak_cores": 1.305
-          }
-        }
-      ],
-      "Air": [],
-      "chai-wtb": [],
-      "n-body-SP": [],
-      "navier-stokes": []
+      "Air": []
     },
     "diagnostics": {
-      "source_sha256": "8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
-      "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
-      "score": 6.992,
+      "source_sha256": "42fe1c674eeeb2fe456516a01a96d73a18e609a7995d0f5a25bd5a195f48fba1",
+      "shell_sha256": "cc3ee9f3c9378a841fd387349fa4c03e3d01645eac3931013ef8422894b2a55c",
+      "score": 23.236,
       "flags": [
         "--useJIT=false",
         "--watchdog=0"
       ],
       "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
-      "workload": "FlightPlanner",
-      "active_thread_samples": 4203,
+      "workload": "Air",
+      "active_thread_samples": 4216,
       "deepest_interpreter_frame": [
         [
-          "JavaScriptRealm.regexGetter(_:_:_:)",
-          170
-        ],
-        [
-          "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
-          170
-        ],
-        [
-          "Units.hash(into:)",
-          147
-        ],
-        [
-          "specialized rxRun<A>(_:points:flags:backwards:initial:budget:)",
-          138
-        ],
-        [
-          "JavaScriptRealm.invokeInRealm(_:receiver:arguments:construct:directEval:newTarget:tail:)",
-          128
-        ],
-        [
           "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
-          125
+          343
+        ],
+        [
+          "HeapStorage.member(_:at:realm:)",
+          134
+        ],
+        [
+          "destroy for HeapObject",
+          131
         ],
         [
           "JavaScriptRealm.step(_:)",
+          127
+        ],
+        [
+          "specialized RegisterBank.subscript.setter",
           122
         ],
         [
-          "destroy for HeapObject",
-          118
-        ],
-        [
-          "destroy for Frame",
-          96
-        ],
-        [
-          "initializeWithCopy for HeapObject",
-          92
-        ]
-      ],
-      "inclusive_samples": {
-        "JavaScriptRealm.regexOperation(_:_:_:construct:newTarget:)": 1321,
-        "JavaScriptRealm.regexGetter(_:_:_:)": 760,
-        "specialized rxRun<A>(_:points:flags:backwards:initial:budget:)": 264
-      }
-    },
-    "candidate_diagnostics": {
-      "source_sha256": "42fe1c674eeeb2fe456516a01a96d73a18e609a7995d0f5a25bd5a195f48fba1",
-      "shell_sha256": "cc3ee9f3c9378a841fd387349fa4c03e3d01645eac3931013ef8422894b2a55c",
-      "score": 6.886,
-      "flags": [
-        "--useJIT=false",
-        "--watchdog=0"
-      ],
-      "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
-      "workload": "FlightPlanner",
-      "active_thread_samples": 3870,
-      "deepest_interpreter_frame": [
-        [
-          "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
-          185
-        ],
-        [
-          "JavaScriptRealm.step(_:)",
-          159
-        ],
-        [
-          "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
-          154
-        ],
-        [
-          "specialized rxRun<A>(_:points:flags:backwards:initial:budget:splitEnd:)",
-          145
-        ],
-        [
-          "destroy for HeapObject",
-          116
-        ],
-        [
-          "specialized Optional.map<A, B>(_:)",
-          113
-        ],
-        [
-          "Units.hash(into:)",
-          112
-        ],
-        [
-          "initializeWithCopy for HeapObject",
+          "ScopeStorage.read(_:from:in:)",
           95
         ],
         [
           "DYLD-STUB$$swift_beginAccess",
-          83
+          87
         ],
         [
-          "destroy for Scope",
-          73
+          "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
+          85
+        ],
+        [
+          "Units.hash(into:)",
+          82
+        ],
+        [
+          "DYLD-STUB$$swift_release",
+          81
         ]
       ],
       "inclusive_samples": {
-        "JavaScriptRealm.regexOperation(_:_:_:construct:newTarget:)": 321,
-        "specialized rxRun<A>(_:points:flags:backwards:initial:budget:splitEnd:)": 265,
-        "JavaScriptRealm.regexGetter(_:_:_:)": 0
+        "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 1634,
+        "JavaScriptRealm.resumeRegisterExecution()": 1349,
+        "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)": 1062,
+        "InlineCallback.run(in:arguments:receiver:budget:depth:)": 595,
+        "JavaScriptRealm.skippedCallbackCost(_:wrapper:receiver:arguments:budget:binding:)": 417
       }
     },
-    "profile_method": "Separate runs during three two-second sampling windows. The candidate profile overlapped Test262. No measured trial overlapped profiling."
+    "candidate_diagnostics": {
+      "source_sha256": "9bdb876c841b23d7c8dd4f87888bd4a5f0f10d3efa04c58fef521a278975ec09",
+      "shell_sha256": "8b62103994bfda9f72efe5b7d5379a529731d49fa4b8fdb1705a24cea9ea16c4",
+      "score": 22.932,
+      "flags": [
+        "--useJIT=false",
+        "--watchdog=0"
+      ],
+      "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+      "workload": "Air",
+      "active_thread_samples": 4145,
+      "deepest_interpreter_frame": [
+        [
+          "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+          364
+        ],
+        [
+          "HeapStorage.member(_:at:realm:)",
+          153
+        ],
+        [
+          "destroy for HeapObject",
+          140
+        ],
+        [
+          "ScopeStorage.read(_:from:in:)",
+          120
+        ],
+        [
+          "specialized RegisterBank.subscript.setter",
+          113
+        ],
+        [
+          "JavaScriptRealm.step(_:)",
+          110
+        ],
+        [
+          "Units.hash(into:)",
+          84
+        ],
+        [
+          "DYLD-STUB$$swift_beginAccess",
+          82
+        ],
+        [
+          "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
+          80
+        ],
+        [
+          "destroy for Scope",
+          77
+        ]
+      ],
+      "inclusive_samples": {
+        "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 1555,
+        "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)": 1430,
+        "JavaScriptRealm.resumeRegisterExecution()": 938,
+        "InlineCallback.run(in:arguments:receiver:budget:depth:deferredLast:)": 502,
+        "JavaScriptRealm.skippedCallbackCost(_:wrapper:receiver:arguments:budget:binding:)": 403
+      }
+    },
+    "profile_method": "Three two-second CPU samples in each separate untimed run of Air. Profiling ended before conformance checks.",
+    "diagnostic_counts": {
+      "parent": {
+        "regAttempts": 8138897,
+        "regStateInstalls": 2430617,
+        "heapAppends": 3558170,
+        "closure": 427456
+      },
+      "candidate": {
+        "regAttempts": 6663635,
+        "regStateInstalls": 2157749,
+        "heapAppends": 2769249,
+        "closure": 232297
+      },
+      "method": "Separate instrumented executions of the complete Air workload. Execution times from these runs are excluded."
+    }
   },
   "experiments_without_repeatable_gain": [
     {
@@ -72006,7 +72092,7 @@
     }
   ],
   "verification_on_main": {
-    "as_of": "3a34950e0a3cce0289da027890b0ef1eed9e5a9d",
+    "as_of": "39d6487d5ca0ffb80a857fe310f03e1895823a4a",
     "passing_workloads": [
       "navier-stokes",
       "gaussian-blur",
@@ -82146,6 +82232,418 @@
         }
       },
       "profile_method": "Three separate two-second windows at 1 ms intervals per workload. Categories use the leaf frame, mapped to Swift retain/release, allocator and Swift begin/end access symbols. Basic overlapped Test262. Air and FlightPlanner ran after it. No measured trial overlapped sampling."
+    },
+    "39d6487d5ca0ffb80a857fe310f03e1895823a4a": {
+      "name": "Use canonical flags and direct matching for ordinary regular expressions",
+      "tested_build": {
+        "source_sha256": "42fe1c674eeeb2fe456516a01a96d73a18e609a7995d0f5a25bd5a195f48fba1",
+        "shell_sha256": "cc3ee9f3c9378a841fd387349fa4c03e3d01645eac3931013ef8422894b2a55c",
+        "parent_shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643"
+      },
+      "parent": "3a34950e0a3cce0289da027890b0ef1eed9e5a9d",
+      "before_after": {
+        "name": "FlightPlanner",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 78.215181708,
+            "peak_rss_bytes": 381943808,
+            "cpu_seconds": 78.14317799999999,
+            "score": 7.703,
+            "workload_scores": {
+              "FlightPlanner": 7.703
+            },
+            "started_workloads": [
+              "FlightPlanner"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.053,
+              "other_cores": 0.193,
+              "peak_cores": 0.049
+            },
+            "check": {
+              "accepted": true,
+              "observations": 20,
+              "peak_external_sample": {
+                "elapsed": 4.035,
+                "other_cores": 0.258,
+                "peak_cores": 0.094
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 80.33169695800001,
+            "peak_rss_bytes": 370524160,
+            "cpu_seconds": 80.259398,
+            "score": 7.524,
+            "workload_scores": {
+              "FlightPlanner": 7.524
+            },
+            "started_workloads": [
+              "FlightPlanner"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.053,
+              "other_cores": 0.2,
+              "peak_cores": 0.046
+            },
+            "check": {
+              "accepted": true,
+              "observations": 20,
+              "peak_external_sample": {
+                "elapsed": 4.039,
+                "other_cores": 0.186,
+                "peak_cores": 0.037
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 83.303575792,
+            "peak_rss_bytes": 372211712,
+            "cpu_seconds": 83.228685,
+            "score": 7.237,
+            "workload_scores": {
+              "FlightPlanner": 7.237
+            },
+            "started_workloads": [
+              "FlightPlanner"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.052,
+              "other_cores": 0.21,
+              "peak_cores": 0.059
+            },
+            "check": {
+              "accepted": true,
+              "observations": 21,
+              "peak_external_sample": {
+                "elapsed": 4.037,
+                "other_cores": 0.22,
+                "peak_cores": 0.094
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 80.33169695800001,
+          "peak_rss_bytes": 372211712
+        },
+        "after": {
+          "wall_seconds": 63.2483255,
+          "peak_rss_bytes": 373751808
+        }
+      },
+      "additional_comparisons": [],
+      "other_reverified_workloads": [
+        "Basic",
+        "Air",
+        "chai-wtb",
+        "n-body-SP",
+        "navier-stokes"
+      ],
+      "release_tests": 202,
+      "differential_cases": 2880,
+      "corpus": 312,
+      "runner_tests": 84,
+      "safety": "passed",
+      "excluded_trials": {
+        "FlightPlanner": [
+          {
+            "round": 1,
+            "engine": "jsc",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 1.245,
+              "other_cores": 0.804,
+              "peak_cores": 0.747
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.034,
+              "other_cores": 1.267,
+              "peak_cores": 1.18
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.034,
+              "other_cores": 0.592,
+              "peak_cores": 0.538
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.042,
+              "other_cores": 3.38,
+              "peak_cores": 3.251
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.043,
+              "other_cores": 2.528,
+              "peak_cores": 1.484
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.036,
+              "other_cores": 0.699,
+              "peak_cores": 0.629
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.036,
+              "other_cores": 0.664,
+              "peak_cores": 0.543
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.039,
+              "other_cores": 1.067,
+              "peak_cores": 1.003
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.039,
+              "other_cores": 1.082,
+              "peak_cores": 1.003
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.035,
+              "other_cores": 0.974,
+              "peak_cores": 0.659
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.04,
+              "other_cores": 1.319,
+              "peak_cores": 1.203
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "TGOnDeviceInferenceProviderService",
+              "elapsed": 4.041,
+              "other_cores": 1.26,
+              "peak_cores": 0.228
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.035,
+              "other_cores": 1.118,
+              "peak_cores": 1.014
+            }
+          }
+        ],
+        "Basic": [
+          {
+            "round": 2,
+            "engine": "jsc",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 2.405,
+              "other_cores": 1.239,
+              "peak_cores": 1.147
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "duetexpertd",
+              "elapsed": 4.036,
+              "other_cores": 1.162,
+              "peak_cores": 0.842
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.037,
+              "other_cores": 1.395,
+              "peak_cores": 1.305
+            }
+          }
+        ],
+        "Air": [],
+        "chai-wtb": [],
+        "n-body-SP": [],
+        "navier-stokes": []
+      },
+      "diagnostics": {
+        "source_sha256": "8fd8445a359bc6109ef3c0e61b0c2a75cfa9e32157df5b2ff5dfa7661172c3fd",
+        "shell_sha256": "614bf6896762a2a127e93745d785df5fd9bf67627697814a350491d71c55b643",
+        "score": 6.992,
+        "flags": [
+          "--useJIT=false",
+          "--watchdog=0"
+        ],
+        "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+        "workload": "FlightPlanner",
+        "active_thread_samples": 4203,
+        "deepest_interpreter_frame": [
+          [
+            "JavaScriptRealm.regexGetter(_:_:_:)",
+            170
+          ],
+          [
+            "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
+            170
+          ],
+          [
+            "Units.hash(into:)",
+            147
+          ],
+          [
+            "specialized rxRun<A>(_:points:flags:backwards:initial:budget:)",
+            138
+          ],
+          [
+            "JavaScriptRealm.invokeInRealm(_:receiver:arguments:construct:directEval:newTarget:tail:)",
+            128
+          ],
+          [
+            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+            125
+          ],
+          [
+            "JavaScriptRealm.step(_:)",
+            122
+          ],
+          [
+            "destroy for HeapObject",
+            118
+          ],
+          [
+            "destroy for Frame",
+            96
+          ],
+          [
+            "initializeWithCopy for HeapObject",
+            92
+          ]
+        ],
+        "inclusive_samples": {
+          "JavaScriptRealm.regexOperation(_:_:_:construct:newTarget:)": 1321,
+          "JavaScriptRealm.regexGetter(_:_:_:)": 760,
+          "specialized rxRun<A>(_:points:flags:backwards:initial:budget:)": 264
+        }
+      },
+      "candidate_diagnostics": {
+        "source_sha256": "42fe1c674eeeb2fe456516a01a96d73a18e609a7995d0f5a25bd5a195f48fba1",
+        "shell_sha256": "cc3ee9f3c9378a841fd387349fa4c03e3d01645eac3931013ef8422894b2a55c",
+        "score": 6.886,
+        "flags": [
+          "--useJIT=false",
+          "--watchdog=0"
+        ],
+        "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+        "workload": "FlightPlanner",
+        "active_thread_samples": 3870,
+        "deepest_interpreter_frame": [
+          [
+            "JavaScriptRealm.resolvedIdentifier(_:key:site:)",
+            185
+          ],
+          [
+            "JavaScriptRealm.step(_:)",
+            159
+          ],
+          [
+            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+            154
+          ],
+          [
+            "specialized rxRun<A>(_:points:flags:backwards:initial:budget:splitEnd:)",
+            145
+          ],
+          [
+            "destroy for HeapObject",
+            116
+          ],
+          [
+            "specialized Optional.map<A, B>(_:)",
+            113
+          ],
+          [
+            "Units.hash(into:)",
+            112
+          ],
+          [
+            "initializeWithCopy for HeapObject",
+            95
+          ],
+          [
+            "DYLD-STUB$$swift_beginAccess",
+            83
+          ],
+          [
+            "destroy for Scope",
+            73
+          ]
+        ],
+        "inclusive_samples": {
+          "JavaScriptRealm.regexOperation(_:_:_:construct:newTarget:)": 321,
+          "specialized rxRun<A>(_:points:flags:backwards:initial:budget:splitEnd:)": 265,
+          "JavaScriptRealm.regexGetter(_:_:_:)": 0
+        }
+      },
+      "profile_method": "Separate runs during three two-second sampling windows. The candidate profile overlapped Test262. No measured trial overlapped profiling."
     }
   },
   "additional_verifications": {

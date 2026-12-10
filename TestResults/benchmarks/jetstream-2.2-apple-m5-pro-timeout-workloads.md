@@ -8,13 +8,13 @@ The first HashSet-wasm comparison and the interrupted Air comparison on December
 
 4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
 
-Before this change, 4 workloads had met the target on published revisions through `3a34950e0a3c`.
+Before this change, 4 workloads had met the target on published revisions through `39d6487d5ca0`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 24.841 | 1.806 | 87.6 | 281.4 | 13.759 | `sha256:42fe1c674eee` | over target |
+| Air | 23.972 | 1.808 | 87.5 | 281.4 | 13.257 | `sha256:9bdb876c841b` | over target |
 | Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673 | `sha256:42fe1c674eee` | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -133,6 +133,22 @@ Each entry compares the public parent and optimized release in three interleaved
 | [5c782c047f](https://github.com/crowell/JavaSwiftCore/commit/5c782c047f46b3663b69787fb854211807554c24) | Air, direct receiver-field getters | 88.649 | 82.562 | 149.73 | 150.72 | 139 release regressions |
 
 ## Optimization in this snapshot
+
+**Air used 3.0% less wall time than its parent.** Three rounds ran JIT-disabled JSC, the parent release and the candidate release in that order on the same Apple M5 Pro. Each process ran the complete unmodified workload at its default iteration count. All nine accepted runs produced valid scores. The CPU monitor accepted all nine runs on the first attempt. The earlier 24.338 s result predates the register stack change and comes from a separate series.
+
+| Air engine | Revision | Median wall time | Median peak RSS | Time vs JSC |
+|---|---|---:|---:|---:|
+| JSC | JIT disabled | 1.808 s | 281.4 MiB | 1.000× |
+| Swift parent | `39d6487d5ca0` | 24.704 s | 86.3 MiB | 13.662× |
+| Swift candidate | `sha256:9bdb876c841b` | 23.972 s | 87.5 MiB | 13.257× |
+
+The target for this run was 2.260 s. Air still exceeds it. The other rows above retain their own tested revisions.
+
+Separate CPU samples showed nested forwarding calls entering the register interpreter repeatedly. On the parent, 4,216 samples covered the workload and 595 included the inline callback path. Separate instrumented runs counted 427,456 exits at closure creation before the change and 232,297 afterward. Heap allocations fell from 3,558,170 to 2,769,249. Peak RSS increased by 1.2 MiB in the uninstrumented comparison. The interpreter can now keep an unused final arrow argument in the caller until a read requires its identity. Nested forwarders share register storage. If a guard fails, the interpreter creates the arrow once and resumes at the call.
+
+The release passed the Swift safety check, 203 Swift tests, 312 corpus comparisons, 84 runner tests and 9,912 generated comparisons, including 576 callback scenarios covering mutations, exceptions, escaping functions and custom iterators. All 102,362 pinned Test262 verdicts matched JIT-disabled JSC. Both engines passed 86,966 scenarios and failed 15,396.
+
+## RegExp execution at `39d6487d5ca0`
 
 **FlightPlanner took 21.3% less wall time.** It went from 80.332 s and 355.0 MiB peak RSS at `3a34950e0a3c` to 63.248 s and 356.4 MiB on this build. Its time is still 55.38× that of JIT-disabled JSC.
 
@@ -258,7 +274,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:42fe1c674eee`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:9bdb876c841b`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
