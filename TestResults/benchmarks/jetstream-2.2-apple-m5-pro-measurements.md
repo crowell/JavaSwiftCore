@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 26.682 | 1.891 | 155.9 | 281.5 | 14.107× | Above target | 3 per engine | `sha256:0eaaf49051c7` |
+| Air | 25.409 | 1.883 | 90.0 | 281.5 | 13.497× | Above target | 3 per engine | `sha256:319b4d9cac0b` |
 | Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555× | Above target | 3 per engine | `e64dd5c34735` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |

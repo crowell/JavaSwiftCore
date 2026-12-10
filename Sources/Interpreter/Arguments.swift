@@ -7,7 +7,7 @@ final class ArgumentCell {
 
 // An ordinary function reuses this immutable layout on every call. Each
 // activation still owns its values, including cells shared with arguments.
-struct SimpleActivation {
+final class SimpleActivation {
     let kinds: [Units: BindingKind]
     let slots: [Units:Int]
     let parameterSlots: [Int]

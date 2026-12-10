@@ -3375,3 +3375,19 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func sharedFunctionCodeKeepsComputedNamesAndEnvironmentsSeparate() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        function make(k,n) {
+            const o = { [k]: () => ++n };
+            class C { [k] = function() { return n } }
+            return [o[k],new C()[k], function self(){return self}];
+        }
+        const a=make('first',1), b=make('second',10);
+        if (a[0].name!=='first' || b[0].name!=='second' ||
+            a[1].name!=='first' || b[1].name!=='second') throw 'name';
+        if (a[0]()!==2 || b[0]()!==11 || a[1]()!==2 || b[1]()!==11) throw 'binding';
+        if (a[2]()!==a[2] || b[2]()!==b[2] || a[2]===b[2]) throw 'identity';
+        """)
+    #expect(result.kind == "return")
+}

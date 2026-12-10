@@ -153,22 +153,63 @@ final class ExecutableProgram {
     init(_ program: Program = Program()) { contents = program }
 }
 
-struct FunctionCode {
-    let preparation = FunctionPreparation()
-    var name: String
-    var inferredName: Units?
-    var usesComputedName = false
-    var source: Slice<Units>
+// A register call or a new closure needs one reference to the compiled
+// function. Keep names immutable too: evaluating the same computed key twice
+// can produce distinct names, while both functions still share their code.
+final class FunctionCode {
+    struct Attributes {
+        var name: String
+        var source: Slice<Units>
+        var constructible: Bool
+        var inferredName: Units?
+        var usesComputedName = false
+        var bindsName = false
+        var fieldName: Units?
+    }
+    private let attributes: Attributes
+    let preparation: FunctionPreparation
     let parameters: Parameters
     let executable: ExecutableProgram
+    let arrow, generator, asynchronous, fieldInitializer: Bool
+
+    init(name: String, source: Slice<Units>, parameters: Parameters, executable: ExecutableProgram,
+         arrow: Bool, generator: Bool = false, asynchronous: Bool = false,
+         fieldInitializer: Bool = false, constructible: Bool) {
+        attributes = Attributes(name:name,source:source,constructible:constructible)
+        preparation = FunctionPreparation()
+        self.parameters = parameters
+        self.executable = executable
+        self.arrow = arrow
+        self.generator = generator
+        self.asynchronous = asynchronous
+        self.fieldInitializer = fieldInitializer
+    }
+
+    private init(_ original: FunctionCode, _ attributes: Attributes) {
+        self.attributes = attributes
+        preparation = original.preparation
+        parameters = original.parameters
+        executable = original.executable
+        arrow = original.arrow
+        generator = original.generator
+        asynchronous = original.asynchronous
+        fieldInitializer = original.fieldInitializer
+    }
+
+    func updating(_ edit: (inout Attributes) -> Void) -> FunctionCode {
+        var copy = attributes
+        edit(&copy)
+        return FunctionCode(self,copy)
+    }
+
     var body: Program { _read { yield executable.contents } }
-    let arrow: Bool
-    var generator = false
-    var asynchronous = false
-    var bindsName = false
-    var fieldInitializer = false
-    var fieldName: Units?
-    var constructible: Bool
+    var name: String { attributes.name }
+    var source: Slice<Units> { attributes.source }
+    var inferredName: Units? { attributes.inferredName }
+    var usesComputedName: Bool { attributes.usesComputedName }
+    var bindsName: Bool { attributes.bindsName }
+    var fieldName: Units? { attributes.fieldName }
+    var constructible: Bool { attributes.constructible }
 }
 
 final class ScriptSource {
@@ -1593,8 +1634,8 @@ struct Parser {
         try expect("(")
         let params = try parameters(until: .symbol(")"), generator: generator, asynchronous: asynchronous)
         try expect(")")
-        var fn = try functionBody(name, params, start: start, arrow: false, generator: generator, asynchronous: asynchronous)
-        fn.bindsName = !named && !name.isEmpty
+        let fn = try functionBody(name, params, start: start, arrow: false, generator: generator, asynchronous: asynchronous)
+        if !named && !name.isEmpty { return fn.updating { $0.bindsName = true } }
         return fn
     }
 
@@ -1772,10 +1813,8 @@ struct Parser {
 
     @discardableResult
     private mutating func inferName(units name: Units?, from start: Int) -> Bool {
-        if program.code.count == start + 1, case .closure(var fn) = program.code[start], fn.name.isEmpty {
-            fn.inferredName = name
-            fn.usesComputedName = name == nil
-            program.code[start] = .closure(fn)
+        if program.code.count == start + 1, case .closure(let fn) = program.code[start], fn.name.isEmpty {
+            program.code[start] = .closure(fn.updating { $0.inferredName = name; $0.usesComputedName = name == nil })
             return true
         }
         guard start < program.code.count, case .enter = program.code[start], case .leave = program.code.last else { return false }
@@ -1790,10 +1829,9 @@ struct Parser {
             default: break
             }
         }
-        if let i = constructor, case .beginClass(var code, let derived, let names) = program.code[i], code.name.isEmpty {
-            code.inferredName = name
-            code.usesComputedName = name == nil
-            program.code[i] = .beginClass(code, derived: derived, privateNames: names)
+        if let i = constructor, case .beginClass(let code, let derived, let names) = program.code[i], code.name.isEmpty {
+            let named = code.updating { $0.inferredName = name; $0.usesComputedName = name == nil }
+            program.code[i] = .beginClass(named, derived: derived, privateNames: names)
             return true
         }
         return false
@@ -2580,12 +2618,10 @@ extension Parser {
         let declared = Set(privateDeclarations.keys)
         for key in uses.subtracting(declared) { _ = try usePrivate(String(decoding: key, as: UTF16.self)) }
         let source = lexer.source(start, previousEnd)
-        var code = constructor ?? FunctionCode(name: name, source: source, parameters: Parameters(),
+        let code = constructor ?? FunctionCode(name: name, source: source, parameters: Parameters(),
             executable: ExecutableProgram(Program(code: derived ? [.forwardSuper, .bindSuper, .discard] : [], strict: true)), arrow: false, constructible: true)
-        code.name = name
-        code.source = source
-        code.constructible = true
-        program.code[begin] = .beginClass(code, derived: derived, privateNames: privateKinds)
+        let named = code.updating { $0.name = name; $0.source = source; $0.constructible = true }
+        program.code[begin] = .beginClass(named, derived: derived, privateNames: privateKinds)
         emit(.finishClass(name))
         emit(.leave)
         if declaration {
@@ -2843,7 +2879,7 @@ extension Parser {
                 if async { try advance() }
                 try advance()
                 var fn = try function(named: false, asynchronous: async, start: start)
-                if fn.name.isEmpty { fn.name = hidden; fn.inferredName = label }
+                if fn.name.isEmpty { fn = fn.updating { $0.name = hidden; $0.inferredName = label } }
                 try declareFunction(fn); try addExport(label,.local(Units(fn.name.utf16)),declaration:"default"); return
             }
             if current.token == .word("class") {

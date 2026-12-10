@@ -1102,9 +1102,8 @@ public final class JavaScriptRealm {
         guard shellFeatures.dollarVM, source.count <= stringUnitLimit else { throw Problem.limit("shell builtin source") }
         var parser = try Parser(source, nestingLimit:parserNestingLimit, hasParserStackSpace:hasParserStackSpace, shellBuiltinRealm:activeRealm)
         let script = try parser.parse()
-        guard script.code.count == 2, case .closure(var code) = script.code[0], case .complete = script.code[1] else { throw Problem.js("SyntaxError") }
-        code.constructible = false
-        return function(code,namedExpression:true,outer:rootScope)
+        guard script.code.count == 2, case .closure(let code) = script.code[0], case .complete = script.code[1] else { throw Problem.js("SyntaxError") }
+        return function(code.updating { $0.constructible = false },namedExpression:true,outer:rootScope)
     }
 
     var shellArgumentCount: Int { frame.parameterArguments.count }
@@ -1127,8 +1126,7 @@ public final class JavaScriptRealm {
             default: break
             }
         }
-        var namedCode = code
-        if code.usesComputedName { namedCode.inferredName = name }
+        let namedCode = code.usesComputedName ? code.updating { $0.inferredName = name } : code
         let body = Closure(function: namedCode, environment: env, variableEnvironment: outer == nil ? frame.variableEnvironment : rootScope,
                            lexicalThis: frame.binding ?? CallBinding(frame.receiver))
         var fn = HeapObject(prototype: prototypes[code.generator ? (code.asynchronous ? "AsyncGeneratorFunction" : "GeneratorFunction") : code.asynchronous ? "AsyncFunction" : "Function"], closure: body)
@@ -3873,8 +3871,7 @@ extension JavaScriptRealm {
             }
         case .field(let code):
             let fn = try code.map { initializer in
-                var function = initializer
-                function.fieldName = (isPrivate ? [35] : []) + spelling
+                let function = initializer.updating { $0.fieldName = (isPrivate ? [35] : []) + spelling }
                 return try closure(function, name: [])
             }
             cls[keyPath: elements].initializers.append(.field(memberKey, isPrivate ? privateKey : nil, fn))

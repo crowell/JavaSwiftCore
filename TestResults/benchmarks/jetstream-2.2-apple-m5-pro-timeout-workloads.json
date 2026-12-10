@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-10T07:30:06.938678+00:00",
+  "updated_utc": "2026-12-10T07:45:23.310428+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -867,7 +867,7 @@
         }
       ],
       "verification": {
-        "source_commit": "sha256:0eaaf49051c78ff724d38461a17b15153c9e6f46cb9586726b2c3c7737f8e0a5",
+        "source_commit": "sha256:319b4d9cac0bd4f2d1e3c0ef8520ad130b2da7188ab7ca32a7e25519d1c83741",
         "status": "over_target",
         "trials": [
           {
@@ -876,12 +876,82 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.8914279999999999,
+                "wall_seconds": 1.882589167,
                 "peak_rss_bytes": 295206912,
-                "cpu_seconds": 1.8999899999999998,
-                "score": 282.202,
+                "cpu_seconds": 1.889635,
+                "score": 287.243,
                 "workload_scores": {
-                  "Air": 282.202
+                  "Air": 287.243
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.044,
+                  "other_cores": 0.755,
+                  "peak_cores": 0.276
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 1.958,
+                    "other_cores": 0.495,
+                    "peak_cores": 0.163
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "swift",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 25.370359,
+                "peak_rss_bytes": 94404608,
+                "cpu_seconds": 25.346811,
+                "score": 23.562,
+                "workload_scores": {
+                  "Air": 23.562
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.037,
+                  "other_cores": 0.797,
+                  "peak_cores": 0.267
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 7,
+                  "peak_external_sample": {
+                    "elapsed": 1.245,
+                    "other_cores": 0.667,
+                    "peak_cores": 0.313
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "jsc",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 1.8712831250000002,
+                "peak_rss_bytes": 295141376,
+                "cpu_seconds": 1.8783509999999999,
+                "score": 281.849,
+                "workload_scores": {
+                  "Air": 281.849
                 },
                 "started_workloads": [
                   "Air"
@@ -889,16 +959,16 @@
                 "diagnostic": null,
                 "pre": {
                   "elapsed": 3.045,
-                  "other_cores": 0.89,
-                  "peak_cores": 0.207
+                  "other_cores": 0.805,
+                  "peak_cores": 0.328
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 2.008,
-                    "other_cores": 0.662,
-                    "peak_cores": 0.199
+                    "elapsed": 1.938,
+                    "other_cores": 0.831,
+                    "peak_cores": 0.206
                   }
                 },
                 "deadline_seconds": 14400
@@ -911,12 +981,82 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 26.66220975,
-                "peak_rss_bytes": 150814720,
-                "cpu_seconds": 26.636834,
-                "score": 22.295,
+                "wall_seconds": 25.409191999999997,
+                "peak_rss_bytes": 95109120,
+                "cpu_seconds": 25.385526000000002,
+                "score": 23.615,
                 "workload_scores": {
-                  "Air": 22.295
+                  "Air": 23.615
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.039,
+                  "other_cores": 0.77,
+                  "peak_cores": 0.306
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 7,
+                  "peak_external_sample": {
+                    "elapsed": 4.033,
+                    "other_cores": 0.712,
+                    "peak_cores": 0.255
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "jsc",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 1.884086,
+                "peak_rss_bytes": 295075840,
+                "cpu_seconds": 1.891698,
+                "score": 279.841,
+                "workload_scores": {
+                  "Air": 279.841
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.043,
+                  "other_cores": 0.858,
+                  "peak_cores": 0.237
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 2.003,
+                    "other_cores": 0.469,
+                    "peak_cores": 0.19
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "swift",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 25.423108167,
+                "peak_rss_bytes": 91930624,
+                "cpu_seconds": 25.399333,
+                "score": 23.507,
+                "workload_scores": {
+                  "Air": 23.507
                 },
                 "started_workloads": [
                   "Air"
@@ -924,156 +1064,16 @@
                 "diagnostic": null,
                 "pre": {
                   "elapsed": 3.041,
-                  "other_cores": 0.727,
-                  "peak_cores": 0.23
+                  "other_cores": 0.75,
+                  "peak_cores": 0.247
                 },
                 "check": {
                   "accepted": true,
                   "observations": 7,
                   "peak_external_sample": {
-                    "elapsed": 4.034,
-                    "other_cores": 0.622,
-                    "peak_cores": 0.24
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "jsc",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 1.880686042,
-                "peak_rss_bytes": 295190528,
-                "cpu_seconds": 1.888919,
-                "score": 277.06,
-                "workload_scores": {
-                  "Air": 277.06
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.043,
-                  "other_cores": 0.894,
-                  "peak_cores": 0.315
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 1,
-                  "peak_external_sample": {
-                    "elapsed": 1.961,
-                    "other_cores": 0.852,
-                    "peak_cores": 0.189
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "swift",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 26.682345917000003,
-                "peak_rss_bytes": 163479552,
-                "cpu_seconds": 26.648557,
-                "score": 22.092,
-                "workload_scores": {
-                  "Air": 22.092
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.047,
-                  "other_cores": 0.949,
-                  "peak_cores": 0.417
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 7,
-                  "peak_external_sample": {
-                    "elapsed": 4.037,
-                    "other_cores": 0.976,
-                    "peak_cores": 0.364
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "jsc",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 1.8913785410000001,
-                "peak_rss_bytes": 295141376,
-                "cpu_seconds": 1.9018350000000002,
-                "score": 279.488,
-                "workload_scores": {
-                  "Air": 279.488
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.043,
-                  "other_cores": 0.818,
-                  "peak_cores": 0.266
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 1,
-                  "peak_external_sample": {
-                    "elapsed": 2.01,
-                    "other_cores": 0.617,
-                    "peak_cores": 0.229
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "swift",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 26.782228458,
-                "peak_rss_bytes": 166313984,
-                "cpu_seconds": 26.744789,
-                "score": 22.226,
-                "workload_scores": {
-                  "Air": 22.226
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.046,
-                  "other_cores": 0.844,
-                  "peak_cores": 0.279
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 7,
-                  "peak_external_sample": {
-                    "elapsed": 4.032,
-                    "other_cores": 0.972,
-                    "peak_cores": 0.293
+                    "elapsed": 4.033,
+                    "other_cores": 0.883,
+                    "peak_cores": 0.218
                   }
                 },
                 "deadline_seconds": 14400
@@ -1081,22 +1081,22 @@
             ]
           }
         ],
-        "swift_over_jsc": 14.10735362519903,
+        "swift_over_jsc": 13.496939452005249,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "build": "air-layouts"
+          "build": "air-sharedfn"
         },
-        "shell_sha256": "26b72bb7d889218e286538f7d8203bf3db0be50fcc1730af163572c1129ee454",
+        "shell_sha256": "36d977caf2defa368ab3fffe634a016d23a9077583364bbba01ef3154604b186",
         "jsc": {
-          "median_wall_seconds": 1.8913785410000001,
-          "median_peak_rss_bytes": 295190528
+          "median_wall_seconds": 1.882589167,
+          "median_peak_rss_bytes": 295141376
         },
         "swift": {
-          "median_wall_seconds": 26.682345917000003,
-          "median_peak_rss_bytes": 163479552
+          "median_wall_seconds": 25.409191999999997,
+          "median_peak_rss_bytes": 94404608
         }
       },
       "verification_history": [
@@ -14927,6 +14927,239 @@
           "swift": {
             "median_wall_seconds": 28.71823375,
             "median_peak_rss_bytes": 138969088
+          }
+        },
+        {
+          "source_commit": "sha256:0eaaf49051c78ff724d38461a17b15153c9e6f46cb9586726b2c3c7737f8e0a5",
+          "status": "over_target",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.8914279999999999,
+                  "peak_rss_bytes": 295206912,
+                  "cpu_seconds": 1.8999899999999998,
+                  "score": 282.202,
+                  "workload_scores": {
+                    "Air": 282.202
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.045,
+                    "other_cores": 0.89,
+                    "peak_cores": 0.207
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 2.008,
+                      "other_cores": 0.662,
+                      "peak_cores": 0.199
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 26.66220975,
+                  "peak_rss_bytes": 150814720,
+                  "cpu_seconds": 26.636834,
+                  "score": 22.295,
+                  "workload_scores": {
+                    "Air": 22.295
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.041,
+                    "other_cores": 0.727,
+                    "peak_cores": 0.23
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 4.034,
+                      "other_cores": 0.622,
+                      "peak_cores": 0.24
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.880686042,
+                  "peak_rss_bytes": 295190528,
+                  "cpu_seconds": 1.888919,
+                  "score": 277.06,
+                  "workload_scores": {
+                    "Air": 277.06
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.043,
+                    "other_cores": 0.894,
+                    "peak_cores": 0.315
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.961,
+                      "other_cores": 0.852,
+                      "peak_cores": 0.189
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 26.682345917000003,
+                  "peak_rss_bytes": 163479552,
+                  "cpu_seconds": 26.648557,
+                  "score": 22.092,
+                  "workload_scores": {
+                    "Air": 22.092
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.047,
+                    "other_cores": 0.949,
+                    "peak_cores": 0.417
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 4.037,
+                      "other_cores": 0.976,
+                      "peak_cores": 0.364
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.8913785410000001,
+                  "peak_rss_bytes": 295141376,
+                  "cpu_seconds": 1.9018350000000002,
+                  "score": 279.488,
+                  "workload_scores": {
+                    "Air": 279.488
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.043,
+                    "other_cores": 0.818,
+                    "peak_cores": 0.266
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 2.01,
+                      "other_cores": 0.617,
+                      "peak_cores": 0.229
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 26.782228458,
+                  "peak_rss_bytes": 166313984,
+                  "cpu_seconds": 26.744789,
+                  "score": 22.226,
+                  "workload_scores": {
+                    "Air": 22.226
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.046,
+                    "other_cores": 0.844,
+                    "peak_cores": 0.279
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 7,
+                    "peak_external_sample": {
+                      "elapsed": 4.032,
+                      "other_cores": 0.972,
+                      "peak_cores": 0.293
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift_over_jsc": 14.10735362519903,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "build": "air-layouts"
+          },
+          "shell_sha256": "26b72bb7d889218e286538f7d8203bf3db0be50fcc1730af163572c1129ee454",
+          "jsc": {
+            "median_wall_seconds": 1.8913785410000001,
+            "median_peak_rss_bytes": 295190528
+          },
+          "swift": {
+            "median_wall_seconds": 26.682345917000003,
+            "median_peak_rss_bytes": 163479552
           }
         }
       ],
@@ -57737,6 +57970,13 @@
       "matching_verdicts": 102362,
       "swift_passed": 86966,
       "all_verdicts_match": true
+    },
+    "sha256:319b4d9cac0bd4f2d1e3c0ef8520ad130b2da7188ab7ca32a7e25519d1c83741": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "swift_passed": 86966,
+      "all_verdicts_match": true
     }
   },
   "published_optimizations": [
@@ -65561,13 +65801,13 @@
     }
   ],
   "optimization_in_this_snapshot": {
-    "name": "Guard member switch labels, defer callback scopes and retain live array iterators",
+    "name": "Share immutable function descriptors and activation layouts",
     "tested_build": {
-      "source_sha256": "0eaaf49051c78ff724d38461a17b15153c9e6f46cb9586726b2c3c7737f8e0a5",
-      "shell_sha256": "26b72bb7d889218e286538f7d8203bf3db0be50fcc1730af163572c1129ee454",
-      "parent_shell_sha256": "121b363164f719431360a879d5ab435f7d7e0a51950033f27e35f8dffe38891f"
+      "source_sha256": "319b4d9cac0bd4f2d1e3c0ef8520ad130b2da7188ab7ca32a7e25519d1c83741",
+      "shell_sha256": "36d977caf2defa368ab3fffe634a016d23a9077583364bbba01ef3154604b186",
+      "parent_shell_sha256": "26b72bb7d889218e286538f7d8203bf3db0be50fcc1730af163572c1129ee454"
     },
-    "parent": "fcfd6c84177b8b3ffffd7d20d4dec6ce06ab1bec",
+    "parent": "ffce6cf50317b59262111edde742b1b01245f011",
     "before_after": {
       "name": "Air",
       "method": "Three rounds of JSC, parent Swift and candidate Swift",
@@ -65575,12 +65815,41 @@
         {
           "status": "complete",
           "exit_code": 0,
-          "wall_seconds": 29.82368075,
-          "peak_rss_bytes": 167706624,
-          "cpu_seconds": 29.793449000000003,
-          "score": 19.875,
+          "wall_seconds": 26.466348625,
+          "peak_rss_bytes": 159105024,
+          "cpu_seconds": 26.4394,
+          "score": 22.511,
           "workload_scores": {
-            "Air": 19.875
+            "Air": 22.511
+          },
+          "started_workloads": [
+            "Air"
+          ],
+          "diagnostic": null,
+          "pre": {
+            "elapsed": 3.042,
+            "other_cores": 0.855,
+            "peak_cores": 0.335
+          },
+          "check": {
+            "accepted": true,
+            "observations": 7,
+            "peak_external_sample": {
+              "elapsed": 4.035,
+              "other_cores": 0.954,
+              "peak_cores": 0.394
+            }
+          }
+        },
+        {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 26.271988167,
+          "peak_rss_bytes": 157368320,
+          "cpu_seconds": 26.246384,
+          "score": 22.73,
+          "workload_scores": {
+            "Air": 22.73
           },
           "started_workloads": [
             "Air"
@@ -65588,162 +65857,103 @@
           "diagnostic": null,
           "pre": {
             "elapsed": 3.044,
-            "other_cores": 0.792,
-            "peak_cores": 0.21
+            "other_cores": 0.864,
+            "peak_cores": 0.375
           },
           "check": {
             "accepted": true,
-            "observations": 8,
+            "observations": 7,
             "peak_external_sample": {
-              "elapsed": 4.031,
-              "other_cores": 0.982,
-              "peak_cores": 0.191
+              "elapsed": 4.033,
+              "other_cores": 0.612,
+              "peak_cores": 0.218
             }
           }
         },
         {
           "status": "complete",
           "exit_code": 0,
-          "wall_seconds": 28.844951542,
-          "peak_rss_bytes": 145670144,
-          "cpu_seconds": 28.819284999999997,
-          "score": 20.691,
+          "wall_seconds": 26.292111459,
+          "peak_rss_bytes": 138657792,
+          "cpu_seconds": 26.268151,
+          "score": 22.825,
           "workload_scores": {
-            "Air": 20.691
+            "Air": 22.825
           },
           "started_workloads": [
             "Air"
           ],
           "diagnostic": null,
           "pre": {
-            "elapsed": 3.044,
-            "other_cores": 0.844,
-            "peak_cores": 0.286
+            "elapsed": 3.043,
+            "other_cores": 0.785,
+            "peak_cores": 0.315
           },
           "check": {
             "accepted": true,
-            "observations": 8,
+            "observations": 7,
             "peak_external_sample": {
-              "elapsed": 0.711,
-              "other_cores": 1.238,
-              "peak_cores": 0.478
-            }
-          }
-        },
-        {
-          "status": "complete",
-          "exit_code": 0,
-          "wall_seconds": 28.618088583000002,
-          "peak_rss_bytes": 138362880,
-          "cpu_seconds": 28.591600000000003,
-          "score": 20.502,
-          "workload_scores": {
-            "Air": 20.502
-          },
-          "started_workloads": [
-            "Air"
-          ],
-          "diagnostic": null,
-          "pre": {
-            "elapsed": 3.04,
-            "other_cores": 0.76,
-            "peak_cores": 0.253
-          },
-          "check": {
-            "accepted": true,
-            "observations": 8,
-            "peak_external_sample": {
-              "elapsed": 0.483,
-              "other_cores": 0.684,
-              "peak_cores": 0.207
+              "elapsed": 4.035,
+              "other_cores": 0.694,
+              "peak_cores": 0.26
             }
           }
         }
       ],
       "before": {
-        "wall_seconds": 28.844951542,
-        "peak_rss_bytes": 145670144
+        "wall_seconds": 26.292111459,
+        "peak_rss_bytes": 157368320
       },
       "after": {
-        "wall_seconds": 26.682345917000003,
-        "peak_rss_bytes": 163479552
+        "wall_seconds": 25.409191999999997,
+        "peak_rss_bytes": 94404608
       }
     },
-    "release_tests": 183,
-    "differential_cases": 4608,
+    "release_tests": 184,
+    "differential_cases": 4896,
     "corpus": 312,
     "runner_tests": 84,
     "safety": "passed",
     "excluded_trials": {
       "Air": [
         {
-          "round": 2,
+          "round": 1,
           "engine": "parent",
           "monitor": {
             "peak_process": "WindowServer",
-            "elapsed": 4.036,
-            "other_cores": 1.105,
-            "peak_cores": 0.421
+            "elapsed": 4.038,
+            "other_cores": 1.86,
+            "peak_cores": 0.604
           }
         },
         {
-          "round": 2,
-          "engine": "swift",
+          "round": 1,
+          "engine": "parent",
           "monitor": {
             "peak_process": "WindowServer",
             "elapsed": 4.038,
-            "other_cores": 1.803,
-            "peak_cores": 0.577
+            "other_cores": 1.092,
+            "peak_cores": 0.431
           }
         },
         {
-          "round": 2,
-          "engine": "swift",
+          "round": 1,
+          "engine": "parent",
           "monitor": {
             "peak_process": "WindowServer",
             "elapsed": 4.039,
-            "other_cores": 1.04,
-            "peak_cores": 0.384
+            "other_cores": 1.671,
+            "peak_cores": 0.314
           }
         },
         {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "Maps",
-            "elapsed": 4.035,
-            "other_cores": 1.167,
-            "peak_cores": 0.248
-          }
-        },
-        {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "WindowServer",
-            "elapsed": 4.031,
-            "other_cores": 1.069,
-            "peak_cores": 0.422
-          }
-        },
-        {
-          "round": 3,
+          "round": 1,
           "engine": "parent",
           "monitor": {
             "peak_process": "WindowServer",
-            "elapsed": 4.034,
-            "other_cores": 1.259,
-            "peak_cores": 0.456
-          }
-        },
-        {
-          "round": 3,
-          "engine": "parent",
-          "monitor": {
-            "peak_process": "WindowServer",
-            "elapsed": 4.038,
-            "other_cores": 1.29,
-            "peak_cores": 0.483
+            "elapsed": 2.607,
+            "other_cores": 1.062,
+            "peak_cores": 0.403
           }
         }
       ]
@@ -65752,18 +65962,28 @@
       "method": "Separate instrumented Air runs counting materialized lexical activations, including deferred activations that needed the postlude",
       "Air": {
         "before": {
-          "source_sha256": "6af918ef8b863525e520caadb97e7fea2cdb56bb1762abb6e548a00557c4345d",
-          "visitArg_scopes": 317687,
-          "hash_scopes": 179280,
-          "deferred_visitors": 0,
-          "samples": 7772
-        },
-        "after": {
           "source_sha256": "0eaaf49051c78ff724d38461a17b15153c9e6f46cb9586726b2c3c7737f8e0a5",
           "visitArg_scopes": 37089,
           "hash_scopes": 14879,
           "deferred_visitors": 282330,
-          "samples": 7671
+          "samples": 7671,
+          "native": {
+            "active_thread_samples": 6002,
+            "descriptor_copy_samples_under_register_dispatch": 53,
+            "descriptor_copy_samples_inclusive": 80
+          }
+        },
+        "after": {
+          "source_sha256": "319b4d9cac0bd4f2d1e3c0ef8520ad130b2da7188ab7ca32a7e25519d1c83741",
+          "visitArg_scopes": 37089,
+          "hash_scopes": 14879,
+          "deferred_visitors": 282330,
+          "samples": 7512,
+          "native": {
+            "active_thread_samples": 6228,
+            "descriptor_copy_samples_under_register_dispatch": 0,
+            "descriptor_copy_samples_inclusive": 0
+          }
         }
       }
     }
@@ -67956,7 +68176,7 @@
     }
   ],
   "verification_on_main": {
-    "as_of": "fcfd6c84177b8b3ffffd7d20d4dec6ce06ab1bec",
+    "as_of": "ffce6cf50317b59262111edde742b1b01245f011",
     "passing_workloads": [
       "navier-stokes",
       "gaussian-blur",
@@ -75787,6 +76007,214 @@
               142
             ]
           ]
+        }
+      }
+    },
+    "ffce6cf50317b59262111edde742b1b01245f011": {
+      "name": "Guard member switch labels, defer callback scopes and retain live array iterators",
+      "tested_build": {
+        "source_sha256": "0eaaf49051c78ff724d38461a17b15153c9e6f46cb9586726b2c3c7737f8e0a5",
+        "shell_sha256": "26b72bb7d889218e286538f7d8203bf3db0be50fcc1730af163572c1129ee454",
+        "parent_shell_sha256": "121b363164f719431360a879d5ab435f7d7e0a51950033f27e35f8dffe38891f"
+      },
+      "parent": "fcfd6c84177b8b3ffffd7d20d4dec6ce06ab1bec",
+      "before_after": {
+        "name": "Air",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 29.82368075,
+            "peak_rss_bytes": 167706624,
+            "cpu_seconds": 29.793449000000003,
+            "score": 19.875,
+            "workload_scores": {
+              "Air": 19.875
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.044,
+              "other_cores": 0.792,
+              "peak_cores": 0.21
+            },
+            "check": {
+              "accepted": true,
+              "observations": 8,
+              "peak_external_sample": {
+                "elapsed": 4.031,
+                "other_cores": 0.982,
+                "peak_cores": 0.191
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 28.844951542,
+            "peak_rss_bytes": 145670144,
+            "cpu_seconds": 28.819284999999997,
+            "score": 20.691,
+            "workload_scores": {
+              "Air": 20.691
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.044,
+              "other_cores": 0.844,
+              "peak_cores": 0.286
+            },
+            "check": {
+              "accepted": true,
+              "observations": 8,
+              "peak_external_sample": {
+                "elapsed": 0.711,
+                "other_cores": 1.238,
+                "peak_cores": 0.478
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 28.618088583000002,
+            "peak_rss_bytes": 138362880,
+            "cpu_seconds": 28.591600000000003,
+            "score": 20.502,
+            "workload_scores": {
+              "Air": 20.502
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.04,
+              "other_cores": 0.76,
+              "peak_cores": 0.253
+            },
+            "check": {
+              "accepted": true,
+              "observations": 8,
+              "peak_external_sample": {
+                "elapsed": 0.483,
+                "other_cores": 0.684,
+                "peak_cores": 0.207
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 28.844951542,
+          "peak_rss_bytes": 145670144
+        },
+        "after": {
+          "wall_seconds": 26.682345917000003,
+          "peak_rss_bytes": 163479552
+        }
+      },
+      "release_tests": 183,
+      "differential_cases": 4608,
+      "corpus": 312,
+      "runner_tests": 84,
+      "safety": "passed",
+      "excluded_trials": {
+        "Air": [
+          {
+            "round": 2,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.036,
+              "other_cores": 1.105,
+              "peak_cores": 0.421
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.038,
+              "other_cores": 1.803,
+              "peak_cores": 0.577
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.039,
+              "other_cores": 1.04,
+              "peak_cores": 0.384
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "Maps",
+              "elapsed": 4.035,
+              "other_cores": 1.167,
+              "peak_cores": 0.248
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.031,
+              "other_cores": 1.069,
+              "peak_cores": 0.422
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.034,
+              "other_cores": 1.259,
+              "peak_cores": 0.456
+            }
+          },
+          {
+            "round": 3,
+            "engine": "parent",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.038,
+              "other_cores": 1.29,
+              "peak_cores": 0.483
+            }
+          }
+        ]
+      },
+      "diagnostics": {
+        "method": "Separate instrumented Air runs counting materialized lexical activations, including deferred activations that needed the postlude",
+        "Air": {
+          "before": {
+            "source_sha256": "6af918ef8b863525e520caadb97e7fea2cdb56bb1762abb6e548a00557c4345d",
+            "visitArg_scopes": 317687,
+            "hash_scopes": 179280,
+            "deferred_visitors": 0,
+            "samples": 7772
+          },
+          "after": {
+            "source_sha256": "0eaaf49051c78ff724d38461a17b15153c9e6f46cb9586726b2c3c7737f8e0a5",
+            "visitArg_scopes": 37089,
+            "hash_scopes": 14879,
+            "deferred_visitors": 282330,
+            "samples": 7671
+          }
         }
       }
     }
