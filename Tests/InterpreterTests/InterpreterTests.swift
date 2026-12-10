@@ -2789,3 +2789,40 @@ import Testing
     #expect(copy.dateValue == nil)
     #expect(original.dateValue == 12)
 }
+
+@Test func callbackEntryMaterializesDeclarationsOnlyOnObservablePaths() throws {
+    let result = try evaluate("""
+        'use strict';
+        const tags = {use:1, save:2};
+        function visit(x, f, ...args) {
+            const v = f(x, ...args);
+            if (v) saved.push(v);
+        }
+        const saved = [];
+        function choose(item, n) {
+            function capture() { return n; }
+            switch (item.tag) {
+            case tags.use: return capture();
+            case tags.save: return capture;
+            default: break;
+            }
+        }
+        class Item { constructor(n) { this.n=n } get tag() { return this.n } }
+        for (let i = 0; i < 60; ++i) visit(new Item(0), choose, i);
+        visit(new Item(2),choose,42);
+        visit(new Item(2),choose,43);
+        tags.use = 0;
+        visit(new Item(0),choose,44);
+        if (saved.length !== 3 || saved[0] === saved[1] || saved[0]() !== 42 ||
+            saved[1]() !== 43 || saved[2] !== 44) throw 'declaration';
+        const token = {};
+        let effects = 0;
+        Object.defineProperty(Item.prototype, 'tag', {get(){ ++effects; throw token }});
+        try { visit(new Item(0),choose,45); throw 'missing' } catch(e) { if (e !== token) throw e }
+        if (effects !== 1) throw 'replayed getter';
+        function shadow(item, hidden) { function hidden(){ return item; } return hidden; }
+        visit(5, shadow, null);
+        if (saved[3]() !== 5) throw 'shadow';
+        """)
+    #expect(result.kind == "return")
+}

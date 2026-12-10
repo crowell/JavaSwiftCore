@@ -93,6 +93,8 @@ final class FunctionPreparation {
     // their storage on the first descriptor change to an individual closure.
     var initialProperties: (name: Units, values: PropertyStorage)?
     static let attributes: Set<PropertyKey> = [.string(Units("name".utf16)),.string(Units("length".utf16))]
+    var triedCallbackEntry = false
+    var callbackEntry: RegisterFunction?
     var triedRegisters = false
     var registerFunction: RegisterFunction?
     var called = false

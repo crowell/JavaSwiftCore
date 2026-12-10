@@ -270,11 +270,25 @@ final class RegisterFunction {
     private var spareFile: File?
     let startsWithCapture: Bool
 
-    init?(_ fn: FunctionCode) {
+    // Callback probes execute only paths that cannot publish their activation.
+    // An unobserved function declaration therefore needs no closure, prototype
+    // or lexical scope. Fall back before the first use of such a binding.
+    private let callbackProbe: Bool
+
+    init?(_ fn: FunctionCode, callbackProbe: Bool = false) {
+        self.callbackProbe = callbackProbe
         let body = fn.body, raw = body.code
         guard body.strict, !fn.generator, !fn.asynchronous, fn.parameters.simple, !body.needsArgumentsObject,
-              body.declarations.isEmpty, let layout = body.activation, !raw.isEmpty,
+              callbackProbe || body.declarations.isEmpty, let layout = body.activation, !raw.isEmpty,
               raw.count <= 32_768, layout.slots.count <= 128 else { return nil }
+        var deferred = Set<Int>()
+        if callbackProbe {
+            for declaration in body.declarations {
+                guard let slot = layout.slots[Units(declaration.name.utf16)],
+                      !layout.parameterSlots.contains(slot) else { return nil }
+                deferred.insert(slot)
+            }
+        }
         let startAtCases = raw.count > 1024
         var caseEntries: [Int] = []
         if startAtCases {
@@ -377,12 +391,12 @@ final class RegisterFunction {
                 op = .shortCircuit(top,target,kind == "||")
                 work.append((target,stack))
                 stack.removeLast()
-            case .closure(let function):
+            case .closure(let function) where !callbackProbe:
                 if !function.bindsName, !function.usesComputedName, !function.constructible, !function.generator {
                     op = .closure(dest,function)
                 } else { op = .barrier }
                 stack.append(.value)
-            case .call(let n,false) where (0...48).contains(n) && stack.count > n:
+            case .call(let n,false) where !callbackProbe && (0...48).contains(n) && stack.count > n:
                 let callee = stack.count-n-1
                 if stack[callee] == .method, stack.suffix(n).allSatisfy({ $0 == .value }) {
                     op = body.tailCalls.contains(pc) ? .barrier : .call(cell(callee),n)
@@ -415,7 +429,7 @@ final class RegisterFunction {
         var names = [String](repeating:"",count:locals)
         for (key,slot) in layout.slots { names[slot] = String(decoding:key,as:UTF16.self) }
         self.names = names
-        initial = (0..<locals).map { layout.initialValues[slot:$0] } +
+        initial = (0..<locals).map { deferred.contains($0) ? nil : layout.initialValues[slot:$0] } +
             [Value?](repeating:nil,count:maximumDepth*2)
         var constants = Constants()
         var words = [Word?](repeating:nil,count:entries.count)
@@ -520,7 +534,7 @@ final class RegisterFunction {
             localsChanged = false
         }
         func suspend(child: PendingChild? = nil) -> Outcome {
-            guard cost > 0 || child != nil else { return .untouched }
+            guard !callbackProbe, cost > 0 || child != nil else { return .untouched }
             var resumePC = -1
             // The ordinary VM may run arbitrary guest code here. Reenter
             // only after an operation with a known normal successor, using
@@ -661,6 +675,9 @@ final class RegisterFunction {
                             value = data
                             cost += 3
                             fuel -= 3
+                        } else if callbackProbe {
+                            // Arbitrary getter bodies can themselves call back into a probe.
+                            return .untouched
                         } else {
                             exposeLocals()
                             if case .returned(let result,let spent) = program.evaluate(in:realm,closure:fn,receiver:base,

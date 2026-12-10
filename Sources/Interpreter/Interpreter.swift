@@ -1652,7 +1652,21 @@ public final class JavaScriptRealm {
                       let guardCost = matchingFieldCost(condition,base:base) else { return nil }
                 return prefixCost + guarded.cost + guardCost
             }
-            guard depth < 6, case .forwardingCall(let forward,_) = body.code.first,
+            guard case .forwardingCall(let forward,_) = body.code.first else {
+                let preparation = callback.function.preparation
+                if !preparation.triedCallbackEntry {
+                    preparation.triedCallbackEntry = true
+                    preparation.callbackEntry = RegisterFunction(callback.function,callbackProbe:true)
+                }
+                let remaining = min(128,budget-cost-1)
+                let base = callback.function.arrow ? callback.lexicalThis.receiver : receiver
+                guard remaining > 0, let entry = preparation.callbackEntry,
+                      case .returned(let value,let spent) = entry.run(in:self,closure:callback,receiver:base,
+                                                                   arguments:inputs,budget:remaining),
+                      !value.booleanValue(in:self) else { return nil }
+                return cost + spent + (depth == 0 ? 0 : 1)
+            }
+            guard depth < 6,
                   forward.callPC+1 < body.code.count, case .finishReturn = body.code[forward.callPC+1],
                   forward.cost < budget-cost,
                   let next = forward.prepare(in:self,closure:callback,arguments:inputs,
