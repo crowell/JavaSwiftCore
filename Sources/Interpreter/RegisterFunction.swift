@@ -160,7 +160,7 @@ final class RegisterFunction {
         indirect case closure(Int,FunctionCode)
         case exit, barrier, nop, literal(Int,Value), local(Int,Int), captured(Int,Units)
         case receiver(Int), localMethod(Int,Int), capturedMethod(Int,Units)
-        case member(Int,Units,Bool), indexed(Int,Int), storeElement(Int)
+        case member(Int,Units,Bool), indexed(Int,Int), storeElement(Int), updateField(Int,Int,Bool)
         case binary(Int,Int,NumericOperation), negate(Int), logicalNot(Int)
         case write(Int,Int,Bool), assign(Int,Int), update(Int,Int,Int,Bool), copy(Int,Int)
         case whenFalse(Int,Int), complete(Int), clear, returned(Int), end
@@ -172,7 +172,7 @@ final class RegisterFunction {
         case arrayIterator, advance, close
         case pattern, patternMember, reset, call, relay, closure
         case exit, barrier, nop, literal, local, captured, receiver, localMethod, capturedMethod
-        case member, indexed, storeElement, binary, negate, logicalNot, write, assign, update, copy
+        case member, indexed, storeElement, updateField, binary, negate, logicalNot, write, assign, update, copy
         case whenFalse, complete, clear, returned, end
     }
     // The dispatch loop reads an integer instruction. Guest Values, strings,
@@ -267,6 +267,9 @@ final class RegisterFunction {
             case .member(let dest,let key,let method):
                 members.append(HeapStorage.MemberSite(key))
                 return Word(.member,e,a:dest,index:members.count-1,flag:method)
+            case .updateField(let base,let delta,let prefix):
+                guard delta == 1 || delta == -1 else { return nil }
+                return Word(.updateField,e,a:base,index:delta == 1 ? 1 : 0,flag:prefix)
             case .storeElement(let base):
                 return Word(.storeElement,e,a:base)
             case .indexed(let dest,let key):
@@ -314,14 +317,14 @@ final class RegisterFunction {
     // or lexical scope. Fall back before the first use of such a binding.
     private let callbackProbe: Bool
 
-    init?(_ fn: FunctionCode, callbackProbe: Bool = false, relayParameter: Int? = nil) {
+    init?(_ fn: FunctionCode, callbackProbe: Bool = false, relayParameter: Int? = nil, generatorLoop: Bool = false) {
         self.callbackProbe = callbackProbe
         let body = fn.body, raw = body.code
         // Sloppy indexed code can use the same local slots when arguments
         // cannot alias them. Probes and borrowed callbacks stay strict.
         guard body.strict || (!callbackProbe && relayParameter == nil && raw.contains {
             if case .indexedValue = $0 { true } else { false }
-        }), !fn.generator, !fn.asynchronous, fn.parameters.simple, !body.needsArgumentsObject,
+        }), fn.generator == generatorLoop, !fn.asynchronous, fn.parameters.simple, !body.needsArgumentsObject,
               callbackProbe || body.declarations.isEmpty, let layout = body.activation, !raw.isEmpty,
               raw.count <= 32_768, layout.slots.count <= 128 else { return nil }
         let relaySlot: Int?
@@ -337,6 +340,7 @@ final class RegisterFunction {
                 deferred.insert(slot)
             }
         }
+        if generatorLoop && !body.generatorLoopEligible { return nil }
         let startAtCases = raw.count > 1024
         var caseEntries: [Int] = []
         if startAtCases {
@@ -353,6 +357,14 @@ final class RegisterFunction {
         // Also keep independent VM entry points for cases reached after a
         // dynamic label or a side effect in the discriminant.
         work.append(contentsOf:caseEntries.map { ($0,[]) })
+        if generatorLoop {
+            // A spread call or a yield before the loop may be unsupported.
+            // Back edges start with an empty operand stack, checked on entry.
+            work = raw.enumerated().compactMap { pc, op in
+                guard case .jump(let target) = op, target < pc else { return nil }
+                return (target, [])
+            }
+        }
         var maximumDepth = 0, supported = 0
         while let (pc,incoming) = work.popLast() {
             guard (0...raw.count).contains(pc), incoming.count <= 48 else { return nil }
@@ -362,7 +374,7 @@ final class RegisterFunction {
             }
             let depth = incoming.reduce(0) { $0 + $1.width }
             maximumDepth = max(maximumDepth,depth)
-            if pc == raw.count { entries[pc] = BuilderEntry(op:.end,next:pc,stack:incoming,charge:0,effectInputs:nil,argumentCount:nil); continue }
+            if pc == raw.count { entries[pc] = BuilderEntry(op:generatorLoop ? .exit : .end,next:pc,stack:incoming,charge:0,effectInputs:nil,argumentCount:nil); continue }
             var stack = incoming, next = pc+1, charge = 1, op = Op.exit
             let dest = locals + depth
             let top = dest - (stack.last?.width ?? 0)
@@ -457,6 +469,11 @@ final class RegisterFunction {
                     stack.removeLast()
                     stack[stack.count-1] = .value
                 }
+            case .update(let delta,let prefix) where generatorLoop:
+                if case .property = stack.last {
+                    op = .updateField(top,delta,prefix)
+                    stack[stack.count-1] = .value
+                }
             case .updateIdentifier(_,_,let delta,let prefix,let slot?) where next < raw.count:
                 guard slot != relaySlot, case .update = raw[next] else { return nil }
                 op = .update(dest,slot,delta,prefix); next += 1; stack.append(.value)
@@ -492,7 +509,7 @@ final class RegisterFunction {
                     stack.removeLast(n+1)
                     stack.append(.value)
                 }
-            case .finishReturn where stack.last == .value && stack.first != .iterator: op = .returned(top)
+            case .finishReturn where !generatorLoop && stack.last == .value && stack.first != .iterator: op = .returned(top)
             default: break
             }
             let effectInputs: Int?
@@ -573,6 +590,12 @@ final class RegisterFunction {
     private static func primitiveCall(_ name: String, registers: borrowing [Value?], base: Int,
                                       count: Int, realm: JavaScriptRealm) -> Value? {
         switch name {
+        case "Map.prototype.get", "Map.prototype.has", "Set.prototype.has":
+            guard count == 1, case .object(let id) = registers[base],
+                  let store = realm.heap.read(id,{ $0.collection }),
+                  store.kind == (name == "Set.prototype.has" ? .set : .map) else { return nil }
+            let found = store.lookup(registers[base+1]!)
+            return name == "Map.prototype.get" ? (found?.value ?? .undefined) : .bool(found != nil)
         case "String.prototype.slice", "String.prototype.charCodeAt":
             guard (count == 1 || count == 2), case .string(let text) = registers[base],
                   case .number(let start) = registers[base+1] else { return nil }
@@ -903,6 +926,15 @@ final class RegisterFunction {
                 guard let value else { return suspend() }
                 r[dest] = value
                 if method { r[dest+1] = base }
+            case .updateField:
+                // Only update a present, ordinary numeric data property. The
+                // fallback must see the intact reference before any coercion.
+                let base = entry.a
+                guard !speculative, case .object(let id) = r[base], case .string(let key) = r[base+1],
+                      case .value(.number(let old)) = realm.heap.ordinaryDataLookup(id,.string(key)) else { return suspend() }
+                let value = Value.number(old + (entry.index == 1 ? 1 : -1))
+                guard realm.heap.setWritableOrdinaryProperty(id,.string(key),value) else { return suspend() }
+                r[base] = entry.flag ? value : .number(old)
             case .storeElement:
                 // A getter probe may be abandoned and replayed by the VM.
                 // Descendants inherit that restriction before any write.
@@ -925,6 +957,12 @@ final class RegisterFunction {
                 else if op == .strictEqual || op == .strictUnequal { r[dest] = .bool(lhs.same(rhs) == (op == .strictEqual)) }
                 else if op == .equal || op == .unequal {
                     switch (lhs,rhs) {
+                    case (.undefined,.undefined),(.null,.null),(.undefined,.null),(.null,.undefined):
+                        r[dest] = .bool(op == .equal)
+                    case (.null,_),(.undefined,_):
+                        r[dest] = .bool(rhs.masqueradesAsUndefined(in:realm) == (op == .equal))
+                    case (_,.null),(_,.undefined):
+                        r[dest] = .bool(lhs.masqueradesAsUndefined(in:realm) == (op == .equal))
                     case (.symbol,.symbol),(.string,.string),(.bool,.bool),(.bigint,.bigint),(.object,.object):
                         r[dest] = .bool(lhs.same(rhs) == (op == .equal))
                     default: return suspend()

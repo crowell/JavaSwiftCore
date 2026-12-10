@@ -8,14 +8,14 @@ The first HashSet-wasm comparison and the interrupted Air comparison on December
 
 4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `261be39c2c55`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `3a923a1bd000`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
 | Air | 25.409 | 1.883 | 90.0 | 281.5 | 13.497 | `sha256:319b4d9cac0b` | over target |
-| Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555 | `e64dd5c34735` (published) | over target |
+| Basic | 113.942 | 2.294 | 185.0 | 274.0 | 49.664 | `sha256:6c1f2a7873e5` | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
 | cdjs | — | — | — | — | — | — | unverified |
@@ -134,20 +134,19 @@ Each entry compares the public parent and optimized release in three interleaved
 
 ## Optimization in this snapshot
 
-Both inspector code-load workloads scored in the original inventory. These follow-up measurements are separate from the 48 timeouts above. Each row gives three interleaved fresh-process medians on the same Mac for JIT-disabled JSC, Swift at `261be39c2c55` and the new Swift release. Runs used upstream iterations and score checks. The host monitor rejected 0 attempts during these two comparisons.
+Each column uses the median of three interleaved fresh processes on the same idle Mac. Each round ran JIT-disabled JSC, Swift at `3a923a1bd000`, then the Swift candidate. All nine runs used upstream Basic with the default iterations and result checks. The memory columns report peak RSS.
 
 | Workload | Previous s | New s | JSC s | Speedup | Swift/JSC | Previous MiB | New MiB | JSC MiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| multi-inspector-code-load | 34.820 | 0.576 | 0.240 | 60.4× | 2.398× | 8558.2 | 172.5 | 256.8 |
-| first-inspector-code-load | 34.596 | 0.838 | 0.889 | 41.3× | 0.942× | 8557.9 | 244.9 | 315.7 |
+| Basic | 155.155 | 113.942 | 2.294 | 1.36× | 49.664× | 188.1 | 185.0 | 274.0 |
 
-The parent profile showed repeated lexing and parsing of function bodies. For large indirect eval scripts containing one ordinary function declaration, the parser now reuses validated code if the source outside the identifier is identical and the offsets agree. The realm retains only weak references to four declarations. Each evaluation instantiates a new function with the current name and source. Tagged templates and direct eval use the ordinary parser.
+In a separate full Basic profile on the parent release, 407 of 4,184 native samples included identifier lookup. The interpreter now keeps uncaptured locals in activation slots and executes eligible strict generator loops in registers. It can update ordinary numeric fields and read built-in maps without leaving the loop. It hands control back to the ordinary interpreter for suspension, completion or a failed guard.
 
-The crypto row above is a separate remeasurement on the same release. The previous 90.220× result used a different development build. The change in that ratio cannot be attributed to this parser optimization.
+In the candidate profile, identifier lookup appeared in 77 of 3,737 samples. Array callbacks appeared in 947, including 377 in array species construction. These counts include child calls. Both profiles ran outside the timing windows, and the candidate profile overlapped conformance testing.
 
-The release passed the Swift safety check, 187 Swift tests, 312 corpus comparisons, 84 runner tests and 5,376 generated differential cases. It matched all 102,362 pinned JSC verdicts, including 15,396 shared failures.
+The release passed the Swift safety check, 189 Swift tests, 312 corpus comparisons, 84 runner tests and 648 generated generator comparisons with JSC. It matched all 102,362 pinned JSC verdicts, including 15,396 shared failures.
 
-The measured source SHA-256 was `70cd248e28dbc47a3bb8bf4c62e593a453fc2ee420bb94d83d331043bfa06e32`. The shell SHA-256 was `0b24a6f16543e90e8e388f754837e36567eefe3db727c1aacddf673a4f2ebaf9`.
+The measured source SHA-256 was `6c1f2a7873e5a1540ebdff6456e50158124f9f02ae79c88a4ee76bc44b003819`. The shell SHA-256 was `286c4eba3bcdb66064edfcad34663fa01230957054ae88b50cbe169ae4ee7807`.
 
 ## Full-workload profiling failures
 
@@ -193,7 +192,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:70cd248e28db`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:6c1f2a7873e5`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 

@@ -6,10 +6,12 @@ struct UncapturedBlocks {
     private let resets: [(pc: Int, names: [Units])]
     private let iterations: [Int]
 
-    init?(_ program: Program, parameters: Parameters) {
+    private let branches: [(pc: Int, target: Int)]
+
+    init?(_ program: Program, parameters: Parameters, generator: Bool = false) {
         let code = program.code
         guard code.count <= 1024, program.strict, parameters.simple, program.declarations.isEmpty,
-              code.contains(where: {
+              generator || code.contains(where: {
                   switch $0 { case .nextIteration, .freshIteration: true; default: false }
               }),
               code.contains(where: { if case .call = $0 { true } else { false } }) else { return nil }
@@ -20,6 +22,7 @@ struct UncapturedBlocks {
         var references: [(pc: Int, key: Units)] = []
         var resets: [(pc: Int, names: [Units])] = []
         var iterations: [Int] = []
+        var branches: [(pc: Int, target: Int)] = []
         for (pc, op) in code.enumerated() {
             switch op {
             case .enterBlock(let kinds, let functions):
@@ -47,10 +50,19 @@ struct UncapturedBlocks {
             case .name(let name), .initialize(let name), .storeName(let name,_):
                 guard name != "eval", name != "arguments" else { return nil }
                 references.append((pc,Units(name.utf16)))
-            case .branch(_,let count,let handlers):
-                guard count == 0, handlers == 0 else { return nil }
-            case .iterate, .advanceIterator, .closeIteration,
-                 .push, .read, .property, .thisValue, .prepareCall, .call, .finishReturn,
+            case .branch(let target,let count,let handlers):
+                guard handlers == 0 else { return nil }
+                if count != 0 {
+                    // All intervening scopes have been flattened. No handler
+                    // or iterator cleanup may be skipped on an abrupt edge.
+                    guard generator, count <= stack.count else { return nil }
+                    branches.append((pc,target))
+                }
+            case .iterate, .advanceIterator, .closeIteration:
+                guard !generator else { return nil }
+            case .yieldValue, .yieldDelegate, .argumentList, .appendArgument:
+                guard generator else { return nil }
+            case .push, .read, .property, .thisValue, .prepareCall, .call, .finishReturn,
                  .jump, .jumpIfFalse, .duplicate, .readForUpdate, .discard, .update,
                  .clearCompletion, .unary, .binary, .assign, .shortCircuit, .complete,
                  .raise, .patternObject, .patternKey, .patternProperty, .swap:
@@ -68,6 +80,7 @@ struct UncapturedBlocks {
         self.bindings = bindings
         self.resets = resets
         self.iterations = iterations
+        self.branches = branches
     }
 
     func apply(to code: inout [Instruction], layout: SimpleActivation) {
@@ -75,6 +88,7 @@ struct UncapturedBlocks {
             code[reset.pc] = .resetBlockLocals(reset.names.map { layout.slots[$0]! })
         }
         // No closure can distinguish consecutive bindings for the counter.
+        for branch in branches { code[branch.pc] = .jump(branch.target) }
         for pc in iterations { code[pc] = .jump(pc+1) }
     }
 }

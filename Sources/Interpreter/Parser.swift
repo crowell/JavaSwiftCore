@@ -104,6 +104,16 @@ final class FunctionPreparation {
         if registerFunction?.startsWithCapture == true { inlineCallback = InlineCallback(fn) }
     }
 
+    // Generator code may only enter with an existing activation, never
+    // through the ordinary call path (which would run before next()).
+    private var triedLoop = false
+    private(set) var generatorLoop: RegisterFunction?
+    func prepareGeneratorLoop(_ fn: FunctionCode) {
+        guard !triedLoop else { return }
+        triedLoop = true
+        generatorLoop = RegisterFunction(fn, generatorLoop:true)
+    }
+
     private var triedProjection = false
     private var projection: ForwardingCall.Projection?
     func receiverProjection(_ function: FunctionCode) -> ForwardingCall.Projection? {
@@ -251,6 +261,7 @@ struct Program {
     var tailCalls: Set<Int> = []
     var forwardsRest = false
     var needsArgumentsObject = true
+    var generatorLoopEligible = false
     var activation: SimpleActivation?
     var callbackPredicate: CallbackPredicate?
     var construction: ObjectConstruction?
@@ -366,7 +377,7 @@ struct Program {
         return true
     }
 
-    mutating func finishFunction(_ parameters: Parameters, synchronous: Bool, ownArguments: Bool = true) {
+    mutating func finishFunction(_ parameters: Parameters, synchronous: Bool, generator: Bool = false, ownArguments: Bool = true) {
         // An arrow resolves arguments in its enclosing function. Its completed
         // body includes nested arrows, direct eval and parameter initializers.
         needsArgumentsObject = !parameters.hasOnlyNamedParameters || code.contains { op in
@@ -384,7 +395,8 @@ struct Program {
             needsArgumentsObject = false
         }
         if parameters.hasOnlyNamedParameters && !needsArgumentsObject && annexDeclarations.isEmpty {
-            let blocks = synchronous ? UncapturedBlocks(self,parameters:parameters) : nil
+            let blocks = synchronous || generator ? UncapturedBlocks(self,parameters:parameters,generator:generator) : nil
+            generatorLoopEligible = generator && blocks != nil
             let layout = SimpleActivation(parameters:parameters,bindings:blocks?.bindings ?? bindings)
             activation = layout
             blocks?.apply(to:&code,layout:layout)
@@ -1606,7 +1618,7 @@ struct Parser {
         newTargetAllowed = true
         try statements(untilBrace: false, directives: true)
         try validateParameters(params, name: "anonymous", unique: false)
-        program.finishFunction(params, synchronous: !asynchronous && !generator)
+        program.finishFunction(params, synchronous: !asynchronous && !generator, generator: generator && !asynchronous)
         return FunctionCode(name: "anonymous", source: source[...], parameters: params, executable: ExecutableProgram(program), arrow: false, generator: generator, asynchronous: asynchronous, constructible: !generator && !asynchronous)
     }
 
@@ -1715,7 +1727,7 @@ struct Parser {
             emit(.finishReturn)
         } else { throw Problem.js("SyntaxError") }
         try validateParameters(params, name: method ? "" : name, unique: arrow || method)
-        program.finishFunction(params, synchronous: !asynchronous && !generator,
+        program.finishFunction(params, synchronous: !asynchronous && !generator, generator: generator && !asynchronous,
                                ownArguments: !arrow && !field && !blockInitializer)
         return FunctionCode(name: name, source: lexer.source(start, previousEnd), parameters: params, executable: ExecutableProgram(program),
                             arrow: arrow, generator: generator, asynchronous: asynchronous, fieldInitializer: field,

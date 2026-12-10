@@ -2741,7 +2741,15 @@ public final class JavaScriptRealm {
             } else {
                 try store(identifierReference(name), popValue(), initialize:true)
             }
-        case .jump(let dest): frame.pc = dest
+        case .jump(let dest):
+            if dest < frame.pc, frame.generatorID != nil, frame.program.generatorLoopEligible,
+               frame.stack.isEmpty, frame.handlers.isEmpty, frame.environment == frame.variableEnvironment,
+               let id = frame.calleeID, let fn = heap.read(id,{ $0.closure }) {
+                let prep = fn.function.preparation
+                prep.prepareGeneratorLoop(fn.function)
+                if prep.generatorLoop?.hasEmptyEntry(at:dest) == true { frame.registerResumePC = dest }
+            }
+            frame.pc = dest
         case .jumpIfFalse(let dest): if !(try popValue().booleanValue(in:self)) { frame.pc = dest }
         case .fillLoop(let loop): frame.pc = fillLoop(loop) ? loop.test : loop.body
         case .codeUnitAppendLoop(let loop):
@@ -3429,14 +3437,15 @@ public final class JavaScriptRealm {
             if !installed { caller?.restorePrefix(in:frame.environment,stack:&frame.stack) }
         }
         let budget = min(4096,min(nextPoll,instructionBudget)-steps-1)
-        // Only ordinary calls return directly to the parent. Constructors,
-        // generators and async functions have their own completion semantics.
-        guard !callers.isEmpty, frame.constructed == nil, frame.generatorID == nil, frame.asyncPromise == nil,
+        // Generator loops exit before yield, return and fallthrough. The VM
+        // retains ownership of suspension and iterator result construction.
+        guard !callers.isEmpty, frame.constructed == nil, frame.asyncPromise == nil,
               budget > 0, !collectionDueAtDispatch,
               scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
               frame.environment == frame.variableEnvironment, frame.handlers.isEmpty,
               let id = frame.calleeID, let fn = heap.read(id, { $0.closure }),
-              let program = fn.function.preparation.registerFunction else { return false }
+              let program = frame.generatorID == nil ? fn.function.preparation.registerFunction
+                                                     : fn.function.preparation.generatorLoop else { return false }
         let input = RegisterFunction.Input(environment:frame.environment,pc:frame.pc,locals:scopes[frame.environment].values,
                                            caller:caller,stack:frame.stack,completion:frame.completion)
         let receiver = fn.function.arrow ? fn.lexicalThis.receiver : frame.receiver

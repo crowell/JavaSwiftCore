@@ -3446,3 +3446,65 @@ import Testing
     #expect(changed.matches(first,in:5001..<first.count))
     #expect(!changed.matches(first,in:0..<(first.count+1)))
 }
+
+@Test func generatorRegisterLoopKeepsSuspensionAndAbruptCompletions() throws {
+    let source = """
+        "use strict";
+        function* scan(state, map, emit) {
+            let total = 0;
+            while (state.i != null) {
+                let item = map.get(state.i++);
+                if (item == null) continue;
+                total += item;
+                if (total > 10) return total;
+                yield* emit(total);
+            }
+            return total;
+        }
+        """
+    var parser = try Parser(Units(source.utf16))
+    let fn = try #require(parser.parse().declarations.first)
+    #expect(fn.body.generatorLoopEligible)
+    #expect(RegisterFunction(fn,generatorLoop:true) != nil)
+    let result = try JavaScriptRealm().evaluate(source + """
+        const state = {i:0}, map = new Map([[3,4],[9,8]]);
+        const it = scan(state,map,x=>[x]);
+        if(state.i !== 0 || it.next().value !== 4 || state.i !== 4) throw "start";
+        let reads = 0, writes = 0, n = 4;
+        Object.defineProperty(state,"i",{get(){ ++reads; return n },set(v){ ++writes; n=v }});
+        const end = it.next();
+        if(!end.done || end.value !== 12 || reads !== 12 || writes !== 6 || n !== 10) throw "update";
+        const frozen = Object.freeze({i:1});
+        try { scan(frozen,map).next(); throw "write" } catch(e) { if(!(e instanceof TypeError)) throw e }
+        const other = scan({i:0},map,x=>[x]);
+        other.next();
+        map.get = function(k){ if (k===6) throw k; return undefined };
+        try { other.next(); throw "method" } catch(e) { if(e!==6) throw e }
+        if(!other.next().done) throw "closed";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func generatorLoopRetainsLexicalBindingsAndMapBrands() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        function* closures() {
+            let i=0;
+            while(i<8) { let j=i++; yield ()=>j }
+        }
+        const a=[...closures()];
+        if(a[1]()!==1 || a[7]()!==7) throw "captured";
+        function* tdz() {
+            let i=0;
+            while(i++<4) { if(i===3) yield local; let local=Math.abs(i); if(i===2)continue; yield local }
+        }
+        let t=tdz();
+        if(t.next().value!==1) throw "first";
+        try {t.next();throw "TDZ"} catch(e){ if(!(e instanceof ReferenceError))throw e }
+        function probe(map,k) {return map.has(k) && map.get(k)}
+        const map = new Map([[NaN,1],[0,2]]);
+        for(let i=0;i<40;++i) if(probe(map,NaN)!==1 || probe(map,-0)!==2)throw "key";
+        try { probe({has:Map.prototype.has},0);throw "brand" } catch(e){ if(!(e instanceof TypeError))throw e }
+        """)
+    #expect(result.kind == "return")
+}
