@@ -1,5 +1,8 @@
 enum Value {
-    case undefined, null, bool(Bool), number(Double), bigint(BigInteger), string(Units), symbol(JSSymbol), object(Int), constructor(String, Int)
+    // Common payloads fit in one machine word. Larger immutable payloads
+    // share Swift-owned storage when copied between the heap and frames.
+    case undefined, null, bool(Bool), number(Double), object(Int)
+    indirect case bigint(BigInteger), string(Units), symbol(JSSymbol), constructor(String, Int)
 
     func masqueradesAsUndefined(in realm: JavaScriptRealm) -> Bool {
         guard case .object(let id) = self else { return false }

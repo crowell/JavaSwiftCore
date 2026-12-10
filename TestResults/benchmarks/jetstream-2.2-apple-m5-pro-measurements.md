@@ -8,7 +8,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 28.707 | 1.793 | 123.8 | 281.4 | 16.010× | Above target | 3 per engine | `sha256:5a568f53f0d3` |
+| Air | 27.254 | 1.807 | 122.9 | 281.5 | 15.086× | Above target | 3 per engine | `sha256:7e6d6c3c9210` |
 | Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555× | Above target | 3 per engine | `e64dd5c34735` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
@@ -63,7 +63,7 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
-| chai-wtb | 24.561 | 0.930 | 560.6 | 301.4 | 26.400× | Above target | 3 per engine | `f96fa44f3dc5` |
+| chai-wtb | 21.028 | 0.886 | 544.8 | 301.1 | 23.735× | Above target | 3 per engine | `sha256:7e6d6c3c9210` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900× | Above target | 3 per engine | `e64dd5c34735` |

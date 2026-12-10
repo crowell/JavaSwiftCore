@@ -4,8 +4,11 @@ struct GuestThrow: Error { let value: Value }
 
 enum Operand {
     case objectPattern(ObjectPatternSource)
-    case privateMember(Value, PrivateName, Slice<Units>?), superMember(Value, Value)
-    case arguments([Value]), value(Value), name(String, ScopeHandle?, GlobalName? = nil), objectBinding(Value, String), property(Value, Value, Slice<Units>?), callee(Value, Value, directEval: Bool), iterator(Iteration)
+    // Only property references carry source slices for diagnostics.
+    indirect case privateMember(Value, PrivateName, Slice<Units>?), property(Value, Value, Slice<Units>?)
+    case superMember(Value, Value), arguments([Value]), value(Value)
+    case name(String, ScopeHandle?, GlobalName? = nil), objectBinding(Value, String)
+    case callee(Value, Value, directEval: Bool), iterator(Iteration)
 }
 
 struct Scope {
@@ -2153,6 +2156,12 @@ public final class JavaScriptRealm {
         }
         guard let parent = callers.popLast() else { throw InterpreterFault.invalidProgram }
         frame = parent
+        deliverReturn(value)
+    }
+
+    private func deliverReturn(_ value: Value) {
+        if frame.pc == frame.registerResumePC, frame.stack.isEmpty,
+           frame.registerCaller?.acceptReturn(value) == true { return }
         push(value)
     }
 
@@ -3337,7 +3346,7 @@ public final class JavaScriptRealm {
         case .returned(let result,let cost):
             steps += cost
             frame = callers.removeLast()
-            push(result)
+            deliverReturn(result)
         case .untouched: return false
         }
         installed = true

@@ -2,13 +2,6 @@
 // records the VM operand layout at each reachable instruction. A failed
 // guard can reconstruct the activation at that exact instruction.
 final class RegisterFunction {
-    // A suspended caller and its executing continuation share this allocation.
-    // Each independent guest activation creates its own register file.
-    final class File {
-        fileprivate var values: [Value?]
-        init(_ initial: [Value?]) { values = initial }
-        subscript(_ i: Int) -> Value? { values[i] }
-    }
     // Ordinary bytecode supplies an array. Nested register calls read their
     // inputs in place until control returns to the suspended caller.
     enum Arguments {
@@ -25,7 +18,7 @@ final class RegisterFunction {
         subscript(_ index: Int) -> Value {
             switch self {
             case .values(let array): array[index]
-            case .registers(let file,let start,_): file[start+index*2]!
+            case .registers(let file,let start,_): file[start+index]!
             }
         }
     }
@@ -43,14 +36,28 @@ final class RegisterFunction {
         }
     }
 
-    struct Suspension {
-        let pc: Int, resumePC: Int
-        let registers: File
-        let prefix: Int
-        let completion: Value
-        let localsChanged: Bool
+    // Allocate a continuation only on a VM exit. It owns the live
+    // register window between exits and is reused by the same activation.
+    final class Suspension {
+        fileprivate var registers: [Value?] = []
+        fileprivate(set) var pc = 0, resumePC = -1
+        fileprivate var prefix = 0
+        fileprivate(set) var completion = Value.undefined
+        fileprivate var localsChanged = false
+        fileprivate var hasResult = false
         let program: RegisterFunction
         var child: PendingChild?
+
+        fileprivate init(_ program: RegisterFunction) { self.program = program }
+
+        // A normal return replaces the callee at the base of its argument
+        // window. A VM fallback must also see the value in that position.
+        func acceptReturn(_ value: Value) -> Bool {
+            guard canPassCall, !hasResult else { return false }
+            registers[program.words[pc]!.a] = value
+            hasResult = true
+            return true
+        }
 
         // The register file already contains the live operands. Rebuild each
         // VM operand once, at the point where its real lexical parent exists.
@@ -69,6 +76,7 @@ final class RegisterFunction {
         // If a poll, an exception, or a guard sends control back to ordinary
         // dispatch, reconstitute precisely the live stack below the result.
         func restorePrefix(in environment: ScopeHandle, stack: inout [Operand]) {
+            if hasResult { stack.append(.value(registers[program.words[pc]!.a]!)) }
             guard prefix > 0 else { return }
             var full: [Operand] = []
             full.reserveCapacity(prefix+stack.count)
@@ -86,18 +94,20 @@ final class RegisterFunction {
 
         func callArguments(_ count: Int) -> (target: Value,receiver: Value,arguments: [Value])? {
             guard canPassCall, program.code[pc]!.argumentCount == count else { return nil }
-            let target = program.locals + 2*prefix
+            let target = program.words[pc]!.a
             var args: [Value] = []
             args.reserveCapacity(count)
-            for i in 0..<count { args.append(registers[target+2+i*2]!) }
+            for i in 0..<count { args.append(registers[target+2+i]!) }
             return (registers[target]!,registers[target+1]!,args)
         }
 
         func visitLiveOperands(beforeCall: Bool, _ visit: (Value) -> Void) {
+            if hasResult { visit(registers[program.words[pc]!.a]!) }
             let kinds = program.code[pc]!.stack
-            for index in 0..<(beforeCall ? kinds.count : prefix) {
-                let pos = program.locals + index*2
-                switch kinds[index] {
+            var pos = program.locals
+            for kind in kinds.prefix(beforeCall ? kinds.count : prefix) {
+                defer { pos += kind.width }
+                switch kind {
                 case .value, .pattern: visit(registers[pos]!)
                 case .method: visit(registers[pos]!); visit(registers[pos+1]!)
                 case .callback: preconditionFailure("Cannot suspend a borrowed callback")
@@ -108,9 +118,9 @@ final class RegisterFunction {
 
         private func appendOperands(_ range: Range<Int>, environment: ScopeHandle, to stack: inout [Operand]) {
             let kinds = program.code[pc]!.stack
-            for index in range {
-                let pos = program.locals + 2*index
-                let kind = kinds[index]
+            var pos = program.locals + kinds.prefix(range.lowerBound).reduce(0) { $0 + $1.width }
+            for kind in kinds[range] {
+                defer { pos += kind.width }
                 switch kind {
                 case .value: stack.append(.value(registers[pos]!))
                 case .method: stack.append(.callee(registers[pos]!,registers[pos+1]!,directEval:false))
@@ -126,7 +136,12 @@ final class RegisterFunction {
     }
     enum Outcome { case returned(Value, Int), resume(Suspension, Int), untouched }
 
-    private enum Kind: Equatable { case value, method, callback, reference(Int), pattern([Units]) }
+    // VM stack indices count logical operands. Register offsets count
+    // physical cells. Only a prepared method needs a second cell for this.
+    private enum Kind: Equatable {
+        case value, method, callback, reference(Int), pattern([Units])
+        var width: Int { if case .method = self { 2 } else { 1 } }
+    }
     private enum Op {
         case shortCircuit(Int, Int, Bool)
         case dispatch(Int, SwitchTable)
@@ -271,7 +286,7 @@ final class RegisterFunction {
     private let constants: Constants
     private let code: [Entry?], initial: [Value?], names: [String], parameters: [Int]
     private let locals: Int
-    private var spareFile: File?
+    private var spare: [Value?] = []
     let startsWithCapture: Bool
 
     // Callback probes execute only paths that cannot publish their activation.
@@ -310,7 +325,6 @@ final class RegisterFunction {
             guard !caseEntries.isEmpty else { return nil }
         }
         let locals = layout.slots.count
-        func cell(_ position: Int) -> Int { locals + position * 2 }
         var work: [(Int,[Kind])] = [(0,[])], entries = [BuilderEntry?](repeating:nil,count:raw.count+1)
         // Also keep independent VM entry points for cases reached after a
         // dynamic label or a side effect in the discriminant.
@@ -322,11 +336,12 @@ final class RegisterFunction {
                 guard existing.stack == incoming else { return nil }
                 continue
             }
-            maximumDepth = max(maximumDepth,incoming.count)
+            let depth = incoming.reduce(0) { $0 + $1.width }
+            maximumDepth = max(maximumDepth,depth)
             if pc == raw.count { entries[pc] = BuilderEntry(op:.end,next:pc,stack:incoming,charge:0,effectInputs:nil,argumentCount:nil); continue }
             var stack = incoming, next = pc+1, charge = 1, op = Op.exit
-            let dest = cell(stack.count)
-            let top = cell(stack.count-1)
+            let dest = locals + depth
+            let top = dest - (stack.last?.width ?? 0)
             switch raw[pc] {
             case .dispatchSwitch(let table) where stack.last == .value && table.acceptsActivation(layout):
                 stack.removeLast()
@@ -372,9 +387,9 @@ final class RegisterFunction {
                 next += 2
             case .indexedValue where stack.suffix(2).elementsEqual([.value,.value]) && next < raw.count:
                 guard case .read = raw[next] else { return nil }
-                op = .indexed(top-2,top); stack.removeLast(); next += 1
+                op = .indexed(top-1,top); stack.removeLast(); next += 1
             case .arithmetic(let arithmetic) where stack.suffix(2).elementsEqual([.value,.value]):
-                op = .binary(top-2,top,arithmetic); stack.removeLast()
+                op = .binary(top-1,top,arithmetic); stack.removeLast()
             case .unary("!") where stack.last == .value: op = .logicalNot(top)
             case .unary("-") where stack.last == .value: op = .negate(top)
             case .bindingReference(_,let site):
@@ -422,10 +437,10 @@ final class RegisterFunction {
                         guard !body.tailCalls.contains(pc), let position = args.firstIndex(of:.callback),
                               args.lastIndex(of:.callback) == position,
                               args.allSatisfy({ $0 == .value || $0 == .callback }) else { break }
-                        op = .relay(cell(callee),n,position-args.startIndex)
+                        op = .relay(dest-n-2,n,position-args.startIndex)
                     } else {
                         guard stack.suffix(n).allSatisfy({ $0 == .value }) else { break }
-                        op = body.tailCalls.contains(pc) ? .barrier : .call(cell(callee),n)
+                        op = body.tailCalls.contains(pc) ? .barrier : .call(dest-n-2,n)
                     }
                     stack.removeLast(n+1)
                     stack.append(.value)
@@ -457,7 +472,7 @@ final class RegisterFunction {
         for (key,slot) in layout.slots { names[slot] = String(decoding:key,as:UTF16.self) }
         self.names = names
         initial = (0..<locals).map { deferred.contains($0) ? nil : layout.initialValues[slot:$0] } +
-            [Value?](repeating:nil,count:maximumDepth*2)
+            [Value?](repeating:nil,count:maximumDepth)
         var constants = Constants()
         var words = [Word?](repeating:nil,count:entries.count)
         var metadata = [Entry?](repeating:nil,count:entries.count)
@@ -520,34 +535,37 @@ final class RegisterFunction {
 
     private func evaluate(in realm: JavaScriptRealm, closure: Closure, receiver: Value?, arguments: Arguments,
                           budget: Int, input: Input?, depth: Int, fuel: inout Int, binding: InlineCallback.Binding? = nil) -> Outcome {
-        let file: File
-        if let existing = input?.caller?.registers { file = existing }
-        else if let recycled = spareFile { spareFile = nil; file = recycled }
-        else { file = File(initial) }
-        // Own the buffer for the whole dispatch loop. A nested call only
-        // borrows its argument slice and cannot reenter this activation.
+        // The active interpreter owns the buffer exclusively. Calls borrow
+        // a contiguous argument window. A suspended activation takes its
+        // buffer back until it can resume, including at a polling boundary.
         var r: [Value?] = []
-        swap(&r, &file.values)
-        var escaped = input?.caller != nil
+        if let caller = input?.caller { swap(&r,&caller.registers) }
+        else if !spare.isEmpty { swap(&r,&spare) }
+        else { r = initial }
+        var completed = false, suspended = false
         defer {
-            if !escaped, spareFile == nil {
-                for index in r.indices { r[index] = initial[index] }
-                spareFile = file
+            if !suspended {
+                if !completed, let caller = input?.caller {
+                    swap(&r,&caller.registers)
+                } else if spare.isEmpty {
+                    for index in r.indices { r[index] = initial[index] }
+                    swap(&r,&spare)
+                }
             }
-            swap(&r, &file.values)
         }
         var pc = 0, cost = 0, completion = Value.undefined
         if let input {
             pc = input.pc
-            let prefix = input.caller?.prefix ?? 0
+            let prefix = (input.caller?.prefix ?? 0) + (input.caller?.hasResult == true ? 1 : 0)
             guard code.indices.contains(pc), let entry = code[pc], entry.stack.count == prefix+input.stack.count,
                   input.caller.map({ $0.program === self && $0.resumePC == pc }) ?? true else { return .untouched }
             completion = input.completion
             for slot in 0..<locals { r[slot] = input.locals[slot:slot] }
+            var pos = locals + entry.stack.prefix(prefix).reduce(0) { $0 + $1.width }
             for i in input.stack.indices {
-                let index = i + prefix
-                let pos = locals + index*2
-                switch (entry.stack[index],input.stack[i]) {
+                let kind = entry.stack[i + prefix]
+                defer { pos += kind.width }
+                switch (kind,input.stack[i]) {
                 case (.value,.value(let v)): r[pos] = v
                 case (.pattern(let keys),.objectPattern(let pattern)):
                     guard pattern.excluded == Set(keys.map(PropertyKey.string)) else { return .untouched }
@@ -592,9 +610,17 @@ final class RegisterFunction {
             if case .closure = words[pc]!.opcode, input == nil { resumePC = pc }
             if current.argumentCount != nil { resumePC = current.next }
             let prefix = resumePC >= 0 ? current.effectInputs.map { current.stack.count - $0 } ?? 0 : 0
-            escaped = true
-            return .resume(Suspension(pc:pc,resumePC:resumePC,registers:file,prefix:max(0,prefix),completion:completion,
-                                      localsChanged:localsChanged,program:self,child:child),cost)
+            let state = input?.caller ?? Suspension(self)
+            state.pc = pc
+            state.resumePC = resumePC
+            state.prefix = max(0,prefix)
+            state.completion = completion
+            state.localsChanged = localsChanged
+            state.child = child
+            state.hasResult = false
+            swap(&r,&state.registers)
+            suspended = true
+            return .resume(state,cost)
         }
         while let entry = words[pc] {
             guard entry.charge <= budget-cost, entry.charge <= fuel else { return suspend() }
@@ -685,6 +711,7 @@ final class RegisterFunction {
                 }
             case .end:
                 exposeLocals()
+                completed = true
                 return .returned(.undefined,cost)
             case .nop: break
             case .reset:
@@ -793,7 +820,7 @@ final class RegisterFunction {
                 guard r[slot] != nil else { return suspend() }
                 localsChanged = true
                 r[slot] = r[src]
-                r[src-2] = r[src]
+                r[src-1] = r[src]
             case .update:
                 let dest = entry.a, slot = entry.b, delta = entry.index==1 ? 1 : -1, prefix = entry.flag
                 guard case .number(let old) = r[slot] else { return suspend() }
@@ -812,6 +839,7 @@ final class RegisterFunction {
             case .returned:
                 let src = entry.a
                 exposeLocals()
+                completed = true
                 return .returned(r[src]!,cost+entry.charge)
             }
             cost += entry.charge

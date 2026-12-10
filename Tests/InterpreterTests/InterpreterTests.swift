@@ -3084,3 +3084,51 @@ import Testing
     // A poll near the end of a budget may still take the full VM path.
     #expect(realm.scopes.nextAllocation-start < 20)
 }
+
+@Test func denseRegistersKeepNestedMethodReceiversAndRootsAcrossVMReturns() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{_ in})
+        let result = try? realm.evaluate("""
+            'use strict';
+            const token = Symbol('local'), log = [];
+            const inner = {
+                get middle() { log.push('get'); return this.add; },
+                add(a,b,c) { if(this!==inner || a!==token) throw 'receiver'; return b+c; }
+            };
+            const outer = {
+                join(a,b,c,d) {
+                    if(this!==outer || a.tag!==token || b!==11 || c!==17 || d!==-1) throw 'arguments';
+                    return a;
+                }
+            };
+            function bounce(n) { gc(); log.push(n); return n; }
+            function compute(a,b,c) {
+                let n=1;
+                n+=a.join(c,b.middle(token,bounce(4),7),b.add(token,9,bounce(8)),-1).x;
+                return n;
+            }
+            for(let i=0;i<100;i++) {
+                const before=log.length;
+                if(compute(outer,inner,{tag:token,x:i})!==i+1 || log.slice(before).join()!=='get,4,8')
+                    throw 'resume';
+            }
+            const failure = {};
+            inner.add = function(){ gc(); throw failure; };
+            try {compute(outer,inner,{}); throw 'missed';} catch(e) {if(e!==failure)throw e;}
+            """)
+        #expect(result?.kind == "return")
+    }
+}
+
+@Test func compactPayloadsPreserveIdentityAndNumericBitsOnReentry() throws {
+    let result = try evaluate("""
+        'use strict';
+        const values=[undefined,null,true,false,NaN,-0,Infinity,-Infinity,Number.MIN_VALUE,
+            123456789012345678901234n,Symbol(),Symbol.for('x'),Symbol.iterator,
+            String.fromCharCode(0xd800),{},Math.abs,Array];
+        function through(a,f) { const old=a; let v=f(a); return Object.is(old,v); }
+        const fn=new Proxy(x=>x,{apply(t,r,args){return args[0];}});
+        for(let i=0;i<12000;i++) if(!through(values[i%values.length],fn)) throw i;
+        """)
+    #expect(result.kind == "return")
+}
