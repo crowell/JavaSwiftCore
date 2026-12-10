@@ -3391,3 +3391,58 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func indirectEvalSharesOnlyValidatedStandaloneBodies() throws {
+    let cache = EvalDeclarationCache()
+    func declaration(_ text: String) throws -> FunctionCode {
+        var parser = try Parser(Units(text.utf16))
+        return try #require(parser.parseIndirectEval(using:cache).declarations.first)
+    }
+    let a = try declaration("function aa(x){return x+1}")
+    let b = try declaration("function bb(x){return x+1}")
+    #expect(a !== b && a.executable === b.executable)
+    #expect(String(decoding:b.source,as:UTF16.self) == "function bb(x){return x+1}")
+    let c = try declaration("function cc(x){return x+2}")
+    #expect(b.executable !== c.executable)
+    let d = try declaration("function dd(x){return x+1};")
+    #expect(b.executable !== d.executable)
+    let t = try declaration("function tt(x){return ()=>x`value`}")
+    let u = try declaration("function uu(x){return ()=>x`value`}")
+    #expect(t.executable !== u.executable)
+}
+
+@Test func indirectEvalKeepsNamesBindingsAndTemplateSitesFresh() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        const indirect=eval, pad=" ".repeat(5000);
+        function define(name, body){indirect("function "+name+"(){"+pad+body+"}")}
+        define("aaaa","return ()=>aaaa");
+        const old=aaaa;
+        define("bbbb","return ()=>aaaa");
+        if(old===bbbb || old.prototype===bbbb.prototype || bbbb.name!=="bbbb" ||
+           !bbbb.toString().startsWith("function bbbb") || bbbb()()!==old) throw "name";
+        define("aaaa","return ()=>aaaa");
+        if(old===aaaa || old()()!==aaaa || bbbb()()!==aaaa) throw "capture";
+        define("cccc","'use strict';return 2");
+        try {define("eval","'use strict';return 2");throw "accepted"} catch(e){if(!(e instanceof SyntaxError))throw e}
+        define("dddd","return (x=>x)`x`");
+        define("eeee","return (x=>x)`x`");
+        if(dddd()!==dddd() || dddd()===eeee()) throw "template";
+        define("ffff","return 1");
+        define("gggg","return 2");
+        if(ffff()!==1 || gggg()!==2)throw "source";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func evalSourceSpansCompareUTF16AcrossRopeBoundaries() {
+    let first = Units([0xD800,1,2,3,4,5]).repeated(to:6000)
+    let second = Units(Array(first))
+    #expect(first.matches(second,in:1..<first.count))
+    let split = second.sliced(0..<1001) + second.sliced(1001..<second.count)
+    #expect(split.matches(first,in:997..<5999))
+    var changed = split
+    changed[5000] = 0xDFFF
+    #expect(!changed.matches(first,in:4..<first.count))
+    #expect(changed.matches(first,in:5001..<first.count))
+    #expect(!changed.matches(first,in:0..<(first.count+1)))
+}

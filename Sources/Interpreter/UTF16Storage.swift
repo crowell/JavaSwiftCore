@@ -262,6 +262,22 @@ struct Units: RandomAccessCollection, MutableCollection, RangeReplaceableCollect
         }
     }
 
+    // Compare matching source spans without flattening either rope. ArraySlice
+    // equality also handles identical storage without scanning a shared leaf.
+    func matches(_ other: Units, in range: Range<Int>) -> Bool {
+        guard range.lowerBound >= 0, range.upperBound <= count, range.upperBound <= other.count else { return false }
+        var pos = range.lowerBound
+        while pos < range.upperBound {
+            let (a,i,n) = tree?.run(at:pos) ?? (flat[...],pos,count-pos)
+            let (b,j,m) = other.tree?.run(at:pos) ?? (other.flat[...],pos,other.count-pos)
+            let length = Swift.min(range.upperBound-pos,n,m,a.count-i,b.count-j)
+            let x = a.startIndex+i, y = b.startIndex+j
+            guard a[x..<(x+length)] == b[y..<(y+length)] else { return false }
+            pos += length
+        }
+        return true
+    }
+
     private func compare(_ other: Units) -> Int {
         if tree != nil && tree === other.tree { return 0 }
         let end = Swift.min(count,other.count)

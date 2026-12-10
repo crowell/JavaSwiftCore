@@ -88,6 +88,11 @@ def rows_for(inventory, audit):
             or audit["inventory_runs"] != 2 * len(names)
             or set(audit["workloads"]) != {n for n in names if initial[n]["swift"]["status"] == "timeout"}):
         raise ValueError("Inventory and timeout workload lists disagree")
+    # Preserve the original timeout queue. Inventory completions can have
+    # later isolated comparisons too, under the same measurement rules.
+    followups = audit.get("additional_verifications", {})
+    if not set(followups) <= set(initial) - set(audit["workloads"]):
+        raise ValueError("Invalid additional verification workload")
     rows = []
     for plan in plans:
         name = plan["name"]
@@ -115,6 +120,10 @@ def rows_for(inventory, audit):
                     build = audit["swift_builds"][trial["build"]]
                     revision = build.get("source_commit") or "sha256:" + build["source_sha256"]
                     state, method = "scored", "Development"
+        elif name in followups:
+            check = followups[name]
+            sw, jsc, state = verified(name, check, audit["target_ratio"])
+            method, revision = "3 per engine", check["source_commit"]
         rows.append(Workload(name, sw, jsc, state, method, revision))
     return rows
 
@@ -241,7 +250,7 @@ def table(rows, target):
              "Each row gives the source revision or SHA-256 source fingerprint of the Swift build. "
              "The inventory used a 90-second deadline per process. Development runs used extended deadlines and shared the machine with other work. "
              "A paused run supplies peak RSS only. An em dash means no measurement was plotted.", "",
-             f"The {target:g}× target applies to the original Swift timeouts. Its ratio uses the median wall time of three interleaved fresh processes per engine. "
+             f"The {target:g}× target uses the median wall time of three interleaved fresh processes per engine, including follow-up trials for workloads that completed in the inventory. "
              "For the remaining workloads, the graphs use the inventory or the most recently completed scored development run, preferring an uninterrupted run.", "",
              f"[Inventory measurements]({PREFIX}-c7b1632.json) · [Development and verification trials]({PREFIX}-timeout-workloads.json)", "",
              "| Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |",

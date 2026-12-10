@@ -50,7 +50,7 @@ python3 Tools/test_minibrowser.py --webkit "$webkit"
 
 ## JetStream 2.2
 
-These graphs track the 62 shell workloads at their upstream iteration counts on an Apple M5 Pro with JSC's JIT disabled. Coverage counts each workload once across the tested Swift revisions. For the 48 original Swift timeouts, meeting the 1.25× target requires three interleaved fresh-process runs per engine.
+These graphs track the 62 shell workloads at their upstream iteration counts on an Apple M5 Pro with JSC's JIT disabled. Coverage counts each workload once across the tested Swift revisions. We compare three interleaved fresh-process runs per engine against the 1.25× target. The graphs include follow-up measurements for both inspector code-load workloads alongside the original 48 Swift timeouts.
 
 ![JetStream workload coverage. Each named workload shows whether it scored and, where measured, whether it met the time target.](docs/images/jetstream-shell-coverage.svg)
 
@@ -59,7 +59,7 @@ These graphs track the 62 shell workloads at their upstream iteration counts on 
 Development runs shared the machine with other work. A paused run contributes peak RSS only. [Exact measurements, run methods, and Swift revisions](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-measurements.md)
 
 <details>
-<summary>Reproduce the three-run timeout measurements</summary>
+<summary>Reproduce the three-run measurements</summary>
 
 On an idle Mac, build the release shell and run the verifier with a clean JetStream checkout at `332d8ee1e4d5c40d9492c56f6865e64a9525ee9f`. Set `suite` to the checkout path. Close profilers and stop other benchmarks during the run.
 
@@ -74,6 +74,16 @@ python3 Tools/verify_jetstream_timeouts.py \
 The verifier selects the original 48 Swift timeouts. Use `--test Air` to select one, or repeat `--test` for several. It starts a fresh process for every trial, alternates the engines, extends the deadline after a timeout, and writes scores, wall times and peak RSS to `report.json` in the output directory. Exit status 0 means every selected workload scored and its Swift/JSC median time ratio was at most 1.25.
 
 For a before-and-after comparison, also pass `--baseline-shell` and `--baseline-revision`. Each round then includes the baseline release, the candidate release, and JIT-disabled JSC. The report includes both Swift/JSC ratios and the baseline-to-candidate speedup.
+
+Both inspector workloads completed in the original inventory, so the timeout verifier skips them. To measure them separately, run the isolated shell benchmark three times and take the median wall time and median peak RSS for each engine and workload. Check that all processes completed with valid scores.
+
+```sh
+for round in 1 2 3; do
+  python3 Tools/benchmark_jetstream.py --suite "$suite" --swift-shell .build/release/swiftjs-jsc \
+    --isolated --test multi-inspector-code-load --test first-inspector-code-load \
+    --timeout 14400 --output ".build/inspector-$round"
+done
+```
 
 </details>
 

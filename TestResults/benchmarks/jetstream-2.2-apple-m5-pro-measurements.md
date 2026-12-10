@@ -2,7 +2,7 @@
 
 Each row gives the source revision or SHA-256 source fingerprint of the Swift build. The inventory used a 90-second deadline per process. Development runs used extended deadlines and shared the machine with other work. A paused run supplies peak RSS only. An em dash means no measurement was plotted.
 
-The 1.25× target applies to the original Swift timeouts. Its ratio uses the median wall time of three interleaved fresh processes per engine. For the remaining workloads, the graphs use the inventory or the most recently completed scored development run, preferring an uninterrupted run.
+The 1.25× target uses the median wall time of three interleaved fresh processes per engine, including follow-up trials for workloads that completed in the inventory. For the remaining workloads, the graphs use the inventory or the most recently completed scored development run, preferring an uninterrupted run.
 
 [Inventory measurements](jetstream-2.2-apple-m5-pro-c7b1632.json) · [Development and verification trials](jetstream-2.2-apple-m5-pro-timeout-workloads.json)
 
@@ -13,11 +13,11 @@ The 1.25× target applies to the original Swift timeouts. Its ratio uses the med
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
 | cdjs | 788.349 | 6.187 | 277.5 | 199.4 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
-| first-inspector-code-load | 79.218 | 1.045 | 7640.0 | 315.6 | — | Scored, unverified | Inventory | `c7b1632` |
-| multi-inspector-code-load | 74.918 | 0.279 | 7641.5 | 256.5 | — | Scored, unverified | Inventory | `c7b1632` |
+| first-inspector-code-load | 0.838 | 0.889 | 244.9 | 315.7 | 0.942× | Met target | 3 per engine | `sha256:70cd248e28db` |
+| multi-inspector-code-load | 0.576 | 0.240 | 172.5 | 256.8 | 2.398× | Above target | 3 per engine | `sha256:70cd248e28db` |
 | Box2D | 534.927 | 5.979 | 146.0 | 65.7 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | octane-code-load | 9.236 | 0.252 | 400.1 | 72.3 | — | Scored, unverified | Inventory | `c7b1632` |
-| crypto | 329.672 | 3.654 | 95.7 | 17.4 | 90.220× | Above target | 3 per engine | `1e36207e75a2` |
+| crypto | 59.875 | 3.577 | 54.4 | 17.5 | 16.737× | Above target | 3 per engine | `sha256:70cd248e28db` |
 | delta-blue | 515.270 | 6.687 | 181.0 | 65.3 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |

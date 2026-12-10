@@ -1264,8 +1264,13 @@ public final class JavaScriptRealm {
                                 inInitializer: binding?.function.flatMap { heap[$0].closure?.function.fieldInitializer } == true,
                                 origin: origin ?? activeScriptOrigin,sourceName:origin ?? "",nestingLimit:parserNestingLimit, hasParserStackSpace:hasParserStackSpace,explicitResources:shellFeatures.resources, deferredImports:shellFeatures.deferredImports)
         var program: Program
-        do { program = try parser.parse() }
-        catch Problem.js("SyntaxError", nil) {
+        do {
+            if !direct, !globalScript, !shadowParse, origin == nil, text.count >= 4096 {
+                program = try parser.parseIndirectEval(using:realmRecords[activeRealm].evalDeclarations)
+            } else {
+                program = try parser.parse()
+            }
+        } catch Problem.js("SyntaxError", nil) {
             if shadowParse { throw ShadowSyntaxError(message: parser.syntaxDiagnostic.message) }
             throw GuestThrow(value:newError("SyntaxError", message:Units(parser.syntaxDiagnostic.message.utf16)))
         }

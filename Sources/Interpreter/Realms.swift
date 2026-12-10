@@ -43,6 +43,7 @@ final class RealmRecord {
     var intrinsics: [String:Int] = [:]
     var moduleParseFailures: [ModuleID:Value] = [:]
     var modules: [ModuleID:ModuleRecord] = [:]
+    let evalDeclarations = EvalDeclarationCache()
     var templates: [ObjectIdentifier:(TemplateSite,Value)] = [:]
     var regexpInput: Units = [], regexpMultiline = false
     var ordinaryStringReplace: ReadWitness?

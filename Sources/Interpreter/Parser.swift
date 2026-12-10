@@ -653,6 +653,41 @@ struct Parser {
         void while with
         """.split(whereSeparator: \.isWhitespace).map(String.init))
 
+    private var containsTemplateSite = false
+
+    // Only indirect eval starts in a fixed, non-strict global context. Parse
+    // each declaration name normally and exclude strict-mode restricted names.
+    // A matching suffix includes the parameters, body and exact end of input.
+    mutating func parseIndirectEval(using cache: EvalDeclarationCache) throws -> Program {
+        guard current.token == .word("function"), current.start == 0,
+              let source = program.source else { return try parse() }
+        var header = self
+        guard (try? header.advance()) != nil else { return try parse() }
+        let start = header.current.start
+        guard let name = try? header.identifier(), header.current.token == .symbol("("),
+              name != "yield", name != "await", name != "eval", name != "arguments" else { return try parse() }
+        let range = start..<header.previousEnd
+        let context = EvalDeclarationCache.Context(origin:program.origin.map { Units($0.utf16) },limit:nestingLimit,
+                                                  resources:explicitResources,deferred:deferredImports)
+        if let code = cache.lookup(source.units,nameRange:range,context:context) {
+            let fn = FunctionCode(name:name,source:source.units[...],parameters:code.parameters,
+                                  executable:code.executable,arrow:false,constructible:true)
+            try declareFunction(fn)
+            cache.insert(fn,nameRange:range,context:context)
+            program.prepareReads()
+            return program
+        }
+        let parsed = try parse()
+        // Each parse containing a tagged template needs its own site objects,
+        // including when the tag occurs inside a nested function.
+        if !containsTemplateSite, parsed.declarations.count == 1, let fn = parsed.declarations.first,
+           fn.source.startIndex == 0, fn.source.endIndex == source.units.count,
+           !fn.generator, !fn.asynchronous, !fn.arrow, fn.constructible {
+            cache.insert(fn,nameRange:range,context:context)
+        }
+        return parsed
+    }
+
     mutating func parse() throws -> Program {
         try statements(untilBrace: false, directives: true)
         if moduleGoal {
@@ -1898,6 +1933,7 @@ struct Parser {
     }
 
     private mutating func taggedTemplate() throws {
+        containsTemplateSite = true
         emit(.prepareCall)
         let slot = emit(.push(.undefined))
         var cooked: [Value] = [], raw: [Value] = []
@@ -2902,5 +2938,40 @@ extension Parser {
         exportingDeclaration = true
         defer { exportingDeclaration = false }
         try statement()
+    }
+}
+
+// Weak references keep an eval cache from extending the lifetime of a script.
+// Source offsets must agree so stack locations and nested source slices stay
+// exact. Compiled instructions hold no activation or guest function identity.
+final class EvalDeclarationCache {
+    struct Context: Equatable {
+        let origin: Units?
+        let limit: Int
+        let resources, deferred: Bool
+    }
+    private struct Entry {
+        weak var function: FunctionCode?
+        let nameRange: Range<Int>
+        let context: Context
+    }
+    private var entries: [Entry] = []
+
+    func lookup(_ source: Units, nameRange: Range<Int>, context: Context) -> FunctionCode? {
+        for entry in entries where entry.nameRange == nameRange && entry.context == context {
+            guard let function = entry.function else { continue }
+            let old = function.source.base
+            if old.count == source.count, old.matches(source,in:0..<nameRange.lowerBound),
+               old.matches(source,in:nameRange.upperBound..<source.count) {
+                return function
+            }
+        }
+        return nil
+    }
+
+    func insert(_ function: FunctionCode, nameRange: Range<Int>, context: Context) {
+        entries.removeAll { $0.function == nil || $0.function?.executable === function.executable }
+        if entries.count == 4 { entries.removeFirst() }
+        entries.append(Entry(function:function,nameRange:nameRange,context:context))
     }
 }
