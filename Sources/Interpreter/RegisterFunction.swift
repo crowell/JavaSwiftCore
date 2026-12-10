@@ -47,6 +47,7 @@ final class RegisterFunction {
         fileprivate var hasResult = false
         let program: RegisterFunction
         var child: PendingChild?
+        fileprivate(set) var iterator: Iteration?
 
         fileprivate init(_ program: RegisterFunction) { self.program = program }
 
@@ -61,14 +62,18 @@ final class RegisterFunction {
 
         // The register file already contains the live operands. Rebuild each
         // VM operand once, at the point where its real lexical parent exists.
-        func install(in environment: ScopeHandle, scope: inout Scope, stack: inout [Operand]) {
+        func install(in environment: ScopeHandle, scope: inout Scope, stack: inout [Operand], enteringChild: Bool) {
             if localsChanged {
                 scope.layoutWatch?.invalidate()
                 scope.values.restoreRegisterLocals((0..<program.locals).map { registers[$0] })
             }
             stack.removeAll(keepingCapacity:true)
             let count = program.code[pc]!.stack.count
-            if !canPassCall {
+            if iterator != nil {
+                // Hand an open loop back to ordinary dispatch, including its
+                // close handler. An installed child already consumed its call.
+                appendOperands(0..<(enteringChild ? prefix : count),environment:environment,to:&stack)
+            } else if !canPassCall {
                 appendOperands(prefix..<count,environment:environment,to:&stack)
             }
         }
@@ -108,6 +113,7 @@ final class RegisterFunction {
             for kind in kinds.prefix(beforeCall ? kinds.count : prefix) {
                 defer { pos += kind.width }
                 switch kind {
+                case .iterator: break // Installed directly on the ordinary stack.
                 case .value, .pattern: visit(registers[pos]!)
                 case .method, .property: visit(registers[pos]!); visit(registers[pos+1]!)
                 case .callback: preconditionFailure("Cannot suspend a borrowed callback")
@@ -122,6 +128,7 @@ final class RegisterFunction {
             for kind in kinds[range] {
                 defer { pos += kind.width }
                 switch kind {
+                case .iterator: stack.append(.iterator(iterator!))
                 case .value: stack.append(.value(registers[pos]!))
                 case .property(let pc):
                     stack.append(.property(registers[pos]!,registers[pos+1]!,program.sources[pc]))
@@ -141,12 +148,13 @@ final class RegisterFunction {
     // VM stack indices count logical operands. Register offsets count
     // physical cells. Methods and property references preserve their receiver.
     private enum Kind: Equatable {
-        case value, method, callback, reference(Int), property(Int), pattern([Units])
+        case value, method, callback, iterator, reference(Int), property(Int), pattern([Units])
         var width: Int { switch self { case .method, .property: 2; default: 1 } }
     }
     private enum Op {
         case shortCircuit(Int, Int, Bool)
         case dispatch(Int, SwitchTable)
+        case arrayIterator(Int), advance(Int,Int), close
         case pattern(Int), patternMember(Int,Int,Units), reset([Int])
         case call(Int,Int), relay(Int,Int,Int)
         indirect case closure(Int,FunctionCode)
@@ -161,6 +169,7 @@ final class RegisterFunction {
     private enum Opcode: UInt8 {
         case shortCircuit
         case dispatch
+        case arrayIterator, advance, close
         case pattern, patternMember, reset, call, relay, closure
         case exit, barrier, nop, literal, local, captured, receiver, localMethod, capturedMethod
         case member, indexed, storeElement, binary, negate, logicalNot, write, assign, update, copy
@@ -211,6 +220,11 @@ final class RegisterFunction {
             switch e.op {
             case .shortCircuit(let source,let target,let truth):
                 return Word(.shortCircuit,e,a:source,index:target,flag:truth)
+            case .arrayIterator(let source):
+                return Word(.arrayIterator,e,a:source)
+            case .advance(let dest,let end):
+                return Word(.advance,e,a:dest,index:end)
+            case .close: return Word(.close,e)
             case .dispatch(let source,let table):
                 tables.append(table)
                 return Word(.dispatch,e,a:source,index:tables.count-1)
@@ -357,6 +371,19 @@ final class RegisterFunction {
                 stack.removeLast()
                 op = .dispatch(top,table)
                 table.visitDestinations { work.append((pc+$0,stack)) }
+            case .iterate(false) where stack == [.value] && !callbackProbe && relaySlot == nil:
+                // One loop at the base of this activation. A nested loop or
+                // destructuring pattern continues in the general interpreter.
+                guard next < raw.count, case .advanceIterator = raw[next] else { break }
+                stack[0] = .iterator
+                op = .arrayIterator(top)
+            case .advanceIterator(let end) where stack == [.iterator]:
+                op = .advance(dest,end)
+                work.append((end,stack))
+                stack.append(.value)
+            case .closeIteration where stack == [.iterator]:
+                op = .close
+                stack.removeLast()
             case .resetBlockLocals(let slots): op = .reset(slots)
             case .patternObject where stack.last == .value:
                 op = .pattern(top); stack[stack.count-1] = .pattern([])
@@ -434,7 +461,7 @@ final class RegisterFunction {
                 guard slot != relaySlot, case .update = raw[next] else { return nil }
                 op = .update(dest,slot,delta,prefix); next += 1; stack.append(.value)
             case .duplicate where stack.last == .value: op = .copy(dest,top); stack.append(.value)
-            case .discard where !stack.isEmpty: op = .nop; stack.removeLast()
+            case .discard where !stack.isEmpty && stack.last != .iterator: op = .nop; stack.removeLast()
             case .clearCompletion: op = .clear
             case .complete where stack.last == .value: op = .complete(top); stack.removeLast()
             case .jump(let target), .branch(let target,0,0): op = .nop; next = target
@@ -465,7 +492,7 @@ final class RegisterFunction {
                     stack.removeLast(n+1)
                     stack.append(.value)
                 }
-            case .finishReturn where stack.last == .value: op = .returned(top)
+            case .finishReturn where stack.last == .value && stack.first != .iterator: op = .returned(top)
             default: break
             }
             let effectInputs: Int?
@@ -611,6 +638,7 @@ final class RegisterFunction {
                 }
             }
         }
+        var iterator: Iteration?
         var pc = 0, cost = 0, completion = Value.undefined
         if let input {
             pc = input.pc
@@ -675,6 +703,7 @@ final class RegisterFunction {
             state.prefix = max(0,prefix)
             state.completion = completion
             state.localsChanged = localsChanged
+            state.iterator = iterator
             state.child = child
             state.hasResult = false
             swap(&r,&state.registers)
@@ -686,6 +715,26 @@ final class RegisterFunction {
             fuel -= entry.charge
             var next = entry.next
             switch entry.opcode {
+            case .arrayIterator:
+                guard case .object(let id) = r[entry.a], let it = realm.ordinaryArrayIterator(id) else { return suspend() }
+                it.sourceExpression = sources[pc]
+                iterator = it
+            case .advance:
+                guard let it = iterator, case .arrayValues(let id,_) = it.source,
+                      let length = realm.heap.read(id,{ $0.arrayLength }) else { return suspend() }
+                if it.index >= Int(length) {
+                    it.done = true
+                    next = entry.index
+                } else {
+                    // A getter or inherited element must run exactly once,
+                    // after the VM has installed the current close handler.
+                    guard let value = realm.heap.existingArrayElement(id,at:it.index) else { return suspend() }
+                    it.index += 1
+                    r[entry.a] = value
+                }
+            case .close:
+                guard iterator?.done == true else { return suspend() }
+                iterator = nil
             case .dispatch:
                 // No block entry, eval or declaration can be crossed without
                 // leaving the register loop. The compiler checked that the
@@ -693,7 +742,7 @@ final class RegisterFunction {
                 // validates the captured environment and charges skipped tests.
                 let table = constants.tables[entry.index]
                 let anchor = closure.environment
-                guard let target = table.lookup(r[entry.a]!,scopes:realm.scopes,from:anchor,enclosing:anchor),
+                guard let target = table.lookup(r[entry.a]!,in:realm,from:anchor,enclosing:anchor),
                       target.cost <= budget-cost, target.cost-1 <= fuel else { return suspend() }
                 fuel -= target.cost-1
                 cost += target.cost-1
@@ -774,6 +823,7 @@ final class RegisterFunction {
                 case .untouched: return suspend()
                 }
             case .end:
+                guard iterator == nil else { return suspend() }
                 exposeLocals()
                 completed = true
                 return .returned(.undefined,cost)

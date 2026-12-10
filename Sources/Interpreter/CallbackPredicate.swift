@@ -8,6 +8,8 @@ final class CallbackPredicate {
     let callback: Int
     let rest: Int?
     let cost: Int
+    let afterCall: Int
+    let callCost: Int
     private let inputs: [Input]
     private let parameters: [Int: Int]
 
@@ -51,6 +53,8 @@ final class CallbackPredicate {
             pc += 1
             charge += 1
         } else { return nil }
+        afterCall = pc
+        callCost = charge
         // The callback may be the condition itself, or its result may first be
         // bound to a fresh local and then read back as the condition.
         if pc < code.count, case .initialize(let name) = code[pc] {

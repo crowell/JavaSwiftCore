@@ -65,6 +65,7 @@ private struct Frame {
     var registerResumePC = -1
     var parameterArguments: [Value] = []
     var pendingRest = false
+    var callbackPostlude = 0
     var generatorID: Int?
     var delegate: Iteration?
     var delegateInput: (String, Value)?
@@ -1731,6 +1732,75 @@ public final class JavaScriptRealm {
         }
     }
 
+    // For a strict wrapper whose only use of rest is passing it on, the
+    // callback cannot see the wrapper's locals. Keep its real frame and call
+    // site for exceptions, stack traces, argument roots and caller inspection.
+    // Only the truthy branch (or a pending poll) needs the lexical activation.
+    private func enterVisitor(_ plan: CallbackPredicate, id: Int, wrapper: Closure,
+                              receiver: Value, arguments: [Value]) -> Bool {
+        guard plan.rest != nil, plan.callback < arguments.count, canEnterRegisterGetter,
+              canForwardFreshRest(), !wrapper.function.arrow else { return false }
+        let budget = min(instructionBudget,nextPoll)-steps
+        var cost = plan.callCost
+        var inputs: [Value] = [], outputs: [Value] = []
+        guard cost < budget, plan.callArguments(.values(arguments),receiver:receiver,in:self,into:&inputs) else { return false }
+        var target = arguments[plan.callback], base = Value.undefined
+        // Only strict tail calls can discard a forwarder's activation. Resolve
+        // all inputs before committing, leaving the original call untouched
+        // if any read would invoke a getter, proxy or uninitialized binding.
+        for _ in 0..<6 {
+            guard case .object(let callee) = target, let fn = heap.directClosure(callee,realm:activeRealm),
+                  fn.function.preparation.called, fn.function.parameters.simple,
+                  !fn.function.asynchronous, !fn.function.generator, fn.function.body.strict,
+                  fn.function.body.declarations.isEmpty, let layout = fn.function.body.activation else { return false }
+            let thisValue = fn.function.arrow ? fn.lexicalThis.receiver : base
+            if case .forwardingCall(let forward,_) = fn.function.body.code.first {
+                guard forward.cost < budget-cost,
+                      let call = forward.prepare(in:self,closure:fn,arguments:inputs,receiver:thisValue,into:&outputs) else { return false }
+                cost += forward.cost
+                target = call.target
+                base = call.receiver
+                swap(&inputs,&outputs)
+                continue
+            }
+            steps += cost
+            let visitor = Frame(realm:activeRealm,executable:wrapper.function.executable,
+                              environment:wrapper.environment,receiver:receiver,calleeID:id,
+                              variableEnvironment:wrapper.environment,parameterArguments:arguments,
+                              pendingRest:true,callbackPostlude:plan.cost-plan.callCost,pc:plan.afterCall)
+            let env = scopes.allocate(layout.scope(parent:fn.environment,hasWith:scopes[fn.environment].hasWith,arguments:inputs))
+            var child = Frame(realm:activeRealm,executable:fn.function.executable,environment:env,
+                              receiver:thisValue ?? .undefined,calleeID:callee,variableEnvironment:env,parameterArguments:inputs)
+            child.binding = fn.function.arrow ? fn.lexicalThis : CallBinding(thisValue,function:callee,home:heap[callee].homeObject)
+            let preparation = fn.function.preparation
+            preparation.prepareRegisters(fn.function)
+            if preparation.registerFunction?.hasEmptyEntry(at:0) == true { child.registerResumePC = 0 }
+            swap(&frame,&child)
+            callers.append(child)
+            callers.append(visitor)
+            return true
+        }
+        return false
+    }
+
+    private func resumeVisitor() throws {
+        guard case .value(let result) = frame.stack.last else { throw InterpreterFault.invalidProgram }
+        let cost = frame.callbackPostlude
+        frame.callbackPostlude = 0
+        if !result.booleanValue(in:self), cost < min(instructionBudget,nextPoll)-steps,
+           !collectionDueAtDispatch {
+            steps += cost
+            try finish(.undefined)
+            return
+        }
+        guard let layout = frame.program.activation, let id = frame.calleeID else { throw InterpreterFault.invalidProgram }
+        let parent = frame.environment
+        let env = scopes.allocate(layout.scope(parent:parent,hasWith:scopes[parent].hasWith,arguments:frame.parameterArguments))
+        frame.environment = env
+        frame.variableEnvironment = env
+        frame.binding = CallBinding(frame.receiver,function:id,home:heap[id].homeObject)
+    }
+
     private func invokeGuestFunction(_ id: Int, _ fn: Closure, receiver: Value, arguments: [Value], construct: Bool,
                                      actualTarget: Value, tail: Bool, canForward: Bool = true) throws {
         let target = Value.object(id)
@@ -1760,6 +1830,8 @@ public final class JavaScriptRealm {
             push(.undefined)
             return
         }
+        if !construct, !tail, cls == nil, let plan = fn.function.body.callbackPredicate,
+           enterVisitor(plan,id:id,wrapper:fn,receiver:receiver,arguments:arguments) { return }
         if canForward, !construct, cls == nil, callers.count < 1018,
            case .forwardingCall(let plan,_) = fn.function.body.code.first,
            plan.cost < min(instructionBudget,nextPoll)-steps,
@@ -2023,6 +2095,14 @@ public final class JavaScriptRealm {
 
     private var callRedirectDepth = 0
     private static let iteratorNextKey = PropertyKey.string(Units("next".utf16))
+
+    func ordinaryArrayIterator(_ id: Int) -> Iteration? {
+        guard let prototype = prototypes["Array Iterator"], let array = prototypes["Array"],
+              heap.read(id,{ $0.arrayLength != nil && $0.prototype == array && $0.proxy == nil &&
+                  $0.specializedStorage == nil && $0.accessors.isEmpty && $0.values[.symbol(.wellKnown("iterator"))] == nil }),
+              canForwardFreshRest() else { return nil }
+        return Iteration(source:.arrayValues(array:id,prototype:prototype))
+    }
 
     private func canForwardFreshRest() -> Bool {
         let realm = realmRecords[activeRealm]
@@ -2389,7 +2469,7 @@ public final class JavaScriptRealm {
         case .dispatchSwitch(let table):
             guard let operand = frame.stack.last else { throw InterpreterFault.invalidProgram }
             if case .value(let value) = operand,
-               let target = table.lookup(value,scopes:scopes,from:frame.environment,
+               let target = table.lookup(value,in:self,from:frame.environment,
                                          enclosing:frame.calleeID.flatMap { heap.read($0) { $0.closure?.environment } } ?? frame.environment),
                canChargeSwitch(target.cost) {
                 frame.stack.removeLast()
@@ -2907,12 +2987,8 @@ public final class JavaScriptRealm {
         case .iterate(let keys):
             let input = try popValue()
             let it: Iteration
-            if !keys, case .object(let id) = input,
-               let prototype = prototypes["Array Iterator"], let array = prototypes["Array"],
-               heap.read(id,{ $0.arrayLength != nil && $0.prototype == array && $0.proxy == nil &&
-                   $0.specializedStorage == nil && $0.accessors.isEmpty && $0.values[.symbol(.wellKnown("iterator"))] == nil }),
-               canForwardFreshRest() {
-                it = Iteration(source:.arrayValues(array:id,prototype:prototype))
+            if !keys, case .object(let id) = input, let ordinary = ordinaryArrayIterator(id) {
+                it = ordinary
             } else { it = try iteration(input,keys:keys) }
             it.sourceExpression = frame.program.sourceAt[frame.pc-1]
             frame.handlers.append(Handler(action: .closeIterator(it), environment: frame.environment, height: frame.stack.count))
@@ -3300,10 +3376,17 @@ public final class JavaScriptRealm {
             let child = state.child
             state.child = nil
             let environment = frame.environment
-            state.install(in:environment,scope:&scopes[environment],stack:&frame.stack)
-            frame.pendingRegisterCall = state.canPassCall && child == nil
-            frame.registerCaller = state.resumePC >= 0 ? state : nil
-            frame.registerResumePC = state.resumePC
+            state.install(in:environment,scope:&scopes[environment],stack:&frame.stack,enteringChild:child != nil)
+            if let iterator = state.iterator {
+                frame.handlers.append(Handler(action:.closeIterator(iterator),environment:environment,height:0))
+                frame.registerCaller = nil
+                frame.registerResumePC = -1
+                frame.pendingRegisterCall = false
+            } else {
+                frame.pendingRegisterCall = state.canPassCall && child == nil
+                frame.registerCaller = state.resumePC >= 0 ? state : nil
+                frame.registerResumePC = state.resumePC
+            }
             frame.pc = state.pc
             frame.completion = state.completion
             guard let child else { return }
@@ -3381,6 +3464,7 @@ public final class JavaScriptRealm {
         }
         while true {
             activeRealm = frame.realm
+            if frame.callbackPostlude != 0 { try resumeVisitor(); continue }
             if frame.pc == frame.registerResumePC, resumeRegisterExecution() { continue }
             if frame.pc == frame.program.code.count {
                 if callers.isEmpty { return }

@@ -21,10 +21,12 @@ final class SwitchTable {
         let cost: Int
     }
     private enum Label {
-        case literal(Key), constant(Units)
+        case literal(Key), constant(Units), member(Units)
     }
     private let cases: [(Label,Destination)]
     private let names: Set<Units>
+    private let owner: ScopeStorage.ReadSite?
+    private var linkedObject: Int?
     private let missing: Destination
     // Execution has consumed the discriminant on each of these paths.
     func visitDestinations(_ visit: (Int) -> Void) {
@@ -44,15 +46,26 @@ final class SwitchTable {
     init?(code: [Instruction], checks: [(start:Int, body:Int)], missing: Int, fallback: Int?) {
         guard (4...512).contains(checks.count), let first = checks.first else { return nil }
         var entries: [(Label,Destination)] = [], names: Set<Units> = []
+        var base: Units?
         var steps = 0
         for (start,body) in checks {
             let label: Label
             if body == start + 5, case .push(let value) = code[start+1], let key = Key(value) {
                 label = .literal(key)
             } else if body == start + 6, case .name(let name) = code[start+1], case .read = code[start+2] {
+                guard base == nil else { return nil }
                 let key = Units(name.utf16)
                 names.insert(key)
                 label = .constant(key)
+            } else if body == start + 9, case .name(let name) = code[start+1], case .read = code[start+2],
+                      case .push(.string(let property)) = code[start+3], case .property = code[start+4],
+                      case .read = code[start+5] {
+                let key = Units(name.utf16)
+                guard names.isEmpty || base == key else { return nil }
+                base = key
+                names.insert(key)
+                label = .member(property)
+                steps += 1 // Fused member read after the identifier read.
             } else { return nil }
             // A fused identifier read and a literal push each take one dispatch.
             if let fallback, fallback > first.start, fallback < start,
@@ -60,6 +73,7 @@ final class SwitchTable {
             steps += 4
             entries.append((label,Destination(offset:body-first.start,cost:steps+1)))
         }
+        owner = base.map(ScopeStorage.ReadSite.init)
         cases = entries
         self.names = names
         let skipsLastDefault = fallback.map { $0 > (checks.last?.body ?? first.start) } ?? false
@@ -72,9 +86,10 @@ final class SwitchTable {
         }
     }
 
-    func lookup(_ value: Value, scopes: ScopeStorage, from start: ScopeHandle, enclosing anchor: ScopeHandle) -> Destination? {
+    func lookup(_ value: Value, in realm: JavaScriptRealm, from start: ScopeHandle, enclosing anchor: ScopeHandle) -> Destination? {
         guard let key = Key(value) else { return nil }
         if !names.isEmpty {
+            let scopes = realm.scopes
             // Each activation or block may shadow a captured constant. Only
             // ancestors whose identities are stable across calls are cached.
             var current = start
@@ -83,6 +98,15 @@ final class SwitchTable {
                 guard scope.withBase == nil, !scope.kinds.keys.contains(where:names.contains),
                       let parent = scope.parent else { return nil }
                 current = parent
+            }
+            if let owner {
+                // Read the binding every time. A mutable class name can be
+                // rebound without changing the shape of its lexical scope.
+                guard case .object(let id) = scopes.read(owner,from:anchor,in:realm) else { return nil }
+                if arena !== scopes || linkedObject != id || !guards.allSatisfy(\.valid) {
+                    guard linkMembers(id,in:realm) else { return nil }
+                }
+                return targets[key] ?? missing
             }
             let sameAnchor: Bool
             switch anchor {
@@ -94,6 +118,43 @@ final class SwitchTable {
             }
         }
         return targets[key] ?? missing
+    }
+
+    private func linkMembers(_ id: Int, in realm: JavaScriptRealm) -> Bool {
+        // Guard every object inspected, including negative lookups. A getter
+        // or proxy anywhere on the path requires evaluation in source order.
+        var watches: [ReadWitness] = []
+        func read(_ property: Units) -> Key? {
+            var current: Int? = id, depth = 0
+            while let holder = current {
+                guard depth < 32 else { return nil }
+                if depth == watches.count { watches.append(realm.heap.observe(holder)) }
+                switch realm.heap.ordinaryDataLookup(holder,.string(property)) {
+                case .value(let value): return Key(value)
+                case .parent(let parent): current = parent
+                case .exotic: return nil
+                }
+                depth += 1
+            }
+            return .undefined
+        }
+        var result: [Key:Destination] = [:]
+        for (label,destination) in cases {
+            let key: Key
+            switch label {
+            case .literal(let literal): key = literal
+            case .member(let property):
+                guard let member = read(property) else { return false }
+                key = member
+            case .constant: return false
+            }
+            if result[key] == nil { result[key] = destination }
+        }
+        targets = result
+        arena = realm.scopes
+        linkedObject = id
+        guards = watches
+        return true
     }
 
     private func link(_ scopes: ScopeStorage, anchor: ScopeHandle) -> Bool {
@@ -120,6 +181,7 @@ final class SwitchTable {
             let key: Key
             switch label {
             case .literal(let literal): key = literal
+            case .member: return false
             case .constant(let name):
                 guard let value = constants[name] else { return false }
                 key = value

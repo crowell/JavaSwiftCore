@@ -3226,3 +3226,152 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func registerArrayIterationRestoresTheLiveCursorOnBailout() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{_ in})
+        let result = try? realm.evaluate("""
+            'use strict';
+            function reduce(list) {
+                let sum=0;
+                for (let item of list) { sum+=item.read(); sum|=0; }
+                return sum;
+            }
+            function value() { return this.n; }
+            const a={n:1,read:value}, b={n:2,read:value}, c={n:4,read:value};
+            for (let i=0; i<100; ++i) if (reduce([a,b,c])!==7) throw 'warm';
+            const log=[], items=[a,b];
+            function mutate() {
+                log.push('body'); items.push(c); gc();
+                Object.defineProperty(items,1,{get(){log.push('get');return b;}});
+                return 1;
+            }
+            items[0]={read:mutate};
+            if (reduce(items)!==7 || log.join()!=='body,get') throw 'cursor';
+            const proto=Object.getPrototypeOf([][Symbol.iterator]());
+            const failed={read(){gc();throw 12;}};
+            proto.return=function(){log.push(this.next().value.n);return {};};
+            try { reduce([a,failed,c]); throw 'missed'; } catch(e){if(e!==12)throw e;}
+            if (log.join()!=='body,get,4') throw 'close';
+            const own=[a];
+            own[Symbol.iterator]=function(){return [b,c][Symbol.iterator]();};
+            if (reduce(own)!==6) throw 'custom';
+            const sparse=[a,,c];
+            Object.defineProperty(Array.prototype,1,{value:b,writable:true,configurable:true});
+            if (reduce(sparse)!==7) throw 'hole';
+            delete Array.prototype[1];
+            """)
+        #expect(result?.kind == "return")
+    }
+}
+
+@Test func deferredVisitorPreservesEffectsBindingsAndExceptions() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{_ in})
+        let result = try? realm.evaluate("""
+            'use strict';
+            const seen=[];
+            class List {
+                constructor(){this.items=[1];}
+                visit(i,fn,...extra){
+                    let result=fn(this.items[i],...extra);
+                    if(result) this.items[i]=result;
+                }
+            }
+            const a=new List(), old=a.items;
+            const forward=(v,o,k)=>o.receive(v,k);
+            const obj={
+                receive(v,k){
+                    if(this!==obj) throw 'receiver';
+                    seen.push(v,k);
+                    if(k===5) {a.items=[19];gc();return 7;}
+                    if(k===9) throw 42;
+                    return false;
+                }
+            };
+            for(let i=0;i<20;i++){
+                try { if(a.visit(0,forward,obj,i)!==undefined)throw 'completion'; }
+                catch(e){if(i!==9 || e!==42)throw e;}
+            }
+            if(old[0]!==1 || a.items[0]!==7 || seen.length!==40 || seen[12]!==7)throw 'binding';
+            let n=0;
+            Object.defineProperty(obj,'receive',{get(){++n;return (v,k)=>v+k;}});
+            a.visit(0,forward,obj,3);
+            if (a.items[0]!==10 || n!==1) throw 'lookup';
+            const original=Array.prototype[Symbol.iterator];
+            Array.prototype[Symbol.iterator]=function(){return original.call([obj,21]);};
+            a.visit(0,forward,obj,1);
+            Array.prototype[Symbol.iterator]=original;
+            if (a.items[0]!==31 || n!==2) throw 'spread';
+            """)
+        #expect(result?.kind == "return")
+    }
+}
+
+@Test func switchMemberLabelsTrackBindingsDescriptorsAndOrder() throws {
+    let js = """
+        'use strict';
+        const tok = Symbol();
+        let T = {a:tok,b:2,c:3,d:tok}, count = 0;
+        function choose(v) {
+            switch(v) {
+            case T.a: return 1;
+            default: return -1;
+            case T.b: return 2;
+            case T.c: return 3;
+            case T.d: return 4;
+            }
+        }
+        for (let i=0;i<100;i++) if (choose(tok)!==1 || choose(3)!==3 || choose(9)!==-1) throw 'order';
+        T.a=7;
+        if (choose(tok)!==4 || choose(7)!==1) throw 'write';
+        delete T.a;
+        if (choose(undefined)!==1) throw 'missing property';
+        const proto={};
+        Object.setPrototypeOf(T,proto);
+        if (choose(undefined)!==1) throw 'missing inherited property';
+        proto.a=tok;
+        if (choose(tok)!==1 || choose(undefined)!==-1) throw 'inherit';
+        proto.a=8;
+        if (choose(tok)!==4 || choose(8)!==1) throw 'prototype write';
+        T={a:1,b:tok,c:3,d:4};
+        if (choose(tok)!==2) throw 'rebind';
+        Object.defineProperty(T,'c',{get(){++count;throw tok}});
+        if (choose(tok)!==2 || count) throw 'eager';
+        try { choose(4); throw 'missing' } catch(e) { if (e!==tok || count!==1) throw e }
+        T=new Proxy({a:1,b:2,c:3,d:4},{get(o,k){++count;return o[k]}});
+        if (choose(3)!==3 || count!==4) throw 'proxy';
+        """
+    var parser = try Parser(Units(js.utf16))
+    let fn = try #require(parser.parse().declarations.first { $0.name == "choose" })
+    #expect(fn.body.code.contains { if case .dispatchSwitch = $0 { return true }; return false })
+    #expect(try JavaScriptRealm().evaluate(js).kind == "return")
+}
+
+@Test func memberCachesPreserveShadowingAndBackingFieldOffsets() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        'use strict';
+        class Box {
+            constructor(i) {
+                if (i&1) this.a=-1;
+                if (i&2) this.b=-2;
+                this.x=i;
+                if (i&4) this.c=-3;
+            }
+            get value(){return this.x}
+            read(){return this.value}
+        }
+        class Other extends Box { read(){return this.x+7} }
+        const boxes=Array.from({length:8},(_,i)=>new Box(i));
+        function read(b){return b.read()+b.x}
+        for (let n=0;n<100;++n) for (let i=0;i<8;++i)
+            if (read(boxes[i])!==2*i) throw 'slot';
+        Object.defineProperty(boxes[2],'value',{value:40});
+        if (read(boxes[2])!==42 || read(new Other(2))!==11) throw 'shadow';
+        Object.defineProperty(Box.prototype,'value',{get(){return this.x+1}});
+        for (let i=0;i<8;++i) if (read(boxes[i])!==(i===2?42:2*i+1)) throw 'getter';
+        Box.prototype.read=function(){return 9};
+        for (let i=0;i<8;++i) if (read(boxes[i])!==i+9) throw 'method';
+        """)
+    #expect(result.kind == "return")
+}

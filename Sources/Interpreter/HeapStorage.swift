@@ -33,7 +33,31 @@ final class HeapStorage {
         }
         let key: Units
         fileprivate var layout: FieldLayout?
+        // Receivers constructed along different paths often share the same
+        // slot, or inherit the same method without shadowing it. Keep the
+        // monomorphic read a single comparison and bound the secondary set.
+        fileprivate var compatible: [FieldLayout] = []
         fileprivate var source: Source?
+
+        fileprivate func accepts(_ candidate: FieldLayout) -> Bool {
+            if layout === candidate { return true }
+            for known in compatible where known === candidate { return true }
+            guard let source, compatible.count < 7 else { return false }
+            let offset = candidate.offsets[.string(key)]
+            switch source {
+            case .own(let slot):
+                guard offset == slot else { return false }
+            case .inherited, .getter:
+                guard offset == nil else { return false }
+                if let field {
+                    guard let layout, candidate.keys.indices.contains(field.offset),
+                          candidate.keys[field.offset] == layout.keys[field.offset] else { return false }
+                }
+            }
+            compatible.append(candidate)
+            return true
+        }
+
         fileprivate var field: (offset: Int, realm: Int)?
         fileprivate var holderProperty: (watch: ReadWitness, value: Value)?
         init(_ key: Units) { self.key = key }
@@ -157,7 +181,7 @@ final class HeapStorage {
               record.object.view == nil, record.object.argumentMap == nil,
               record.object.accessors.isEmpty,
               let layout = record.object.values.layout else { return nil }
-        if layout === site.layout, let source = site.source {
+        if site.accepts(layout), let source = site.source {
             switch source {
             case .own(let offset): return .value(record.object.values.field(at:offset))
             case .inherited(let owner,let watch,let value):
@@ -173,6 +197,7 @@ final class HeapStorage {
         }
         let key = PropertyKey.string(site.key)
         site.layout = layout
+        if !site.compatible.isEmpty { site.compatible.removeAll(keepingCapacity:true) }
         site.source = nil
         site.field = nil
         if let offset = layout.offsets[key] {
@@ -200,6 +225,9 @@ final class HeapStorage {
     func linkGetter(_ getter: Value, field: Units, at site: MemberSite, realm: Int) {
         guard case .getter(_,let watch,let target) = site.source, watch.valid,
               target.same(getter), let offset = site.layout?.offsets[.string(field)] else { return }
+        // A previously unlinked getter only proved absence of shadowing.
+        // Its specialized load additionally requires the same backing slot.
+        site.compatible.removeAll { $0.offsets[.string(field)] != offset }
         site.field = (offset,realm)
     }
 
