@@ -2826,3 +2826,106 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func forwardedArrowsPreserveIdentityWhenTheyEscapeTheRegisterChain() throws {
+    let result = try evaluate("""
+        'use strict';
+        const events = [], saved = [];
+        class Entry {
+            constructor(active) { this.active = active; }
+            get selected() { return this.active; }
+            forward(context, value) { return context.accept(this,value); }
+        }
+        const context = {accept(entry, value) {
+            if (!entry.selected) return;
+            events.push(value);
+            return value;
+        }};
+        function pass(o, callback) {
+            o.visit(0,callback);
+            o.visit(1,callback);
+        }
+        const target = {
+            rows:[new Entry(false),new Entry(false)],
+            visit(i,callback) { const answer=callback(this.rows[i]); if(answer) events.push('write'); },
+            relay(callback) { pass(this,callback); },
+            run(context,value) { this.relay(x => x.forward(context,value)); }
+        };
+        for(let i=0;i<80;++i) target.run(context,i);
+        target.rows[1].active = true;
+        target.run(context,37);
+        if(events.join() !== '37,write') throw 'effect';
+        target.relay = function(f) { saved.push(f); };
+        target.run(context,41); target.run(context,42);
+        if(saved[0] === saved[1] || saved[0](target.rows[1]) !== 41 || saved[1](target.rows[1]) !== 42) throw 'capture';
+        const token = {};
+        let reads = 0;
+        Object.defineProperty(target,'relay',{get(){ ++reads; throw token }});
+        try{target.run(context,43);throw 'missing'}catch(e){if(e!==token) throw e}
+        if(reads !== 1) throw 'replay';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func registerCallersAvoidAllocatingForwardedArrowsAcrossNestedMethods() throws {
+    let realm = JavaScriptRealm()
+    let setup = try realm.evaluate("""
+        'use strict';
+        function pass(box, callback) { box.visit(0, callback); }
+        const item = {ready:false, send(sink,value) { return sink.receive(this,value); }};
+        const sink = {receive(item,value) { if (!item.ready) return; return value; }};
+        const box = {
+            data:[item],
+            total:0,
+            visit(i,callback) { const v=callback(this.data[i]); if(v) this.total+=v; },
+            relay(callback) { pass(this,callback); },
+            send(sink,n) { this.relay(item => item.send(sink,n)); }
+        };
+        function loop(n) {
+            for(let i=0;i<n;i++) box.send(sink,i+1);
+        }
+        loop(20);
+        """)
+    #expect(setup.kind == "return")
+    let start = realm.heap.count
+    #expect(try realm.evaluate("'use strict'; loop(200)").kind == "return")
+    // A polling boundary may still need the ordinary continuation.
+    let allocated = realm.heap.count - start
+    #expect(allocated < 20)
+    #expect(try realm.evaluate("""
+        'use strict';
+        item.ready = true;
+        loop(5);
+        if (box.total !== 15) throw 'late write';
+        box.relay = function(callback) { callback = () => 4; pass(this,callback); };
+        loop(2);
+        if (box.total !== 23) throw 'reassigned parameter';
+        """).kind == "return")
+}
+
+@Test func cachedOuterReadsTrackShadowingReplacementAndFreshClosures() throws {
+    let result = try evaluate("""
+        var counter = 1, calls = 0;
+        function factory(value) {
+            return function read(n) { 'use strict'; return value + counter + n; };
+        }
+        const left = factory(2), right = factory(7);
+        for (let i = 0; i < 40; i++) {
+            counter = i;
+            if (left(1) !== i+3 || right(1) !== i+8) throw 'location';
+        }
+        function shadow(n) {
+            if (n) eval("var counter = 900");
+            return counter;
+        }
+        if (shadow(0) !== 39 || shadow(1) !== 900 || shadow(0) !== 39) throw 'eval';
+        globalThis.switchable = 17;
+        function read(x) { 'use strict'; return switchable + x; }
+        for (let i = 0; i < 40; ++i) if (read(i) !== i+17) throw 'data';
+        Object.defineProperty(globalThis, 'switchable', {get(){calls++;return 40}, configurable:true});
+        if (read(1) !== 41 || calls !== 1) throw 'getter';
+        delete globalThis.switchable;
+        try { read(0); throw 'missing'; } catch(e) { if (!(e instanceof ReferenceError)) throw e; }
+        """)
+    #expect(result.kind == "return")
+}

@@ -69,7 +69,17 @@ final class CallbackPredicate {
         cost = charge + 1
     }
 
-    func callArguments(_ arguments: RegisterFunction.Arguments, receiver: Value?, in realm: JavaScriptRealm, into values: inout [Value]) -> Bool {
+    // The spread has already been proved to use the intrinsic iterator.
+    // A callback that only needs the first input can ignore its tail.
+    func singleInput(_ arguments: RegisterFunction.Arguments, receiver: Value?, in realm: JavaScriptRealm) -> Value? {
+        guard inputs.count == 1, case .path(let path) = inputs[0] else { return nil }
+        return path.read(valueAt:{ slot in
+            guard let index = parameters[slot], index != callback else { return nil }
+            return index < arguments.count ? arguments[index] : .undefined
+        },receiver:receiver,realm:realm)?.0
+    }
+
+    func callArguments(_ arguments: RegisterFunction.Arguments, receiver: Value?, in realm: JavaScriptRealm, into values: inout [Value], borrowingCallback: Bool = false) -> Bool {
         func argument(_ i: Int) -> Value { i < arguments.count ? arguments[i] : .undefined }
         let tailCount = rest.map { max(0,arguments.count-$0) } ?? 0
         guard tailCount <= 100_000 - inputs.count else { return false }
@@ -78,9 +88,14 @@ final class CallbackPredicate {
             let value: Value
             switch input {
             case .literal(let literal): value = literal
-            case .argument(let index): value = argument(index)
+            case .argument(let index):
+                if borrowingCallback && index == callback { return false }
+                value = argument(index)
             case .path(let path):
-                guard let (v,_) = path.read(valueAt:{ parameters[$0].map(argument) },receiver:receiver,realm:realm) else { return false }
+                guard let (v,_) = path.read(valueAt:{ slot in
+                    guard let index = parameters[slot], !borrowingCallback || index != callback else { return nil }
+                    return argument(index)
+                },receiver:receiver,realm:realm) else { return false }
                 value = v
             }
             values.append(value)

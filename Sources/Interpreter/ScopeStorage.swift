@@ -26,7 +26,32 @@ final class ScopeStorage {
         let key: Units
         fileprivate var local: (ScopeValues.Layout,Int)?
         fileprivate var constant: (arena: MutationWatch, origin: Int, guards: [ReadWitness], value: Value)?
+        fileprivate struct Location {
+            enum Storage { case lexical(Int), global(Int, ReadWitness) }
+            let arena: MutationWatch
+            let origin, global: Int
+            let guards: [ReadWitness]
+            let storage: Storage
+        }
+        fileprivate var location: Location?
+        fileprivate var caller: ScopeValues.Layout?
         init(_ key: Units) { self.key = key }
+    }
+
+    // Fresh activations of the same compiled function have different
+    // lifetimes but the same local names. Start a nonlocal lookup at the
+    // actual parent, so an escaping closure still selects its own bindings.
+    func readOuter(_ site: ReadSite, from start: ScopeHandle, in realm: JavaScriptRealm) -> Value? {
+        defer { withExtendedLifetime(start) {} }
+        let first = records[start.index]!
+        guard let layout = first.scope.values.layout, !first.scope.dynamicBindings,
+              first.scope.withBase == nil, first.scope.imports.isEmpty,
+              let parent = first.scope.parent else { return nil }
+        if site.caller !== layout {
+            guard first.scope.kinds[site.key] == nil else { return nil }
+            site.caller = layout
+        }
+        return read(site,from:parent,in:realm)
     }
 
     func read(_ site: ReadSite, from start: ScopeHandle, in realm: JavaScriptRealm) -> Value? {
@@ -36,11 +61,31 @@ final class ScopeStorage {
            cached.guards.allSatisfy(\.valid) { return cached.value }
         if let (layout,offset) = site.local, first.scope.withBase == nil, first.scope.imports.isEmpty,
            let value = first.scope.values.readLocal(offset,layout:layout) { return value }
+        if let cached = site.location, cached.arena === shapeWatch, cached.origin == first.allocation,
+           cached.global == realm.global, cached.guards.allSatisfy(\.valid) {
+            // An unchanged origin keeps every parent alive. Never retain a
+            // scope handle here, or trust a recycled arena index by itself.
+            switch cached.storage {
+            case .lexical(let index): return records[index]!.scope.values[site.key]
+            case .global(let offset,let watch) where watch.valid:
+                return realm.heap.read(cached.global) { $0.values[globalSlot:offset] }
+            default: break
+            }
+        }
         let key = site.key
         if let layout = first.scope.values.layout, first.scope.withBase == nil, first.scope.imports.isEmpty,
            let offset = first.scope.values.localOffset(key), first.scope.kinds[key] != nil {
             site.local = (layout,offset)
             return first.scope.values[slot:offset]
+        }
+        func witnesses(through handle: ScopeHandle) -> [ReadWitness] {
+            var result: [ReadWitness] = [], current = start
+            while current != handle {
+                result.append(observeLayout(current))
+                current = records[current.index]!.scope.parent!
+            }
+            result.append(observeLayout(handle))
+            return result
         }
         var cursor: ScopeHandle? = start
         while let handle = cursor {
@@ -50,21 +95,26 @@ final class ScopeStorage {
                 if handle == realm.rootScope && kind == .variable { break }
                 guard let value = record.scope.values[key] else { return nil }
                 if kind == .constant {
-                    var guards: [ReadWitness] = []
-                    var current = start
-                    while current != handle {
-                        guards.append(observeLayout(current))
-                        current = records[current.index]!.scope.parent!
-                    }
-                    guards.append(observeLayout(handle))
-                    site.constant = (shapeWatch,first.allocation,guards,value)
+                    site.constant = (shapeWatch,first.allocation,witnesses(through:handle),value)
+                } else if handle != start {
+                    site.location = .init(arena:shapeWatch,origin:first.allocation,global:realm.global,
+                                          guards:witnesses(through:handle),storage:.lexical(handle.index))
                 }
                 return value
             }
             if handle == realm.rootScope { break }
             cursor = record.scope.parent
         }
-        return realm.scalarBinding(key,environment:start)
+        guard let root = cursor, root == realm.rootScope else { return nil }
+        let global = realm.global
+        if let (index,watch) = realm.heap.read(global, { object in
+            object.accessors[key] == nil ? object.values.globalSlot(key) : nil
+        }) {
+            site.location = .init(arena:shapeWatch,origin:first.allocation,global:global,
+                                  guards:witnesses(through:root),storage:.global(index,watch))
+            return realm.heap.read(global) { $0.values[globalSlot:index] }
+        }
+        return realm.directDataProperty(global,key)
     }
     private final class Record {
         let allocation: Int

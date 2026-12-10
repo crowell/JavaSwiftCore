@@ -19,7 +19,8 @@ struct Scope {
     var withBase: Value? { didSet { shapeWatch?.invalidate(); layoutWatch?.invalidate() } }
     var hasWith = false
     var privateNames: [Units:PrivateKind] = [:]
-    var kinds: [Units: BindingKind] = [:] { didSet { shapeWatch?.invalidate(); layoutWatch?.invalidate() } }
+    var dynamicBindings = false
+    var kinds: [Units: BindingKind] = [:] { didSet { dynamicBindings = true; shapeWatch?.invalidate(); layoutWatch?.invalidate() } }
     var values = ScopeValues()
 }
 
@@ -510,7 +511,16 @@ public final class JavaScriptRealm {
             heap.liveCount < HeapStorage.maximumLiveObjects && !heap.collectionRequested && collectionBarrierDepth == nil
     }
 
-    func registerCallee(_ target: Value) -> Closure? {
+    // A forwarding call has its own bytecode and never enters another fast
+    // path. A numeric specialization of the same function may reject these
+    // arguments, but that does not prevent borrowing a callback parameter.
+    func relayCallee(_ target: Value) -> Closure? {
+        guard case .object(let id) = target, canEnterRegisterGetter,
+              let fn = heap.directClosure(id,realm:activeRealm), fn.function.preparation.called else { return nil }
+        return fn
+    }
+
+    func registerCallee(_ target: Value, allowInline: Bool = false) -> Closure? {
         guard case .object(let id) = target, canEnterRegisterGetter,
               let fn = heap.directClosure(id,realm:activeRealm), fn.function.preparation.called, fn.function.body.scalarFunction == nil,
               fn.function.body.numericObjectFunction == nil, fn.function.body.localDateFunction == nil,
@@ -520,11 +530,8 @@ public final class JavaScriptRealm {
         // when the proven early return cannot be taken.
         if fn.function.body.callbackPredicate != nil { return fn }
         let prep = fn.function.preparation
-        if !prep.triedRegisters {
-            prep.triedRegisters = true
-            prep.registerFunction = RegisterFunction(fn.function)
-        }
-        guard let program = prep.registerFunction, !program.startsWithCapture else { return nil }
+        prep.prepareRegisters(fn.function)
+        guard let program = prep.registerFunction, !program.startsWithCapture || (allowInline && prep.inlineCallback != nil) else { return nil }
         return fn
     }
 
@@ -1618,12 +1625,30 @@ public final class JavaScriptRealm {
     private var callbackInputs: [Value] = []
     private var callbackOutputs: [Value] = []
 
-    func skippedCallbackCost(_ plan: CallbackPredicate, wrapper: Closure, receiver: Value, arguments: RegisterFunction.Arguments, budget: Int) -> Int? {
+    func skippedCallbackCost(_ plan: CallbackPredicate, wrapper: Closure, receiver: Value, arguments: RegisterFunction.Arguments, budget: Int, binding: InlineCallback.Binding? = nil) -> Int? {
         guard plan.callback < arguments.count, reentries < callbackNestingLimit,
               !heap.collectionRequested, collectionBarrierDepth == nil,
               scopes.count < 249_996, heap.liveCount < HeapStorage.maximumLiveObjects,
               plan.rest == nil || canForwardFreshRest() else { return nil }
         guard plan.cost < budget else { return nil }
+        // Compose the two receiver reads when the final condition only
+        // observes the first object. No argument arrays or captured scope
+        // are needed. Still resolve both methods and the guard on every call.
+        if let binding, let first = binding.plan.projection, first.parameter == 0,
+           binding.receiver != nil || first.receiverArguments.isEmpty,
+           let value = plan.singleInput(arguments,receiver:wrapper.function.arrow ? wrapper.lexicalThis.receiver : receiver,in:self),
+           case .object(let object) = value,
+           let (method,_) = first.target.read(valueAt:{ _ in value },receiver:nil,realm:self),
+           let fn = relayCallee(method), let next = fn.function.preparation.receiverProjection(fn.function),
+           first.captures.indices.contains(next.parameter), let position = first.captures[next.parameter],
+           let (target,_) = next.target.read(valueAt:{ _ in binding.argument(position) },receiver:nil,realm:self),
+           let callback = relayCallee(target), let guarded = callback.function.body.guardedReturn,
+           let condition = guarded.fieldCondition, next.receiverArguments.contains(condition.argument) {
+            let cost = plan.cost + first.cost + next.cost + guarded.cost + 1
+            guard cost + 6 < budget, !condition.result.booleanValue(in:self),
+                  let spent = matchingFieldCost(condition,base:object) else { return nil }
+            return cost + spent
+        }
         var inputs: [Value] = [], outputs: [Value] = []
         swap(&inputs,&callbackInputs)
         swap(&outputs,&callbackOutputs)
@@ -1634,12 +1659,22 @@ public final class JavaScriptRealm {
             swap(&outputs,&callbackOutputs)
         }
         guard plan.callArguments(arguments,receiver:wrapper.function.arrow ? wrapper.lexicalThis.receiver : receiver,
-                                 in:self,into:&inputs) else { return nil }
-        var target = arguments[plan.callback], receiver = Value.undefined, cost = plan.cost
+                                 in:self,into:&inputs,borrowingCallback:binding != nil) else { return nil }
+        var target: Value, receiver = Value.undefined, cost = plan.cost
+        if let binding {
+            let forward = binding.plan.forward
+            guard forward.cost < budget-cost,
+                  let call = forward.prepare(in:self,arguments:inputs,receiver:binding.receiver,into:&outputs,
+                      captured:{ binding.plan.captures[$0.key].map(binding.argument) }) else { return nil }
+            target = call.target
+            receiver = call.receiver
+            cost += forward.cost
+            swap(&inputs,&outputs)
+        } else { target = arguments[plan.callback] }
         // A forwarding call reads only primitive literals, parameters or
         // ordinary data. Replay the complete original call at any other
         // operation. Keep speculation bounded even for cyclic forwarders.
-        for depth in 0...6 {
+        for depth in (binding == nil ? 0 : 1)...6 {
             guard case .object(let id) = target,
                   let callback = heap.directClosure(id,realm:activeRealm), callback.function.preparation.called else { return nil }
             let body = callback.function.body
@@ -1790,11 +1825,17 @@ public final class JavaScriptRealm {
         if canForward, !construct, !tail, cls == nil, callers.count < 1018,
            !heap.collectionRequested, collectionBarrierDepth == nil,
            scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects {
-            if !preparation.triedRegisters {
-                preparation.triedRegisters = true
-                preparation.registerFunction = RegisterFunction(fn.function)
-            }
+            preparation.prepareRegisters(fn.function)
             if preparation.registerFunction?.startsWithCapture == true {
+                // A suspended register call already tried this path. Its
+                // fallback needs the actual environment and arrow identity.
+                if frame.registerCaller == nil, let plan = preparation.inlineCallback,
+                   let spent = plan.run(in:self,arguments:.values(arguments),receiver:fn.function.arrow ? fn.lexicalThis.receiver : receiver,
+                                        budget:min(4096,min(nextPoll,instructionBudget)-steps-1)) {
+                    steps += spent
+                    push(.undefined)
+                    return
+                }
                 enterWithEnvironment = true
             } else if let program = preparation.registerFunction {
                 let budget = min(4096,min(nextPoll,instructionBudget)-steps-1)
@@ -2198,6 +2239,11 @@ public final class JavaScriptRealm {
     // Both fused instructions leave the original read/prepare at its branch target.
     private func resolvedIdentifier(_ name: String, key: Units, site: GlobalName? = nil) throws -> (value: Value, receiver: Value) {
         var env: ScopeHandle? = frame.environment
+        if let site, frame.environment == frame.variableEnvironment,
+           let value = scopes.readOuter(site.outer,from:frame.environment,in:self) {
+            frame.pc += 1
+            return (value,.undefined)
+        }
         if let cached = site?.cached, case .local(let start) = frame.environment,
            cached.origin === start, cached.realm === realmRecords[activeRealm], cached.bindings.valid, cached.properties.valid,
            let value = heap.read(global, { $0.values[globalSlot:cached.slot] }) {
@@ -2331,10 +2377,7 @@ public final class JavaScriptRealm {
                    frame.constructed == nil, frame.asyncPromise == nil, frame.generatorID == nil,
                    let id = frame.calleeID, let fn = heap.read(id,{ $0.closure }) {
                     let prep = fn.function.preparation
-                    if !prep.triedRegisters {
-                        prep.triedRegisters = true
-                        prep.registerFunction = RegisterFunction(fn.function)
-                    }
+                    prep.prepareRegisters(fn.function)
                     if prep.registerFunction?.hasEmptyEntry(at:frame.pc) == true {
                         frame.registerResumePC = frame.pc
                     }

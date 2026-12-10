@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-10T04:45:26.140918+00:00",
+  "updated_utc": "2026-12-10T05:28:42.430652+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -867,7 +867,7 @@
         }
       ],
       "verification": {
-        "source_commit": "sha256:32664af3cd4071c49bcf0b23f0d61959bd113f9d46cc5645877ea22e414e4c96",
+        "source_commit": "sha256:77a0b075c1e81c330a4486a50fdbd1b82613d18fb51c1c6e3771618b748a552e",
         "status": "over_target",
         "trials": [
           {
@@ -876,12 +876,12 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.7967958750000002,
-                "peak_rss_bytes": 295141376,
-                "cpu_seconds": 1.803031,
-                "score": 293.181,
+                "wall_seconds": 1.823221792,
+                "peak_rss_bytes": 295157760,
+                "cpu_seconds": 1.827386,
+                "score": 291.862,
                 "workload_scores": {
-                  "Air": 293.181
+                  "Air": 291.862
                 },
                 "started_workloads": [
                   "Air"
@@ -889,16 +889,16 @@
                 "diagnostic": null,
                 "pre": {
                   "elapsed": 3.047,
-                  "other_cores": 0.522,
-                  "peak_cores": 0.066
+                  "other_cores": 0.141,
+                  "peak_cores": 0.046
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 1.859,
-                    "other_cores": 0.134,
-                    "peak_cores": 0.022
+                    "elapsed": 1.883,
+                    "other_cores": 0.064,
+                    "peak_cores": 0.016
                   }
                 },
                 "deadline_seconds": 14400
@@ -911,29 +911,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 35.49559775,
-                "peak_rss_bytes": 141180928,
-                "cpu_seconds": 35.460309,
-                "score": 16.812,
+                "wall_seconds": 33.038871208,
+                "peak_rss_bytes": 127500288,
+                "cpu_seconds": 33.006673,
+                "score": 17.843,
                 "workload_scores": {
-                  "Air": 16.812
+                  "Air": 17.843
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.046,
-                  "other_cores": 0.19,
-                  "peak_cores": 0.036
+                  "elapsed": 3.042,
+                  "other_cores": 0.131,
+                  "peak_cores": 0.049
                 },
                 "check": {
                   "accepted": true,
                   "observations": 9,
                   "peak_external_sample": {
-                    "elapsed": 4.039,
-                    "other_cores": 0.168,
-                    "peak_cores": 0.04
+                    "elapsed": 4.038,
+                    "other_cores": 0.151,
+                    "peak_cores": 0.042
                   }
                 },
                 "deadline_seconds": 14400
@@ -946,12 +946,47 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.804512625,
-                "peak_rss_bytes": 295108608,
-                "cpu_seconds": 1.810267,
-                "score": 292.738,
+                "wall_seconds": 1.818739167,
+                "peak_rss_bytes": 295141376,
+                "cpu_seconds": 1.8246769999999999,
+                "score": 285.845,
                 "workload_scores": {
-                  "Air": 292.738
+                  "Air": 285.845
+                },
+                "started_workloads": [
+                  "Air"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.043,
+                  "other_cores": 0.197,
+                  "peak_cores": 0.056
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 1,
+                  "peak_external_sample": {
+                    "elapsed": 1.915,
+                    "other_cores": 0.11,
+                    "peak_cores": 0.031
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "swift",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 32.908167709,
+                "peak_rss_bytes": 135249920,
+                "cpu_seconds": 32.875948,
+                "score": 18.089,
+                "workload_scores": {
+                  "Air": 18.089
                 },
                 "started_workloads": [
                   "Air"
@@ -959,51 +994,16 @@
                 "diagnostic": null,
                 "pre": {
                   "elapsed": 3.05,
-                  "other_cores": 0.161,
-                  "peak_cores": 0.049
-                },
-                "check": {
-                  "accepted": true,
-                  "observations": 1,
-                  "peak_external_sample": {
-                    "elapsed": 1.903,
-                    "other_cores": 0.042,
-                    "peak_cores": 0.016
-                  }
-                },
-                "deadline_seconds": 14400
-              }
-            ]
-          },
-          {
-            "engine": "swift",
-            "attempts": [
-              {
-                "status": "complete",
-                "exit_code": 0,
-                "wall_seconds": 35.440087125000005,
-                "peak_rss_bytes": 168656896,
-                "cpu_seconds": 35.404613000000005,
-                "score": 16.825,
-                "workload_scores": {
-                  "Air": 16.825
-                },
-                "started_workloads": [
-                  "Air"
-                ],
-                "diagnostic": null,
-                "pre": {
-                  "elapsed": 3.049,
-                  "other_cores": 0.19,
+                  "other_cores": 0.148,
                   "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 9,
                   "peak_external_sample": {
-                    "elapsed": 4.031,
-                    "other_cores": 0.566,
-                    "peak_cores": 0.089
+                    "elapsed": 0.718,
+                    "other_cores": 0.474,
+                    "peak_cores": 0.167
                   }
                 },
                 "deadline_seconds": 14400
@@ -1016,29 +1016,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 1.812681584,
-                "peak_rss_bytes": 295059456,
-                "cpu_seconds": 1.8183209999999999,
-                "score": 292.299,
+                "wall_seconds": 1.811349542,
+                "peak_rss_bytes": 294993920,
+                "cpu_seconds": 1.8171199999999998,
+                "score": 287.691,
                 "workload_scores": {
-                  "Air": 292.299
+                  "Air": 287.691
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.044,
-                  "other_cores": 0.174,
-                  "peak_cores": 0.049
+                  "elapsed": 3.048,
+                  "other_cores": 0.052,
+                  "peak_cores": 0.013
                 },
                 "check": {
                   "accepted": true,
                   "observations": 1,
                   "peak_external_sample": {
-                    "elapsed": 1.894,
-                    "other_cores": 0.1,
-                    "peak_cores": 0.016
+                    "elapsed": 1.89,
+                    "other_cores": 0.175,
+                    "peak_cores": 0.064
                   }
                 },
                 "deadline_seconds": 14400
@@ -1051,29 +1051,29 @@
               {
                 "status": "complete",
                 "exit_code": 0,
-                "wall_seconds": 35.266413208,
-                "peak_rss_bytes": 147488768,
-                "cpu_seconds": 35.23156899999999,
-                "score": 16.883,
+                "wall_seconds": 32.618651667,
+                "peak_rss_bytes": 129794048,
+                "cpu_seconds": 32.586089,
+                "score": 18.069,
                 "workload_scores": {
-                  "Air": 16.883
+                  "Air": 18.069
                 },
                 "started_workloads": [
                   "Air"
                 ],
                 "diagnostic": null,
                 "pre": {
-                  "elapsed": 3.049,
-                  "other_cores": 0.187,
-                  "peak_cores": 0.052
+                  "elapsed": 3.042,
+                  "other_cores": 0.158,
+                  "peak_cores": 0.056
                 },
                 "check": {
                   "accepted": true,
                   "observations": 9,
                   "peak_external_sample": {
-                    "elapsed": 3.045,
-                    "other_cores": 0.266,
-                    "peak_cores": 0.082
+                    "elapsed": 4.04,
+                    "other_cores": 0.191,
+                    "peak_cores": 0.04
                   }
                 },
                 "deadline_seconds": 14400
@@ -1081,22 +1081,22 @@
             ]
           }
         ],
-        "swift_over_jsc": 19.63970029026536,
+        "swift_over_jsc": 18.093945688364887,
         "isolation": {
           "workers": {
             "86493": "exited",
             "86551": "exited"
           },
-          "build": "air-probes"
+          "build": "air-outer"
         },
-        "shell_sha256": "b6f59efe4b1925a16aefd127471054fb8987449e9beb44471c6890be29e15913",
+        "shell_sha256": "ad19ca9da1fbb5facdad25ef12b5ee5d98d8b6fae2a496e5282f99099f78e7c6",
         "jsc": {
-          "median_wall_seconds": 1.804512625,
-          "median_peak_rss_bytes": 295108608
+          "median_wall_seconds": 1.818739167,
+          "median_peak_rss_bytes": 295141376
         },
         "swift": {
-          "median_wall_seconds": 35.440087125000005,
-          "median_peak_rss_bytes": 147488768
+          "median_wall_seconds": 32.908167709,
+          "median_peak_rss_bytes": 129794048
         }
       },
       "verification_history": [
@@ -13762,6 +13762,239 @@
           "swift": {
             "median_wall_seconds": 38.505773708,
             "median_peak_rss_bytes": 147734528
+          }
+        },
+        {
+          "source_commit": "sha256:32664af3cd4071c49bcf0b23f0d61959bd113f9d46cc5645877ea22e414e4c96",
+          "status": "over_target",
+          "trials": [
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.7967958750000002,
+                  "peak_rss_bytes": 295141376,
+                  "cpu_seconds": 1.803031,
+                  "score": 293.181,
+                  "workload_scores": {
+                    "Air": 293.181
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.047,
+                    "other_cores": 0.522,
+                    "peak_cores": 0.066
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.859,
+                      "other_cores": 0.134,
+                      "peak_cores": 0.022
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 35.49559775,
+                  "peak_rss_bytes": 141180928,
+                  "cpu_seconds": 35.460309,
+                  "score": 16.812,
+                  "workload_scores": {
+                    "Air": 16.812
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.046,
+                    "other_cores": 0.19,
+                    "peak_cores": 0.036
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 9,
+                    "peak_external_sample": {
+                      "elapsed": 4.039,
+                      "other_cores": 0.168,
+                      "peak_cores": 0.04
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.804512625,
+                  "peak_rss_bytes": 295108608,
+                  "cpu_seconds": 1.810267,
+                  "score": 292.738,
+                  "workload_scores": {
+                    "Air": 292.738
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.05,
+                    "other_cores": 0.161,
+                    "peak_cores": 0.049
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.903,
+                      "other_cores": 0.042,
+                      "peak_cores": 0.016
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 35.440087125000005,
+                  "peak_rss_bytes": 168656896,
+                  "cpu_seconds": 35.404613000000005,
+                  "score": 16.825,
+                  "workload_scores": {
+                    "Air": 16.825
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.049,
+                    "other_cores": 0.19,
+                    "peak_cores": 0.056
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 9,
+                    "peak_external_sample": {
+                      "elapsed": 4.031,
+                      "other_cores": 0.566,
+                      "peak_cores": 0.089
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "jsc",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 1.812681584,
+                  "peak_rss_bytes": 295059456,
+                  "cpu_seconds": 1.8183209999999999,
+                  "score": 292.299,
+                  "workload_scores": {
+                    "Air": 292.299
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.044,
+                    "other_cores": 0.174,
+                    "peak_cores": 0.049
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 1,
+                    "peak_external_sample": {
+                      "elapsed": 1.894,
+                      "other_cores": 0.1,
+                      "peak_cores": 0.016
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            },
+            {
+              "engine": "swift",
+              "attempts": [
+                {
+                  "status": "complete",
+                  "exit_code": 0,
+                  "wall_seconds": 35.266413208,
+                  "peak_rss_bytes": 147488768,
+                  "cpu_seconds": 35.23156899999999,
+                  "score": 16.883,
+                  "workload_scores": {
+                    "Air": 16.883
+                  },
+                  "started_workloads": [
+                    "Air"
+                  ],
+                  "diagnostic": null,
+                  "pre": {
+                    "elapsed": 3.049,
+                    "other_cores": 0.187,
+                    "peak_cores": 0.052
+                  },
+                  "check": {
+                    "accepted": true,
+                    "observations": 9,
+                    "peak_external_sample": {
+                      "elapsed": 3.045,
+                      "other_cores": 0.266,
+                      "peak_cores": 0.082
+                    }
+                  },
+                  "deadline_seconds": 14400
+                }
+              ]
+            }
+          ],
+          "swift_over_jsc": 19.63970029026536,
+          "isolation": {
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "build": "air-probes"
+          },
+          "shell_sha256": "b6f59efe4b1925a16aefd127471054fb8987449e9beb44471c6890be29e15913",
+          "jsc": {
+            "median_wall_seconds": 1.804512625,
+            "median_peak_rss_bytes": 295108608
+          },
+          "swift": {
+            "median_wall_seconds": 35.440087125000005,
+            "median_peak_rss_bytes": 147488768
           }
         }
       ],
@@ -56071,6 +56304,13 @@
       "matching_verdicts": 102362,
       "swift_passed": 86966,
       "all_verdicts_match": true
+    },
+    "sha256:77a0b075c1e81c330a4486a50fdbd1b82613d18fb51c1c6e3771618b748a552e": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "swift_passed": 86966,
+      "all_verdicts_match": true
     }
   },
   "published_optimizations": [
@@ -63895,118 +64135,228 @@
     }
   ],
   "optimization_in_this_snapshot": {
-    "name": "Defer callback declarations on unobserved paths",
-    "tested_build": {
-      "source_sha256": "32664af3cd4071c49bcf0b23f0d61959bd113f9d46cc5645877ea22e414e4c96",
-      "shell_sha256": "b6f59efe4b1925a16aefd127471054fb8987449e9beb44471c6890be29e15913",
-      "parent_shell_sha256": "b62108273331e550aeb00756cf4594bf70579e4f3ae77133875d9dd8948b7667"
+    "name": "Cache outer binding locations and forward nonescaping callbacks",
+    "other_candidate": {
+      "source_sha256": "f4ffeb271c1420918a526b398b7142566cf2e15c13e9e9ab882605b6a100c61b",
+      "shell_sha256": "05031de6bd90414f5b16d9ca499f6102c36b8a3860b6842d04af4b49f2e74d54",
+      "medians": {
+        "wall_seconds": 34.086023125000004,
+        "peak_rss_bytes": 149438464
+      },
+      "runs": [
+        {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 34.02755787500001,
+          "peak_rss_bytes": 142770176,
+          "cpu_seconds": 33.760646,
+          "score": 17.539,
+          "workload_scores": {
+            "Air": 17.539
+          },
+          "started_workloads": [
+            "Air"
+          ],
+          "diagnostic": null,
+          "pre": {
+            "elapsed": 3.049,
+            "other_cores": 0.151,
+            "peak_cores": 0.026
+          },
+          "check": {
+            "accepted": true,
+            "observations": 9,
+            "peak_external_sample": {
+              "elapsed": 4.038,
+              "other_cores": 0.149,
+              "peak_cores": 0.022
+            }
+          }
+        },
+        {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 34.09710525,
+          "peak_rss_bytes": 149438464,
+          "cpu_seconds": 34.062597,
+          "score": 17.374,
+          "workload_scores": {
+            "Air": 17.374
+          },
+          "started_workloads": [
+            "Air"
+          ],
+          "diagnostic": null,
+          "pre": {
+            "elapsed": 3.052,
+            "other_cores": 0.134,
+            "peak_cores": 0.056
+          },
+          "check": {
+            "accepted": true,
+            "observations": 9,
+            "peak_external_sample": {
+              "elapsed": 4.039,
+              "other_cores": 0.309,
+              "peak_cores": 0.037
+            }
+          }
+        },
+        {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 34.086023125000004,
+          "peak_rss_bytes": 151273472,
+          "cpu_seconds": 34.052285,
+          "score": 17.273,
+          "workload_scores": {
+            "Air": 17.273
+          },
+          "started_workloads": [
+            "Air"
+          ],
+          "diagnostic": null,
+          "pre": {
+            "elapsed": 3.049,
+            "other_cores": 0.197,
+            "peak_cores": 0.059
+          },
+          "check": {
+            "accepted": true,
+            "observations": 9,
+            "peak_external_sample": {
+              "elapsed": 4.039,
+              "other_cores": 0.183,
+              "peak_cores": 0.037
+            }
+          }
+        }
+      ]
     },
-    "parent": "2129c538f86696d3eae3722a7724b001d9a27a12",
+    "tested_build": {
+      "source_sha256": "77a0b075c1e81c330a4486a50fdbd1b82613d18fb51c1c6e3771618b748a552e",
+      "shell_sha256": "ad19ca9da1fbb5facdad25ef12b5ee5d98d8b6fae2a496e5282f99099f78e7c6",
+      "parent_shell_sha256": "b6f59efe4b1925a16aefd127471054fb8987449e9beb44471c6890be29e15913"
+    },
+    "parent": "0ba63ed7cc4ac6777eb238a60a5906c8c24205f3",
     "before_after": {
       "name": "Air",
-      "method": "Three rounds of JSC, parent Swift and candidate Swift",
+      "method": "Three rounds of JIT-disabled JSC, parent Swift, Swift with cached binding locations and Swift with both cached locations and callback forwarding",
       "parent_runs": [
         {
           "status": "complete",
           "exit_code": 0,
-          "wall_seconds": 37.666868375,
-          "peak_rss_bytes": 163790848,
-          "cpu_seconds": 37.628962,
-          "score": 15.841,
+          "wall_seconds": 35.518967375,
+          "peak_rss_bytes": 154402816,
+          "cpu_seconds": 35.484274,
+          "score": 16.75,
           "workload_scores": {
-            "Air": 15.841
+            "Air": 16.75
           },
           "started_workloads": [
             "Air"
           ],
           "diagnostic": null,
           "pre": {
-            "elapsed": 3.039,
-            "other_cores": 0.299,
-            "peak_cores": 0.069
+            "elapsed": 3.044,
+            "other_cores": 0.148,
+            "peak_cores": 0.049
           },
           "check": {
             "accepted": true,
-            "observations": 10,
+            "observations": 9,
+            "peak_external_sample": {
+              "elapsed": 4.036,
+              "other_cores": 0.146,
+              "peak_cores": 0.04
+            }
+          }
+        },
+        {
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 34.713293542,
+          "peak_rss_bytes": 141115392,
+          "cpu_seconds": 34.679753000000005,
+          "score": 17.009,
+          "workload_scores": {
+            "Air": 17.009
+          },
+          "started_workloads": [
+            "Air"
+          ],
+          "diagnostic": null,
+          "pre": {
+            "elapsed": 3.046,
+            "other_cores": 0.194,
+            "peak_cores": 0.053
+          },
+          "check": {
+            "accepted": true,
+            "observations": 9,
             "peak_external_sample": {
               "elapsed": 4.035,
-              "other_cores": 0.595,
-              "peak_cores": 0.295
+              "other_cores": 0.325,
+              "peak_cores": 0.077
             }
           }
         },
         {
           "status": "complete",
           "exit_code": 0,
-          "wall_seconds": 37.941278875,
-          "peak_rss_bytes": 163495936,
-          "cpu_seconds": 37.902464,
-          "score": 15.75,
+          "wall_seconds": 36.925730584,
+          "peak_rss_bytes": 147341312,
+          "cpu_seconds": 36.890454,
+          "score": 16.241,
           "workload_scores": {
-            "Air": 15.75
+            "Air": 16.241
           },
           "started_workloads": [
             "Air"
           ],
           "diagnostic": null,
           "pre": {
-            "elapsed": 3.045,
-            "other_cores": 0.148,
-            "peak_cores": 0.046
+            "elapsed": 3.041,
+            "other_cores": 0.132,
+            "peak_cores": 0.03
           },
           "check": {
             "accepted": true,
             "observations": 10,
             "peak_external_sample": {
-              "elapsed": 4.038,
-              "other_cores": 0.285,
-              "peak_cores": 0.104
-            }
-          }
-        },
-        {
-          "status": "complete",
-          "exit_code": 0,
-          "wall_seconds": 38.070217084,
-          "peak_rss_bytes": 151715840,
-          "cpu_seconds": 38.03184,
-          "score": 15.712,
-          "workload_scores": {
-            "Air": 15.712
-          },
-          "started_workloads": [
-            "Air"
-          ],
-          "diagnostic": null,
-          "pre": {
-            "elapsed": 3.048,
-            "other_cores": 0.203,
-            "peak_cores": 0.062
-          },
-          "check": {
-            "accepted": true,
-            "observations": 10,
-            "peak_external_sample": {
-              "elapsed": 4.034,
-              "other_cores": 0.208,
-              "peak_cores": 0.05
+              "elapsed": 0.657,
+              "other_cores": 0.228,
+              "peak_cores": 0.076
             }
           }
         }
       ],
       "before": {
-        "wall_seconds": 37.941278875,
-        "peak_rss_bytes": 163495936
+        "wall_seconds": 35.518967375,
+        "peak_rss_bytes": 147341312
       },
       "after": {
-        "wall_seconds": 35.440087125000005,
-        "peak_rss_bytes": 147488768
+        "wall_seconds": 32.908167709,
+        "peak_rss_bytes": 129794048
       }
     },
-    "release_tests": 166,
+    "release_tests": 169,
     "corpus": 312,
     "runner_tests": 84,
-    "safety": "passed"
+    "safety": "passed",
+    "diagnostics": {
+      "method": "Counters from separate instrumented Air runs, excluded from timing and RSS medians",
+      "parent": {
+        "source_sha256": "32664af3cd4071c49bcf0b23f0d61959bd113f9d46cc5645877ea22e414e4c96",
+        "inst_for_each_guest_frames": 1010280,
+        "caller_register_suspensions": 1008406
+      },
+      "candidate": {
+        "source_sha256": "77a0b075c1e81c330a4486a50fdbd1b82613d18fb51c1c6e3771618b748a552e",
+        "inst_for_each_guest_frames": 188393,
+        "caller_register_suspensions": 368116
+      }
+    }
   },
   "experiments_without_repeatable_gain": [
     {
@@ -66196,7 +66546,7 @@
     }
   ],
   "verification_on_main": {
-    "as_of": "2129c538f86696d3eae3722a7724b001d9a27a12",
+    "as_of": "0ba63ed7cc4ac6777eb238a60a5906c8c24205f3",
     "passing_workloads": [
       "navier-stokes",
       "gaussian-blur",
@@ -72932,6 +73282,120 @@
         }
       },
       "release_tests": 165,
+      "corpus": 312,
+      "runner_tests": 84,
+      "safety": "passed"
+    },
+    "0ba63ed7cc4ac6777eb238a60a5906c8c24205f3": {
+      "name": "Defer callback declarations on unobserved paths",
+      "tested_build": {
+        "source_sha256": "32664af3cd4071c49bcf0b23f0d61959bd113f9d46cc5645877ea22e414e4c96",
+        "shell_sha256": "b6f59efe4b1925a16aefd127471054fb8987449e9beb44471c6890be29e15913",
+        "parent_shell_sha256": "b62108273331e550aeb00756cf4594bf70579e4f3ae77133875d9dd8948b7667"
+      },
+      "parent": "2129c538f86696d3eae3722a7724b001d9a27a12",
+      "before_after": {
+        "name": "Air",
+        "method": "Three rounds of JSC, parent Swift and candidate Swift",
+        "parent_runs": [
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 37.666868375,
+            "peak_rss_bytes": 163790848,
+            "cpu_seconds": 37.628962,
+            "score": 15.841,
+            "workload_scores": {
+              "Air": 15.841
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.039,
+              "other_cores": 0.299,
+              "peak_cores": 0.069
+            },
+            "check": {
+              "accepted": true,
+              "observations": 10,
+              "peak_external_sample": {
+                "elapsed": 4.035,
+                "other_cores": 0.595,
+                "peak_cores": 0.295
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 37.941278875,
+            "peak_rss_bytes": 163495936,
+            "cpu_seconds": 37.902464,
+            "score": 15.75,
+            "workload_scores": {
+              "Air": 15.75
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.045,
+              "other_cores": 0.148,
+              "peak_cores": 0.046
+            },
+            "check": {
+              "accepted": true,
+              "observations": 10,
+              "peak_external_sample": {
+                "elapsed": 4.038,
+                "other_cores": 0.285,
+                "peak_cores": 0.104
+              }
+            }
+          },
+          {
+            "status": "complete",
+            "exit_code": 0,
+            "wall_seconds": 38.070217084,
+            "peak_rss_bytes": 151715840,
+            "cpu_seconds": 38.03184,
+            "score": 15.712,
+            "workload_scores": {
+              "Air": 15.712
+            },
+            "started_workloads": [
+              "Air"
+            ],
+            "diagnostic": null,
+            "pre": {
+              "elapsed": 3.048,
+              "other_cores": 0.203,
+              "peak_cores": 0.062
+            },
+            "check": {
+              "accepted": true,
+              "observations": 10,
+              "peak_external_sample": {
+                "elapsed": 4.034,
+                "other_cores": 0.208,
+                "peak_cores": 0.05
+              }
+            }
+          }
+        ],
+        "before": {
+          "wall_seconds": 37.941278875,
+          "peak_rss_bytes": 163495936
+        },
+        "after": {
+          "wall_seconds": 35.440087125000005,
+          "peak_rss_bytes": 147488768
+        }
+      },
+      "release_tests": 166,
       "corpus": 312,
       "runner_tests": 84,
       "safety": "passed"

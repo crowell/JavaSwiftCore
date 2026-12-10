@@ -100,6 +100,7 @@ final class RegisterFunction {
                 switch kinds[index] {
                 case .value, .pattern: visit(registers[pos]!)
                 case .method: visit(registers[pos]!); visit(registers[pos+1]!)
+                case .callback: preconditionFailure("Cannot suspend a borrowed callback")
                 case .reference: break // The frame already roots its scope.
                 }
             }
@@ -113,6 +114,7 @@ final class RegisterFunction {
                 switch kind {
                 case .value: stack.append(.value(registers[pos]!))
                 case .method: stack.append(.callee(registers[pos]!,registers[pos+1]!,directEval:false))
+                case .callback: preconditionFailure("Cannot materialize a borrowed callback")
                 case .reference(let slot): stack.append(.name(program.names[slot],environment))
                 case .pattern(let keys):
                     let pattern = ObjectPatternSource(registers[pos]!)
@@ -124,12 +126,12 @@ final class RegisterFunction {
     }
     enum Outcome { case returned(Value, Int), resume(Suspension, Int), untouched }
 
-    private enum Kind: Equatable { case value, method, reference(Int), pattern([Units]) }
+    private enum Kind: Equatable { case value, method, callback, reference(Int), pattern([Units]) }
     private enum Op {
         case shortCircuit(Int, Int, Bool)
         case dispatch(Int, SwitchTable)
         case pattern(Int), patternMember(Int,Int,Units), reset([Int])
-        case call(Int,Int)
+        case call(Int,Int), relay(Int,Int,Int)
         indirect case closure(Int,FunctionCode)
         case exit, barrier, nop, literal(Int,Value), local(Int,Int), captured(Int,Units)
         case receiver(Int), localMethod(Int,Int), capturedMethod(Int,Units)
@@ -142,7 +144,7 @@ final class RegisterFunction {
     private enum Opcode: UInt8 {
         case shortCircuit
         case dispatch
-        case pattern, patternMember, reset, call, closure
+        case pattern, patternMember, reset, call, relay, closure
         case exit, barrier, nop, literal, local, captured, receiver, localMethod, capturedMethod
         case member, indexed, binary, negate, logicalNot, write, assign, update, copy
         case whenFalse, complete, clear, returned, end
@@ -203,6 +205,8 @@ final class RegisterFunction {
             case .reset(let slots):
                 resets.append(slots)
                 return Word(.reset,e,index:resets.count-1)
+            case .relay(let dest,let count,let index):
+                return Word(.relay,e,a:dest,b:count,index:index)
             case .call(let dest,let count):
                 return Word(.call,e,a:dest,b:count)
             case .closure(let dest,let function):
@@ -275,12 +279,17 @@ final class RegisterFunction {
     // or lexical scope. Fall back before the first use of such a binding.
     private let callbackProbe: Bool
 
-    init?(_ fn: FunctionCode, callbackProbe: Bool = false) {
+    init?(_ fn: FunctionCode, callbackProbe: Bool = false, relayParameter: Int? = nil) {
         self.callbackProbe = callbackProbe
         let body = fn.body, raw = body.code
         guard body.strict, !fn.generator, !fn.asynchronous, fn.parameters.simple, !body.needsArgumentsObject,
               callbackProbe || body.declarations.isEmpty, let layout = body.activation, !raw.isEmpty,
               raw.count <= 32_768, layout.slots.count <= 128 else { return nil }
+        let relaySlot: Int?
+        if let relayParameter {
+            guard layout.parameterSlots.indices.contains(relayParameter) else { return nil }
+            relaySlot = layout.parameterSlots[relayParameter]
+        } else { relaySlot = nil }
         var deferred = Set<Int>()
         if callbackProbe {
             for declaration in body.declarations {
@@ -339,12 +348,21 @@ final class RegisterFunction {
             case .thisValue: op = .receiver(dest); stack.append(.value)
             case .localValue(_,_,let slot) where next < raw.count:
                 guard case .read = raw[next] else { return nil }
-                op = .local(dest,slot); stack.append(.value); next += 1
+                if slot == relaySlot {
+                    // This stack entry has no JavaScript value. Only a relay
+                    // call can consume it, at a statically known argument index.
+                    op = .literal(dest,.undefined)
+                    stack.append(.callback)
+                } else {
+                    op = .local(dest,slot)
+                    stack.append(.value)
+                }
+                next += 1
             case .readIdentifier(_,let site) where next < raw.count:
                 guard case .read = raw[next], layout.slots[site.key] == nil else { return nil }
                 op = .captured(dest,site.key); stack.append(.value); next += 1
             case .identifierCallee(let name,let site,let slot) where name != "eval" && next < raw.count:
-                guard case .prepareCall = raw[next] else { return nil }
+                guard slot == nil || slot != relaySlot, case .prepareCall = raw[next] else { return nil }
                 op = slot.map { .localMethod(dest,$0) } ?? .capturedMethod(dest,site.key)
                 stack.append(.method); next += 1
             case .memberValue(let key,let method) where stack.last == .value:
@@ -360,25 +378,25 @@ final class RegisterFunction {
             case .unary("!") where stack.last == .value: op = .logicalNot(top)
             case .unary("-") where stack.last == .value: op = .negate(top)
             case .bindingReference(_,let site):
-                if let slot = site.writableLocalSlot { op = .nop; stack.append(.reference(slot)) }
+                if let slot = site.writableLocalSlot, slot != relaySlot { op = .nop; stack.append(.reference(slot)) }
             case .readForUpdate:
                 if case .reference(let slot) = stack.last {
                     op = .local(dest,slot)
                     stack.append(.value)
                 }
             case .initialize(let name) where stack.last == .value:
-                if let slot = layout.slots[Units(name.utf16)] {
+                if let slot = layout.slots[Units(name.utf16)], slot != relaySlot {
                     op = .write(slot,top,true); stack.removeLast()
                 }
             case .storeName(_,let site) where stack.last == .value:
-                if let slot = site.writableLocalSlot { op = .write(slot,top,false); stack.removeLast() }
+                if let slot = site.writableLocalSlot, slot != relaySlot { op = .write(slot,top,false); stack.removeLast() }
             case .assign where stack.count >= 2 && stack.last == .value:
                 if case .reference(let slot) = stack[stack.count-2] {
                     // The assigned value becomes the expression result.
                     op = .assign(slot,top); stack.removeLast(); stack[stack.count-1] = .value
                 }
             case .updateIdentifier(_,_,let delta,let prefix,let slot?) where next < raw.count:
-                guard case .update = raw[next] else { return nil }
+                guard slot != relaySlot, case .update = raw[next] else { return nil }
                 op = .update(dest,slot,delta,prefix); next += 1; stack.append(.value)
             case .duplicate where stack.last == .value: op = .copy(dest,top); stack.append(.value)
             case .discard where !stack.isEmpty: op = .nop; stack.removeLast()
@@ -391,15 +409,24 @@ final class RegisterFunction {
                 op = .shortCircuit(top,target,kind == "||")
                 work.append((target,stack))
                 stack.removeLast()
-            case .closure(let function) where !callbackProbe:
+            case .closure(let function) where !callbackProbe && relaySlot == nil:
                 if !function.bindsName, !function.usesComputedName, !function.constructible, !function.generator {
                     op = .closure(dest,function)
                 } else { op = .barrier }
                 stack.append(.value)
             case .call(let n,false) where !callbackProbe && (0...48).contains(n) && stack.count > n:
                 let callee = stack.count-n-1
-                if stack[callee] == .method, stack.suffix(n).allSatisfy({ $0 == .value }) {
-                    op = body.tailCalls.contains(pc) ? .barrier : .call(cell(callee),n)
+                if stack[callee] == .method {
+                    if relaySlot != nil {
+                        let args = stack.suffix(n)
+                        guard !body.tailCalls.contains(pc), let position = args.firstIndex(of:.callback),
+                              args.lastIndex(of:.callback) == position,
+                              args.allSatisfy({ $0 == .value || $0 == .callback }) else { break }
+                        op = .relay(cell(callee),n,position-args.startIndex)
+                    } else {
+                        guard stack.suffix(n).allSatisfy({ $0 == .value }) else { break }
+                        op = body.tailCalls.contains(pc) ? .barrier : .call(cell(callee),n)
+                    }
                     stack.removeLast(n+1)
                     stack.append(.value)
                 }
@@ -483,8 +510,16 @@ final class RegisterFunction {
                         budget:budget,input:input,depth:0,fuel:&fuel)
     }
 
+    func relay(in realm: JavaScriptRealm, closure: Closure, receiver: Value, arguments: Arguments,
+               binding: InlineCallback.Binding, budget: Int, depth: Int) -> Outcome {
+        var fuel = budget
+        let base = closure.function.arrow ? closure.lexicalThis.receiver : receiver
+        return evaluate(in:realm,closure:closure,receiver:base,arguments:arguments,budget:budget,
+                        input:nil,depth:depth,fuel:&fuel,binding:binding)
+    }
+
     private func evaluate(in realm: JavaScriptRealm, closure: Closure, receiver: Value?, arguments: Arguments,
-                          budget: Int, input: Input?, depth: Int, fuel: inout Int) -> Outcome {
+                          budget: Int, input: Input?, depth: Int, fuel: inout Int, binding: InlineCallback.Binding? = nil) -> Outcome {
         let file: File
         if let existing = input?.caller?.registers { file = existing }
         else if let recycled = spareFile { spareFile = nil; file = recycled }
@@ -534,7 +569,7 @@ final class RegisterFunction {
             localsChanged = false
         }
         func suspend(child: PendingChild? = nil) -> Outcome {
-            guard !callbackProbe, cost > 0 || child != nil else { return .untouched }
+            guard binding == nil, !callbackProbe, cost > 0 || child != nil else { return .untouched }
             var resumePC = -1
             // The ordinary VM may run arbitrary guest code here. Reenter
             // only after an operation with a known normal successor, using
@@ -590,16 +625,46 @@ final class RegisterFunction {
                     pc = next
                     return suspend()
                 }
+            case .relay:
+                let dest = entry.a, count = entry.b
+                guard let binding, count <= 12, depth < 6,
+                      let fn = realm.relayCallee(r[dest]!), let base = r[dest+1] else { return .untouched }
+                let args = Arguments.registers(r,start:dest+2,count:count)
+                let remaining = min(fuel,budget-cost-entry.charge)
+                let spent: Int
+                if let callback = fn.function.body.callbackPredicate {
+                    guard entry.index == callback.callback,
+                          let charge = realm.skippedCallbackCost(callback,wrapper:fn,receiver:base,
+                              arguments:args,budget:remaining,binding:binding) else { return .untouched }
+                    r[dest] = .undefined
+                    spent = charge
+                } else {
+                    guard let program = fn.function.preparation.relay(for:fn.function,parameter:entry.index),
+                          case .returned(let result,let charge) = program.relay(in:realm,closure:fn,receiver:base,
+                              arguments:args,binding:binding,budget:remaining,depth:depth+1) else { return .untouched }
+                    r[dest] = result
+                    spent = charge
+                }
+                cost += spent
+                fuel -= spent
             case .call:
                 let dest = entry.a, count = entry.b
                 guard count <= 12, depth < 6, fuel > 0,
-                      let fn = realm.registerCallee(r[dest]!) else { return suspend() }
+                      let fn = realm.registerCallee(r[dest]!,allowInline:true) else { return suspend() }
                 let args = Arguments.registers(r,start:dest+2,count:count)
                 let base = fn.function.arrow ? fn.lexicalThis.receiver : r[dest+1]
                 // An earlier closure may still refer to this activation.
                 // Publish its changed locals before a callee can read them.
                 exposeLocals()
                 let remaining = budget-cost-entry.charge
+                if let plan = fn.function.preparation.inlineCallback {
+                    guard let spent = plan.run(in:realm,arguments:args,receiver:base,
+                                               budget:min(remaining,fuel),depth:depth+1) else { return suspend() }
+                    r[dest] = .undefined
+                    cost += spent
+                    fuel -= spent
+                    break
+                }
                 if let callback = fn.function.body.callbackPredicate,
                    let spent = realm.skippedCallbackCost(callback,wrapper:fn,receiver:r[dest+1] ?? .undefined,
                                                          arguments:args,budget:min(remaining,fuel)) {
@@ -675,7 +740,7 @@ final class RegisterFunction {
                             value = data
                             cost += 3
                             fuel -= 3
-                        } else if callbackProbe {
+                        } else if callbackProbe || binding != nil {
                             // Arbitrary getter bodies can themselves call back into a probe.
                             return .untouched
                         } else {

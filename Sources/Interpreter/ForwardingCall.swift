@@ -73,10 +73,43 @@ struct ForwardingCall {
         return nil
     }
 
+    // Project a pure method forwarder onto the receiver of the next
+    // call. A parameter or a literal cannot have a read effect. A captured
+    // name is equally safe only when it belongs to the enclosing parameters.
+    struct Projection {
+        let target: AccessPath
+        let parameter: Int
+        let cost: Int
+        let captures: [Int?]
+        let receiverArguments: [Int]
+    }
+
+    func projection(captures: [Units:Int]) -> Projection? {
+        guard case .path(let path) = target, let field = path.singleLocalMember,
+              let index = parameterIndices[field.slot] else { return nil }
+        var positions: [Int?] = [], receivers: [Int] = []
+        for (i,input) in inputs.enumerated() {
+            switch input {
+            case .slot(let slot):
+                guard parameterIndices[slot] != nil else { return nil }
+            case .captured(let site):
+                guard let position = captures[site.key] else { return nil }
+                positions.append(position)
+                continue
+            case .receiver: receivers.append(i)
+            case .literal: break
+            case .path: return nil
+            }
+            positions.append(nil)
+        }
+        return Projection(target:path,parameter:index,cost:cost,captures:positions,receiverArguments:receivers)
+    }
+
     func prepare(in realm: JavaScriptRealm, environment: ScopeHandle, receiver: Value?)
         -> (target: Value, receiver: Value, arguments: [Value])? {
         var arguments: [Value] = []
-        guard let call = prepare(in:realm,environment:environment,receiver:receiver,into:&arguments,
+        guard let call = prepare(in:realm,receiver:receiver,into:&arguments,
+                                 captured:{ realm.scopes.read($0,from:environment,in:realm) },
                                  slot:{ realm.scopes[environment].values[slot:$0] }) else { return nil }
         return (call.target,call.receiver,arguments)
     }
@@ -90,20 +123,27 @@ struct ForwardingCall {
 
     func prepare(in realm: JavaScriptRealm, closure: Closure, arguments: [Value], receiver: Value?, into output: inout [Value])
         -> (target: Value, receiver: Value)? {
-        prepare(in:realm,environment:closure.environment,receiver:receiver,into:&output) { slot in
+        prepare(in:realm,arguments:arguments,receiver:receiver,into:&output) {
+            realm.scopes.read($0,from:closure.environment,in:realm)
+        }
+    }
+
+    func prepare(in realm: JavaScriptRealm, arguments: [Value], receiver: Value?, into output: inout [Value],
+                 captured: (ScopeStorage.ReadSite) -> Value?) -> (target: Value, receiver: Value)? {
+        prepare(in:realm,receiver:receiver,into:&output,captured:captured) { slot in
             guard parameterIndices.indices.contains(slot), let index = parameterIndices[slot] else { return nil }
             return index < arguments.count ? arguments[index] : .undefined
         }
     }
 
-    private func prepare(in realm: JavaScriptRealm, environment: ScopeHandle, receiver: Value?,
-                         into arguments: inout [Value], slot: (Int) -> Value?) -> (target: Value, receiver: Value)? {
+    private func prepare(in realm: JavaScriptRealm, receiver: Value?, into arguments: inout [Value],
+                         captured: (ScopeStorage.ReadSite) -> Value?, slot: (Int) -> Value?) -> (target: Value, receiver: Value)? {
         func read(_ input: Input) -> (Value,Value)? {
             let value: Value?
             switch input {
             case .path(let path):
                 return path.read(valueAt:slot,receiver:receiver,realm:realm)
-            case .captured(let site): value = realm.scopes.read(site,from:environment,in:realm)
+            case .captured(let site): value = captured(site)
             case .slot(let index): value = slot(index)
             case .receiver: value = receiver
             case .literal(let literal): value = literal

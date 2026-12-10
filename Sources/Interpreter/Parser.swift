@@ -93,10 +93,46 @@ final class FunctionPreparation {
     // their storage on the first descriptor change to an individual closure.
     var initialProperties: (name: Units, values: PropertyStorage)?
     static let attributes: Set<PropertyKey> = [.string(Units("name".utf16)),.string(Units("length".utf16))]
+    private(set) var inlineCallback: InlineCallback?
+    private var triedRegisters = false
+    private(set) var registerFunction: RegisterFunction?
+
+    func prepareRegisters(_ fn: FunctionCode) {
+        guard !triedRegisters else { return }
+        triedRegisters = true
+        registerFunction = RegisterFunction(fn)
+        if registerFunction?.startsWithCapture == true { inlineCallback = InlineCallback(fn) }
+    }
+
+    private var triedProjection = false
+    private var projection: ForwardingCall.Projection?
+    func receiverProjection(_ function: FunctionCode) -> ForwardingCall.Projection? {
+        if !triedProjection {
+            triedProjection = true
+            let code = function.body.code
+            if !function.arrow, case .forwardingCall(let call,_) = code.first,
+               call.callPC+1 < code.count, case .finishReturn = code[call.callPC+1] {
+                projection = call.projection(captures:[:])
+            }
+        }
+        return projection
+    }
+
+    private var relayParameter: Int?
+    private var relayProgram: RegisterFunction?
+
+    // Limit specialization to one callback position per function. A different
+    // position executes the ordinary bytecode.
+    func relay(for fn: FunctionCode, parameter: Int) -> RegisterFunction? {
+        if relayParameter == nil {
+            relayParameter = parameter
+            relayProgram = RegisterFunction(fn,relayParameter:parameter)
+        }
+        return relayParameter == parameter ? relayProgram : nil
+    }
+
     var triedCallbackEntry = false
     var callbackEntry: RegisterFunction?
-    var triedRegisters = false
-    var registerFunction: RegisterFunction?
     var called = false
     var constructed = false
 }

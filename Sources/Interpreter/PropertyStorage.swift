@@ -12,6 +12,7 @@ final class GlobalName {
     let key: Units
     let writableLocalSlot: Int?
     var cached: Resolution?
+    lazy var outer = ScopeStorage.ReadSite(key)
     init(_ key: Units, writableLocalSlot: Int? = nil) {
         self.key = key
         self.writableLocalSlot = writableLocalSlot

@@ -8,13 +8,13 @@ The first HashSet-wasm comparison and the interrupted Air comparison on December
 
 4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `2129c538f866`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `0ba63ed7cc4a`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 35.440 | 1.805 | 140.7 | 281.4 | 19.640 | `sha256:32664af3cd40` | over target |
+| Air | 32.908 | 1.819 | 123.8 | 281.5 | 18.094 | `sha256:77a0b075c1e8` | over target |
 | Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555 | `e64dd5c34735` (published) | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -134,7 +134,9 @@ Each entry compares the public parent and optimized release in three interleaved
 
 ## Optimization in this snapshot
 
-Air ran in three rounds of JIT-disabled JSC, Swift at `2129c538f866`, and Swift with deferred callback declarations. The Swift median fell from 37.941 s to 35.440 s. Median peak RSS changed from 155.9 MiB to 140.7 MiB. JSC took 1.805 s, giving a target of 2.256 s. The candidate source SHA-256 was `32664af3cd4071c49bcf0b23f0d61959bd113f9d46cc5645877ea22e414e4c96`.
+Air ran in three rounds of JIT-disabled JSC, Swift at `0ba63ed7cc4a`, Swift with cached binding locations, and Swift with both cached locations and callback forwarding. Each run used a fresh process at the default iteration count. The selected build used both changes. The other candidate took 34.086 s with 142.5 MiB median peak RSS. The selected Swift median fell from 35.519 s to 32.908 s. Median peak RSS changed from 140.5 MiB to 123.8 MiB. JSC took 1.819 s, giving a target of 2.273 s. The candidate source SHA-256 was `77a0b075c1e81c330a4486a50fdbd1b82613d18fb51c1c6e3771618b748a552e`.
+
+Separate instrumented runs counted 1,010,280 ordinary guest frames for `Inst.forEach` before and 188,393 after. Register suspensions in the calling loop fell from 1,008,406 to 368,116. These runs were excluded from timing and memory medians.
 
 ## Full-workload profiling failures
 
@@ -180,7 +182,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:32664af3cd40`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:77a0b075c1e8`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
