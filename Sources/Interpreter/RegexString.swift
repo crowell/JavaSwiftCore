@@ -295,6 +295,14 @@ extension JavaScriptRealm {
             throw typeError("String.prototype." + method + message)
         }
         let a = args.first ?? .undefined, b = args.count > 1 ? args[1] : .undefined
+        // No coercion can run between these checks and RegExpExec. Keep
+        // lastIndex conversion, sticky updates, captures and legacy statics
+        // in the normal matcher. Global matches need the iteration protocol.
+        if method == "match", case .string(let text) = receiver, case .object(let id) = a,
+           let re = ordinaryRegExp(id), !re.flags.units.contains(103),
+           heap.read(id,{ if case .number = $0.values[Units("lastIndex".utf16)] { true } else { false } }) {
+            return try builtinExec(a,text)
+        }
         if method == "replace" || method == "replaceAll", let id = objectID(a), hasOrdinaryReplace(id) {
             if method == "replaceAll", heap[id].regexp?.flags.units.contains(103) != true {
                 throw typeError("String.prototype.replaceAll argument must not be a non-global regular expression")

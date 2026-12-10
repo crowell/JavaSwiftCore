@@ -8,8 +8,8 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 25.417 | 1.831 | 86.9 | 281.5 | 13.879× | Above target | 3 per engine | `sha256:8fd8445a359b` |
-| Basic | 43.757 | 2.325 | 80.0 | 274.0 | 18.823× | Above target | 3 per engine | `sha256:8fd8445a359b` |
+| Air | 24.841 | 1.806 | 87.6 | 281.4 | 13.759× | Above target | 3 per engine | `sha256:42fe1c674eee` |
+| Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673× | Above target | 3 per engine | `sha256:42fe1c674eee` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
 | cdjs | 788.349 | 6.187 | 277.5 | 199.4 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
@@ -22,7 +22,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | earley-boyer | — | 3.972 | 241.2 | 275.8 | — | Scored, unverified | Development | `30e807e93e18` |
 | gbemu | — | 19.818 | 280.1 | 50.1 | — | Scored, unverified | Development | `30e807e93e18` |
 | mandreel | — | 66.985 | 356.4 | 163.3 | — | Scored, unverified | Development | `f655700cd480` |
-| navier-stokes | 3.744 | 3.697 | 23.8 | 9.5 | 1.013× | Met target | 3 per engine | `sha256:8fd8445a359b` |
+| navier-stokes | 3.737 | 3.691 | 23.9 | 9.5 | 1.013× | Met target | 3 per engine | `sha256:42fe1c674eee` |
 | pdfjs | — | 8.383 | 376.2 | 338.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | raytrace | 1253.611 | 8.859 | 221.2 | 272.4 | — | Scored, unverified | Development | `sha256:1612f9aee7fe` |
 | regexp | — | 9.329 | 186.0 | 162.9 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -30,7 +30,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | splay | — | 4.878 | — | 306.4 | — | Error / no score | Inventory | `c7b1632` |
 | typescript | — | 15.226 | — | 130.8 | — | Error / no score | Inventory | `c7b1632` |
 | octane-zlib | — | 61.623 | 41.8 | 13.8 | — | Scored, unverified | Development | `a0b1bfe9ac29` |
-| FlightPlanner | 83.279 | 1.138 | 359.7 | 492.5 | 73.164× | Above target | 3 per engine | `sha256:8fd8445a359b` |
+| FlightPlanner | 63.248 | 1.142 | 356.4 | 491.4 | 55.376× | Above target | 3 per engine | `sha256:42fe1c674eee` |
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
@@ -51,7 +51,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | crypto-sha1-SP | 24.609 | 14.424 | 42.9 | 45.6 | — | Scored, unverified | Inventory | `c7b1632` |
 | date-format-tofte-SP | 450.938 | 6.981 | 267.1 | 306.6 | — | Scored, unverified | Development | `sha256:13c7d65a45f9` |
 | date-format-xparb-SP | 499.261 | 4.932 | 203.2 | 272.9 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
-| n-body-SP | 6.285 | 5.929 | 39.7 | 9.5 | 1.060× | Met target | 3 per engine | `sha256:8fd8445a359b` |
+| n-body-SP | 6.085 | 5.895 | 39.7 | 9.4 | 1.032× | Met target | 3 per engine | `sha256:42fe1c674eee` |
 | regex-dna-SP | 6.512 | 20.439 | 112.4 | 43.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | string-unpack-code-SP | 73.507 | 0.926 | 124.9 | 139.7 | — | Scored, unverified | Inventory | `c7b1632` |
 | tagcloud-SP | 213.094 | 5.590 | 253.5 | 153.1 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
@@ -63,7 +63,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
-| chai-wtb | 15.288 | 0.894 | 498.5 | 301.1 | 17.100× | Above target | 3 per engine | `sha256:8fd8445a359b` |
+| chai-wtb | 14.899 | 0.893 | 500.2 | 301.6 | 16.685× | Above target | 3 per engine | `sha256:42fe1c674eee` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900× | Above target | 3 per engine | `e64dd5c34735` |

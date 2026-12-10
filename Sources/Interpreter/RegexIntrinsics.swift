@@ -169,15 +169,30 @@ extension JavaScriptRealm {
         return allocate(object)
     }
 
-    private func builtinExec(_ obj: Value, _ input: Units, cache: RXMatchInput = RXMatchInput()) throws -> Value {
+    // This watch covers exec, @@match, flags and all eight flag accessors
+    // on the original prototype. An own override or a different prototype
+    // must perform the observable Get operations in specification order.
+    func ordinaryRegExp(_ id: Int) -> JSRegExp? {
+        guard realmRecords[activeRealm].ordinaryStringReplace?.valid == true,
+              let proto = prototypes["RegExp"] else { return nil }
+        return heap.read(id) { object in
+            guard object.realmID == activeRealm, object.prototype == proto,
+                  !object.customizedRegExp, object.proxy == nil else { return nil }
+            return object.regexp
+        }
+    }
+
+    func builtinExec(_ obj: Value, _ input: Units, cache: RXMatchInput = RXMatchInput()) throws -> Value {
         guard let (re,ranges,whole) = try matchRanges(obj,input,cache:cache) else { return .null }
         let strings: [Value] = ranges.map { $0.map { .string(Units(input[$0])) } ?? .undefined }
         let result = makeArray(strings)
         guard let array = objectID(result) else { throw InterpreterFault.invalidProgram }
-        heap[array].set(Units("index".utf16),.number(Double(whole.lowerBound)))
-        heap[array].set(Units("input".utf16),.string(input))
         let named = namedGroups(re, values:strings)
-        heap[array].set(Units("groups".utf16),named)
+        heap.update(array) { result in
+            result.set(Units("index".utf16),.number(Double(whole.lowerBound)))
+            result.set(Units("input".utf16),.string(input))
+            result.set(Units("groups".utf16),named)
+        }
         if re.flags.units.contains(100) {
             let pairs: [Value] = ranges.map { r in
                 r.map { makeArray([.number(Double($0.lowerBound)),.number(Double($0.upperBound))]) } ?? .undefined
@@ -212,6 +227,8 @@ extension JavaScriptRealm {
     // calls a small frame even when the interpreter is built without optimization.
     private func regexGetter(_ name: String, _ receiver: Value, _ id: Int) throws -> Value {
         if name == "RegExp.prototype.get flags" {
+            // RXFlags stores the flags in canonical dgimsuvy order.
+            if let re = ordinaryRegExp(id) { return .string(re.flags.units) }
             var flags: Units = []
             for (flag, propertyName) in zip("dgimsuvy".utf16, rxFlagNames) {
                 if try property(receiver, Units(propertyName.utf16)).booleanValue(in: self) { flags.append(flag) }

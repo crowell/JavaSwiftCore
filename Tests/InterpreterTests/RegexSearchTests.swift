@@ -36,3 +36,60 @@ import Testing
         #expect(try regex.match(input, at: 1, sticky: false) == expected)
     }
 }
+
+@Test func fastRegExpFlagsRespectOverridesAndCoercionOrder() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        const re = new RegExp("(?<x>a)", "ymid");
+        if (re.flags !== "dimy") throw "order";
+        re.lastIndex = 1;
+        let m = "Ba".match(re);
+        if (re.lastIndex !== 2 || m.index !== 1 || m.input !== "Ba" ||
+            m.groups.x !== "a" || m.indices.groups.x.join() !== "1,2" ||
+            RegExp.$1 !== "a") throw "sticky";
+        if ("Ba".match(re) !== null || re.lastIndex !== 0) throw "reset";
+        const r = /a/;
+        let n = 0;
+        r.lastIndex = { valueOf(){ ++n; return 0; } };
+        if ("ab".match(r)[0] !== "a" || n !== 1) throw "coercion";
+        Object.defineProperty(r, "ignoreCase", {get(){ ++n; return true; }});
+        if (r.flags !== "i" || n !== 2) throw "instance";
+        Object.defineProperty(RegExp.prototype, "global", {get(){ ++n; return false; }});
+        if (/a/g.flags !== "" || n !== 3) throw "prototype";
+        RegExp.prototype.exec = function(s) { ++n; return [s, "custom"]; };
+        if ("x".match(/x/)[1] !== "custom" || n !== 5) throw "exec";
+        RegExp.prototype[Symbol.match] = function(s){ return "observed:"+s; };
+        if ("x".match(/x/) !== "observed:x") throw "protocol";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func genericRegExpFlagsReadAllPropertiesInOrder() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        const get = Object.getOwnPropertyDescriptor(RegExp.prototype,"flags").get;
+        let log = [];
+        const p = new Proxy({}, {get(o, k) { log.push(k); return true; }});
+        if (get.call(p)!=="dgimsuvy") throw "generic";
+        if (log.join()!=="hasIndices,global,ignoreCase,multiline,dotAll,unicode,unicodeSets,sticky") throw "order";
+        const r = /x/i;
+        Object.setPrototypeOf(r, {dotAll:true});
+        if (get.call(r)!=="s") throw "prototype";
+        const alt = /x/;
+        Object.defineProperty(alt, Symbol.match, {get(){ throw 42; }});
+        try { "x".match(alt); throw "missed"; } catch(e) { if(e!==42) throw e; }
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func unicodeEmptyMatchesKeepTheExactLastIndexInsideAPair() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        function atOne(re) { re.lastIndex=1; return re.exec("😀x"); }
+        let empty = atOne(/(a*)/duy);
+        if (!empty || empty.index !== 1 || empty.indices[0].join() !== "1,1" ||
+            empty.indices[1].join() !== "1,1") throw "empty";
+        if (atOne(/.?/uy)[0] !== "" || atOne(/./uy) !== null || atOne(/./ug).index !== 2) throw "consume";
+        if (atOne(/$/umy) !== null || atOne(/(?=.)/uy) !== null || atOne(/(?!.)/uy).index !== 1) throw "assert";
+        if (atOne(/(?<=.)/uy).index !== 1 || atOne(/(?<=😀)/ug).index !== 2) throw "behind";
+        """)
+    #expect(result.kind == "return")
+}

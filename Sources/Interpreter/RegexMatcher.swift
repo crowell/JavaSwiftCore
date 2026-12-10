@@ -186,7 +186,7 @@ private enum RXChoice {
 private func rxLine(_ c: UInt32) -> Bool { c <= 65535 && isLineEnd(UInt16(c)) }
 
 private func rxRun<Points: RandomAccessCollection>(_ code: [RXOp], points: Points, flags: RXFlags,
-                   backwards: Bool, initial: RXState, budget: inout Int) throws -> RXState?
+                   backwards: Bool, initial: RXState, budget: inout Int, splitEnd: Bool = false) throws -> RXState?
 where Points.Element == UInt32, Points.Index == Int {
     var choices: [RXChoice] = []
     let step = backwards ? -1 : 1, pointCount = points.count
@@ -233,7 +233,7 @@ where Points.Element == UInt32, Points.Index == Int {
                 if c == 94 {
                     guard pos == 0 || flags.multiline && rxLine(points[pos-1]) else { break path }
                 } else if c == 36 {
-                    guard pos == pointCount || flags.multiline && rxLine(points[pos]) else { break path }
+                    guard pos == pointCount ? !splitEnd : flags.multiline && rxLine(points[pos]) else { break path }
                 } else {
                     let before = pos > 0 && RXSet.word.matches(points[pos-1],flags)
                     let after = pos < pointCount && RXSet.word.matches(points[pos],flags)
@@ -256,7 +256,7 @@ where Points.Element == UInt32, Points.Index == Int {
                 var alternate = state; alternate.pc = i; choices.append(.state(alternate))
             case .look(let child, let positive, let back):
                 let probe = RXState(pos:pos,captures:state.captures)
-                let result = try rxRun(child,points:points,flags:flags,backwards:back,initial:probe,budget:&budget)
+                let result = try rxRun(child,points:points,flags:flags,backwards:back,initial:probe,budget:&budget,splitEnd:splitEnd)
                 guard (result != nil) == positive else { break path }
                 if let result { state.captures = result.captures }
             case .loop(let minimum, let maximum, let greedy, let exit, let captures):
@@ -340,7 +340,24 @@ final class JSRegExp {
             firstStart = lo
             // A consuming Unicode atom cannot start on the trail surrogate of
             // a pair. JSC resumes a non-sticky search at the next boundary.
-            if offsets[lo] < offset && requiresFirstCharacter {
+            if offsets[lo] < offset {
+                // A zero-width match can still occur at the exact UTF-16
+                // cursor. Lookbehind sees the leading surrogate, forward
+                // atoms cannot consume the trailing one, and this is not $.
+                if !requiresFirstCharacter, case .backtracking(let ops,_) = program {
+                    var prefix = Array(points.prefix(lo))
+                    prefix.append(0xd800 + ((points[lo] - 0x10000) >> 10))
+                    var budget = 2_000_000 + prefix.count
+                    if let state = try rxRun(ops,points:prefix,flags:flags,backwards:false,
+                                             initial:RXState(pos:prefix.count),budget:&budget,splitEnd:true) {
+                        func unit(_ index: Int) -> Int { index == prefix.count ? offset : offsets[index] }
+                        return (0...captureCount).map { id in
+                            if id == 0 { return offset..<offset }
+                            guard let range = state.captures[id] else { return nil }
+                            return unit(range.lowerBound)..<unit(range.upperBound)
+                        }
+                    }
+                }
                 if sticky { return nil }
                 firstStart += 1
             }
