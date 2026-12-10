@@ -6,18 +6,18 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 The first HashSet-wasm comparison and the interrupted Air comparison on December 6 overlapped Spotlight indexing. The raw trials are recorded under `excluded_nonidle_series`. Fresh comparisons after that event also sample external CPU use before and during each timed engine process.
 
-4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
+4 of 48 workloads met the target. 14 measured above target. 30 have no completed six-run comparison.
 
-Before this change, 4 workloads had met the target on published revisions through `39d6487d5ca0`.
+Before this change, 4 workloads had met the target on published revisions through `8def025da007`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 23.972 | 1.808 | 87.5 | 281.4 | 13.257 | `sha256:9bdb876c841b` | over target |
+| Air | 23.799 | 1.806 | 85.3 | 281.4 | 13.177 | `sha256:02ab5c4a7a7c` | over target |
 | Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673 | `sha256:42fe1c674eee` | over target |
 | ML | — | — | — | — | — | — | unverified |
-| Babylon | — | — | — | — | — | — | unverified |
+| Babylon | 134.316 | 2.121 | 81.3 | 170.0 | 63.313 | `39d6487d5ca0` | over target |
 | cdjs | — | — | — | — | — | — | unverified |
 | Box2D | — | — | — | — | — | — | unverified |
 | crypto | 59.875 | 3.577 | 54.4 | 17.5 | 16.737 | `sha256:70cd248e28db` | over target |
@@ -55,11 +55,11 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
-| chai-wtb | 14.899 | 0.893 | 500.2 | 301.6 | 16.685 | `sha256:42fe1c674eee` | over target |
+| chai-wtb | 12.026 | 0.875 | 516.6 | 300.5 | 13.749 | `sha256:02ab5c4a7a7c` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900 | `e64dd5c34735` (published) | over target |
-| lebab-wtb | 78.393 | 1.240 | 663.3 | 421.2 | 63.198 | `49f9fcf4b83b` (published) | over target |
+| lebab-wtb | 65.341 | 1.185 | 599.1 | 420.7 | 55.119 | `sha256:02ab5c4a7a7c` | over target |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031 | `a43e29abf42f` (development) | over target |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017 | `9463ac05dbdf` (published) | over target |
 
@@ -133,6 +133,28 @@ Each entry compares the public parent and optimized release in three interleaved
 | [5c782c047f](https://github.com/crowell/JavaSwiftCore/commit/5c782c047f46b3663b69787fb854211807554c24) | Air, direct receiver-field getters | 88.649 | 82.562 | 149.73 | 150.72 | 139 release regressions |
 
 ## Optimization in this snapshot
+
+**chai-wtb took 14.582 s on the parent and 12.026 s on the candidate (17.5% less wall time). Median peak RSS went from 503.3 to 516.6 MiB.** lebab-wtb took 70.656 s on the parent and 65.341 s on the candidate (7.5% less wall time). Median peak RSS went from 603.5 to 599.1 MiB. Air took 23.978 s on the parent and 23.799 s on the candidate (0.7% less wall time). Median peak RSS went from 87.8 to 85.3 MiB. Both web workloads improved in all three paired trials. Air improved in two of three. Its median moved by less than 1%, so this run gives no clear evidence of an Air speedup.
+
+Each round ran JIT-disabled JSC, Swift parent `8def025da007` and Swift candidate `sha256:02ab5c4a7a7c` in fresh processes on the same Apple M5 Pro. The table uses three rounds per workload and the median of each metric. CPU sampling, tests and other benchmarks ran separately. The medians exclude 7 attempts interrupted by external CPU load. Each was repeated. Every accepted run produced a valid workload score and a valid total score.
+
+| Workload | Parent s | Swift s | JSC s | Parent MiB | Swift MiB | JSC MiB | Swift/JSC | 1.25× budget s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| chai-wtb | 14.582 | 12.026 | 0.875 | 503.3 | 516.6 | 300.5 | 13.749× | 1.093 |
+| lebab-wtb | 70.656 | 65.341 | 1.185 | 603.5 | 599.1 | 420.7 | 55.119× | 1.482 |
+| Air | 23.978 | 23.799 | 1.806 | 87.8 | 85.3 | 281.4 | 13.177× | 2.258 |
+
+All three workloads still exceed the target. The table of 48 timeouts above records each workload's own tested revision.
+
+### Where the time went
+
+On the parent, 59.5% of chai-wtb CPU samples included a proxy operation. On lebab-wtb, separate diagnostic counters recorded 10.9 million ordinary guest frames and 9.85 million suspensions of register execution. A type-query-only experiment changed lebab-wtb from 71.032 to 67.953 s and chai-wtb from 14.936 to 15.129 s. It regressed on every paired chai-wtb trial. The JSON preserves that experiment in the verification history.
+
+The register interpreter can now handle type tests, argument counts, ordinary property operations and short array searches without creating a full VM frame. A proxy, an accessor or a conversion that could run JavaScript transfers control back to the VM. Property checks still run in JavaScript order.
+
+The safety check, 207 release tests, 312 corpus comparisons, 84 runner tests and 12,296 generated comparisons passed. All 102,362 pinned verdicts matched JIT-disabled JSC. Both engines passed 86,966 scenarios and failed 15,396.
+
+## Air callback forwarding at `8def025da007`
 
 **Air used 3.0% less wall time than its parent.** Three rounds ran JIT-disabled JSC, the parent release and the candidate release in that order on the same Apple M5 Pro. Each process ran the complete unmodified workload at its default iteration count. All nine accepted runs produced valid scores. The CPU monitor accepted all nine runs on the first attempt. The earlier 24.338 s result predates the register stack change and comes from a separate series.
 
@@ -274,7 +296,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:9bdb876c841b`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:02ab5c4a7a7c`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 

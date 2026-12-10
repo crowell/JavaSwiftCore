@@ -246,3 +246,103 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func registerTypeQueriesPreserveUnresolvedNamesAndLexicalBindings() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        function kind(x) { var result = typeof x; return result; }
+        function captured() { return typeof input; }
+        function nested(x) { return kind(x) + "/" + captured(); }
+        function absent() { return typeof missingTypeQuery; }
+        function lexical() { return typeof shadow; let shadow = 1; }
+        function viaEval(x) { eval("var shadow = x"); return typeof shadow; }
+        const revoked = Proxy.revocable(function(){}, {});
+        revoked.revoke();
+        let input = {};
+        let values = [undefined, null, false, -0, "", Symbol(), 17n, {}, Date, revoked.proxy, Function.prototype];
+        let names = ["undefined","object","boolean","number","string","symbol","bigint","object","function","function","function"];
+        for (let n=0; n<60; ++n) {
+            let i = n % values.length;
+            input = values[i];
+            if (nested(input) !== names[i]+"/"+names[i]) throw "wrong type";
+            if (absent() !== "undefined") throw "unresolved";
+            try { lexical(); throw "missing TDZ"; } catch(e) { if (!(e instanceof ReferenceError)) throw e; }
+        }
+        let count = 0;
+        Object.defineProperty(globalThis, "missingTypeQuery", {get() { ++count; return 1; }});
+        if (absent() !== "number" || count !== 1 || viaEval(null) !== "object") throw "dynamic";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func registerPropertyTablesHonorDescriptorsAndStringKeys() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        function store(o, key, value) { o[key] = value; return o[key]; }
+        function read(o, key) { return o[key]; }
+        let o = {gone:1, x:1};
+        delete o.gone;
+        for (let i=0; i<100; ++i) if (store(o, "x", i) !== i) throw "ordinary";
+        let seen = [];
+        const proto = {set y(v) {seen.push(v)}, get y() {seen.push(8);return 9}};
+        Object.setPrototypeOf(o, proto);
+        if (store(o, "y", 7) !== 9 || seen.join() !== "7,8") throw "accessor";
+        Object.defineProperty(o, "x", {writable:false});
+        try { store(o, "x", 11); throw "not read only"; } catch(e) { if (!(e instanceof TypeError)) throw e; }
+        let count = 0;
+        const p = new Proxy(o, { get(t,k) { ++count;return t[k]; } });
+        if (read(p, "x") !== 99 || count !== 1) throw "proxy";
+        if (read(new Uint16Array([33]), "0") !== 33 || read([73], "0") !== 73) throw "index";
+        const key = {toString() {++count;return "x";}};
+        if (read(o, key) !== 99 || count !== 2) throw "key";
+        const s = {};
+        if (store(s, "__proto__", proto) !== proto || Object.getPrototypeOf(s) !== proto) throw "proto";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func registerArgumentCountsFollowTheActiveWindow() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        function measure(o, value) {
+            const before = arguments.length;
+            const k = o.value;
+            return 10 * before + arguments.length + k;
+        }
+        function middle(o) { return arguments.length + measure(o,2,3,4); }
+        function outer(o,a) { return arguments.length + middle(o) + measure(o); }
+        const o={ value:1 };
+        for (let i=0; i<100; ++i) if (outer(o,0) !== 60) throw "wrong window";
+        let reads = 0;
+        Object.defineProperty(o,"value",{get(){++reads;return 4;}});
+        if (outer(o,0) !== 66 || reads !== 2) throw "resume";
+        function alias(a) { arguments.length = 12; return arguments.length; }
+        if (alias(1) !== 12) throw "writable length";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func guardedReadsDistinguishAbsenceAndFallBackBeforeEffects() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        const key = Symbol(), proto = {x:undefined, [key]:7};
+        const o = Object.create(proto);
+        function read(o,k) { return Reflect.has(o,k) ? Reflect.get(o,k) : "absent"; }
+        function search(a,v) { return a.indexOf(v); }
+        function attribute(o,k) { return o.missing || o[k]; }
+        for (let i=0;i<100;++i) {
+            if (read(o,"x") !== undefined || read(o,"y") !== "absent" || read(o,key) !== 7) throw "get";
+            if (attribute(o,"y") !== undefined || search([0,NaN],-0) !== 0 || search([NaN],NaN) !== -1) throw "key";
+        }
+        let log=[];
+        Object.defineProperty(proto,"missing",{get(){ log.push("getter"); return 9; }});
+        if (attribute(o,"y") !== 9 || read(o,"missing") !== 9) throw "changed prototype";
+        const p = new Proxy(o,{has(t,k){ log.push("has");return true; },get(t,k){log.push("get");return 3;}});
+        if (read(p,"z") !== 3) throw "proxy";
+        const a = [0,,2];
+        Object.setPrototypeOf(a, {__proto__:Array.prototype,get 1(){log.push("hole");return 2;}});
+        if (search(a,2)!==1 || search(a,0)!==0) throw "hole";
+        a.indexOf = () => 41;
+        if (search(a,1)!==41 || log.join()!=="getter,getter,has,get,hole") throw "side effects";
+        """)
+    #expect(result.kind == "return")
+}

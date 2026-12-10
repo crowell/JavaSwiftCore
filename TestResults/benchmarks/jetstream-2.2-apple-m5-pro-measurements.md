@@ -8,10 +8,10 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 23.972 | 1.808 | 87.5 | 281.4 | 13.257× | Above target | 3 per engine | `sha256:9bdb876c841b` |
+| Air | 23.799 | 1.806 | 85.3 | 281.4 | 13.177× | Above target | 3 per engine | `sha256:02ab5c4a7a7c` |
 | Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673× | Above target | 3 per engine | `sha256:42fe1c674eee` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
-| Babylon | 187.411 | 2.623 | 125.4 | 144.7 | — | Scored, unverified | Development | `2d1ff077d314` |
+| Babylon | 134.316 | 2.121 | 81.3 | 170.0 | 63.313× | Above target | 3 per engine | `39d6487d5ca0` |
 | cdjs | 788.349 | 6.187 | 277.5 | 199.4 | — | Scored, unverified | Development | `sha256:3794e7f90a14` |
 | first-inspector-code-load | 0.838 | 0.889 | 244.9 | 315.7 | 0.942× | Met target | 3 per engine | `sha256:70cd248e28db` |
 | multi-inspector-code-load | 0.576 | 0.240 | 172.5 | 256.8 | 2.398× | Above target | 3 per engine | `sha256:70cd248e28db` |
@@ -63,10 +63,10 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
-| chai-wtb | 14.899 | 0.893 | 500.2 | 301.6 | 16.685× | Above target | 3 per engine | `sha256:42fe1c674eee` |
+| chai-wtb | 12.026 | 0.875 | 516.6 | 300.5 | 13.749× | Above target | 3 per engine | `sha256:02ab5c4a7a7c` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900× | Above target | 3 per engine | `e64dd5c34735` |
-| lebab-wtb | 78.393 | 1.240 | 663.3 | 421.2 | 63.198× | Above target | 3 per engine | `49f9fcf4b83b` |
+| lebab-wtb | 65.341 | 1.185 | 599.1 | 420.7 | 55.119× | Above target | 3 per engine | `sha256:02ab5c4a7a7c` |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031× | Above target | 3 per engine | `a43e29abf42f` |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017× | Above target | 3 per engine | `9463ac05dbdf` |

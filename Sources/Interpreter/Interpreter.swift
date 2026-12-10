@@ -593,7 +593,9 @@ public final class JavaScriptRealm {
                 }
             }
         }
-        return nil
+        // Every link was ordinary, including the last one. Distinguish a
+        // proven miss from an exotic lookup that needs the general VM.
+        return .value(.undefined)
     }
 
     func observeClassName(_ id: Int, _ key: PropertyKey) {
@@ -2366,10 +2368,44 @@ public final class JavaScriptRealm {
         }
     }
 
+    // Each realm shares the immutable results of typeof. A callable proxy
+    // keeps its type after revocation. HTMLDDA is undefined only in its realm.
+    private struct TypeNames {
+        let undefined = Value.string(Units("undefined".utf16))
+        let object = Value.string(Units("object".utf16))
+        let function = Value.string(Units("function".utf16))
+        let boolean = Value.string(Units("boolean".utf16))
+        let number = Value.string(Units("number".utf16))
+        let string = Value.string(Units("string".utf16))
+        let symbol = Value.string(Units("symbol".utf16))
+        let bigint = Value.string(Units("bigint".utf16))
+    }
+    private let typeNames = TypeNames()
+
+    func typeOf(_ value: Value) -> Value {
+        switch value {
+        case .undefined: return typeNames.undefined
+        case .null: return typeNames.object
+        case .constructor: return typeNames.function
+        case .bool: return typeNames.boolean
+        case .number: return typeNames.number
+        case .string: return typeNames.string
+        case .symbol: return typeNames.symbol
+        case .bigint: return typeNames.bigint
+        case .object:
+            if value.masqueradesAsUndefined(in:self) { return typeNames.undefined }
+            return isCallable(value) ? typeNames.function : typeNames.object
+        }
+    }
+
     func isCallable(_ value: Value) -> Bool {
         switch value {
         case .constructor: true
-        case .object(let id): heap[id].masqueradesAsUndefined || heap[id].proxy?.callable == true || heap[id].nativeClosure != nil || heap[id].closure != nil || heap[id].bound != nil || id == realmRecords[heap[id].realmID].prototypes["Function"]
+        case .object(let id):
+            heap.read(id) { object in
+                object.masqueradesAsUndefined || object.proxy?.callable == true || object.nativeClosure != nil ||
+                    object.closure != nil || object.bound != nil || id == realmRecords[object.realmID].prototypes["Function"]
+            }
         default: false
         }
     }
@@ -3178,7 +3214,7 @@ public final class JavaScriptRealm {
                 if case .bigint(let n) = numeric { push(try .bigint(n.negated.adding(BigInteger.one.negated))) }
                 else { push(try .number(Double(~Int32(bitPattern: uint32(numeric.numeric()))))) }
             case "void": push(.undefined)
-            case "typeof": push(.string(Units((arg.masqueradesAsUndefined(in:self) ? "undefined" : isCallable(arg) ? "function" : arg.typeName).utf16)))
+            case "typeof": push(typeOf(arg))
             default: throw InterpreterFault.invalidProgram
             }
         case .binary(let op):

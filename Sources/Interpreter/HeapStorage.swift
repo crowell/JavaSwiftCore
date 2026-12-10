@@ -308,10 +308,20 @@ final class HeapStorage {
     }
 
     func replaceField(_ id: Int, _ key: Units, with value: Value, at site: WriteSite) -> Bool {
-        guard let (slot,offset) = writableField(id,.string(key),at:site) else { return false }
-        slot.invalidate()
-        slot.object.values.replaceField(at:offset,with:value)
-        return true
+        let name = PropertyKey.string(key)
+        if let (slot,offset) = writableField(id,name,at:site) {
+            slot.invalidate()
+            slot.object.values.replaceField(at:offset,with:value)
+            return true
+        }
+        // Objects can outgrow the shared layouts or use explicit property
+        // tables after a deletion. Retain the VM's descriptor checks and
+        // only commit to writes that cannot call guest code.
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard slot.object.classDefinition == nil, slot.object.specializedStorage == nil,
+              slot.object.builtins == nil, slot.object.argumentMap == nil,
+              slot.object.proxy == nil, slot.object.arrayLength == nil, slot.object.view == nil else { return false }
+        return setWritableOrdinaryProperty(id,name,value)
     }
 
     // A successful write is final. All checks that may need the ordinary

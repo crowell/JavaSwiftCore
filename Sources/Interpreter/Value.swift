@@ -6,7 +6,7 @@ enum Value {
 
     func masqueradesAsUndefined(in realm: JavaScriptRealm) -> Bool {
         guard case .object(let id) = self else { return false }
-        return realm.heap[id].masqueradesAsUndefined && realm.heap[id].realmID == realm.activeRealm
+        return realm.heap.read(id) { $0.masqueradesAsUndefined && $0.realmID == realm.activeRealm }
     }
 
     func booleanValue(in realm: JavaScriptRealm) -> Bool {

@@ -159,7 +159,8 @@ final class RegisterFunction {
         case call(Int,Int,Int), relay(Int,Int,Int)
         indirect case closure(Int,FunctionCode)
         case exit, barrier, nop, literal(Int,Value), local(Int,Int), captured(Int,Units)
-        case receiver(Int), localMethod(Int,Int), capturedMethod(Int,Units)
+        case receiver(Int), argumentCount(Int), localMethod(Int,Int), capturedMethod(Int,Units)
+        case localType(Int,Int), capturedType(Int,Units)
         case member(Int,Units,Bool), indexed(Int,Int), storeElement(Int), updateField(Int,Int,Bool)
         case binary(Int,Int,NumericOperation), negate(Int), logicalNot(Int)
         case write(Int,Int,Bool), assign(Int,Int), update(Int,Int,Int,Bool), copy(Int,Int)
@@ -171,7 +172,7 @@ final class RegisterFunction {
         case dispatch
         case array, arrayIterator, advance, close
         case pattern, patternMember, reset, call, relay, closure
-        case exit, barrier, nop, literal, local, captured, receiver, localMethod, capturedMethod
+        case exit, barrier, nop, literal, local, captured, receiver, argumentCount, localMethod, capturedMethod, localType, capturedType
         case member, indexed, storeElement, updateField, binary, negate, logicalNot, write, assign, update, copy
         case whenFalse, complete, clear, returned, end
     }
@@ -261,6 +262,13 @@ final class RegisterFunction {
                 return Word(.captured,e,a:dest,index:bindings.count-1)
             case .receiver(let dest):
                 return Word(.receiver,e,a:dest)
+            case .argumentCount(let dest):
+                return Word(.argumentCount,e,a:dest)
+            case .localType(let dest,let slot):
+                return Word(.localType,e,a:dest,b:slot)
+            case .capturedType(let dest,let key):
+                bindings.append(ScopeStorage.ReadSite(key))
+                return Word(.capturedType,e,a:dest,index:bindings.count-1)
             case .localMethod(let dest,let slot):
                 return Word(.localMethod,e,a:dest,b:slot)
             case .capturedMethod(let dest,let key):
@@ -388,10 +396,10 @@ final class RegisterFunction {
         let body = fn.body
         var raw = body.code
         if case .forwardingCall(_,let first) = raw.first { raw[0] = first }
-        // Sloppy indexed code can use the same local slots when arguments
-        // cannot alias them. Probes and borrowed callbacks stay strict.
+        // Sloppy indexed and type-checking functions can use the same slots
+        // when arguments cannot alias them. Borrowed callbacks stay strict.
         guard body.strict || (!callbackProbe && relayParameter == nil && raw.contains {
-            if case .indexedValue = $0 { true } else { false }
+            switch $0 { case .indexedValue, .unary("typeof"): true; default: false }
         }), fn.generator == (generatorLoop || delegated), !fn.asynchronous, fn.parameters.simple, !body.needsArgumentsObject,
               callbackProbe || body.declarations.isEmpty, let layout = body.activation, !raw.isEmpty,
               raw.count <= 32_768, layout.slots.count <= 128 else { return nil }
@@ -485,6 +493,12 @@ final class RegisterFunction {
                     charge = 3
                 } else { op = .literal(dest,v) }
                 stack.append(.value)
+            case .argumentCount where relaySlot == nil && pc+4 < raw.count:
+                // The parser has proved this is the only use of arguments.
+                // Its length is the actual arity, including extra arguments.
+                op = .argumentCount(dest)
+                next += 4
+                stack.append(.value)
             case .thisValue: op = .receiver(dest); stack.append(.value)
             case .localValue(_,_,let slot) where next < raw.count:
                 guard case .read = raw[next] else { return nil }
@@ -524,7 +538,18 @@ final class RegisterFunction {
             case .unary("!") where stack.last == .value: op = .logicalNot(top)
             case .unary("-") where stack.last == .value: op = .negate(top)
             case .bindingReference(_,let site):
-                if let slot = site.writableLocalSlot, slot != relaySlot { op = .nop; stack.append(.reference(slot)) }
+                // typeof can read an unresolvable name. Keep the original
+                // reference and unary instruction as the fallback for that
+                // case, a TDZ, or an effectful environment lookup.
+                if next < raw.count, case .unary("typeof") = raw[next] {
+                    if let slot = layout.slots[site.key] {
+                        guard slot != relaySlot else { break }
+                        op = .localType(dest,slot)
+                    } else { op = .capturedType(dest,site.key) }
+                    next += 1
+                    charge = 2
+                    stack.append(.value)
+                } else if let slot = site.writableLocalSlot, slot != relaySlot { op = .nop; stack.append(.reference(slot)) }
             case .readForUpdate:
                 if case .reference(let slot) = stack.last {
                     op = .local(dest,slot)
@@ -690,6 +715,34 @@ final class RegisterFunction {
     private static func primitiveCall(_ name: String, registers: borrowing RegisterBank, base: Int,
                                       count: Int, realm: JavaScriptRealm) -> Value? {
         switch name {
+        case "Reflect.get", "Reflect.has":
+            guard count == 2, case .object(let receiver) = registers[base+1] else { return nil }
+            let key: PropertyKey
+            switch registers[base+2] {
+            case .string(let s): key = .string(s)
+            case .symbol(let s): key = .symbol(s)
+            default: return nil
+            }
+            var cursor: Int? = receiver
+            while let id = cursor {
+                switch realm.heap.ordinaryDataLookup(id,key) {
+                case .value(let value): return name == "Reflect.has" ? .bool(true) : value
+                case .parent(let next): cursor = next
+                case .exotic: return nil
+                }
+            }
+            return name == "Reflect.has" ? .bool(false) : .undefined
+        case "Array.prototype.indexOf":
+            // Bound the native work. Holes may consult the prototype, so
+            // only search a prefix of own data without observable reads.
+            guard count == 1, case .object(let id) = registers[base],
+                  let length = realm.heap.read(id,{ $0.arrayLength }), length <= 32 else { return nil }
+            let search = registers[base+1]!
+            for index in 0..<Int(length) {
+                guard let element = realm.heap.existingArrayElement(id,at:index) else { return nil }
+                if element.same(search) { return .number(Double(index)) }
+            }
+            return .number(-1)
         case "String.prototype.toLowerCase", "String.prototype.toUpperCase":
             guard count == 0, case .string(let text) = registers[base], text.count <= 128 else { return nil }
             let lower = name == "String.prototype.toLowerCase"
@@ -1106,6 +1159,13 @@ final class RegisterFunction {
             case .copy:
                 let dest = entry.a, from = entry.b
                 r.copy(from,to:dest)
+            case .localType:
+                guard let value = r[entry.b] else { break dispatch }
+                r[entry.a] = realm.typeOf(value)
+            case .capturedType:
+                let site = active.constants.bindings[entry.index]
+                guard let value = realm.scopes.read(site,from:closure.environment,in:realm) else { break dispatch }
+                r[entry.a] = realm.typeOf(value)
             case .local, .localMethod:
                 let dest = entry.a, slot = entry.b
                 guard r.initialized(slot) else { break dispatch }
@@ -1116,6 +1176,11 @@ final class RegisterFunction {
                 guard let value = realm.scopes.read(site,from:closure.environment,in:realm) else { break dispatch }
                 r[dest] = value
                 if case .capturedMethod = entry.opcode { r[dest+1] = .undefined }
+            case .argumentCount:
+                let count: Int
+                if let parent = parents.last { count = parent.program.words[parent.pc]!.b }
+                else { count = arguments.count }
+                r[entry.a] = .number(Double(count))
             case .receiver:
                 let dest = entry.a
                 guard let receiver else { break dispatch }
@@ -1185,10 +1250,19 @@ final class RegisterFunction {
                 r[base] = value
             case .indexed:
                 let dest = entry.a, key = entry.b
-                guard case .object(let id) = r[dest], case .number(let number) = r[key],
-                      let i = UInt32(exactly:number), i < UInt32.max,
-                      let value = realm.heap.indexedValue(id,at:Int(i),allowShared:false) else { break dispatch }
-                r[dest] = value
+                guard case .object(let id) = r[dest] else { break dispatch }
+                switch r[key] {
+                case .number(let number):
+                    guard let i = UInt32(exactly:number), i < UInt32.max,
+                          let value = realm.heap.indexedValue(id,at:Int(i),allowShared:false) else { break dispatch }
+                    r[dest] = value
+                case .string(let key):
+                    // The key is already a property name. Getters, proxies,
+                    // virtual properties and conversions stay with the VM.
+                    guard case .value(let value) = realm.uncachedRegisterMember(id,key:key) else { break dispatch }
+                    r[dest] = value
+                default: break dispatch
+                }
             case .binary:
                 let dest = entry.a, src = entry.b, op = entry.arithmetic!
                 let lhs = r[dest]!, rhs = r[src]!

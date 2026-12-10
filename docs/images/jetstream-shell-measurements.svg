@@ -36,421 +36,421 @@
   <text x="22" y="147" fill="#172e39" font-size="14" font-weight="bold">Three interleaved runs per engine</text>
   <g data-workload="Air">
     <text x="22" y="172" fill="#172e39" font-size="14">Air</text>
-    <line x1="395.64" y1="166" x2="326.94" y2="172" stroke="#99a8ae" />
-    <circle cx="395.64" cy="166" r="4" fill="#b94c25">
-      <title>Air · Swift · 23.972 s</title>
+    <line x1="395.45" y1="166" x2="326.91" y2="172" stroke="#99a8ae" />
+    <circle cx="395.45" cy="166" r="4" fill="#b94c25">
+      <title>Air · Swift · 23.799 s</title>
     </circle>
-    <path d="M326.94 167l5 5 -5 5 -5 -5z" fill="#2f6685">
-      <title>Air · JSC · 1.808 s</title>
+    <path d="M326.91 167l5 5 -5 5 -5 -5z" fill="#2f6685">
+      <title>Air · JSC · 1.806 s</title>
     </path>
-    <line x1="769.48" y1="166" x2="804.62" y2="172" stroke="#99a8ae" />
-    <circle cx="769.48" cy="166" r="4" fill="#b94c25">
-      <title>Air · Swift · 87.500 MiB</title>
+    <line x1="768.72" y1="166" x2="804.61" y2="172" stroke="#99a8ae" />
+    <circle cx="768.72" cy="166" r="4" fill="#b94c25">
+      <title>Air · Swift · 85.297 MiB</title>
     </circle>
-    <path d="M804.62 167l5 5 -5 5 -5 -5z" fill="#2f6685">
-      <title>Air · JSC · 281.438 MiB</title>
+    <path d="M804.61 167l5 5 -5 5 -5 -5z" fill="#2f6685">
+      <title>Air · JSC · 281.375 MiB</title>
+    </path>
+  </g>
+  <g data-workload="Babylon">
+    <text x="22" y="195" fill="#172e39" font-size="14">Babylon</text>
+    <line x1="441.44" y1="189" x2="331.19" y2="195" stroke="#99a8ae" />
+    <circle cx="441.44" cy="189" r="4" fill="#b94c25">
+      <title>Babylon · Swift · 134.316 s</title>
+    </circle>
+    <path d="M331.19 190l5 5 -5 5 -5 -5z" fill="#2f6685">
+      <title>Babylon · JSC · 2.121 s</title>
+    </path>
+    <line x1="767.27" y1="189" x2="789.46" y2="195" stroke="#99a8ae" />
+    <circle cx="767.27" cy="189" r="4" fill="#b94c25">
+      <title>Babylon · Swift · 81.297 MiB</title>
+    </circle>
+    <path d="M789.46 190l5 5 -5 5 -5 -5z" fill="#2f6685">
+      <title>Babylon · JSC · 170.016 MiB</title>
     </path>
   </g>
   <g data-workload="babylon-wtb">
-    <text x="22" y="195" fill="#172e39" font-size="14">babylon-wtb</text>
-    <line x1="424.07" y1="189" x2="323.39" y2="195" stroke="#99a8ae" />
-    <circle cx="424.07" cy="189" r="4" fill="#b94c25">
+    <text x="22" y="218" fill="#172e39" font-size="14">babylon-wtb</text>
+    <line x1="424.07" y1="212" x2="323.39" y2="218" stroke="#99a8ae" />
+    <circle cx="424.07" cy="212" r="4" fill="#b94c25">
       <title>babylon-wtb · Swift · 69.880 s</title>
     </circle>
-    <path d="M323.39 190l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M323.39 213l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>babylon-wtb · JSC · 1.582 s</title>
     </path>
-    <line x1="844.94" y1="189" x2="806.68" y2="195" stroke="#99a8ae" />
-    <circle cx="844.94" cy="189" r="4" fill="#b94c25">
+    <line x1="844.94" y1="212" x2="806.68" y2="218" stroke="#99a8ae" />
+    <circle cx="844.94" cy="212" r="4" fill="#b94c25">
       <title>babylon-wtb · Swift · 1075.375 MiB</title>
     </circle>
-    <path d="M806.68 190l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M806.68 213l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>babylon-wtb · JSC · 301.375 MiB</title>
     </path>
   </g>
   <g data-workload="Basic">
-    <text x="22" y="218" fill="#172e39" font-size="14">Basic</text>
-    <line x1="411.12" y1="212" x2="333.32" y2="218" stroke="#99a8ae" />
-    <circle cx="411.12" cy="212" r="4" fill="#b94c25">
+    <text x="22" y="241" fill="#172e39" font-size="14">Basic</text>
+    <line x1="411.12" y1="235" x2="333.32" y2="241" stroke="#99a8ae" />
+    <circle cx="411.12" cy="235" r="4" fill="#b94c25">
       <title>Basic · Swift · 42.925 s</title>
     </circle>
-    <path d="M333.32 213l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M333.32 236l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>Basic · JSC · 2.299 s</title>
     </path>
-    <line x1="766.26" y1="212" x2="803.81" y2="218" stroke="#99a8ae" />
-    <circle cx="766.26" cy="212" r="4" fill="#b94c25">
+    <line x1="766.26" y1="235" x2="803.81" y2="241" stroke="#99a8ae" />
+    <circle cx="766.26" cy="235" r="4" fill="#b94c25">
       <title>Basic · Swift · 78.609 MiB</title>
     </circle>
-    <path d="M803.81 213l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M803.81 236l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>Basic · JSC · 274.000 MiB</title>
     </path>
   </g>
   <g data-workload="chai-wtb">
-    <text x="22" y="241" fill="#172e39" font-size="14">chai-wtb</text>
-    <line x1="383.0" y1="235" x2="308.19" y2="241" stroke="#99a8ae" />
-    <circle cx="383.0" cy="235" r="4" fill="#b94c25">
-      <title>chai-wtb · Swift · 14.899 s</title>
+    <text x="22" y="264" fill="#172e39" font-size="14">chai-wtb</text>
+    <line x1="377.3" y1="258" x2="307.64" y2="264" stroke="#99a8ae" />
+    <circle cx="377.3" cy="258" r="4" fill="#b94c25">
+      <title>chai-wtb · Swift · 12.026 s</title>
     </circle>
-    <path d="M308.19 236l5 5 -5 5 -5 -5z" fill="#2f6685">
-      <title>chai-wtb · JSC · 0.893 s</title>
+    <path d="M307.64 259l5 5 -5 5 -5 -5z" fill="#2f6685">
+      <title>chai-wtb · JSC · 0.875 s</title>
     </path>
-    <line x1="821.91" y1="235" x2="806.7" y2="241" stroke="#99a8ae" />
-    <circle cx="821.91" cy="235" r="4" fill="#b94c25">
-      <title>chai-wtb · Swift · 500.172 MiB</title>
+    <line x1="822.88" y1="258" x2="806.59" y2="264" stroke="#99a8ae" />
+    <circle cx="822.88" cy="258" r="4" fill="#b94c25">
+      <title>chai-wtb · Swift · 516.562 MiB</title>
     </circle>
-    <path d="M806.7 236l5 5 -5 5 -5 -5z" fill="#2f6685">
-      <title>chai-wtb · JSC · 301.609 MiB</title>
+    <path d="M806.59 259l5 5 -5 5 -5 -5z" fill="#2f6685">
+      <title>chai-wtb · JSC · 300.500 MiB</title>
     </path>
   </g>
   <g data-workload="crypto">
-    <text x="22" y="264" fill="#172e39" font-size="14">crypto</text>
-    <line x1="419.97" y1="258" x2="345.08" y2="264" stroke="#99a8ae" />
-    <circle cx="419.97" cy="258" r="4" fill="#b94c25">
+    <text x="22" y="287" fill="#172e39" font-size="14">crypto</text>
+    <line x1="419.97" y1="281" x2="345.08" y2="287" stroke="#99a8ae" />
+    <circle cx="419.97" cy="281" r="4" fill="#b94c25">
       <title>crypto · Swift · 59.875 s</title>
     </circle>
-    <path d="M345.08 259l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M345.08 282l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>crypto · JSC · 3.577 s</title>
     </path>
-    <line x1="755.17" y1="258" x2="721.03" y2="264" stroke="#99a8ae" />
-    <circle cx="755.17" cy="258" r="4" fill="#b94c25">
+    <line x1="755.17" y1="281" x2="721.03" y2="287" stroke="#99a8ae" />
+    <circle cx="755.17" cy="281" r="4" fill="#b94c25">
       <title>crypto · Swift · 54.359 MiB</title>
     </circle>
-    <path d="M721.03 259l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M721.03 282l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>crypto · JSC · 17.469 MiB</title>
     </path>
   </g>
   <g data-workload="first-inspector-code-load">
-    <text x="22" y="287" fill="#172e39" font-size="14">first-inspector-code-load</text>
-    <line x1="306.49" y1="281" x2="308.08" y2="287" stroke="#99a8ae" />
-    <circle cx="306.49" cy="281" r="4" fill="#b94c25">
+    <text x="22" y="310" fill="#172e39" font-size="14">first-inspector-code-load</text>
+    <line x1="306.49" y1="304" x2="308.08" y2="310" stroke="#99a8ae" />
+    <circle cx="306.49" cy="304" r="4" fill="#b94c25">
       <title>first-inspector-code-load · Swift · 0.838 s</title>
     </circle>
-    <path d="M308.08 282l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M308.08 305l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>first-inspector-code-load · JSC · 0.889 s</title>
     </path>
-    <line x1="800.43" y1="281" x2="808.08" y2="287" stroke="#99a8ae" />
-    <circle cx="800.43" cy="281" r="4" fill="#b94c25">
+    <line x1="800.43" y1="304" x2="808.08" y2="310" stroke="#99a8ae" />
+    <circle cx="800.43" cy="304" r="4" fill="#b94c25">
       <title>first-inspector-code-load · Swift · 244.875 MiB</title>
     </circle>
-    <path d="M808.08 282l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M808.08 305l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>first-inspector-code-load · JSC · 315.703 MiB</title>
     </path>
   </g>
   <g data-workload="FlightPlanner">
-    <text x="22" y="310" fill="#172e39" font-size="14">FlightPlanner</text>
-    <line x1="421.42" y1="304" x2="314.73" y2="310" stroke="#99a8ae" />
-    <circle cx="421.42" cy="304" r="4" fill="#b94c25">
+    <text x="22" y="333" fill="#172e39" font-size="14">FlightPlanner</text>
+    <line x1="421.42" y1="327" x2="314.73" y2="333" stroke="#99a8ae" />
+    <circle cx="421.42" cy="327" r="4" fill="#b94c25">
       <title>FlightPlanner · Swift · 63.248 s</title>
     </circle>
-    <path d="M314.73 305l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M314.73 328l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>FlightPlanner · JSC · 1.142 s</title>
     </path>
-    <line x1="811.72" y1="304" x2="821.38" y2="310" stroke="#99a8ae" />
-    <circle cx="811.72" cy="304" r="4" fill="#b94c25">
+    <line x1="811.72" y1="327" x2="821.38" y2="333" stroke="#99a8ae" />
+    <circle cx="811.72" cy="327" r="4" fill="#b94c25">
       <title>FlightPlanner · Swift · 356.438 MiB</title>
     </circle>
-    <path d="M821.38 305l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M821.38 328l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>FlightPlanner · JSC · 491.406 MiB</title>
     </path>
   </g>
   <g data-workload="float-mm.c">
-    <text x="22" y="333" fill="#172e39" font-size="14">float-mm.c</text>
-    <line x1="441.31" y1="327" x2="452.05" y2="333" stroke="#99a8ae" />
-    <circle cx="441.31" cy="327" r="4" fill="#b94c25">
+    <text x="22" y="356" fill="#172e39" font-size="14">float-mm.c</text>
+    <line x1="441.31" y1="350" x2="452.05" y2="356" stroke="#99a8ae" />
+    <circle cx="441.31" cy="350" r="4" fill="#b94c25">
       <title>float-mm.c · Swift · 133.643 s</title>
     </circle>
-    <path d="M452.05 328l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M452.05 351l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>float-mm.c · JSC · 200.199 s</title>
     </path>
-    <line x1="770.13" y1="327" x2="703.68" y2="333" stroke="#99a8ae" />
-    <circle cx="770.13" cy="327" r="4" fill="#b94c25">
+    <line x1="770.13" y1="350" x2="703.68" y2="356" stroke="#99a8ae" />
+    <circle cx="770.13" cy="350" r="4" fill="#b94c25">
       <title>float-mm.c · Swift · 89.406 MiB</title>
     </circle>
-    <path d="M703.68 328l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M703.68 351l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>float-mm.c · JSC · 9.812 MiB</title>
     </path>
   </g>
   <g data-workload="gaussian-blur">
-    <text x="22" y="356" fill="#172e39" font-size="14">gaussian-blur</text>
-    <line x1="395.8" y1="350" x2="390.04" y2="356" stroke="#99a8ae" />
-    <circle cx="395.8" cy="350" r="4" fill="#b94c25">
+    <text x="22" y="379" fill="#172e39" font-size="14">gaussian-blur</text>
+    <line x1="395.8" y1="373" x2="390.04" y2="379" stroke="#99a8ae" />
+    <circle cx="395.8" cy="373" r="4" fill="#b94c25">
       <title>gaussian-blur · Swift · 24.120 s</title>
     </circle>
-    <path d="M390.04 351l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M390.04 374l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>gaussian-blur · JSC · 19.416 s</title>
     </path>
-    <line x1="749.73" y1="350" x2="746.83" y2="356" stroke="#99a8ae" />
-    <circle cx="749.73" cy="350" r="4" fill="#b94c25">
+    <line x1="749.73" y1="373" x2="746.83" y2="379" stroke="#99a8ae" />
+    <circle cx="749.73" cy="373" r="4" fill="#b94c25">
       <title>gaussian-blur · Swift · 45.375 MiB</title>
     </circle>
-    <path d="M746.83 351l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M746.83 374l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>gaussian-blur · JSC · 41.203 MiB</title>
     </path>
   </g>
   <g data-workload="HashSet-wasm">
-    <text x="22" y="379" fill="#172e39" font-size="14">HashSet-wasm</text>
-    <line x1="466.36" y1="373" x2="363.79" y2="379" stroke="#99a8ae" />
-    <circle cx="466.36" cy="373" r="4" fill="#b94c25">
+    <text x="22" y="402" fill="#172e39" font-size="14">HashSet-wasm</text>
+    <line x1="466.36" y1="396" x2="363.79" y2="402" stroke="#99a8ae" />
+    <circle cx="466.36" cy="396" r="4" fill="#b94c25">
       <title>HashSet-wasm · Swift · 342.976 s</title>
     </circle>
-    <path d="M363.79 374l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M363.79 397l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>HashSet-wasm · JSC · 7.233 s</title>
     </path>
-    <line x1="751.86" y1="373" x2="702.81" y2="379" stroke="#99a8ae" />
-    <circle cx="751.86" cy="373" r="4" fill="#b94c25">
+    <line x1="751.86" y1="396" x2="702.81" y2="402" stroke="#99a8ae" />
+    <circle cx="751.86" cy="396" r="4" fill="#b94c25">
       <title>HashSet-wasm · Swift · 48.703 MiB</title>
     </circle>
-    <path d="M702.81 374l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M702.81 397l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>HashSet-wasm · JSC · 9.531 MiB</title>
     </path>
   </g>
   <g data-workload="jshint-wtb">
-    <text x="22" y="402" fill="#172e39" font-size="14">jshint-wtb</text>
-    <line x1="411.55" y1="396" x2="310.43" y2="402" stroke="#99a8ae" />
-    <circle cx="411.55" cy="396" r="4" fill="#b94c25">
+    <text x="22" y="425" fill="#172e39" font-size="14">jshint-wtb</text>
+    <line x1="411.55" y1="419" x2="310.43" y2="425" stroke="#99a8ae" />
+    <circle cx="411.55" cy="419" r="4" fill="#b94c25">
       <title>jshint-wtb · Swift · 43.619 s</title>
     </circle>
-    <path d="M310.43 397l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M310.43 420l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>jshint-wtb · JSC · 0.971 s</title>
     </path>
-    <line x1="834.68" y1="396" x2="816.19" y2="402" stroke="#99a8ae" />
-    <circle cx="834.68" cy="396" r="4" fill="#b94c25">
+    <line x1="834.68" y1="419" x2="816.19" y2="425" stroke="#99a8ae" />
+    <circle cx="834.68" cy="419" r="4" fill="#b94c25">
       <title>jshint-wtb · Swift · 764.750 MiB</title>
     </circle>
-    <path d="M816.19 397l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M816.19 420l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>jshint-wtb · JSC · 413.484 MiB</title>
     </path>
   </g>
   <g data-workload="lebab-wtb">
-    <text x="22" y="425" fill="#172e39" font-size="14">lebab-wtb</text>
-    <line x1="427.13" y1="419" x2="316.93" y2="425" stroke="#99a8ae" />
-    <circle cx="427.13" cy="419" r="4" fill="#b94c25">
-      <title>lebab-wtb · Swift · 78.393 s</title>
+    <text x="22" y="448" fill="#172e39" font-size="14">lebab-wtb</text>
+    <line x1="422.29" y1="442" x2="315.72" y2="448" stroke="#99a8ae" />
+    <circle cx="422.29" cy="442" r="4" fill="#b94c25">
+      <title>lebab-wtb · Swift · 65.341 s</title>
     </circle>
-    <path d="M316.93 420l5 5 -5 5 -5 -5z" fill="#2f6685">
-      <title>lebab-wtb · JSC · 1.240 s</title>
+    <path d="M315.72 443l5 5 -5 5 -5 -5z" fill="#2f6685">
+      <title>lebab-wtb · JSC · 1.185 s</title>
     </path>
-    <line x1="830.4" y1="419" x2="816.74" y2="425" stroke="#99a8ae" />
-    <circle cx="830.4" cy="419" r="4" fill="#b94c25">
-      <title>lebab-wtb · Swift · 663.328 MiB</title>
+    <line x1="827.34" y1="442" x2="816.71" y2="448" stroke="#99a8ae" />
+    <circle cx="827.34" cy="442" r="4" fill="#b94c25">
+      <title>lebab-wtb · Swift · 599.125 MiB</title>
     </circle>
-    <path d="M816.74 420l5 5 -5 5 -5 -5z" fill="#2f6685">
-      <title>lebab-wtb · JSC · 421.188 MiB</title>
+    <path d="M816.71 443l5 5 -5 5 -5 -5z" fill="#2f6685">
+      <title>lebab-wtb · JSC · 420.672 MiB</title>
     </path>
   </g>
   <g data-workload="multi-inspector-code-load">
-    <text x="22" y="448" fill="#172e39" font-size="14">multi-inspector-code-load</text>
-    <line x1="296.54" y1="442" x2="273.3" y2="448" stroke="#99a8ae" />
-    <circle cx="296.54" cy="442" r="4" fill="#b94c25">
+    <text x="22" y="471" fill="#172e39" font-size="14">multi-inspector-code-load</text>
+    <line x1="296.54" y1="465" x2="273.3" y2="471" stroke="#99a8ae" />
+    <circle cx="296.54" cy="465" r="4" fill="#b94c25">
       <title>multi-inspector-code-load · Swift · 0.576 s</title>
     </circle>
-    <path d="M273.3 443l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M273.3 466l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>multi-inspector-code-load · JSC · 0.240 s</title>
     </path>
-    <line x1="789.89" y1="442" x2="801.86" y2="448" stroke="#99a8ae" />
-    <circle cx="789.89" cy="442" r="4" fill="#b94c25">
+    <line x1="789.89" y1="465" x2="801.86" y2="471" stroke="#99a8ae" />
+    <circle cx="789.89" cy="465" r="4" fill="#b94c25">
       <title>multi-inspector-code-load · Swift · 172.469 MiB</title>
     </circle>
-    <path d="M801.86 443l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M801.86 466l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>multi-inspector-code-load · JSC · 256.781 MiB</title>
     </path>
   </g>
   <g data-workload="n-body-SP">
-    <text x="22" y="471" fill="#172e39" font-size="14">n-body-SP</text>
-    <line x1="359.2" y1="465" x2="358.35" y2="471" stroke="#99a8ae" />
-    <circle cx="359.2" cy="465" r="4" fill="#b94c25">
+    <text x="22" y="494" fill="#172e39" font-size="14">n-body-SP</text>
+    <line x1="359.2" y1="488" x2="358.35" y2="494" stroke="#99a8ae" />
+    <circle cx="359.2" cy="488" r="4" fill="#b94c25">
       <title>n-body-SP · Swift · 6.085 s</title>
     </circle>
-    <path d="M358.35 466l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M358.35 489l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>n-body-SP · JSC · 5.895 s</title>
     </path>
-    <line x1="745.74" y1="465" x2="702.51" y2="471" stroke="#99a8ae" />
-    <circle cx="745.74" cy="465" r="4" fill="#b94c25">
+    <line x1="745.74" y1="488" x2="702.51" y2="494" stroke="#99a8ae" />
+    <circle cx="745.74" cy="488" r="4" fill="#b94c25">
       <title>n-body-SP · Swift · 39.734 MiB</title>
     </circle>
-    <path d="M702.51 466l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M702.51 489l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>n-body-SP · JSC · 9.438 MiB</title>
     </path>
   </g>
   <g data-workload="navier-stokes">
-    <text x="22" y="494" fill="#172e39" font-size="14">navier-stokes</text>
-    <line x1="346.24" y1="488" x2="345.91" y2="494" stroke="#99a8ae" />
-    <circle cx="346.24" cy="488" r="4" fill="#b94c25">
+    <text x="22" y="517" fill="#172e39" font-size="14">navier-stokes</text>
+    <line x1="346.24" y1="511" x2="345.91" y2="517" stroke="#99a8ae" />
+    <circle cx="346.24" cy="511" r="4" fill="#b94c25">
       <title>navier-stokes · Swift · 3.737 s</title>
     </circle>
-    <path d="M345.91 489l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M345.91 512l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>navier-stokes · JSC · 3.691 s</title>
     </path>
-    <line x1="730.5" y1="488" x2="702.81" y2="494" stroke="#99a8ae" />
-    <circle cx="730.5" cy="488" r="4" fill="#b94c25">
+    <line x1="730.5" y1="511" x2="702.81" y2="517" stroke="#99a8ae" />
+    <circle cx="730.5" cy="511" r="4" fill="#b94c25">
       <title>navier-stokes · Swift · 23.938 MiB</title>
     </circle>
-    <path d="M702.81 489l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M702.81 512l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>navier-stokes · JSC · 9.531 MiB</title>
     </path>
   </g>
   <g data-workload="prepack-wtb">
-    <text x="22" y="517" fill="#172e39" font-size="14">prepack-wtb</text>
-    <line x1="419.64" y1="511" x2="315.65" y2="517" stroke="#99a8ae" />
-    <circle cx="419.64" cy="511" r="4" fill="#b94c25">
+    <text x="22" y="540" fill="#172e39" font-size="14">prepack-wtb</text>
+    <line x1="419.64" y1="534" x2="315.65" y2="540" stroke="#99a8ae" />
+    <circle cx="419.64" cy="534" r="4" fill="#b94c25">
       <title>prepack-wtb · Swift · 59.145 s</title>
     </circle>
-    <path d="M315.65 512l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M315.65 535l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>prepack-wtb · JSC · 1.182 s</title>
     </path>
-    <line x1="836.03" y1="511" x2="810.4" y2="517" stroke="#99a8ae" />
-    <circle cx="836.03" cy="511" r="4" fill="#b94c25">
+    <line x1="836.03" y1="534" x2="810.4" y2="540" stroke="#99a8ae" />
+    <circle cx="836.03" cy="534" r="4" fill="#b94c25">
       <title>prepack-wtb · Swift · 799.656 MiB</title>
     </circle>
-    <path d="M810.4 512l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M810.4 535l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>prepack-wtb · JSC · 341.047 MiB</title>
     </path>
   </g>
   <g data-workload="stanford-crypto-pbkdf2">
-    <text x="22" y="540" fill="#172e39" font-size="14">stanford-crypto-pbkdf2</text>
-    <line x1="427.19" y1="534" x2="356.04" y2="540" stroke="#99a8ae" />
-    <circle cx="427.19" cy="534" r="4" fill="#b94c25">
+    <text x="22" y="563" fill="#172e39" font-size="14">stanford-crypto-pbkdf2</text>
+    <line x1="427.19" y1="557" x2="356.04" y2="563" stroke="#99a8ae" />
+    <circle cx="427.19" cy="557" r="4" fill="#b94c25">
       <title>stanford-crypto-pbkdf2 · Swift · 78.581 s</title>
     </circle>
-    <path d="M356.04 535l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M356.04 558l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>stanford-crypto-pbkdf2 · JSC · 5.403 s</title>
     </path>
-    <line x1="760.64" y1="534" x2="775.96" y2="540" stroke="#99a8ae" />
-    <circle cx="760.64" cy="534" r="4" fill="#b94c25">
+    <line x1="760.64" y1="557" x2="775.96" y2="563" stroke="#99a8ae" />
+    <circle cx="760.64" cy="557" r="4" fill="#b94c25">
       <title>stanford-crypto-pbkdf2 · Swift · 65.203 MiB</title>
     </circle>
-    <path d="M775.96 535l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M775.96 558l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>stanford-crypto-pbkdf2 · JSC · 108.531 MiB</title>
     </path>
   </g>
   <g data-workload="stanford-crypto-sha256">
-    <text x="22" y="563" fill="#172e39" font-size="14">stanford-crypto-sha256</text>
-    <line x1="434.86" y1="557" x2="358.41" y2="563" stroke="#99a8ae" />
-    <circle cx="434.86" cy="557" r="4" fill="#b94c25">
+    <text x="22" y="586" fill="#172e39" font-size="14">stanford-crypto-sha256</text>
+    <line x1="434.86" y1="580" x2="358.41" y2="586" stroke="#99a8ae" />
+    <circle cx="434.86" cy="580" r="4" fill="#b94c25">
       <title>stanford-crypto-sha256 · Swift · 104.861 s</title>
     </circle>
-    <path d="M358.41 558l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M358.41 581l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>stanford-crypto-sha256 · JSC · 5.908 s</title>
     </path>
-    <line x1="756.39" y1="557" x2="775.93" y2="563" stroke="#99a8ae" />
-    <circle cx="756.39" cy="557" r="4" fill="#b94c25">
+    <line x1="756.39" y1="580" x2="775.93" y2="586" stroke="#99a8ae" />
+    <circle cx="756.39" cy="580" r="4" fill="#b94c25">
       <title>stanford-crypto-sha256 · Swift · 56.609 MiB</title>
     </circle>
-    <path d="M775.93 558l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M775.93 581l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>stanford-crypto-sha256 · JSC · 108.406 MiB</title>
     </path>
   </g>
   <g data-workload="uglify-js-wtb">
-    <text x="22" y="586" fill="#172e39" font-size="14">uglify-js-wtb</text>
-    <line x1="428.45" y1="580" x2="321.45" y2="586" stroke="#99a8ae" />
-    <circle cx="428.45" cy="580" r="4" fill="#b94c25">
+    <text x="22" y="609" fill="#172e39" font-size="14">uglify-js-wtb</text>
+    <line x1="428.45" y1="603" x2="321.45" y2="609" stroke="#99a8ae" />
+    <circle cx="428.45" cy="603" r="4" fill="#b94c25">
       <title>uglify-js-wtb · Swift · 82.373 s</title>
     </circle>
-    <path d="M321.45 581l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M321.45 604l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>uglify-js-wtb · JSC · 1.471 s</title>
     </path>
-    <line x1="835.07" y1="580" x2="819.54" y2="586" stroke="#99a8ae" />
-    <circle cx="835.07" cy="580" r="4" fill="#b94c25">
+    <line x1="835.07" y1="603" x2="819.54" y2="609" stroke="#99a8ae" />
+    <circle cx="835.07" cy="603" r="4" fill="#b94c25">
       <title>uglify-js-wtb · Swift · 774.531 MiB</title>
     </circle>
-    <path d="M819.54 581l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M819.54 604l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>uglify-js-wtb · JSC · 462.234 MiB</title>
     </path>
   </g>
-  <rect x="1" y="597" width="958" height="25" fill="#e9efed" />
-  <text x="22" y="614" fill="#172e39" font-size="14" font-weight="bold">Single-run measurements</text>
+  <rect x="1" y="620" width="958" height="25" fill="#e9efed" />
+  <text x="22" y="637" fill="#172e39" font-size="14" font-weight="bold">Single-run measurements</text>
   <g data-workload="3d-cube-SP">
-    <text x="22" y="639" fill="#172e39" font-size="14">3d-cube-SP</text>
-    <line x1="460.12" y1="633" x2="360.34" y2="639" stroke="#99a8ae" />
-    <circle cx="460.12" cy="633" r="4" fill="#b94c25">
+    <text x="22" y="662" fill="#172e39" font-size="14">3d-cube-SP</text>
+    <line x1="460.12" y1="656" x2="360.34" y2="662" stroke="#99a8ae" />
+    <circle cx="460.12" cy="656" r="4" fill="#b94c25">
       <title>3d-cube-SP · Swift · 271.233 s</title>
     </circle>
-    <path d="M360.34 634l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M360.34 657l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>3d-cube-SP · JSC · 6.353 s</title>
     </path>
-    <line x1="793.66" y1="633" x2="794.64" y2="639" stroke="#99a8ae" />
-    <circle cx="793.66" cy="633" r="4" fill="#b94c25">
+    <line x1="793.66" y1="656" x2="794.64" y2="662" stroke="#99a8ae" />
+    <circle cx="793.66" cy="656" r="4" fill="#b94c25">
       <title>3d-cube-SP · Swift · 195.469 MiB</title>
     </circle>
-    <path d="M794.64 634l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M794.64 657l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>3d-cube-SP · JSC · 201.984 MiB</title>
     </path>
   </g>
   <g data-workload="3d-raytrace-SP">
-    <text x="22" y="662" fill="#172e39" font-size="14">3d-raytrace-SP</text>
-    <path d="M367.2 657l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <text x="22" y="685" fill="#172e39" font-size="14">3d-raytrace-SP</text>
+    <path d="M367.2 680l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>3d-raytrace-SP · JSC · 8.222 s</title>
     </path>
-    <line x1="768.08" y1="656" x2="768.78" y2="662" stroke="#99a8ae" />
-    <circle cx="768.08" cy="656" r="4" fill="#b94c25">
+    <line x1="768.08" y1="679" x2="768.78" y2="685" stroke="#99a8ae" />
+    <circle cx="768.08" cy="679" r="4" fill="#b94c25">
       <title>3d-raytrace-SP · Swift · 83.500 MiB</title>
     </circle>
-    <path d="M768.78 657l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M768.78 680l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>3d-raytrace-SP · JSC · 85.469 MiB</title>
     </path>
   </g>
   <g data-workload="acorn-wtb">
-    <text x="22" y="685" fill="#172e39" font-size="14">acorn-wtb</text>
-    <line x1="449.04" y1="679" x2="361.67" y2="685" stroke="#99a8ae" />
-    <circle cx="449.04" cy="679" r="4" fill="#b94c25">
+    <text x="22" y="708" fill="#172e39" font-size="14">acorn-wtb</text>
+    <line x1="449.04" y1="702" x2="361.67" y2="708" stroke="#99a8ae" />
+    <circle cx="449.04" cy="702" r="4" fill="#b94c25">
       <title>acorn-wtb · Swift · 178.748 s</title>
     </circle>
-    <path d="M361.67 680l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M361.67 703l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>acorn-wtb · JSC · 6.678 s</title>
     </path>
-    <line x1="834.9" y1="679" x2="805.36" y2="685" stroke="#99a8ae" />
-    <circle cx="834.9" cy="679" r="4" fill="#b94c25">
+    <line x1="834.9" y1="702" x2="805.36" y2="708" stroke="#99a8ae" />
+    <circle cx="834.9" cy="702" r="4" fill="#b94c25">
       <title>acorn-wtb · Swift · 770.391 MiB</title>
     </circle>
-    <path d="M805.36 680l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M805.36 703l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>acorn-wtb · JSC · 288.406 MiB</title>
     </path>
   </g>
   <g data-workload="ai-astar">
-    <text x="22" y="708" fill="#172e39" font-size="14">ai-astar</text>
-    <path d="M346.07 703l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <text x="22" y="731" fill="#172e39" font-size="14">ai-astar</text>
+    <path d="M346.07 726l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>ai-astar · JSC · 3.713 s</title>
     </path>
-    <line x1="844.5" y1="702" x2="780.91" y2="708" stroke="#99a8ae" />
-    <circle cx="844.5" cy="702" r="4" fill="#b94c25">
+    <line x1="844.5" y1="725" x2="780.91" y2="731" stroke="#99a8ae" />
+    <circle cx="844.5" cy="725" r="4" fill="#b94c25">
       <title>ai-astar · Swift · 1059.766 MiB</title>
     </circle>
-    <path d="M780.91 703l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M780.91 726l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>ai-astar · JSC · 127.953 MiB</title>
     </path>
   </g>
   <g data-workload="async-fs">
-    <text x="22" y="731" fill="#172e39" font-size="14">async-fs</text>
-    <line x1="479.7" y1="725" x2="378.51" y2="731" stroke="#99a8ae" />
-    <circle cx="479.7" cy="725" r="4" fill="#b94c25">
+    <text x="22" y="754" fill="#172e39" font-size="14">async-fs</text>
+    <line x1="479.7" y1="748" x2="378.51" y2="754" stroke="#99a8ae" />
+    <circle cx="479.7" cy="748" r="4" fill="#b94c25">
       <title>async-fs · Swift · 566.564 s</title>
     </circle>
-    <path d="M378.51 726l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M378.51 749l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>async-fs · JSC · 12.585 s</title>
     </path>
-    <line x1="812.13" y1="725" x2="749.97" y2="731" stroke="#99a8ae" />
-    <circle cx="812.13" cy="725" r="4" fill="#b94c25">
+    <line x1="812.13" y1="748" x2="749.97" y2="754" stroke="#99a8ae" />
+    <circle cx="812.13" cy="748" r="4" fill="#b94c25">
       <title>async-fs · Swift · 361.297 MiB</title>
     </circle>
-    <path d="M749.97 726l5 5 -5 5 -5 -5z" fill="#2f6685">
+    <path d="M749.97 749l5 5 -5 5 -5 -5z" fill="#2f6685">
       <title>async-fs · JSC · 45.734 MiB</title>
-    </path>
-  </g>
-  <g data-workload="Babylon">
-    <text x="22" y="754" fill="#172e39" font-size="14">Babylon</text>
-    <line x1="450.3" y1="748" x2="336.83" y2="754" stroke="#99a8ae" />
-    <circle cx="450.3" cy="748" r="4" fill="#b94c25">
-      <title>Babylon · Swift · 187.411 s</title>
-    </circle>
-    <path d="M336.83 749l5 5 -5 5 -5 -5z" fill="#2f6685">
-      <title>Babylon · JSC · 2.623 s</title>
-    </path>
-    <line x1="780.3" y1="748" x2="784.61" y2="754" stroke="#99a8ae" />
-    <circle cx="780.3" cy="748" r="4" fill="#b94c25">
-      <title>Babylon · Swift · 125.375 MiB</title>
-    </circle>
-    <path d="M784.61 749l5 5 -5 5 -5 -5z" fill="#2f6685">
-      <title>Babylon · JSC · 144.672 MiB</title>
     </path>
   </g>
   <g data-workload="base64-SP">
