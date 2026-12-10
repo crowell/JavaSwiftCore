@@ -35,7 +35,7 @@ final class HeapStorage {
         fileprivate var layout: FieldLayout?
         fileprivate var source: Source?
         fileprivate var field: (offset: Int, realm: Int)?
-        fileprivate var classProperty: (watch: ReadWitness, value: Value)?
+        fileprivate var holderProperty: (watch: ReadWitness, value: Value)?
         init(_ key: Units) { self.key = key }
     }
 
@@ -134,19 +134,24 @@ final class HeapStorage {
         return slot.object.closure
     }
 
+    // Methods on a prototype or namespace and static fields have a stable
+    // holder. Check the exact witness on that holder, even across realms.
+    // A replacement or deletion invalidates the witness before the next read.
+    func ownMember(_ id: Int, at site: MemberSite) -> Value? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        if let cached = site.holderProperty, cached.watch === slot.witness, cached.watch.valid {
+            return cached.value
+        }
+        guard case .value(let value) = ordinaryDataLookup(id,.string(site.key)) else { return nil }
+        site.holderProperty = (observe(id),value)
+        return value
+    }
+
     func member(_ receiver: Int, at site: MemberSite, realm: Int) -> Member? {
         let record = pages[receiver >> 8]!.slots[receiver & 255]!
         if let definition = record.object.classDefinition {
-            // Static fields have a stable holder even across calls with new
-            // instances. The slot owns the witness, so identity checks also
-            // protect against switching heaps or overwriting a descriptor.
             guard definition.pendingComputedName == nil else { return nil }
-            if let cached = site.classProperty, cached.watch === record.witness, cached.watch.valid {
-                return .value(cached.value)
-            }
-            guard case .value(let value) = ordinaryDataLookup(receiver,.string(site.key)) else { return nil }
-            site.classProperty = (observe(receiver),value)
-            return .value(value)
+            return ownMember(receiver,at:site).map(Member.value)
         }
         guard record.object.specializedStorage == nil, record.object.proxy == nil,
               record.object.view == nil, record.object.argumentMap == nil,
@@ -477,28 +482,26 @@ final class HeapStorage {
         }
     }
 
-    func setPackedArrayElement(_ id: Int, at index: Int, to value: Value) -> Bool {
+    func setPackedArrayElement(_ id: Int, at index: Int, to value: Value, allowGaps: Bool = false) -> Bool {
         let slot = pages[id >> 8]!.slots[id & 255]!
         guard let length = slot.object.arrayLength, slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty,
               slot.object.proxy == nil, slot.object.virtualGetter == nil, slot.object.indexedHost == nil,
               slot.object.regExpPropertyWatches == nil else { return false }
-        if index < Int(length) {
-            if !slot.object.values.replacePackedElement(at:index, with:value) {
-                // Filling the first hole after the packed prefix creates an own
-                // property, while the existing array length stays unchanged.
-                guard index == slot.object.values.packedCount, slot.object.extensible,
-                      !slot.object.values.hasSparseIndices, hasOrdinaryIndexedPrototypes(id),
-                      slot.object.values.appendPackedElement(value, at:UInt32(index)) else { return false }
-                packedGrowth += 1
-            }
-        } else {
-            // Growing an array creates an own property. An inherited indexed
-            // setter or nonwritable property must see the ordinary [[Set]].
-            guard index == Int(length), length < UInt32.max, slot.object.extensible,
-                  hasOrdinaryIndexedPrototypes(id), slot.object.values.appendPackedElement(value, at:length) else { return false }
-            slot.object.arrayLength = length + 1
-            slot.object.values[Self.arrayLengthKey] = .number(Double(length + 1))
-            packedGrowth += 1
+        if index < Int(length), slot.object.values.replacePackedElement(at:index,with:value) {
+            slot.invalidate()
+            return true
+        }
+        // Both growing an array and filling a hole create an own property.
+        // First exclude inherited setters and non-writable properties.
+        let oldCount = slot.object.values.packedCount
+        guard allowGaps || index == oldCount,
+              index >= 0, index < Int(UInt32.max), slot.object.extensible,
+              hasOrdinaryIndexedPrototypes(id),
+              slot.object.values.insertPackedElement(value,at:index) else { return false }
+        packedGrowth += slot.object.values.packedCount - oldCount
+        if index >= Int(length) {
+            slot.object.arrayLength = UInt32(index+1)
+            slot.object.values[Self.arrayLengthKey] = .number(Double(index+1))
         }
         slot.invalidate()
         return true

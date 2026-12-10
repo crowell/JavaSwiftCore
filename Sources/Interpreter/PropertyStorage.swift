@@ -211,9 +211,21 @@ struct PropertyStorage {
         return true
     }
 
-    mutating func appendPackedElement(_ value: Value, at length: UInt32) -> Bool {
-        guard packsIndices, packed.count == Int(length) else { return false }
-        packed.append(value)
+    // Short out-of-order writes can stay indexed. Keep absent indices
+    // distinct from own properties whose value happens to be undefined.
+    mutating func insertPackedElement(_ value: Value, at index: Int) -> Bool {
+        guard packsIndices, !hasSparseIndices, index >= 0 else { return false }
+        if index < packed.count {
+            guard holes.remove(index) != nil else { return false }
+            packed[index] = value
+        } else {
+            guard index - packed.count <= 32 else { return false }
+            while packed.count < index {
+                holes.insert(packed.count)
+                packed.append(.undefined)
+            }
+            packed.append(value)
+        }
         return true
     }
 

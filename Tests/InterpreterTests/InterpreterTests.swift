@@ -271,6 +271,13 @@ import Testing
     #expect(realm.heap[id].values["1"]?.same(.undefined) == true)
     #expect(realm.heap[id].permanent.contains(.string(Units("length".utf16))))
     #expect(!realm.heap.setPackedArrayElement(id, at:5, to:.null))
+    let beforeGap = realm.heap.observe(id)
+    #expect(realm.heap.setPackedArrayElement(id, at:5, to:.null, allowGaps:true))
+    #expect(!beforeGap.valid)
+    #expect(realm.heap[id].arrayLength == 6)
+    #expect(realm.heap[id].values["4"] == nil)
+    #expect(realm.heap[id].values["5"]?.same(.null) == true)
+    #expect(!realm.heap.setPackedArrayElement(id, at:39, to:.null, allowGaps:true))
 }
 
 @Test func unsupportedSyntaxAndResourceLimitsHaveSeparateOutcomes() throws {
@@ -3129,6 +3136,93 @@ import Testing
         function through(a,f) { const old=a; let v=f(a); return Object.is(old,v); }
         const fn=new Proxy(x=>x,{apply(t,r,args){return args[0];}});
         for(let i=0;i<12000;i++) if(!through(values[i%values.length],fn)) throw i;
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func indexedRecursionPreservesReceiversAndPreparedBuiltins() throws {
+    let result = try evaluate("""
+        function weave(out, s, n) {
+            if (this !== globalThis) throw 'receiver';
+            if (!n) return 0;
+            out[n-1] = Math.max(weave(out,s.slice(1),n-1),s.charCodeAt(0));
+            return out[n-1];
+        }
+        function receiver(row) { return row[0] && this; }
+        function indirect(row) { return [receiver(row)][0]; }
+        function write(row,x) { row[0] = Math.min(x,row[1]); return row[0]; }
+        const original = String.prototype.slice;
+        for (let i=0; i<60; ++i) {
+            let data=[];
+            if (weave(data,'cab',3)!==99 || data.join()!=='98,98,99') throw 'values';
+            if (indirect([true])!==globalThis || receiver.call(null,[true])!==globalThis ||
+                typeof receiver.call(42,[true])!=='object') throw 'boxing';
+            if (!Object.is(write([0,0],-0),-0) || !Number.isNaN(write([0,5],NaN))) throw 'math';
+        }
+        let calls=0;
+        String.prototype.slice=function(i){ ++calls; return original.call(this,i); };
+        const a=[];
+        weave(a,'cab',3);
+        if (calls!==3 || a.join()!=='98,98,99') throw 'replaced';
+        const b=[1,2];
+        let log=[];
+        Object.defineProperty(b,1,{get(){log.push('rhs');Math.min=()=>33;return 4;}});
+        if(write(b,5)!==4 || write(b,5)!==33 || log.join()!=='rhs,rhs') throw 'prepared';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func indexedStoresRespectReentryAndSpeculativeGetters() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{_ in})
+        let result = try? realm.evaluate("""
+            'use strict';
+            function apply(row,k,f) { return 7 + (row[k] = f(row)); }
+            function mutate(row) { row[0] = row[0] + 1; return row[0]; }
+            const row=[0], events=[];
+            const getter={get x(){mutate(row); events.push('seen'); return row[0];}};
+            function read(o){return o.x+1;}
+            for (let i=1;i<=200;i++) if (read(getter)!==i+1 || events.length!==i) throw 'replayed';
+            const target=[];
+            function rhs(a) {
+                gc();
+                Object.defineProperty(a,'1',{set(x){events.push(x);},configurable:true});
+                return 8;
+            }
+            if (apply(target,1,rhs)!==15 || events.pop()!==8) throw 'descriptor';
+            let key = {toString(){events.push('key');return '1';}};
+            let proxy = new Proxy(target,{set(t,k,v){events.push(k,v);return true;}});
+            if (apply(proxy,key,()=>{events.push('rhs');return 3;})!==10 ||
+                events.slice(-4).join()!=='rhs,key,1,3') throw 'order';
+            try { apply(Object.freeze([0]),0,()=>9); throw 'missing'; }
+            catch(e){if(!(e instanceof TypeError))throw e;}
+            """)
+        #expect(result?.kind == "return")
+    }
+}
+
+@Test func shortIndexGapsPreserveHolesAndInheritedSetters() throws {
+    let result = try evaluate("""
+        'use strict';
+        function fill(a,k,v) { a[k]=v; return a[k]; }
+        const a=[];
+        fill(a,4,undefined);
+        if (a.length!==5 || 0 in a || !(4 in a) || Object.keys(a).join()!=='4') throw 'holes';
+        let seen=[];
+        const parent=Object.create(Array.prototype,{
+            2:{set(v){ seen.push(v); },get(){return 42;}},
+            3:{value:7,writable:false}
+        });
+        Object.setPrototypeOf(a,parent);
+        if (fill(a,2,9)!==42 || seen.join()!=='9' || Object.hasOwn(a,2)) throw 'inherited';
+        try { fill(a,3,6); throw 'missing'; } catch(e){ if(!(e instanceof TypeError))throw e; }
+        Object.setPrototypeOf(a,Array.prototype);
+        fill(a,0,2); fill(a,1,3); fill(a,3,5);
+        if (a.join()!=='2,3,,5,' || Object.keys(a).join()!=='0,1,3,4') throw 'fill';
+        a.length=2;
+        if (2 in a || 3 in a || a.join()!=='2,3') throw 'truncate';
+        fill(a,35,8); fill(a,134,7);
+        if (a.length!==135 || 34 in a || a[35]!==8 || a[134]!==7) throw 'sparse';
         """)
     #expect(result.kind == "return")
 }

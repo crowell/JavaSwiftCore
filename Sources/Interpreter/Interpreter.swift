@@ -502,7 +502,7 @@ public final class JavaScriptRealm {
 
     func newRegisterClosure(_ code: FunctionCode, in environment: ScopeHandle) -> Value? {
         guard frame.environment == environment, frame.variableEnvironment == environment,
-              frame.realm == activeRealm, !heap.collectionRequested, collectionBarrierDepth == nil,
+              frame.realm == activeRealm, !collectionDueAtDispatch,
               heap.liveCount < HeapStorage.maximumLiveObjects else { return nil }
         // Use the ordinary allocation path for identity, descriptors, lexical
         // this, and GC accounting. No user code is called by this operation.
@@ -511,7 +511,7 @@ public final class JavaScriptRealm {
 
     var canEnterRegisterGetter: Bool {
         callers.count < 1008 && reentries < callbackNestingLimit-6 && scopes.count < 249_984 &&
-            heap.liveCount < HeapStorage.maximumLiveObjects && !heap.collectionRequested && collectionBarrierDepth == nil
+            heap.liveCount < HeapStorage.maximumLiveObjects && !collectionDueAtDispatch
     }
 
     // A forwarding call has its own bytecode and never enters another fast
@@ -523,18 +523,23 @@ public final class JavaScriptRealm {
         return fn
     }
 
-    func registerCallee(_ target: Value, allowInline: Bool = false) -> Closure? {
+    func registerCallee(_ target: Value, caller: RegisterFunction? = nil) -> Closure? {
         guard case .object(let id) = target, canEnterRegisterGetter,
-              let fn = heap.directClosure(id,realm:activeRealm), fn.function.preparation.called, fn.function.body.scalarFunction == nil,
+              let fn = heap.directClosure(id,realm:activeRealm), fn.function.preparation.called else { return nil }
+        // A partial scalar plan can handle some exits of a recursive function
+        // while rejecting its recursive branch. The active register program
+        // already has that branch, including the ordinary VM exit metadata.
+        let prep = fn.function.preparation
+        if let caller, prep.registerFunction === caller { return fn }
+        guard fn.function.body.scalarFunction == nil,
               fn.function.body.numericObjectFunction == nil, fn.function.body.localDateFunction == nil,
               fn.function.body.capturedNumberFunction == nil else { return nil }
         // Callback wrappers with rest parameters can complete without a
         // child register program. Their ordinary bytecode remains available
         // when the proven early return cannot be taken.
         if fn.function.body.callbackPredicate != nil { return fn }
-        let prep = fn.function.preparation
         prep.prepareRegisters(fn.function)
-        guard let program = prep.registerFunction, !program.startsWithCapture || (allowInline && prep.inlineCallback != nil) else { return nil }
+        guard let program = prep.registerFunction, !program.startsWithCapture || (caller != nil && prep.inlineCallback != nil) else { return nil }
         return fn
     }
 
@@ -605,7 +610,7 @@ public final class JavaScriptRealm {
         // its callback frame when every property lookup is an ordinary data read.
         if case .object(let id) = getter, case .object(let base) = receiver,
            reentries < callbackNestingLimit, callers.count < 1018,
-           !heap.collectionRequested, collectionBarrierDepth == nil, scopes.count < 249_998,
+           !collectionDueAtDispatch, scopes.count < 249_998,
            heap.liveCount < HeapStorage.maximumLiveObjects, min(instructionBudget,nextPoll) - steps > 3,
            let function = heap.read(id, { object -> FunctionCode? in
                guard object.realmID == activeRealm, object.classDefinition == nil, object.proxy == nil,
@@ -1630,7 +1635,7 @@ public final class JavaScriptRealm {
 
     func skippedCallbackCost(_ plan: CallbackPredicate, wrapper: Closure, receiver: Value, arguments: RegisterFunction.Arguments, budget: Int, binding: InlineCallback.Binding? = nil) -> Int? {
         guard plan.callback < arguments.count, reentries < callbackNestingLimit,
-              !heap.collectionRequested, collectionBarrierDepth == nil,
+              !collectionDueAtDispatch,
               scopes.count < 249_996, heap.liveCount < HeapStorage.maximumLiveObjects,
               plan.rest == nil || canForwardFreshRest() else { return nil }
         guard plan.cost < budget else { return nil }
@@ -1758,7 +1763,7 @@ public final class JavaScriptRealm {
         if canForward, !construct, cls == nil, callers.count < 1018,
            case .forwardingCall(let plan,_) = fn.function.body.code.first,
            plan.cost < min(instructionBudget,nextPoll)-steps,
-           !heap.collectionRequested, collectionBarrierDepth == nil,
+           !collectionDueAtDispatch,
            scopes.count < 249_999, heap.liveCount < HeapStorage.maximumLiveObjects,
            let call = plan.prepare(in:self,closure:fn,arguments:arguments,
                                    receiver:fn.function.arrow ? fn.lexicalThis.receiver : receiver),
@@ -1792,7 +1797,7 @@ public final class JavaScriptRealm {
             }
             if let condition = guarded.fieldCondition, arguments.indices.contains(condition.argument),
                case .object(let id) = arguments[condition.argument], reentries < callbackNestingLimit,
-               !heap.collectionRequested, collectionBarrierDepth == nil,
+               !collectionDueAtDispatch,
                scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
                guarded.cost + 6 < min(nextPoll,instructionBudget) - steps,
                let cost = matchingFieldCost(condition,base:id) {
@@ -1835,7 +1840,7 @@ public final class JavaScriptRealm {
         var registerResume: RegisterFunction.Suspension?
         var enterWithEnvironment = false
         if canForward, !construct, !tail, cls == nil, callers.count < 1018,
-           !heap.collectionRequested, collectionBarrierDepth == nil,
+           !collectionDueAtDispatch,
            scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects {
             preparation.prepareRegisters(fn.function)
             if preparation.registerFunction?.startsWithCapture == true {
@@ -3272,6 +3277,13 @@ public final class JavaScriptRealm {
     private var steps = 0 { didSet { if steps < oldValue { nextPoll = 8192 } } }
     private var reentries = 0
     private var callbackBarriers: [(watermark:CallbackWatermark,roots:[Value])] = []
+    // A conservative sweep is due again only after unwinding a callback.
+    // While a proxy trap holds native roots the collector cannot run. Keep
+    // requests pending until the first eligible dispatch after it returns.
+    private var collectionDueAtDispatch: Bool {
+        proxyDepth == 0 && (heap.collectionRequested ||
+            (collectionBarrierDepth.map { callbackBarriers.count < $0 } ?? false))
+    }
     private var collectionBarrierDepth: Int?
     private var collectingPromiseJob: (watermark: CallbackWatermark, depth: Int)?
 
@@ -3296,7 +3308,7 @@ public final class JavaScriptRealm {
             frame.completion = state.completion
             guard let child else { return }
 
-            // Children here are warmed, strict, synchronous and have simple
+            // Children here are warmed, synchronous and have simple
             // parameters. No call, allocation of a guest object or poll can
             // intervene between their guards and this transfer. The caller's
             // original call PC remains available to exception handling.
@@ -3307,7 +3319,10 @@ public final class JavaScriptRealm {
             steps += 1 + child.cost
             let env = scopes.allocate(layout.scope(parent:fn.environment,hasWith:scopes[fn.environment].hasWith,
                                                    arguments:call.arguments))
-            let receiver = fn.function.arrow ? fn.lexicalThis.receiver ?? .undefined : call.receiver
+            var receiver = fn.function.arrow ? fn.lexicalThis.receiver ?? .undefined : call.receiver
+            if !fn.function.arrow, !fn.function.body.strict, receiver.same(.undefined) || receiver.same(.null) {
+                receiver = .object(global)
+            }
             var next = Frame(realm:activeRealm,executable:fn.function.executable,environment:env,
                              receiver:receiver,variableEnvironment:env)
             swap(&frame,&next)
@@ -3331,7 +3346,7 @@ public final class JavaScriptRealm {
         // Only ordinary calls return directly to the parent. Constructors,
         // generators and async functions have their own completion semantics.
         guard !callers.isEmpty, frame.constructed == nil, frame.generatorID == nil, frame.asyncPromise == nil,
-              budget > 0, !heap.collectionRequested, collectionBarrierDepth == nil,
+              budget > 0, !collectionDueAtDispatch,
               scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
               frame.environment == frame.variableEnvironment, frame.handlers.isEmpty,
               let id = frame.calleeID, let fn = heap.read(id, { $0.closure }),
@@ -3384,7 +3399,7 @@ public final class JavaScriptRealm {
             // A native loop may enter another guest callback before the outer
             // VM executes a single instruction. Only repeat its conservative
             // sweep once a safepoint actually has fewer active barriers.
-            if heap.collectionRequested || (collectionBarrierDepth.map { callbackBarriers.count < $0 } ?? false) {
+            if collectionDueAtDispatch {
                 collectObjects()
             }
             guard steps <= instructionBudget else { throw Problem.limit("instruction budget") }

@@ -8,13 +8,13 @@ The first HashSet-wasm comparison and the interrupted Air comparison on December
 
 4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `adc6114b17c1`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `24c2b5986453`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 27.254 | 1.807 | 122.9 | 281.5 | 15.086 | `sha256:7e6d6c3c9210` | over target |
+| Air | 28.718 | 1.886 | 132.5 | 281.5 | 15.224 | `sha256:6af918ef8b86` | over target |
 | Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555 | `e64dd5c34735` (published) | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -55,7 +55,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | — | — | — | — | — | — | unverified |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
-| chai-wtb | 21.028 | 0.886 | 544.8 | 301.1 | 23.735 | `sha256:7e6d6c3c9210` | over target |
+| chai-wtb | 16.013 | 0.933 | 566.7 | 301.5 | 17.172 | `sha256:6af918ef8b86` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900 | `e64dd5c34735` (published) | over target |
@@ -134,20 +134,22 @@ Each entry compares the public parent and optimized release in three interleaved
 
 ## Optimization in this snapshot
 
-Each workload ran in three rounds of JIT-disabled JSC, Swift at `adc6114b17c1`, and the new Swift build. All three used fresh processes, default iterations and upstream score checks. The table shows median wall time in seconds and median peak RSS in MiB. The target is 1.25 times the JSC median.
+Each workload ran in three rounds of JIT-disabled JSC, Swift at `24c2b5986453`, and the new Swift build. All three used fresh processes, default iterations and upstream score checks. The table shows median wall time in seconds and median peak RSS in MiB. The target is 1.25 times the JSC median.
 
 | Workload | Previous s | New s | Previous MiB | New MiB | Target s |
 |---|---:|---:|---:|---:|---:|
-| Air | 28.862 | 27.254 | 130.6 | 122.9 | 2.258 |
-| chai-wtb | 21.063 | 21.028 | 556.6 | 544.8 | 1.107 |
+| Air | 29.046 | 28.718 | 154.5 | 132.5 | 2.358 |
+| chai-wtb | 21.708 | 16.013 | 545.8 | 566.7 | 1.166 |
 
-Air ran faster in all three rounds, cutting the median by 5.6%. The 0.2% change in chai-wtb time was smaller than the variation between runs. Both workloads used less memory at the median and both remain over target.
+Chai-wtb's median wall time fell 26.2%, with a 20.9 MiB increase in median peak RSS. Air's median wall time fell 1.1%, with a 22.0 MiB decrease in median peak RSS. The new build finished faster than its parent in every paired round on both workloads. The monitor rejected four Air trials and one chai-wtb trial during WindowServer activity. Their replacements passed the idle checks.
 
-The Swift value stride fell from 32 to 16 bytes and the operand stride from 104 to 40 bytes on this Mac. Larger payloads use Swift-managed storage. Only prepared methods need two register slots. A suspended caller can now receive its result directly in the callee slot. Register input and outcome strides fell from 176 to 88 bytes and from 88 to 32 bytes respectively. These strides exclude separately allocated storage.
+The register interpreter now handles recursive indexed calls, string slicing, numeric minimum and maximum calls, and packed array stores. It preserves the original receiver and key across calls. Accessors, coercions, proxies and failed guards retain ordinary interpreter semantics. Collection requests stay pending until the VM can collect.
 
-Separate profiles taken during conformance testing put 1,206 of 5,693 Air samples inside Swift retain, release and dynamic access checks. On chai-wtb those operations accounted for 1,024 of 5,838 samples. Proxy dispatch appeared on 4,828 chai-wtb stacks, including time spent in guest code called by proxies. The profiles are excluded from all medians.
+In separate instrumented chai-wtb runs, the recursive string comparison entered 1,134,311 ordinary guest frames before this change and 58,261 after. A separate Air profile still recorded 317,687 ordinary frames for the argument visitor and 179,280 for instruction hashing. The guest counters and profiles are excluded from the medians. Both workloads remain above the 1.25× target.
 
-The measured source SHA-256 was `7e6d6c3c92109baf901a0a913b3e0f73884c27f00901e38df1b51110445332fd`. The shell SHA-256 was `3dc7575a3c26f9ea47108dcafab17d0dacd267d748a7a233869bf6c1ccc4f283`.
+The measured release passed the Swift safety check, 179 Swift tests, 312 corpus comparisons, 84 runner tests and 2,570 generated differential cases. The pinned Test262 check below compares verdicts, including shared failures. The workload measurements cover standalone shells on this Mac. They do not measure browser page loads or WebKit process memory.
+
+The measured source SHA-256 was `6af918ef8b863525e520caadb97e7fea2cdb56bb1762abb6e548a00557c4345d`. The shell SHA-256 was `121b363164f719431360a879d5ab435f7d7e0a51950033f27e35f8dffe38891f`.
 
 ## Full-workload profiling failures
 
@@ -193,7 +195,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:7e6d6c3c9210`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:6af918ef8b86`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 

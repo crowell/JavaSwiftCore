@@ -1074,8 +1074,7 @@ extension JavaScriptRealm {
             var n: Double = largest ? -.infinity : .infinity
             for value in args {
                 let x = try numberValue(value)
-                if n.isNaN || x.isNaN { n = .nan }
-                else if largest ? (x > n || (x == n && x == 0 && x.sign == .plus)) : (x < n || (x == n && x == 0 && x.sign == .minus)) { n = x }
+                n = Self.extremum(n,x,largest:largest)
             }
             return .number(n)
         }
@@ -1191,5 +1190,14 @@ func intrinsicArity(_ name: String) -> Int {
          "String.prototype.trim", "String.prototype.trimStart", "String.prototype.trimEnd", "Boolean.prototype.valueOf",
          "Boolean.prototype.toString", "Number.prototype.valueOf", "BigInt.prototype.valueOf", "BigInt.prototype.toString": return 0
     default: return 1
+    }
+}
+
+
+extension JavaScriptRealm {
+    static func extremum(_ n: Double, _ x: Double, largest: Bool) -> Double {
+        if n.isNaN || x.isNaN { return .nan }
+        if x == n && x == 0 { return x.sign == (largest ? .plus : .minus) ? x : n }
+        return (largest ? x > n : x < n) ? x : n
     }
 }
