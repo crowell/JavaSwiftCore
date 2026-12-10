@@ -2227,3 +2227,565 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func registerFunctionsResumeWithLiveLocalsReceiversAndTheOriginalEffectSite() throws {
+    let text = """
+        "use strict";
+        function compute(x,y,o){let total=x*y;total+=o.left;return total+o.right}
+        function call(target,n){let value=n+4;return 1+target.method(value,target.count)}
+        function loop(n,callback){var i=0,sum=0;while(i<n){sum+=i++;}return callback(sum)}
+        """
+    var parser = try Parser(Units(text.utf16))
+    let functions = try parser.parse().declarations
+    #expect(functions.contains { RegisterFunction($0) != nil })
+    let r = try evaluate(text + """
+        const log=[], o={left:4,get right(){log.push("right");return 3}};
+        if(compute(2,5,o)!==17 || log.join()!=="right")throw "accessor";
+        let owner={count:3, get method(){log.push("method");return function(n,c){if(this!==owner)throw "receiver";return n+c}}};
+        if(call(owner,3)!==11 || log.join()!=="right,method")throw "call";
+        const err={};Object.defineProperty(owner,"count",{get(){throw err}});
+        try{call(owner,3);throw "missing"}catch(e){if(e!==err || log.join()!=="right,method,method")throw e}
+        if(loop(100,x=>x)!==4950)throw "resume";
+        function factory(v){return function(n){let a=n+3;return a+v.value}}
+        const first=factory({value:9}),second=factory({value:15});
+        if(first(2)!==14 || second(2)!==20)throw "closure";
+        function tdz(n){if(n)return x;let x=5;return x}
+        try{tdz(1);throw "missing"}catch(e){if(!(e instanceof ReferenceError))throw e}
+        if(tdz(0)!==5)throw "tdz init";
+        """)
+    #expect(r.kind == "return")
+}
+
+@Test func registerContinuationsReloadLocalsAfterObservableGettersAndCalls() throws {
+    let result = try evaluate("""
+        "use strict";
+        function calculate(obj,fn,n){
+            let v=n+2;
+            let set=x=>v=x;
+            fn(set);
+            let y=v+obj.a;
+            return y+obj.b+v;
+        }
+        let events=[],mutate;
+        const obj={get a(){events.push('a');mutate(11);return 7},get b(){events.push('b');return 3}};
+        for(let i=0;i<4;i++){
+            let r=calculate(obj,s=>{events.push('call');mutate=s;s(4)},1);
+            if(r!==25)throw r;
+        }
+        if(events.join()!==Array(4).fill('call,a,b').join())throw "order";
+        const token={};
+        try{calculate({get a(){throw token}},s=>s(7),6);throw 'missing'}catch(e){if(e!==token)throw e}
+        function nested(obj,n){let k=n+1;return obj.run(k)+obj.run(k+1)}
+        const child={v:2,run(n){if(this!==child)throw 'receiver';return n*this.v}};
+        if(nested(child,2)!==14)throw 'calls';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func uncapturedLoopBindingsPreserveInitializationAndShadowing() throws {
+    let text = """
+        "use strict";
+        function walk(obj,visit) {
+            for(let i=0;i<obj.length;++i) {
+                let {left,right}=obj[i];
+                visit(i,left,right);
+            }
+        }
+        """
+    var parser = try Parser(Units(text.utf16))
+    let walk = try #require(parser.parse().declarations.first)
+    #expect(walk.body.code.contains { if case .resetBlockLocals = $0 { true } else { false } })
+    let result = try evaluate(text + """
+        const log=[], input=[{left:2,right:3},{left:7,right:9}];
+        walk(input,(i,a,b)=>log.push(i+a+b));
+        if(log.join()!=="5,17")throw "visit";
+        function tdz(callback){for(let i=0;i<2;++i){let saved=i?later:3;let later=4;callback(saved,later)}}
+        try{tdz(x=>log.push(x));throw "missing"}catch(e){if(!(e instanceof ReferenceError)||log.pop()!==3)throw e}
+        function readonly(f){for(let i=0;i<2;++i){const x=1;f(x);x=2}}
+        try{readonly(()=>0);throw "missing"}catch(e){if(!(e instanceof TypeError))throw e}
+        let outer=11;
+        function shadow(f){let before=outer;for(let i=0;i<2;++i){let outer=i;f(outer)}return before+outer}
+        if(shadow(()=>0)!==22)throw "outer";
+        function capture(f){const saved=[];for(let i=0;i<2;++i){f();saved.push(()=>i)}return saved}
+        if(capture(()=>0).map(f=>f()).join()!=="0,1")throw "capture";
+        function dynamic(f){for(let i=0;i<2;++i){let k=5;f(eval("()=>i+k"))}}
+        const saved=[];dynamic(f=>saved.push(f));if(saved.map(f=>f()).join()!=="5,6")throw "eval";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func registerPatternReadsResumeAtTheCorrectKeyAndRestoreExclusions() throws {
+    let r = try evaluate("""
+        "use strict";
+        let events=[],key=Symbol(),token={};
+        function visit(o,f){let v=1;let {a:x,b:y,...tail}=o;f(x,y,tail);return v+x+y}
+        const object={get a(){events.push('a');return 2},get b(){events.push('b');return 4},c:7,[key]:9};
+        let got;for(let i=0;i<3;++i)if(visit(object,(x,y,rest)=>got=rest)!==7)throw 'sum';
+        if(events.join()!=='a,b,a,b,a,b'||'a' in got||'b' in got||got[key]!==9||got.c!==7)throw 'rest';
+        const plain={a:4,get b(){throw token}};
+        try{visit(plain,()=>{});throw 'missing'}catch(e){if(e!==token)throw e}
+        function each(items,f){for(let i=0;i<items.length;++i){let {a,b}=items[i];f(a,b)}}
+        events=[];each([object,{a:5,b:6}],(a,b)=>events.push(a+b));
+        if(events.join()!=='a,b,6,11')throw 'loop';
+        """)
+    #expect(r.kind == "return")
+}
+
+@Test func nestedRegisterCallsFallBackBeforeVisibleEffectsAndUseLiveCapturedLocals() throws {
+    let r = try evaluate("""
+        "use strict";
+        const events=[], token={};
+        const obj={factor:4,run(x){return this.factor*x},get value(){return this.factor+2}};
+        function call(o,x){let n=x+1;return o.run(n)+o.value}
+        for(let i=0;i<30;++i)if(call(obj,2)!==18)throw 'pure';
+        Object.defineProperty(obj,'value',{get(){events.push(this);return 3},configurable:true});
+        if(call(obj,2)!==15||events.pop()!==obj)throw 'accessor';
+        obj.run=function(n){events.push(n);throw token};
+        try{call(obj,7);throw 'missing'}catch(e){if(e!==token||events.join()!=='8')throw e}
+        function capture(n){let k=n;let read=()=>k;k+=2;return 1+read()}
+        if(capture(4)!==7)throw 'captured write';
+        function recurse(n){return n ? 1+recurse(n-1) : 4}
+        if(recurse(30)!==34)throw 'depth';
+        """)
+    #expect(r.kind == "return")
+}
+
+@Test func registerChildrenSeeWritesToTheParentsPreviouslyExposedEnvironment() throws {
+    let r=try evaluate("""
+        "use strict";
+        function expr(o,n) {
+            let value=n, read=()=>value;
+            Object.defineProperty(o,"x",{get:read,configurable:true});
+            value+=3;let a=o.x;
+            value*=2;let b=read();return a+b+value;
+        }
+        for(let i=0;i<20;++i)if(expr({},i)!==(i+3)*5)throw "captured";
+        function run(n) {
+            let current=n, read=()=>current, call=f=>1+f();
+            current+=3;let a=call(read);current+=4;return a+call(read);
+        }
+        if(run(2)!==16)throw "nested capture";
+        """)
+    #expect(r.kind == "return")
+}
+
+@Test func registersAndOrdinaryFramesTransferTheLiveOperandsAcrossCallbacks() throws {
+    let result = try evaluate("""
+        "use strict";
+        const log=[],token={};
+        function collect(a,b,c){return [a,b,c].join(",")}
+        function run(receiver,fn,n) {
+            let local=n, set=x=>local=x, old=local;
+            return collect(old, receiver.method(fn(set)), local);
+        }
+        const receiver={get method(){log.push("get");return function(v){
+            if(this!==receiver)throw "receiver";log.push(v);return 2*v}}};
+        for(let n=0;n<20;++n)if(run(receiver,s=>{s(9);return n+1},n)!==[n,2*(n+1),9].join())throw "live";
+        function patterns(o,f){let {a,b,...rest}=o;return [a,f(),b,...Object.keys(rest)].join()}
+        if(patterns({a:1,get b(){log.push("b");return 2},c:3},()=>4)!=="1,4,2,c")throw "pattern";
+        try{run(receiver,()=>{throw token},3);throw "missing"}catch(e){if(e!==token)throw e}
+        if(log.length!==42)throw "replayed effect";
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func pendingCallerRegistersTraceOnlyLiveOperandsThroughCollectionAndReentry() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{_ in})
+        let result = try? realm.evaluate("""
+            "use strict";
+            let count=0,expected={},weak;
+            function make(){let x={v:19};weak=new WeakRef(x);return x}
+            function f(o,fn){let n=4;return o.check(make(),fn(n),o.method(fn(n+1)))}
+            const o={check(a,b,c){if(this!==o||a!==weak.deref())throw "root";return a.v+b+c},
+                get method(){gc();count++;return function(x){if(this!==o)throw expected;return x+2}}};
+            for(let i=0;i<10;i++)if(f(o,x=>{gc();return x})!==30)throw "result";
+            if(count!==10)throw "count";
+            try{f(o,()=>{gc();throw expected});throw "missing"}catch(e){if(e!==expected)throw e}
+            function outer(o,callback){let saved=2;function change(x){saved=x}
+                return o.check(make(),callback(change),saved);}
+            if(outer(o,f=>{f(7);gc();return 5})!==31)throw "captured";
+            """)
+        #expect(result?.kind == "return")
+    }
+}
+
+@Test func switchScopesKeepLexicalDeclarationsAndUnwindOuterBranches() throws {
+    let cases = (0..<64).map { "case \($0): total+=\($0); break;" }.joined(separator:"\n")
+    let js = """
+        function dispatch(value,total){ switch(value){ \(cases) default:total--; } return total; }
+        if(dispatch(54,2)!==56 || dispatch(70,0)!==-1) throw 'case';
+        let history=[];
+        outer: for(let i=0;i<4;i++){
+            switch(i){
+            case 0: { let x=i; history.push(()=>x); continue outer; }
+            case 1: try { continue outer; } finally { history.push(()=>i); }
+            case 2: switch(i){case 2:break outer;}
+            }
+        }
+        if(history.map(f=>f()).join()!=='0,1') throw 'branch unwind';
+        let x=9;
+        function lexical(k){ switch(k){case 1:return x; default:let x=3;return ()=>x;} }
+        let tdz=false; try { lexical(1); } catch(e) { tdz=e instanceof ReferenceError; }
+        if(!tdz || lexical(0)()!==3 || x!==9) throw 'switch lexical binding';
+        """
+    var parser = try Parser(Units(js.utf16),nestingLimit:64)
+    let functions = try parser.parse().declarations
+    let dispatch = try #require(functions.first { $0.name == "dispatch" })
+    #expect(!dispatch.body.code.contains { if case .enterBlock = $0 { true } else { false } })
+    let lexical = try #require(functions.first { $0.name == "lexical" })
+    #expect(lexical.body.code.contains { if case .enterBlock = $0 { true } else { false } })
+    let realm = JavaScriptRealm()
+    realm.parserNestingLimit = 64
+    #expect(try realm.evaluate(js).kind == "return")
+}
+
+@Test func registerSwitchRegionsRespectScopeReceiverAndFallthrough() throws {
+    let cases = (0..<115).map { "case \($0): s+=o.read(\($0));break;" }.joined()
+    let js = """
+        "use strict";
+        let hits=0, o={n:2,read(x){if(this!==o)throw "receiver";++hits;return this.n+x}};
+        function dispatch(k,o){let s=3;switch(k){\(cases) default:s+=5;}return s}
+        for(let i=0;i<150;++i)if(dispatch(i,o)!==(i<115?i+5:8))throw "destination";
+        if(hits!==115)throw "calls";
+        const token={};Object.defineProperty(o,"read",{get(){throw token}});
+        try{dispatch(70,o);throw "missing"}catch(e){if(e!==token)throw e}
+        """
+    var parser=try Parser(Units(js.utf16))
+    let fn=try #require(parser.parse().declarations.first { $0.name=="dispatch" })
+    #expect(fn.body.code.count>1024)
+    let registers=try #require(RegisterFunction(fn))
+    var prepared=false
+    for (pc,op) in fn.body.code.enumerated() {
+        if case .dispatchSwitch(let table)=op {
+            table.visitDestinations { if registers.hasEmptyEntry(at:pc+$0) { prepared=true } }
+        }
+    }
+    #expect(prepared)
+    #expect(try evaluate(js).kind == "return")
+}
+
+@Test func registerCallABIResolvesTheTargetOnceAndDeliversEveryArgumentToTheVM() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{_ in})
+        let result=try? realm.evaluate("""
+            "use strict";
+            let calls=0, token={}, obj={n:3}, log=[];
+            let f=new Proxy(function(){},{apply(fn,base,args){
+                calls++;gc();if(base!==obj)throw token;return args.join(":")+":"+base.n}});
+            Object.defineProperty(obj,"method",{get(){log.push(1);return f}});
+            function invoke(o,x,y){let n=x+1;return [x,o.method(n,y),n].join("|")}
+            for(let i=0;i<12;i++)if(invoke(obj,i,7)!==[i,[i+1,7,3].join(":"),i+1].join("|"))throw "args";
+            f=function(){throw token};try{invoke(obj,9,8);throw "missing"}catch(e){if(e!==token)throw e}
+            if(log.length!==13||calls!==12)throw "order";
+            let foreign=$vm.createGlobalObject();f=foreign.Function("x","return this.n+x");
+            if(invoke(obj,1,2)!=="1|5|2")throw "realm";
+            f=function(x,y){return this.n+x+y}.bind({n:4},2);
+            if(invoke(obj,1,2)!=="1|8|2")throw "bound";
+            """)
+        #expect(result?.kind=="return")
+    }
+}
+
+@Test func registerCallbacksObserveReplacedGettersAndRestIteration() throws {
+    let r=try evaluate("""
+        "use strict";
+        const state={};let calls=0,replaced=0;const marker={},other={};
+        class Item{constructor(tag){this.tag=tag}get selected(){return this.tag===state.want}}
+        state.want=marker;
+        function use(item,place){if(!item.selected)return;calls++;return place}
+        function pass(i,f,...args){const replacement=f(this.items[i],...args);if(replacement)this.items[i]=replacement}
+        const box={items:[new Item(other),new Item(marker)],pass};
+        function walk(o,f,i,to){let n=i+0;o.pass(n,f,to);return n+1}
+        for(let i=0;i<30;i++)if(walk(box,use,0,6)!==1)throw "return";
+        if(calls!==0)throw "falsy";
+        state.want=other;const replacement=new Item(marker);walk(box,use,0,replacement);
+        if(calls!==1||box.items[0]!==replacement)throw "mutation";
+        Object.defineProperty(Item.prototype,"selected",{get(){replaced++;return true},configurable:true});
+        const token={};try{walk(box,(x)=>{if(x.selected)throw token},1,0);throw "missing"}catch(e){if(e!==token)throw e}
+        if(replaced!==1)throw "getter replay";
+        const iter=Array.prototype[Symbol.iterator];let observed=0;
+        Array.prototype[Symbol.iterator]=function(){observed++;return iter.call(this)};
+        try{walk(box,use,0,replacement)}finally{Array.prototype[Symbol.iterator]=iter}
+        if(!observed||replaced!==2)throw "iterator";
+        """)
+    #expect(r.kind=="return")
+}
+
+@Test func registerClosureCreationPreservesIdentityCapturedWritesAndCollectorRoots() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{_ in})
+        let r=try? realm.evaluate("""
+            "use strict";
+            const receiver={value:7, run(x,observe){
+                let live=x;observe(()=>live);live+=3;
+                const next=()=>this.value+live;observe(next);live++;
+                return next;
+            }};
+            const kept=[];function observe(f){gc();kept.push(f)}
+            for(let n=0;n<14;n++){
+                let f=receiver.run(n,observe), first=kept[2*n];
+                if(f!==kept[2*n+1]||f===first||first()!==n+4||f()!==n+11)throw "captures";
+            }
+            gc();if(new Set(kept).size!==kept.length||kept[0]()!==4)throw "identity";
+            function build(n){let x=n+2;return function(){return x++}}
+            const a=build(4),b=build(4);if(a()!==6||a()!==7||b()!==6)throw "separate";
+            """)
+        #expect(r?.kind=="return")
+    }
+}
+
+@Test func registerMemberSitesReadLiveFieldsAndInvalidateInheritedAccessors() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[], dollarVM:true, output:{ _ in })
+        let result = try? realm.evaluate("""
+            "use strict";
+            class Box { constructor(value){this.data=value} get item(){return this.data} read(){return this.item} }
+            function read(box){let value=box.item;return value+box.read()}
+            const first=new Box(3), second=new Box(7), token={};
+            for(let i=0;i<40;i++)if(read(i%2?first:second)!==(i%2?6:14))throw "receiver";
+            first.data=13;if(read(first)!==26)throw "stale";
+            Object.defineProperty(first,"data",{get(){throw token},configurable:true});
+            try{read(first);throw "missing"}catch(e){if(e!==token)throw e}
+            let calls=0;Object.defineProperty(Box.prototype,"item",{get(){calls++;return this.data+1},configurable:true});
+            if(read(second)!==16||calls!==2)throw "invalidation";
+            const alt={item:14,read(){return this.data}};Object.setPrototypeOf(second,alt);
+            if(read(second)!==21)throw "prototype";
+            second.item=1;if(read(second)!==8)throw "shadow";
+            delete second.item;second.extra=0;second.item=6;
+            const symbol=Symbol("s");second[symbol]={};second[3]=0;second[1]=0;
+            if(Reflect.ownKeys(second).map(String).join()!=="1,3,data,extra,item,Symbol(s)"||read(second)!==13)throw "order";
+            const holder=new Box({}), weak=new WeakRef(holder.data);gc();if(weak.deref()!==holder.data)throw "gc";
+            const proxy=new Proxy(second,{get(o,k,r){return k==="item"?100:Reflect.get(o,k,r)}});
+            if(read(proxy)!==107)throw "proxy";
+            """)
+        #expect(result?.kind == "return")
+    }
+}
+
+@Test func compactRegisterInstructionsKeepLongBranchesAndSeparateValuePools() throws {
+    let cases=(0..<105).map { "case \($0): return o.m('key\($0)',\($0));" }.joined()
+    let r=try evaluate("""
+        "use strict";function pick(k,o){switch(k){\(cases) default:return -1}}
+        const o={m(s,n){return this===o&&s==="key"+n?n:-3}};
+        for(let i=0;i<120;i++)if(pick(i,o)!==(i<=104?i:-1))throw "pool";
+        const marker=Symbol();function keep(arg){let n=5;const f=()=>arg;n--;return [f(),n]}
+        if(keep(marker)[0]!==marker||keep(null)[1]!==4)throw "capture";
+        """)
+    #expect(r.kind=="return")
+}
+
+@Test func registerDispatchGuardsCapturedLabelsAndFreshActivations() throws {
+    let result = try evaluate("""
+        "use strict";
+        const A=Symbol(), B=Symbol(), C=Symbol(), D=Symbol();
+        function make(label, n) {
+            const first=label;
+            function f(x) {
+                switch(x) {
+                case first: return n;
+                case B: return 2;
+                case C: return 3;
+                case D: return 4;
+                default: return -1;
+                }
+            }
+            return [f, x=>n=x];
+        }
+        const [f, set]=make(A,7), [g]=make(B,9);
+        function local(A,x){switch(x){case A:return 1;case B:return 2;case C:return 3;case D:return 4;}return 0}
+        for (let i=0;i<40;++i) {
+            set(i);
+            if (f(A)!==i || f(B)!==2 || g(A)!==-1 || g(B)!==9 || f(C)!==3) throw 'capture';
+            if (local(C,A)!==0 || local(D,D)!==1 || local(C,D)!==4) throw 'shadow';
+        }
+        let seen=0;
+        function observe(x){switch(x){case A: seen++; case B: seen++;break; case C: break; case D: throw x;}}
+        observe(A); observe(B); try {observe(D)} catch(e){if(e!==D)throw e}
+        if (seen!==3) throw 'replayed effect';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func closuresSeparateInitialMetadataOnDescriptorChanges() throws {
+    let result = try evaluate("""
+        function make(n) { const add = (x,y=4)=>x+y+n; return add; }
+        const a=make(1), b=make(2), c=make(3);
+        delete a.length;
+        Object.defineProperty(b,'name',{get(){return 'other'}});
+        if(a===b || a(2)!==7 || b(2)!==8 || c(2)!==9) throw 'capture';
+        if(Object.hasOwn(a,'length') || b.name!=='other' || c.length!==1 || c.name!=='add') throw 'metadata';
+        if(Reflect.ownKeys(c).join()!=='length,name') throw 'order';
+        for(const k of ['length','name']){
+            const d=Object.getOwnPropertyDescriptor(c,k);
+            if(d.writable || d.enumerable || !d.configurable) throw 'attributes';
+        }
+        function method(key) { return {[key](x){return x}}[key]; }
+        if(method(Symbol('s')).name!=='[s]' || method('x').name!=='x') throw 'name';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func nestedRegisterTransfersKeepLiveReferencesAndExceptionSites() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{ _ in })
+        let result = try? realm.evaluate("""
+            "use strict";
+            let hits=0;
+            const boom={}, obj={n:5, get value(){++hits; gc(); if(hits%3===0)throw boom; return this.n;}};
+            function leaf(o,v){let result=v; result+=o.value; return result}
+            function mid(o,x){let saved=x+1; saved+=leaf(o,x+2); return saved}
+            function top(o,i){return i+mid(o,i)*2}
+            for(let i=0;i<90;++i){
+                try { if(top(obj,i)!==5*i+16 || i%3===2)throw 'result' }
+                catch(e){if(e!==boom || i%3!==2)throw e}
+                if(hits!==i+1)throw 'repeated getter';
+            }
+            function recurse(n,x){if(n===0)return x;return n+recurse(n-1,x+1)}
+            for(let i=0;i<30;++i) if(recurse(i,1)!==1+i+(i*(i+1))/2)throw 'depth';
+            """)
+        #expect(result?.kind == "return")
+    }
+}
+
+@Test func materializedRegisterClosuresKeepSharedLocalsAndLexicalThis() {
+    JavaScriptRealm.runOnCommandLine { realm in
+        realm.installTestShell(arguments:[],dollarVM:true,output:{ _ in })
+        let result = try? realm.evaluate("""
+            'use strict';
+            const owner={tag:13, run(x,pass){
+                let n=x+1;
+                let read=()=>this.tag+n;
+                n+=2;
+                pass(read, v=>n=v);
+                n+=1;
+                return read;
+            }};
+            function tunnel(o,v,f){let a=o.run(v,f);return a}
+            function unbox(v){let n=v;let read=()=>n;n+=4;return read}
+            const kept=[];
+            function observe(read,set){gc();kept.push(read);set(read()+2)}
+            for(let i=0;i<20;i++){
+                let read=tunnel(owner,i,observe);
+                if(read!==kept[i] || read()!==i+32 || unbox(i)()!==i+4)throw 'closure';
+            }
+            gc(); owner.tag=10;
+            if(kept[0]()!==29 || kept[19]()!==48)throw 'live';
+            """)
+        #expect(result?.kind == "return")
+    }
+}
+
+@Test func registerStoresHonorPrototypeChangesAndNeverReplayEffects() throws {
+    let r = try evaluate("""
+        'use strict';
+        const proto={}, events=[];
+        function write(o,v){o.x=v;return o.x}
+        function pass(o,v){return 1+write(o,v)}
+        for(let i=0;i<50;++i)if(pass(Object.create(proto),i)!==i+1)throw 'initial';
+        const token={};
+        Object.defineProperty(proto,'x',{configurable:true,set(x){events.push(x);throw token}});
+        const x=Object.create(proto);
+        try{pass(x,51);throw 'missing'}catch(e){if(e!==token || events.join()!=='51')throw 'setter'}
+        delete proto.x;
+        Object.defineProperty(proto,'x',{value:0,writable:false,configurable:true});
+        try{pass(x,52);throw 'writable'}catch(e){if(!(e instanceof TypeError))throw e}
+        delete proto.x;
+        if(pass(x,53)!==54)throw 'restored';
+        function rhs(o,fn){return o.y=fn()}
+        if(rhs(x,()=>{Object.defineProperty(x,'y',{set(v){events.push(v)}});return 54})!==54)throw 'rhs';
+        function change(o){o.z=1;return o.effect}
+        function chain(o){return 1+change(o)}
+        const obj={get effect(){events.push(this.z);delete this.z;throw token}};
+        for(let i=0;i<4;++i){try{chain(obj)}catch(e){if(e!==token)throw e}}
+        if(events.join()!=='51,54,1,1,1,1' || 'z' in obj)throw 'replay';
+        const side={n:0,get test(){this.n=this.n+1;events.push(this.n);return this.n}};
+        function use(o){return o.test+1}
+        for(let i=0;i<10;++i)if(use(side)!==i+2)throw 'speculative write';
+        """)
+    #expect(r.kind == "return")
+}
+
+@Test func registerConstructionPreservesReceiverOnLateSetterAndAlternateTargets() throws {
+    let result = try evaluate("""
+        'use strict';
+        const events=[];
+        class Pair { constructor(a,b){this.a=a;this.b=b;this.sum=a+b} }
+        for(let i=0;i<30;++i){const p=new Pair(i,3);if(p.sum!==i+3||!(p instanceof Pair))throw 'pair'}
+        Object.defineProperty(Pair.prototype,'b',{set(v){events.push(this);this.y=this.a+v},configurable:true});
+        let p=new Pair(2,6);
+        if(events.length!==1 || events[0]!==p || p.y!==8 || p.sum!==8 || Object.hasOwn(p,'b'))throw 'setter';
+        delete Pair.prototype.b;
+        let n=0;const target=new Proxy(function(){},{get(t,k){if(k==='prototype'){++n;return null}return t[k]}});
+        let q=Reflect.construct(Pair,[4,5],target);
+        if(n!==1||q.sum!==9||Object.getPrototypeOf(q)!==Object.prototype)throw 'target';
+        class Fields{z=7;constructor(){this.x=this.z}}
+        class Child extends Pair {constructor(){super(8,2);this.x=4}}
+        function Other(x){this.value=x;return x}
+        const special={}; if(new Fields().x!==7||new Child().sum!==10||new Other(special)!==special||new Other(3).value!==3)throw 'construction';
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func arrowInstancesKeepDistinctDescriptorsAndLexicalBindings() throws {
+    let result = try evaluate("""
+        'use strict';
+        function factory(n) {
+            const add = value => this.base + n + value;
+            return add;
+        }
+        const obj = {base: 20, factory};
+        const first = obj.factory(1), second = obj.factory(2);
+        if (first === second || first(4) !== 25 || second(4) !== 26) throw 'binding';
+        Object.defineProperty(first, 'name', {value: 'changed'});
+        delete first.length;
+        Object.setPrototypeOf(first, null);
+        if (Object.hasOwn(first,'length') || first.name !== 'changed' || first(5) !== 26) throw 'mutation';
+        for (const fn of [second, obj.factory(3)]) {
+            const d = Object.getOwnPropertyDescriptor(fn,'length');
+            if (!d.configurable || d.enumerable || d.writable || d.value !== 1) throw 'descriptor';
+            if (fn.name !== 'add' || Object.getPrototypeOf(fn) !== Function.prototype) throw 'template';
+            if (Object.getOwnPropertyNames(fn).join() !== 'length,name') throw 'order';
+        }
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func resumedReturnsPublishCapturedLocalsAndRestoreTheParent() throws {
+    let result = try evaluate("""
+        'use strict';
+        const getters = [];
+        function explicit(n) {
+            getters.push(() => n);
+            n += 3;
+            return n;
+        }
+        function implicit(n) {
+            getters.push(() => n);
+            n += 4;
+        }
+        function outer(n) { return 2 * explicit(n) + (implicit(n) === undefined); }
+        for (let i = 0; i < 50; ++i) {
+            if (outer(i) !== 2 * (i + 3) + 1) throw 'parent';
+        }
+        for (let i = 0; i < 50; ++i) {
+            if (getters[i*2]() !== i+3 || getters[i*2+1]() !== i+4) throw 'locals';
+        }
+        """)
+    #expect(result.kind == "return")
+}
+
+@Test func builtinPayloadsAreIndependentOfDescriptorCopiesAndHostSlots() {
+    var original = HeapObject(dateValue:12,prototype:nil)
+    original.rawJSON = [120]
+    var copy = original
+    copy.dateValue = 30
+    copy.rawJSON = [121]
+    #expect(original.dateValue == 12)
+    #expect(original.rawJSON == [120])
+    #expect(copy.dateValue == 30)
+    #expect(copy.rawJSON == [121])
+    copy.dateValue = nil
+    #expect(copy.dateValue == nil)
+    #expect(original.dateValue == 12)
+}

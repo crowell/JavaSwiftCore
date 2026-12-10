@@ -19,6 +19,53 @@ final class ScopeSlot: Hashable {
 }
 
 final class ScopeStorage {
+    // A fast lexical read either addresses a slot in the current activation
+    // or follows a stable chain to an initialized constant. No cached address
+    // retains a scope handle or outlives a recycled activation.
+    final class ReadSite {
+        let key: Units
+        fileprivate var local: (ScopeValues.Layout,Int)?
+        fileprivate var constant: (arena: MutationWatch, origin: Int, guards: [ReadWitness], value: Value)?
+        init(_ key: Units) { self.key = key }
+    }
+
+    func read(_ site: ReadSite, from start: ScopeHandle, in realm: JavaScriptRealm) -> Value? {
+        defer { withExtendedLifetime(start) {} }
+        let first = records[start.index]!
+        if let cached = site.constant, cached.arena === shapeWatch, cached.origin == first.allocation,
+           cached.guards.allSatisfy(\.valid) { return cached.value }
+        if let (layout,offset) = site.local, first.scope.withBase == nil, first.scope.imports.isEmpty,
+           let value = first.scope.values.readLocal(offset,layout:layout) { return value }
+        let key = site.key
+        if let layout = first.scope.values.layout, first.scope.withBase == nil, first.scope.imports.isEmpty,
+           let offset = first.scope.values.localOffset(key), first.scope.kinds[key] != nil {
+            site.local = (layout,offset)
+            return first.scope.values[slot:offset]
+        }
+        var cursor: ScopeHandle? = start
+        while let handle = cursor {
+            let record = records[handle.index]!
+            guard record.scope.withBase == nil, record.scope.imports.isEmpty else { return nil }
+            if let kind = record.scope.kinds[key] {
+                if handle == realm.rootScope && kind == .variable { break }
+                guard let value = record.scope.values[key] else { return nil }
+                if kind == .constant {
+                    var guards: [ReadWitness] = []
+                    var current = start
+                    while current != handle {
+                        guards.append(observeLayout(current))
+                        current = records[current.index]!.scope.parent!
+                    }
+                    guards.append(observeLayout(handle))
+                    site.constant = (shapeWatch,first.allocation,guards,value)
+                }
+                return value
+            }
+            if handle == realm.rootScope { break }
+            cursor = record.scope.parent
+        }
+        return realm.scalarBinding(key,environment:start)
+    }
     private final class Record {
         let allocation: Int
         var scope: Scope

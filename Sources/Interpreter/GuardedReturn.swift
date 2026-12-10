@@ -16,7 +16,7 @@ struct GuardedReturn {
 
     struct FieldCondition {
         let argument: Int
-        let key: Units
+        let site: HeapStorage.MemberSite
         let requiredTruth: Bool
         let result: Value
     }
@@ -92,7 +92,7 @@ struct GuardedReturn {
            case .path(let field) = check.operand.read, let member = field.singleLocalMember,
            let index = parameters[member.slot], case .literal(let value) = plan.result.read,
            plan.result.negations == 0 {
-            fieldCondition = FieldCondition(argument:index,key:member.key,
+            fieldCondition = FieldCondition(argument:index,site:HeapStorage.MemberSite(member.key),
                 requiredTruth:check.truth != (check.operand.negations % 2 == 1),result:value)
         } else { fieldCondition = nil }
 

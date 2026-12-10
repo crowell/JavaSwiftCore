@@ -41,6 +41,7 @@ indirect enum Instruction {
     case jump(Int), jumpIfFalse(Int), duplicate, readForUpdate, discard, update(Int, prefix: Bool)
     case saveHandler(Int?), saveFinally(Int?), removeHandler, runFinally, resumeFinally
     case branch(Int, scopes: Int, handlers: Int)
+    case resetBlockLocals([Int])
     case enterBlock([Units: BindingKind], [FunctionCode]), enter([Units: BindingKind]), leave, nextIteration, clearCompletion
     case unary(String), binary(String), assign
     case shortCircuit(String, Int), logicalAssignment(String, Int), optionalBase(Int)
@@ -88,6 +89,12 @@ enum NumericOperation: String {
 }
 
 final class FunctionPreparation {
+    // Only the two primitive data properties are shared. Swift separates
+    // their storage on the first descriptor change to an individual closure.
+    var initialProperties: (name: Units, values: PropertyStorage)?
+    static let attributes: Set<PropertyKey> = [.string(Units("name".utf16)),.string(Units("length".utf16))]
+    var triedRegisters = false
+    var registerFunction: RegisterFunction?
     var called = false
     var constructed = false
 }
@@ -95,6 +102,16 @@ final class FunctionPreparation {
 // Activations share a function's immutable instructions and source maps.
 final class ExecutableProgram {
     let contents: Program
+    private var memberSites: [HeapStorage.MemberSite?] = []
+
+    func memberSite(at pc: Int, key: Units) -> HeapStorage.MemberSite {
+        if memberSites.isEmpty { memberSites = Array(repeating:nil,count:contents.code.count) }
+        if let site = memberSites[pc] { return site }
+        let site = HeapStorage.MemberSite(key)
+        memberSites[pc] = site
+        return site
+    }
+
     init(_ program: Program = Program()) { contents = program }
 }
 
@@ -160,9 +177,9 @@ struct Program {
     var guardedReturn: GuardedReturn?
     var scalarFunction: ScalarFunction?
     struct ReceiverComparison {
-        let field: Units
-        let binding: Units
-        let property: Units
+        let field: HeapStorage.MemberSite
+        let binding: ScopeStorage.ReadSite
+        let property: HeapStorage.MemberSite
         let negated: Bool
 
         init?(_ code: [Instruction], activation: SimpleActivation) {
@@ -176,9 +193,9 @@ struct Program {
             case .unequal, .strictUnequal: negated = true
             default: return nil
             }
-            self.field = field
-            self.binding = site.key
-            self.property = property
+            self.field = HeapStorage.MemberSite(field)
+            self.binding = ScopeStorage.ReadSite(site.key)
+            self.property = HeapStorage.MemberSite(property)
         }
     }
 
@@ -287,7 +304,10 @@ struct Program {
             needsArgumentsObject = false
         }
         if parameters.hasOnlyNamedParameters && !needsArgumentsObject && annexDeclarations.isEmpty {
-            activation = SimpleActivation(parameters:parameters, bindings:bindings)
+            let blocks = synchronous ? UncapturedBlocks(self,parameters:parameters) : nil
+            let layout = SimpleActivation(parameters:parameters,bindings:blocks?.bindings ?? bindings)
+            activation = layout
+            blocks?.apply(to:&code,layout:layout)
         }
         prepareReads()
         if strict, synchronous, declarations.isEmpty, let activation, let slot = activation.restSlot,
@@ -428,6 +448,7 @@ struct Parser {
     private var statementDepth = 0
     private struct Block {
         let branchCount: Int
+        var shallowestBranch = Int.max
         var lexical: [Units: BindingKind] = [:]
         var forbiddenLexical: Set<Units> = []
         var functions: [FunctionCode] = []
@@ -668,6 +689,9 @@ struct Parser {
 
     private mutating func finishBlock() throws -> Block {
         guard let scope = blocks.popLast() else { throw InterpreterFault.invalidProgram }
+        if let parent = blocks.indices.last, scope.shallowestBranch < blocks[parent].shallowestBranch {
+            blocks[parent].shallowestBranch = scope.shallowestBranch
+        }
         var copies = scope.ownCopies
         for (pc, name) in scope.nestedCopies where scope.lexical[name] == nil || name == scope.catchName {
             copies[pc] = name
@@ -681,16 +705,18 @@ struct Parser {
 
     private mutating func closeScope(_ index: Int, allowElision: Bool = false) throws {
         let scope = try finishBlock()
-        // Bound the work of this optimization even for deeply nested generated source.
+        // Breaks targeting this switch land at its closing instruction. Only
+        // branches to an outer control need a smaller environment unwind.
+        let crosses = scope.shallowestBranch <= blocks.count
         let branches = program.branchSites.dropFirst(scope.branchCount)
-        if allowElision && scope.lexical.isEmpty && scope.functions.isEmpty && branches.count <= 32 {
-            // A branch leaving this block unwinds one fewer environment.
-            // A branch targeting a loop or label inside it keeps its original count.
-            for site in branches where site.destinationDepth <= blocks.count {
-                guard case .branch(let target, let count, let handlers) = program.code[site.pc], count > 0 else {
-                    throw InterpreterFault.invalidProgram
+        if allowElision && scope.lexical.isEmpty && scope.functions.isEmpty && (!crosses || branches.count <= 32) {
+            if crosses {
+                for site in branches where site.destinationDepth <= blocks.count {
+                    guard case .branch(let target, let count, let handlers) = program.code[site.pc], count > 0 else {
+                        throw InterpreterFault.invalidProgram
+                    }
+                    program.code[site.pc] = .branch(target, scopes:count-1, handlers:handlers)
                 }
-                program.code[site.pc] = .branch(target, scopes:count-1, handlers:handlers)
             }
             program.code[index] = .jump(index+1)
             return
@@ -873,7 +899,11 @@ struct Parser {
                 throw syntax("'" + statement + "' is only valid inside a " + (isBreak ? "switch or loop statement." : "loop statement."))
             }
             let at = emit(.branch(0, scopes: blocks.count - controls[index].scopes, handlers: controls[index].handlers))
-            program.branchSites.append((at, controls[index].scopes))
+            let destination = controls[index].scopes
+            program.branchSites.append((at,destination))
+            if let block = blocks.indices.last, destination < blocks[block].shallowestBranch {
+                blocks[block].shallowestBranch = destination
+            }
             if isBreak { controls[index].breaks.append(at) } else { controls[index].continues.append(at) }
         default: try sequence(); emit(.complete)
         }
@@ -1179,7 +1209,7 @@ struct Parser {
             program.code[first.start] = .dispatchSwitch(table)
         }
         try finishControl(continueAt: 0)
-        try closeScope(scope)
+        try closeScope(scope,allowElision:true)
     }
 
     private func invalidBinding(_ name: String) throws -> Bool {

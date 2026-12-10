@@ -2,7 +2,7 @@ enum InterpreterFault: Error { case invalidProgram }
 
 struct GuestThrow: Error { let value: Value }
 
-private enum Operand {
+enum Operand {
     case objectPattern(ObjectPatternSource)
     case privateMember(Value, PrivateName, Slice<Units>?), superMember(Value, Value)
     case arguments([Value]), value(Value), name(String, ScopeHandle?, GlobalName? = nil), objectBinding(Value, String), property(Value, Value, Slice<Units>?), callee(Value, Value, directEval: Bool), iterator(Iteration)
@@ -56,6 +56,9 @@ private struct Frame {
     var initializingParameters: ScopeHandle?
     var constructed: Value?
     var asyncPromise: Int?
+    var pendingRegisterCall = false
+    var registerCaller: RegisterFunction.Suspension?
+    var registerResumePC = -1
     var parameterArguments: [Value] = []
     var pendingRest = false
     var generatorID: Int?
@@ -73,6 +76,7 @@ private struct Frame {
 private extension HeapTrace {
     func frame(_ f: Frame) {
         realm(f.realm)
+        f.registerCaller?.visitLiveOperands(beforeCall:f.pendingRegisterCall) { value($0) }
         self.scope(f.environment); self.scope(f.variableEnvironment)
         self.value(f.nativeCaller); self.value(f.receiver); self.binding(f.binding); self.object(f.calleeID)
         self.value(f.constructed); self.object(f.asyncPromise); self.object(f.generatorID)
@@ -469,41 +473,76 @@ public final class JavaScriptRealm {
         return nil
     }
 
-    // The ordinary data path has already missed. Only a warmed, same-realm
-    // getter made entirely of data reads and a primitive comparison can
-    // complete this guard without entering guest code.
-    private func comparisonGetter(_ receiver: Int, key: Units) -> Bool? {
-        let name = PropertyKey.string(key)
-        var cursor: Int? = receiver
-        while let holder = cursor {
-            switch heap.ordinaryDataLookup(holder,name) {
-            case .parent(let parent): cursor = parent; continue
-            case .value: return nil
-            case .exotic: break
-            }
-            guard let getter = heap.read(holder, { object -> Value? in
-                guard object.proxy == nil, object.view == nil, object.argumentMap == nil,
-                      object.moduleBindings == nil, object.deferredModule == nil,
-                      object.virtualGetter == nil, object.indexedHost == nil,
-                      object.classDefinition?.pendingComputedName == nil,
-                      let accessor = object.accessors[name], !accessor.isHostValue,
-                      object.values[name] != nil else { return nil }
-                return accessor.getter
-            }), case .object(let id) = getter, let fn = heap.read(id, { object -> Closure? in
-                guard object.realmID == activeRealm, object.proxy == nil, object.bound == nil,
-                      object.classDefinition == nil, object.nativeClosure == nil,
-                      !object.masqueradesAsUndefined else { return nil }
-                return object.closure
-            }), fn.function.preparation.called, !fn.function.arrow,
-               let comparison = fn.function.body.receiverComparison,
-               let lhs = directDataProperty(receiver,comparison.field),
-               case .object(let owner) = scalarBinding(comparison.binding,environment:fn.environment),
-               let rhs = directDataProperty(owner,comparison.property) else { return nil }
-            switch (lhs,rhs) {
-            case (.symbol,.symbol), (.string,.string), (.number,.number), (.bool,.bool),
-                 (.null,.null), (.undefined,.undefined), (.bigint,.bigint):
-                return lhs.same(rhs) != comparison.negated
+    // Only a warmed, same-realm getter made entirely of ordinary reads and
+    // a primitive comparison can complete this guard without a guest frame.
+    private func comparisonGetter(_ receiver: Int, getter: Value) -> Bool? {
+        func data(_ id: Int, _ site: HeapStorage.MemberSite) -> Value? {
+            switch heap.member(id,at:site,realm:activeRealm) {
+            case .value(let value): return value
+            case nil: return directDataProperty(id,site.key)
             default: return nil
+            }
+        }
+        guard case .object(let id) = getter, let fn = heap.directClosure(id,realm:activeRealm), fn.function.preparation.called, !fn.function.arrow,
+           let comparison = fn.function.body.receiverComparison,
+           let lhs = data(receiver,comparison.field),
+           case .object(let owner) = scopes.read(comparison.binding,from:fn.environment,in:self),
+           let rhs = data(owner,comparison.property) else { return nil }
+        switch (lhs,rhs) {
+        case (.symbol,.symbol), (.string,.string), (.number,.number), (.bool,.bool),
+             (.null,.null), (.undefined,.undefined), (.bigint,.bigint):
+            return lhs.same(rhs) != comparison.negated
+        default: return nil
+        }
+    }
+
+    func newRegisterClosure(_ code: FunctionCode, in environment: ScopeHandle) -> Value? {
+        guard frame.environment == environment, frame.variableEnvironment == environment,
+              frame.realm == activeRealm, !heap.collectionRequested, collectionBarrierDepth == nil,
+              heap.liveCount < HeapStorage.maximumLiveObjects else { return nil }
+        // Use the ordinary allocation path for identity, descriptors, lexical
+        // this, and GC accounting. No user code is called by this operation.
+        return function(code,namedExpression:true)
+    }
+
+    var canEnterRegisterGetter: Bool {
+        callers.count < 1008 && reentries < callbackNestingLimit-6 && scopes.count < 249_984 &&
+            heap.liveCount < HeapStorage.maximumLiveObjects && !heap.collectionRequested && collectionBarrierDepth == nil
+    }
+
+    func registerCallee(_ target: Value) -> Closure? {
+        guard case .object(let id) = target, canEnterRegisterGetter,
+              let fn = heap.directClosure(id,realm:activeRealm), fn.function.preparation.called, fn.function.body.scalarFunction == nil,
+              fn.function.body.numericObjectFunction == nil, fn.function.body.localDateFunction == nil,
+              fn.function.body.capturedNumberFunction == nil else { return nil }
+        // Callback wrappers with rest parameters can complete without a
+        // child register program. Their ordinary bytecode remains available
+        // when the proven early return cannot be taken.
+        if fn.function.body.callbackPredicate != nil { return fn }
+        let prep = fn.function.preparation
+        if !prep.triedRegisters {
+            prep.triedRegisters = true
+            prep.registerFunction = RegisterFunction(fn.function)
+        }
+        guard let program = prep.registerFunction, !program.startsWithCapture else { return nil }
+        return fn
+    }
+
+    func uncachedRegisterMember(_ receiver: Int, key: Units) -> HeapStorage.Member? {
+        let key = PropertyKey.string(key)
+        var cursor: Int? = receiver
+        while let id = cursor {
+            switch heap.ordinaryDataLookup(id,key) {
+            case .value(let value): return .value(value)
+            case .parent(let parent): cursor = parent
+            case .exotic:
+                return heap.read(id) { obj in
+                    guard obj.proxy == nil, obj.view == nil, obj.argumentMap == nil,
+                          obj.moduleBindings == nil, obj.deferredModule == nil, obj.virtualGetter == nil,
+                          obj.indexedHost == nil, obj.classDefinition?.pendingComputedName == nil,
+                          let accessor = obj.accessors[key], !accessor.isHostValue, obj.values[key] != nil else { return nil }
+                    return .getter(accessor.getter)
+                }
             }
         }
         return nil
@@ -513,6 +552,40 @@ public final class JavaScriptRealm {
         if let cls = heap[id].classDefinition, cls.pendingComputedName != nil, key == .string([110,97,109,101]) {
             cls.pendingComputedName = nil
         }
+    }
+
+    // Ordinary dispatch also benefits from layout guards. A miss stays at
+    // the original instruction, with the original receiver and source span.
+    private func readMember(_ base: Value, key: Units, pc: Int) throws -> Value {
+        guard case .object(let id) = base else { return try property(base,key) }
+        let site = frame.executable.memberSite(at:pc,key:key)
+        switch heap.member(id,at:site,realm:activeRealm) {
+        case .value(let value): return value
+        case .receiverField(let value):
+            if canEnterRegisterGetter, min(instructionBudget,nextPoll) - steps > 3 {
+                steps += 3
+                return value
+            }
+        case .getter(let getter):
+            let budget = min(instructionBudget,nextPoll) - steps
+            if canEnterRegisterGetter, budget > 3,
+               case .object(let target) = getter,
+               let fn = heap.directClosure(target,realm:activeRealm),
+               fn.function.preparation.called, !fn.function.arrow {
+                if let key = fn.function.body.returnedReceiverField, let value = directDataProperty(id,key) {
+                    heap.linkGetter(getter,field:key,at:site,realm:activeRealm)
+                    steps += 3
+                    return value
+                }
+                if budget > 6, let result = comparisonGetter(id,getter:getter) {
+                    steps += 6
+                    return .bool(result)
+                }
+            }
+            return try readAccessor(getter,receiver:base)
+        case nil: break
+        }
+        return try property(base,key)
     }
 
     func readAccessor(_ getter: Value, receiver: Value) throws -> Value {
@@ -879,16 +952,17 @@ public final class JavaScriptRealm {
                 heap.update(global) { $0.values[globalSlot:index] = value }
                 return
             }
-            if let id = environment, id != rootScope || (scopes[id].kinds[name] != nil && scopes[id].kinds[name] != .variable) {
-                if scopes[id].imports[Units(name.utf16)] != nil { throw typeError("Attempted to assign to readonly property.") }
-                if !initialize && scopes[id].kinds[name] == nil && !frame.strict {
-                    scopes[id].kinds[name] = .mutable
-                    scopes[id].deletable.insert(Units(name.utf16))
-                    scopes[id].values[name] = value
+            let key = site?.key ?? Units(name.utf16)
+            if let id = environment, id != rootScope || (scopes[id].kinds[key] != nil && scopes[id].kinds[key] != .variable) {
+                if scopes[id].imports[key] != nil { throw typeError("Attempted to assign to readonly property.") }
+                if !initialize && scopes[id].kinds[key] == nil && !frame.strict {
+                    scopes[id].kinds[key] = .mutable
+                    scopes[id].deletable.insert(key)
+                    scopes[id].values[key] = value
                     return
                 }
                 if !initialize {
-                    guard scopes[id].values[name] != nil else {
+                    guard scopes[id].values[key] != nil else {
                         if name == "arguments", frame.initializingParameters != id,
                            scopes[id].argumentsBeforeDestructuring != nil {
                             scopes[id].argumentsBeforeDestructuring = value
@@ -896,17 +970,16 @@ public final class JavaScriptRealm {
                         }
                         throw uninitializedBinding(name)
                     }
-                    if scopes[id].kinds[name] == .functionName && !frame.strict { return }
-                    guard scopes[id].kinds[name] != .functionName && scopes[id].kinds[name] != .constant else { throw typeError("Attempted to assign to readonly property.") }
+                    if scopes[id].kinds[key] == .functionName && !frame.strict { return }
+                    guard scopes[id].kinds[key] != .functionName && scopes[id].kinds[key] != .constant else { throw typeError("Attempted to assign to readonly property.") }
                 }
                 // Shell redeclarations can reinitialize an observed constant. Its
                 // initializer can even call the switch before the new value is stored.
                 if initialize { scopes[id].layoutWatch?.invalidate() }
                 if initialize && name == "arguments" { scopes[id].argumentsBeforeDestructuring = nil }
-                scopes[id].values[name] = value
+                scopes[id].values[key] = value
                 return
             }
-            let key = Units(name.utf16)
             if environment == rootScope, heap[global].values[key] != nil,
                heap[global].accessors[key] == nil, !heap[global].readOnly.contains(key) {
                 heap[global].values[key] = value
@@ -1043,9 +1116,17 @@ public final class JavaScriptRealm {
         let body = Closure(function: namedCode, environment: env, variableEnvironment: outer == nil ? frame.variableEnvironment : rootScope,
                            lexicalThis: frame.binding ?? CallBinding(frame.receiver))
         var fn = HeapObject(prototype: prototypes[code.generator ? (code.asynchronous ? "AsyncGeneratorFunction" : "GeneratorFunction") : code.asynchronous ? "AsyncFunction" : "Function"], closure: body)
-        fn.hidden("length", .number(Double(code.parameters.length)))
-        fn.hidden("name", .string(name))
-        fn.readOnly = [.string(Units("name".utf16)), .string(Units("length".utf16))]
+        if let initial = code.preparation.initialProperties, initial.name == name {
+            fn.values = initial.values
+        } else {
+            fn.set(Units("length".utf16), .number(Double(code.parameters.length)))
+            fn.set(Units("name".utf16), .string(name))
+            if !code.constructible, !code.generator, !code.usesComputedName {
+                code.preparation.initialProperties = (name,fn.values)
+            }
+        }
+        fn.nonEnumerable = FunctionPreparation.attributes
+        fn.readOnly = FunctionPreparation.attributes
         let id = heap.count
         let result = allocate(fn)
         if code.constructible || code.generator {
@@ -1532,26 +1613,35 @@ public final class JavaScriptRealm {
         return nil
     }
 
-    private func skipsCallbackBody(_ plan: CallbackPredicate, wrapper: Closure, receiver: Value, arguments: [Value]) -> Bool {
-        guard arguments.indices.contains(plan.callback), reentries < callbackNestingLimit,
+    // A guarded callback traverses a bounded chain of forwarding methods.
+    // Alternate input and output buffers instead of allocating at every hop.
+    private var callbackInputs: [Value] = []
+    private var callbackOutputs: [Value] = []
+
+    func skippedCallbackCost(_ plan: CallbackPredicate, wrapper: Closure, receiver: Value, arguments: RegisterFunction.Arguments, budget: Int) -> Int? {
+        guard plan.callback < arguments.count, reentries < callbackNestingLimit,
               !heap.collectionRequested, collectionBarrierDepth == nil,
               scopes.count < 249_996, heap.liveCount < HeapStorage.maximumLiveObjects,
-              plan.rest == nil || canForwardFreshRest() else { return false }
-        let budget = min(nextPoll,instructionBudget) - steps
-        guard plan.cost < budget,
-              var inputs = plan.callArguments(arguments,
-                  receiver:wrapper.function.arrow ? wrapper.lexicalThis.receiver : receiver,in:self) else { return false }
+              plan.rest == nil || canForwardFreshRest() else { return nil }
+        guard plan.cost < budget else { return nil }
+        var inputs: [Value] = [], outputs: [Value] = []
+        swap(&inputs,&callbackInputs)
+        swap(&outputs,&callbackOutputs)
+        defer {
+            inputs.removeAll(keepingCapacity:inputs.capacity <= 64)
+            outputs.removeAll(keepingCapacity:outputs.capacity <= 64)
+            swap(&inputs,&callbackInputs)
+            swap(&outputs,&callbackOutputs)
+        }
+        guard plan.callArguments(arguments,receiver:wrapper.function.arrow ? wrapper.lexicalThis.receiver : receiver,
+                                 in:self,into:&inputs) else { return nil }
         var target = arguments[plan.callback], receiver = Value.undefined, cost = plan.cost
         // A forwarding call reads only primitive literals, parameters or
         // ordinary data. Replay the complete original call at any other
         // operation. Keep speculation bounded even for cyclic forwarders.
         for depth in 0...6 {
             guard case .object(let id) = target,
-                  let callback = heap.read(id, { object -> Closure? in
-                      guard object.realmID == activeRealm, object.proxy == nil, object.bound == nil,
-                            object.nativeClosure == nil, object.classDefinition == nil, !object.masqueradesAsUndefined else { return nil }
-                      return object.closure
-                  }), callback.function.preparation.called else { return false }
+                  let callback = heap.directClosure(id,realm:activeRealm), callback.function.preparation.called else { return nil }
             let body = callback.function.body
             if let guarded = body.guardedReturn, let condition = guarded.fieldCondition {
                 // The innermost strict forwarder's return executes after the
@@ -1559,33 +1649,29 @@ public final class JavaScriptRealm {
                 let prefixCost = cost + (depth == 0 ? 0 : 1)
                 guard prefixCost + guarded.cost + 6 < budget, !condition.result.booleanValue(in:self),
                       inputs.indices.contains(condition.argument), case .object(let base) = inputs[condition.argument],
-                      let guardCost = matchingFieldCost(condition,base:base) else { return false }
-                steps += prefixCost + guarded.cost + guardCost
-                return true
+                      let guardCost = matchingFieldCost(condition,base:base) else { return nil }
+                return prefixCost + guarded.cost + guardCost
             }
             guard depth < 6, case .forwardingCall(let forward,_) = body.code.first,
                   forward.callPC+1 < body.code.count, case .finishReturn = body.code[forward.callPC+1],
                   forward.cost < budget-cost,
                   let next = forward.prepare(in:self,closure:callback,arguments:inputs,
-                      receiver:callback.function.arrow ? callback.lexicalThis.receiver : receiver) else { return false }
+                      receiver:callback.function.arrow ? callback.lexicalThis.receiver : receiver,into:&outputs) else { return nil }
             target = next.target
             receiver = next.receiver
-            inputs = next.arguments
+            swap(&inputs,&outputs)
             cost += forward.cost
         }
-        return false
+        return nil
     }
 
     private func matchingFieldCost(_ condition: GuardedReturn.FieldCondition, base: Int) -> Int? {
-        let truth: Bool, getterCost: Int
-        if let value = directDataProperty(base,condition.key) {
-            truth = value.booleanValue(in:self)
-            getterCost = 0
-        } else if let result = comparisonGetter(base,key:condition.key) {
-            truth = result
-            getterCost = 6
-        } else { return nil }
-        return truth == condition.requiredTruth ? getterCost : nil
+        let site = condition.site
+        switch heap.member(base,at:site,realm:activeRealm) ?? uncachedRegisterMember(base,key:site.key) {
+        case .value(let value): return value.booleanValue(in:self) == condition.requiredTruth ? 0 : nil
+        case .getter(let getter): return comparisonGetter(base,getter:getter) == condition.requiredTruth ? 6 : nil
+        default: return nil
+        }
     }
 
     private func invokeGuestFunction(_ id: Int, _ fn: Closure, receiver: Value, arguments: [Value], construct: Bool,
@@ -1602,7 +1688,9 @@ public final class JavaScriptRealm {
         }
         let cls = heap.read(id) { $0.classDefinition }
         if !construct, cls == nil, callers.count < 1016, let predicate = fn.function.body.callbackPredicate,
-           skipsCallbackBody(predicate,wrapper:fn,receiver:receiver,arguments:arguments) {
+           let cost = skippedCallbackCost(predicate,wrapper:fn,receiver:receiver,arguments:.values(arguments),
+                                          budget:min(nextPoll,instructionBudget)-steps) {
+            steps += cost
             push(.undefined)
             return
         }
@@ -1614,12 +1702,7 @@ public final class JavaScriptRealm {
            let call = plan.prepare(in:self,closure:fn,arguments:arguments,
                                    receiver:fn.function.arrow ? fn.lexicalThis.receiver : receiver),
            case .object(let callee) = call.target,
-           let next = heap.read(callee, { object -> Closure? in
-               guard object.realmID == activeRealm, object.proxy == nil, object.bound == nil,
-                     object.nativeClosure == nil, !object.masqueradesAsUndefined,
-                     object.classDefinition == nil else { return nil }
-               return object.closure
-           }), next.function.preparation.called, next.function.parameters.simple,
+           let next = heap.directClosure(callee,realm:activeRealm), next.function.preparation.called, next.function.parameters.simple,
            !next.function.asynchronous, !next.function.generator,
            next.function.body.canEnterTailCallee {
             // The strict wrapper would replace its own frame at this call. Enter
@@ -1651,8 +1734,8 @@ public final class JavaScriptRealm {
                !heap.collectionRequested, collectionBarrierDepth == nil,
                scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
                guarded.cost + 6 < min(nextPoll,instructionBudget) - steps,
-               let matches = comparisonGetter(id,key:condition.key), matches == condition.requiredTruth {
-                steps += guarded.cost + 6
+               let cost = matchingFieldCost(condition,base:id) {
+                steps += guarded.cost + cost
                 push(condition.result)
                 return
             }
@@ -1688,6 +1771,34 @@ public final class JavaScriptRealm {
             push(value)
             return
         }
+        var registerResume: RegisterFunction.Suspension?
+        var enterWithEnvironment = false
+        if canForward, !construct, !tail, cls == nil, callers.count < 1018,
+           !heap.collectionRequested, collectionBarrierDepth == nil,
+           scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects {
+            if !preparation.triedRegisters {
+                preparation.triedRegisters = true
+                preparation.registerFunction = RegisterFunction(fn.function)
+            }
+            if preparation.registerFunction?.startsWithCapture == true {
+                enterWithEnvironment = true
+            } else if let program = preparation.registerFunction {
+                let budget = min(4096,min(nextPoll,instructionBudget)-steps-1)
+                if budget > 0 {
+                    let base = fn.function.arrow ? fn.lexicalThis.receiver : receiver
+                    switch program.run(in:self,closure:fn,receiver:base,arguments:arguments,budget:budget) {
+                    case .returned(let value,let cost):
+                        steps += cost
+                        push(value)
+                        return
+                    case .resume(let state,let cost):
+                        steps += cost
+                        registerResume = state
+                    case .untouched: break
+                    }
+                }
+            }
+        }
         let env: ScopeHandle
         if let layout = fn.function.body.activation {
             env = scopes.allocate(layout.scope(parent:fn.environment, hasWith:scopes[fn.environment].hasWith, arguments:arguments))
@@ -1710,8 +1821,10 @@ public final class JavaScriptRealm {
                 thisValue = box(receiver)
             }
         }
-        if !tail { callers.append(frame) }
-        frame = Frame(realm:activeRealm, executable:fn.function.executable, environment: env, receiver: thisValue, variableEnvironment: env, constructed: construct ? thisValue : nil)
+        var next = Frame(realm:activeRealm, executable:fn.function.executable, environment:env, receiver:thisValue,
+                         variableEnvironment:env, constructed:construct ? thisValue : nil)
+        swap(&frame,&next)
+        if !tail { callers.append(consume next) }
         frame.calleeID = id
         frame.parameterArguments = arguments
         if fn.function.asynchronous && !fn.function.generator { frame.asyncPromise = objectID(newPromise()) }
@@ -1770,6 +1883,8 @@ public final class JavaScriptRealm {
             let excluded = fn.function.body.annexDeclarations.isEmpty ? Set<Units>() : Set(names.map { Units($0.utf16) })
             try instantiate(fn.function.body, globalScript: false, excludedFunctions: excluded)
         }
+        if let state = registerResume { installRegisterState(state) }
+        if enterWithEnvironment { frame.registerResumePC = 0 }
         if fn.function.generator {
             let prototype = try objectID(property(target, Units("prototype".utf16))) ?? prototypes[fn.function.asynchronous ? "%AsyncGeneratorPrototype%" : "%GeneratorPrototype%"]
             let id = heap.count
@@ -2153,6 +2268,9 @@ public final class JavaScriptRealm {
 
     private func step(_ opInstruction: Instruction) throws {
         switch opInstruction {
+        case .resetBlockLocals(let slots):
+            scopes[frame.environment].layoutWatch?.invalidate()
+            scopes[frame.environment].values.clear(slots)
         case .forwardRestArguments(let slot, let skip, let original):
             guard frame.pendingRest else { try step(original); return }
             let tail = frame.parameterArguments.dropFirst(skip)
@@ -2194,6 +2312,19 @@ public final class JavaScriptRealm {
                 frame.stack.removeLast()
                 frame.pc += target.offset - 1
                 steps += target.cost - 1
+                if frame.stack.isEmpty, frame.environment == frame.variableEnvironment,
+                   frame.program.code.count > 1024, frame.handlers.isEmpty,
+                   frame.constructed == nil, frame.asyncPromise == nil, frame.generatorID == nil,
+                   let id = frame.calleeID, let fn = heap.read(id,{ $0.closure }) {
+                    let prep = fn.function.preparation
+                    if !prep.triedRegisters {
+                        prep.triedRegisters = true
+                        prep.registerFunction = RegisterFunction(fn.function)
+                    }
+                    if prep.registerFunction?.hasEmptyEntry(at:frame.pc) == true {
+                        frame.registerResumePC = frame.pc
+                    }
+                }
             } else { frame.stack.append(operand) }
         case .numericBlock(let block, let original):
             let env = frame.environment
@@ -2303,7 +2434,7 @@ public final class JavaScriptRealm {
             guard !base.same(.null), !base.same(.undefined) else {
                 throw nullPropertyError(base, frame.program.sourceAt[memberPC])
             }
-            let value = try property(base,key)
+            let value = try readMember(base,key:key,pc:memberPC-1)
             if callee { frame.stack.append(.callee(value,base,directEval:false)) }
             else { push(value) }
         case .fieldName:
@@ -2421,13 +2552,32 @@ public final class JavaScriptRealm {
             }
             frame.stack.append(.callee(target, receiver, directEval: direct))
         case .closure(let code): push(function(code, namedExpression: true))
-        case .call(let count, let construct): try call(count, construct: construct)
+        case .call(let count, let construct):
+            if frame.pendingRegisterCall {
+                guard !construct, let state = frame.registerCaller, state.pc == frame.pc-1,
+                      let call = state.callArguments(count) else { throw InterpreterFault.invalidProgram }
+                frame.pendingRegisterCall = false
+                try callPrepared(call.target,receiver:call.receiver,arguments:call.arguments,construct:false,direct:false)
+            } else {
+                try call(count, construct:construct)
+            }
         case .finishReturn: try resume(.returned(popValue()))
         case .assign:
             let v = try popValue()
             try store(pop(), v)
             push(v)
-        case .initialize(let name): try store(identifierReference(name), popValue(), initialize: true)
+        case .initialize(let name):
+            let environment = frame.environment
+            if environment == frame.variableEnvironment, environment != rootScope,
+               let layout = frame.program.activation, let slot = layout.slots[Units(name.utf16)],
+               let expected = layout.initialValues.layout, scopes[environment].values.layout === expected,
+               scopes[environment].imports.isEmpty, name != "arguments" {
+                let value = try popValue()
+                scopes[environment].layoutWatch?.invalidate()
+                scopes[environment].values[slot:slot] = value
+            } else {
+                try store(identifierReference(name), popValue(), initialize:true)
+            }
         case .jump(let dest): frame.pc = dest
         case .jumpIfFalse(let dest): if !(try popValue().booleanValue(in:self)) { frame.pc = dest }
         case .fillLoop(let loop): frame.pc = fillLoop(loop) ? loop.test : loop.body
@@ -3049,6 +3199,77 @@ public final class JavaScriptRealm {
         try job.run(self)
     }
 
+    private func installRegisterState(_ first: RegisterFunction.Suspension) {
+        var state = first
+        while true {
+            let child = state.child
+            state.child = nil
+            let environment = frame.environment
+            state.install(in:environment,scope:&scopes[environment],stack:&frame.stack)
+            frame.pendingRegisterCall = state.canPassCall && child == nil
+            frame.registerCaller = state.resumePC >= 0 ? state : nil
+            frame.registerResumePC = state.resumePC
+            frame.pc = state.pc
+            frame.completion = state.completion
+            guard let child else { return }
+
+            // Children here are warmed, strict, synchronous and have simple
+            // parameters. No call, allocation of a guest object or poll can
+            // intervene between their guards and this transfer. The caller's
+            // original call PC remains available to exception handling.
+            let fn = child.closure
+            guard let call = state.pendingArguments(), case .object(let id) = call.target,
+                  let layout = fn.function.body.activation else { preconditionFailure("Invalid register child") }
+            frame.pc += 1
+            steps += 1 + child.cost
+            let env = scopes.allocate(layout.scope(parent:fn.environment,hasWith:scopes[fn.environment].hasWith,
+                                                   arguments:call.arguments))
+            let receiver = fn.function.arrow ? fn.lexicalThis.receiver ?? .undefined : call.receiver
+            var next = Frame(realm:activeRealm,executable:fn.function.executable,environment:env,
+                             receiver:receiver,variableEnvironment:env)
+            swap(&frame,&next)
+            callers.append(consume next)
+            frame.calleeID = id
+            frame.parameterArguments = call.arguments
+            frame.binding = fn.function.arrow ? fn.lexicalThis : CallBinding(receiver,function:id,home:heap[id].homeObject)
+            state = child.state
+        }
+    }
+
+    private func resumeRegisterExecution() -> Bool {
+        let caller = frame.registerCaller
+        frame.registerCaller = nil
+        frame.registerResumePC = -1
+        var installed = false
+        defer {
+            if !installed { caller?.restorePrefix(in:frame.environment,stack:&frame.stack) }
+        }
+        let budget = min(4096,min(nextPoll,instructionBudget)-steps-1)
+        // Only ordinary calls return directly to the parent. Constructors,
+        // generators and async functions have their own completion semantics.
+        guard !callers.isEmpty, frame.constructed == nil, frame.generatorID == nil, frame.asyncPromise == nil,
+              budget > 0, !heap.collectionRequested, collectionBarrierDepth == nil,
+              scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
+              frame.environment == frame.variableEnvironment, frame.handlers.isEmpty,
+              let id = frame.calleeID, let fn = heap.read(id, { $0.closure }),
+              let program = fn.function.preparation.registerFunction else { return false }
+        let input = RegisterFunction.Input(environment:frame.environment,pc:frame.pc,locals:scopes[frame.environment].values,
+                                           caller:caller,stack:frame.stack,completion:frame.completion)
+        let receiver = fn.function.arrow ? fn.lexicalThis.receiver : frame.receiver
+        switch program.run(in:self,closure:fn,receiver:receiver,arguments:frame.parameterArguments,budget:budget,input:input) {
+        case .resume(let state,let cost):
+            steps += cost
+            installRegisterState(state)
+        case .returned(let result,let cost):
+            steps += cost
+            frame = callers.removeLast()
+            push(result)
+        case .untouched: return false
+        }
+        installed = true
+        return true
+    }
+
     private func execute() throws {
         let savedRealm = activeRealm
         defer { activeRealm = savedRealm }
@@ -3062,6 +3283,7 @@ public final class JavaScriptRealm {
         }
         while true {
             activeRealm = frame.realm
+            if frame.pc == frame.registerResumePC, resumeRegisterExecution() { continue }
             if frame.pc == frame.program.code.count {
                 if callers.isEmpty { return }
                 do { try finish(.undefined) }

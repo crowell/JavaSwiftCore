@@ -286,43 +286,60 @@ struct SpecializedObjectSlots {
     var bound: BoundFunction?
 }
 
-final class ObjectSlotStorage {
-    fileprivate(set) var slots: SpecializedObjectSlots
-    fileprivate init(_ slots: SpecializedObjectSlots) { self.slots = slots }
+final class ObjectSlotStorage<Slots> {
+    fileprivate var slots: Slots
+    fileprivate init(_ slots: Slots) { self.slots = slots }
+
+    fileprivate static func write<T>(_ value: T?, to storage: inout ObjectSlotStorage?,
+                                     slot: WritableKeyPath<Slots,T?>, empty: @autoclosure () -> Slots) {
+        if storage == nil {
+            guard value != nil else { return }
+            storage = ObjectSlotStorage(empty())
+        } else if !isKnownUniquelyReferenced(&storage) {
+            storage = ObjectSlotStorage(storage!.slots)
+        }
+        storage!.slots[keyPath:slot] = value
+    }
+}
+
+// Built-in payloads are independent of the exotic property hooks above.
+// Keep them out of common object copies and preserve value semantics when
+// a descriptor operation works on a temporary copy of the object.
+struct BuiltinSlots {
+    var dateValue: Double?
+    var collection: KeyedCollection?
+    var regexp: JSRegExp?
+    var byteStore: ByteStore?
+    var promise: PromiseRecord?
+    var syncIterator: Iteration?
+    var iteratorCursor: IteratorCursor?
+    var boxed: Value?
+    var errorClass: String?
 }
 
 @dynamicMemberLookup
 struct HeapObject {
-    var specializedStorage: ObjectSlotStorage?
+    var specializedStorage: ObjectSlotStorage<SpecializedObjectSlots>?
+    var builtins: ObjectSlotStorage<BuiltinSlots>?
+
+    subscript<T>(dynamicMember slot: WritableKeyPath<BuiltinSlots, T?>) -> T? {
+        get { builtins?.slots[keyPath:slot] }
+        set { ObjectSlotStorage.write(newValue,to:&builtins,slot:slot,empty:BuiltinSlots()) }
+    }
 
     subscript<T>(dynamicMember slot: WritableKeyPath<SpecializedObjectSlots, T?>) -> T? {
         get { specializedStorage?.slots[keyPath:slot] }
-        set {
-            if specializedStorage == nil {
-                guard newValue != nil else { return }
-                specializedStorage = ObjectSlotStorage(SpecializedObjectSlots())
-            } else if !isKnownUniquelyReferenced(&specializedStorage) {
-                specializedStorage = ObjectSlotStorage(specializedStorage!.slots)
-            }
-            specializedStorage!.slots[keyPath:slot] = newValue
-        }
+        set { ObjectSlotStorage.write(newValue,to:&specializedStorage,slot:slot,empty:SpecializedObjectSlots()) }
     }
 
     var realmID = 0
     var deferredThenExport = false
     var proxy: JSProxy?
-    var dateValue: Double?
-    var collection: KeyedCollection?
     var regexpLegacy = true
     var customizedRegExp = false
-    var regexp: JSRegExp?
-    var byteStore: ByteStore?
     var view: BinaryView?
     var masqueradesAsUndefined = false
     var nativeClosure: NativeClosure?
-    var promise: PromiseRecord?
-    var syncIterator: Iteration?
-    var iteratorCursor: IteratorCursor?
     var classDefinition: ClassDefinition?
     var homeObject: Int?
     var privateElements: [PrivateName: PrivateElement] = [:]
@@ -332,12 +349,10 @@ struct HeapObject {
     var closure: Closure?
     var arrayLength: UInt32?
     var argumentMap: [PropertyKey: ArgumentCell]?
-    var boxed: Value?
     func boxedStringIndex(_ key: PropertyKey) -> Bool {
-        guard case .string(let text) = boxed, let index = arrayIndex(key) else { return false }
+        guard case .string(let text) = self.boxed, let index = arrayIndex(key) else { return false }
         return Int(index) < text.count
     }
-    var errorClass: String?
     var values = PropertyStorage()
     var keys: [PropertyKey] { values.keys }
     var nonEnumerable: Set<PropertyKey> = []
@@ -354,7 +369,7 @@ struct HeapObject {
 
     mutating func set(_ key: PropertyKey, _ value: Value) {
         self.regExpPropertyWatches?.forEach { if $0.keys.contains(key) { $0.changes.invalidate() } }
-        if regexp != nil && key != .string(Units("lastIndex".utf16)) { customizedRegExp = true }
+        if self.regexp != nil && key != .string(Units("lastIndex".utf16)) { customizedRegExp = true }
         argumentMap?[key]?.value = value
         accessors.removeValue(forKey: key)
         values[key] = value
@@ -420,6 +435,24 @@ func uint32(_ n: Double) -> UInt32 {
 }
 
 extension HeapObject {
+    init(dateValue: Double, prototype: Int?) {
+        self.init(builtins:ObjectSlotStorage(BuiltinSlots(dateValue:dateValue)), prototype:prototype)
+    }
+    init(collection: KeyedCollection, prototype: Int?) {
+        self.init(builtins:ObjectSlotStorage(BuiltinSlots(collection:collection)), prototype:prototype)
+    }
+    init(syncIterator: Iteration, prototype: Int?) {
+        self.init(builtins:ObjectSlotStorage(BuiltinSlots(syncIterator:syncIterator)), prototype:prototype)
+    }
+    init(iteratorCursor: IteratorCursor, prototype: Int?) {
+        self.init(builtins:ObjectSlotStorage(BuiltinSlots(iteratorCursor:iteratorCursor)), prototype:prototype)
+    }
+    init(prototype: Int?, boxed: Value) {
+        self.init(builtins:ObjectSlotStorage(BuiltinSlots(boxed:boxed)), prototype:prototype)
+    }
+    init(prototype: Int?, errorClass: String) {
+        self.init(builtins:ObjectSlotStorage(BuiltinSlots(errorClass:errorClass)), prototype:prototype)
+    }
     init(slots: SpecializedObjectSlots, extensible: Bool = true, prototype: Int? = nil) {
         self.init(specializedStorage:ObjectSlotStorage(slots), extensible:extensible, prototype:prototype)
     }

@@ -2,7 +2,7 @@
 // Collect an unobservable prefix of operand reads before entering it.
 struct ForwardingCall {
     private enum Input {
-        case slot(Int), captured(Units), literal(Value), receiver, path(AccessPath)
+        case slot(Int), captured(ScopeStorage.ReadSite), literal(Value), receiver, path(AccessPath)
     }
     private let target: Input
     private let method: Bool
@@ -29,7 +29,7 @@ struct ForwardingCall {
             case .readIdentifier(_,let site):
                 guard pc+1 < code.count, case .read = code[pc+1], layout.slots[site.key] == nil else { return nil }
                 pc += 2
-                return .captured(site.key)
+                return .captured(ScopeStorage.ReadSite(site.key))
             case .push(let value):
                 pc += 1
                 return .literal(value)
@@ -44,7 +44,7 @@ struct ForwardingCall {
             if let slot { target = .slot(slot) }
             else {
                 guard layout.slots[site.key] == nil else { return nil }
-                target = .captured(site.key)
+                target = .captured(ScopeStorage.ReadSite(site.key))
             }
             pc = 2
             cost = 1
@@ -75,25 +75,35 @@ struct ForwardingCall {
 
     func prepare(in realm: JavaScriptRealm, environment: ScopeHandle, receiver: Value?)
         -> (target: Value, receiver: Value, arguments: [Value])? {
-        prepare(in:realm, environment:environment, receiver:receiver) { realm.scopes[environment].values[slot:$0] }
+        var arguments: [Value] = []
+        guard let call = prepare(in:realm,environment:environment,receiver:receiver,into:&arguments,
+                                 slot:{ realm.scopes[environment].values[slot:$0] }) else { return nil }
+        return (call.target,call.receiver,arguments)
     }
 
     func prepare(in realm: JavaScriptRealm, closure: Closure, arguments: [Value], receiver: Value?)
         -> (target: Value, receiver: Value, arguments: [Value])? {
-        prepare(in:realm, environment:closure.environment, receiver:receiver) { slot in
+        var values: [Value] = []
+        guard let call = prepare(in:realm,closure:closure,arguments:arguments,receiver:receiver,into:&values) else { return nil }
+        return (call.target,call.receiver,values)
+    }
+
+    func prepare(in realm: JavaScriptRealm, closure: Closure, arguments: [Value], receiver: Value?, into output: inout [Value])
+        -> (target: Value, receiver: Value)? {
+        prepare(in:realm,environment:closure.environment,receiver:receiver,into:&output) { slot in
             guard parameterIndices.indices.contains(slot), let index = parameterIndices[slot] else { return nil }
             return index < arguments.count ? arguments[index] : .undefined
         }
     }
 
     private func prepare(in realm: JavaScriptRealm, environment: ScopeHandle, receiver: Value?,
-                         slot: (Int) -> Value?) -> (target: Value, receiver: Value, arguments: [Value])? {
+                         into arguments: inout [Value], slot: (Int) -> Value?) -> (target: Value, receiver: Value)? {
         func read(_ input: Input) -> (Value,Value)? {
             let value: Value?
             switch input {
             case .path(let path):
                 return path.read(valueAt:slot,receiver:receiver,realm:realm)
-            case .captured(let key): value = realm.scalarBinding(key,environment:environment)
+            case .captured(let site): value = realm.scopes.read(site,from:environment,in:realm)
             case .slot(let index): value = slot(index)
             case .receiver: value = receiver
             case .literal(let literal): value = literal
@@ -102,12 +112,12 @@ struct ForwardingCall {
             return (value,.undefined)
         }
         guard let (function,base) = read(target) else { return nil }
-        var arguments: [Value] = []
+        arguments.removeAll(keepingCapacity:true)
         arguments.reserveCapacity(inputs.count)
         for operand in inputs {
             guard let (value,_) = read(operand) else { return nil }
             arguments.append(value)
         }
-        return (function,method ? base : .undefined,arguments)
+        return (function,method ? base : .undefined)
     }
 }

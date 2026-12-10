@@ -25,6 +25,25 @@ package struct ShellCollectionOptions: Sendable {
 // Object identity is monotonic. Sweeping a page releases its storage while live
 // references keep their original IDs, including references in suspended frames.
 final class HeapStorage {
+    final class MemberSite {
+        enum Source {
+            case own(Int)
+            case inherited(Int, ReadWitness, Value)
+            case getter(Int, ReadWitness, Value)
+        }
+        let key: Units
+        fileprivate var layout: FieldLayout?
+        fileprivate var source: Source?
+        fileprivate var field: (offset: Int, realm: Int)?
+        fileprivate var classProperty: (watch: ReadWitness, value: Value)?
+        init(_ key: Units) { self.key = key }
+    }
+
+    enum Member {
+        case value(Value), getter(Value), receiverField(Value)
+    }
+
+    private let emptyLayout = FieldLayout()
     static let maximumLiveObjects = 250_000
 
     private final class Slot {
@@ -72,7 +91,9 @@ final class HeapStorage {
                 if slowAllocations >= interval { collectionRequested = true; slowAllocations = 0 }
             }
         }
-        pages[count >> 8]!.slots.append(Slot(object))
+        let record = Slot(object)
+        record.object.values.startLayout(emptyLayout)
+        pages[count >> 8]!.slots.append(record)
         count += 1
         liveCount += 1
     }
@@ -89,10 +110,88 @@ final class HeapStorage {
 
     enum DataLookup { case value(Value), parent(Int?), exotic }
 
+    func directClosure(_ id: Int, realm: Int) -> Closure? {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard slot.object.realmID == realm, slot.object.proxy == nil,
+              slot.object.bound == nil, slot.object.nativeClosure == nil,
+              !slot.object.masqueradesAsUndefined, slot.object.classDefinition == nil else { return nil }
+        return slot.object.closure
+    }
+
+    func member(_ receiver: Int, at site: MemberSite, realm: Int) -> Member? {
+        let record = pages[receiver >> 8]!.slots[receiver & 255]!
+        if let definition = record.object.classDefinition {
+            // Static fields have a stable holder even across calls with new
+            // instances. The slot owns the witness, so identity checks also
+            // protect against switching heaps or overwriting a descriptor.
+            guard definition.pendingComputedName == nil else { return nil }
+            if let cached = site.classProperty, cached.watch === record.witness, cached.watch.valid {
+                return .value(cached.value)
+            }
+            guard case .value(let value) = ordinaryDataLookup(receiver,.string(site.key)) else { return nil }
+            site.classProperty = (observe(receiver),value)
+            return .value(value)
+        }
+        guard record.object.specializedStorage == nil, record.object.proxy == nil,
+              record.object.view == nil, record.object.argumentMap == nil,
+              record.object.accessors.isEmpty,
+              let layout = record.object.values.layout else { return nil }
+        if layout === site.layout, let source = site.source {
+            switch source {
+            case .own(let offset): return .value(record.object.values.field(at:offset))
+            case .inherited(let owner,let watch,let value):
+                if record.object.prototype == owner, watch.valid { return .value(value) }
+            case .getter(let owner,let watch,let getter):
+                if record.object.prototype == owner, watch.valid {
+                    if let field = site.field, field.realm == realm {
+                        return .receiverField(record.object.values.field(at:field.offset))
+                    }
+                    return .getter(getter)
+                }
+            }
+        }
+        let key = PropertyKey.string(site.key)
+        site.layout = layout
+        site.source = nil
+        site.field = nil
+        if let offset = layout.offsets[key] {
+            site.source = .own(offset)
+            return .value(record.object.values.field(at:offset))
+        }
+        guard let owner = record.object.prototype else { return .value(.undefined) }
+        switch ordinaryDataLookup(owner,key) {
+        case .value(let value):
+            if case .object = value { site.source = .inherited(owner,observe(owner),value) }
+            return .value(value)
+        case .parent: return nil
+        case .exotic:
+            let prototype = pages[owner >> 8]!.slots[owner & 255]!
+            guard prototype.object.specializedStorage == nil, prototype.object.proxy == nil,
+                  prototype.object.view == nil, prototype.object.argumentMap == nil,
+                  prototype.object.classDefinition == nil,
+                  let accessor = prototype.object.accessors[key], !accessor.isHostValue,
+                  prototype.object.values[key] != nil else { return nil }
+            site.source = .getter(owner,observe(owner),accessor.getter)
+            return .getter(accessor.getter)
+        }
+    }
+
+    func linkGetter(_ getter: Value, field: Units, at site: MemberSite, realm: Int) {
+        guard case .getter(_,let watch,let target) = site.source, watch.valid,
+              target.same(getter), let offset = site.layout?.offsets[.string(field)] else { return }
+        site.field = (offset,realm)
+    }
+
     // Read the fields at their slot. Passing the entire HeapObject to a closure
     // can copy its property tables and retain every reference in the object.
     func ordinaryDataLookup(_ id: Int, _ key: PropertyKey) -> DataLookup {
         let slot = pages[id >> 8]!.slots[id & 255]!
+        if slot.object.specializedStorage == nil, slot.object.proxy == nil,
+           slot.object.view == nil, slot.object.classDefinition == nil,
+           slot.object.argumentMap == nil, slot.object.accessors.isEmpty {
+            if let value = slot.object.values[key] { return .value(value) }
+            return .parent(slot.object.prototype)
+        }
         guard slot.object.proxy == nil, slot.object.moduleBindings == nil, slot.object.deferredModule == nil,
               slot.object.view == nil, slot.object.indexedHost == nil, slot.object.virtualGetter?.key != key,
               slot.object.classDefinition?.pendingComputedName == nil, slot.object.argumentMap == nil,
@@ -103,6 +202,7 @@ final class HeapStorage {
 
     func setWritableOrdinaryProperty(_ id: Int, _ key: PropertyKey, _ value: Value) -> Bool {
         let slot = pages[id >> 8]!.slots[id & 255]!
+        if slot.object.values.layout != nil, storeField(slot,key:key,value:value) { return true }
         guard slot.object.proxy == nil, slot.object.moduleBindings == nil, slot.object.deferredModule == nil,
               slot.object.wasmAggregate == nil, slot.object.indexedHost == nil, slot.object.virtualGetter == nil,
               slot.object.view == nil, slot.object.accessors[key] == nil,
@@ -112,6 +212,45 @@ final class HeapStorage {
         // grow the array, even when its length has been made read-only.
         slot.invalidate()
         slot.object.set(key, value)
+        return true
+    }
+
+    // A successful write is final. All checks that may need the ordinary
+    // interpreter (notably inherited setters) precede the first mutation.
+    private func storeField(_ slot: Slot, key: PropertyKey, value: Value) -> Bool {
+        guard let layout = slot.object.values.layout, slot.object.specializedStorage == nil,
+              slot.object.proxy == nil, slot.object.classDefinition == nil, slot.object.view == nil,
+              slot.object.arrayLength == nil, slot.object.regexp == nil, slot.object.boxed == nil,
+              slot.object.argumentMap == nil, slot.object.accessors.isEmpty else { return false }
+        if let offset = layout.offsets[key] {
+            guard !slot.object.readOnly.contains(key) else { return false }
+            slot.invalidate()
+            slot.object.values.replaceField(at:offset,with:value)
+            return true
+        }
+        guard slot.object.extensible, let next = layout.adding(key) else { return false }
+        if let parent = slot.object.prototype {
+            let validPath = next.creationPath.map { path in
+                path.prototype == parent && path.guards.first === pages[parent >> 8]!.slots[parent & 255]!.witness
+                    && path.guards.allSatisfy(\.valid)
+            } ?? false
+            if !validPath {
+                var guards: [ReadWitness] = []
+                var cursor: Int? = parent
+                while let owner = cursor {
+                    let proto = pages[owner >> 8]!.slots[owner & 255]!
+                    guard guards.count < 8, proto.object.specializedStorage == nil,
+                          proto.object.proxy == nil, proto.object.view == nil, proto.object.boxed == nil,
+                          proto.object.classDefinition == nil, proto.object.argumentMap == nil,
+                          proto.object.accessors[key] == nil, proto.object.values[key] == nil else { return false }
+                    guards.append(observe(owner))
+                    cursor = proto.object.prototype
+                }
+                next.creationPath = (parent,guards)
+            }
+        }
+        slot.invalidate()
+        slot.object.values.appendField(value,transitioningTo:next)
         return true
     }
 

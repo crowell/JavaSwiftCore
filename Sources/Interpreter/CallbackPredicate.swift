@@ -69,11 +69,10 @@ final class CallbackPredicate {
         cost = charge + 1
     }
 
-    func callArguments(_ arguments: [Value], receiver: Value?, in realm: JavaScriptRealm) -> [Value]? {
+    func callArguments(_ arguments: RegisterFunction.Arguments, receiver: Value?, in realm: JavaScriptRealm, into values: inout [Value]) -> Bool {
         func argument(_ i: Int) -> Value { i < arguments.count ? arguments[i] : .undefined }
         let tailCount = rest.map { max(0,arguments.count-$0) } ?? 0
-        guard tailCount <= 100_000 - inputs.count else { return nil }
-        var values: [Value] = []
+        guard tailCount <= 100_000 - inputs.count else { return false }
         values.reserveCapacity(inputs.count + tailCount)
         for input in inputs {
             let value: Value
@@ -81,12 +80,14 @@ final class CallbackPredicate {
             case .literal(let literal): value = literal
             case .argument(let index): value = argument(index)
             case .path(let path):
-                guard let (v,_) = path.read(valueAt:{ parameters[$0].map(argument) },receiver:receiver,realm:realm) else { return nil }
+                guard let (v,_) = path.read(valueAt:{ parameters[$0].map(argument) },receiver:receiver,realm:realm) else { return false }
                 value = v
             }
             values.append(value)
         }
-        if let rest { values.append(contentsOf:arguments.dropFirst(rest)) }
-        return values
+        if let rest, rest < arguments.count {
+            for index in rest..<arguments.count { values.append(arguments[index]) }
+        }
+        return true
     }
 }

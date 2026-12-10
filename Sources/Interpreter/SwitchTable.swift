@@ -26,6 +26,15 @@ final class SwitchTable {
     private let cases: [(Label,Destination)]
     private let names: Set<Units>
     private let missing: Destination
+    // Execution has consumed the discriminant on each of these paths.
+    func visitDestinations(_ visit: (Int) -> Void) {
+        for (_,destination) in cases { visit(destination.offset) }
+        visit(missing.offset)
+    }
+
+    func acceptsActivation(_ activation: SimpleActivation) -> Bool {
+        names.isDisjoint(with:activation.slots.keys)
+    }
     private var targets: [Key:Destination] = [:]
     private weak var arena: ScopeStorage?
     private weak var anchorSlot: ScopeSlot?

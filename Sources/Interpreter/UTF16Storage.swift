@@ -294,11 +294,16 @@ struct Units: RandomAccessCollection, MutableCollection, RangeReplaceableCollect
     func hash(into hasher: inout Hasher) {
         hasher.combine(count)
         if count <= 256 {
-            if tree == nil {
-                for unit in flat { hasher.combine(unit) }
-            } else {
-                for unit in self { hasher.combine(unit) }
+            // Pack short identifiers into full words. Use the same order for
+            // ropes and flat strings so equal sequences always hash alike.
+            var index = 0
+            while index + 4 <= count {
+                let low = UInt64(self[index]) | (UInt64(self[index + 1]) << 16)
+                let high = UInt64(self[index + 2]) | (UInt64(self[index + 3]) << 16)
+                hasher.combine(low | (high << 32))
+                index += 4
             }
+            while index < count { hasher.combine(self[index]); index += 1 }
         } else {
             hasher.combine((tree?.fingerprint ?? UTF16Fingerprint(flat[...])).hash)
         }

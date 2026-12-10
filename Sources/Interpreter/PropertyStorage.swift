@@ -18,6 +18,42 @@ final class GlobalName {
     }
 }
 
+final class FieldLayout {
+    // The transition to this layout adds one specific property. Creating
+    // that property is safe only while the complete prototype path is clear.
+    var creationPath: (prototype: Int, guards: [ReadWitness])?
+    private final class Budget { var available = 2048 }
+    private let budget: Budget
+    let keys: [PropertyKey]
+    let offsets: [PropertyKey:Int]
+    private var transitions: [PropertyKey:FieldLayout] = [:]
+
+    init() {
+        budget = Budget()
+        keys = []
+        offsets = [:]
+    }
+
+    private init(parent: FieldLayout, key: PropertyKey) {
+        budget = parent.budget
+        keys = parent.keys + [key]
+        var next = parent.offsets
+        next[key] = parent.keys.count
+        offsets = next
+    }
+
+    func adding(_ key: PropertyKey) -> FieldLayout? {
+        if let next = transitions[key] { return next }
+        guard budget.available > 0, keys.count < 32, case .string(let name) = key,
+              name.count <= 64, arrayIndex(name) == nil else { return nil }
+        let owned = PropertyKey.string(Units(Array(name)))
+        let next = FieldLayout(parent:self,key:owned)
+        transitions[owned] = next
+        budget.available -= 1
+        return next
+    }
+}
+
 // Packed array elements use implicit integer keys. Named properties and sparse
 // indices retain their explicit keys and insertion order.
 struct PropertyStorage {
@@ -25,6 +61,8 @@ struct PropertyStorage {
     private var packed: PackedElements
     var packedCount: Int { packed.count }
     private var holes: Set<Int> = []
+    private(set) var layout: FieldLayout?
+    private var fields: [Value] = []
     private var named: [PropertyKey:Value] = [:]
     private var order: [PropertyKey] = []
     private var namedIndexCount = 0
@@ -38,9 +76,40 @@ struct PropertyStorage {
     }
     private var globals: Globals?
 
+    mutating func startLayout(_ empty: FieldLayout) {
+        if !packsIndices, globals == nil, layout == nil, order.isEmpty { layout = empty }
+    }
+
+    func field(at offset: Int) -> Value { fields[offset] }
+
+    mutating func replaceField(at offset: Int, with value: Value) { fields[offset] = value }
+
+    mutating func appendField(_ value: Value, transitioningTo next: FieldLayout) {
+        fields.append(value)
+        layout = next
+    }
+
+    private mutating func materialize(_ current: FieldLayout) {
+        order = current.keys
+        named = Dictionary(uniqueKeysWithValues:zip(order,fields))
+        fields = []
+        layout = nil
+    }
+
     // A repeatedly traversed record can reuse the indexed storage used by
     // global bindings. Iteration still follows the original property order.
     mutating func numericOffset(_ key: Units) -> Int? {
+        if let current = layout {
+            guard let offset = current.offsets[.string(key)] else { return nil }
+            var slots = Globals()
+            slots.indices = current.offsets
+            slots.values = fields.map(Optional.some)
+            order = current.keys
+            globals = slots
+            layout = nil
+            fields = []
+            return offset
+        }
         if globals == nil {
             guard !packsIndices, named[.string(key)] != nil, order.count == named.count else { return nil }
             var slots = Globals()
@@ -94,7 +163,7 @@ struct PropertyStorage {
         packsIndices = packed != nil
     }
 
-    var count: Int { packed.count - holes.count + (globals?.indices.count ?? named.count) }
+    var count: Int { packed.count - holes.count + (layout?.keys.count ?? globals?.indices.count ?? named.count) }
 
     func denseValues(length: Int) -> [Value]? {
         denseElements(length:length)?.boxed
@@ -166,6 +235,7 @@ struct PropertyStorage {
         return true
     }
     var keys: [PropertyKey] {
+        if let layout { return layout.keys }
         if packed.isEmpty { return order }
         return packed.indices.compactMap { holes.contains($0) ? nil : indexedKey($0) } + order
     }
@@ -192,11 +262,28 @@ struct PropertyStorage {
 
     subscript(_ key: PropertyKey) -> Value? {
         get {
+            if let layout {
+                guard let offset = layout.offsets[key] else { return nil }
+                return fields[offset]
+            }
             if let i = slot(key) { return holes.contains(i) ? nil : packed[i] }
             if let slot = globals?.indices[key] { return globals?.values[slot] }
             return named[key]
         }
         set {
+            if let current = layout {
+                if let offset = current.offsets[key] {
+                    if let value = newValue { fields[offset] = value; return }
+                } else {
+                    guard let value = newValue else { return }
+                    if let next = current.adding(key) {
+                        layout = next
+                        fields.append(value)
+                        return
+                    }
+                }
+                materialize(current)
+            }
             if globals != nil {
                 if let slot = globals?.indices[key] {
                     globals?.values[slot] = newValue
@@ -277,6 +364,7 @@ struct PropertyStorage {
     }
 
     func visitValues(_ visit: (Value) -> Void) {
+        fields.forEach(visit)
         if let globals { for case let value? in globals.values { visit(value) } }
         packed.visitValues(visit)
         named.values.forEach(visit)

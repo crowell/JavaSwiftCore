@@ -8,13 +8,13 @@ The first HashSet-wasm comparison and the interrupted Air comparison on December
 
 4 of 48 workloads met the target. 13 measured above target. 31 have no completed six-run comparison.
 
-Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `5c782c047f46`.
+Published revisions account for 4 of the 4 passing workloads as of `origin/main` commit `ff6fa314def9`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 74.465 | 1.880 | 172.5 | 281.5 | 39.607 | `28278f52b898` (candidate) | over target |
+| Air | 38.506 | 1.813 | 140.9 | 281.4 | 21.234 | `sha256:078910860af0` | over target |
 | Basic | 168.520 | 2.355 | 240.5 | 273.8 | 71.555 | `e64dd5c34735` (published) | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | — | — | — | — | — | — | unverified |
@@ -134,7 +134,7 @@ Each entry compares the public parent and optimized release in three interleaved
 
 ## Optimization in this snapshot
 
-The checked `retry-5c782c047f46-forwardedpredicates` before-and-after workload measured 82.923212 s and 169.06 MiB on the parent, and 74.464555 s and 172.52 MiB on the candidate. Each median uses three fresh runs while the two background workers were paused or had exited. Tested Swift source SHA-256 `cbadcde1094446ba4e965db372e7a6575b7c0e8663c1308854c5ab508c6db3b0`.
+Air took 38.506 s and 140.9 MiB with register execution and compact heap objects. The earlier verification published in `ff6fa314def9` measured 74.465 s and 172.5 MiB. Each series used three interleaved pairs with JIT-disabled JSC. The new JSC median was 1.813 s, giving a target of 2.267 s. The source SHA-256 was `078910860af05492d2915eb0984ab9f26c6eced3ca9f88110489956ea33bc053`.
 
 ## Full-workload profiling failures
 
@@ -180,7 +180,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `28278f52b898`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:078910860af0`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 
@@ -195,6 +195,7 @@ Each profile ran the original workload through its score checks. Native entries 
 | Air | `5c782c047f46` | native | 5 |
 | Air | `71dd55217c69` | guest | 40,040 |
 | Air | `f96fa44f3dc5` | native | 5 |
+| Air | `sha256:078910860af0` | native | 3 |
 | Babylon | `feebcb1b88f4` | guest | 52,028 |
 | Babylon | `feebcb1b88f4` | native | 9 |
 | Basic | `feebcb1b88f4` | guest | 45,882 |

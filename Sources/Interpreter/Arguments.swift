@@ -50,14 +50,24 @@ struct SimpleActivation {
 }
 
 struct ScopeValues {
+    final class Layout {}
+    let layout: Layout?
     private let slots: [Units:Int]
     private var locals: [Value?]
     private var entries: [Units: Value] = [:]
     private var parameters: [Units: ArgumentCell] = [:]
 
     init(slots: [Units:Int] = [:]) {
+        layout = slots.isEmpty ? nil : Layout()
         self.slots = slots
         locals = Array(repeating:nil,count:slots.count)
+    }
+
+    func localOffset(_ key: Units) -> Int? { parameters.isEmpty ? slots[key] : nil }
+
+    func readLocal(_ offset: Int, layout expected: Layout) -> Value? {
+        guard layout === expected, parameters.isEmpty else { return nil }
+        return locals[offset]
     }
 
     subscript(slot i: Int) -> Value? {
@@ -84,6 +94,15 @@ struct ScopeValues {
     subscript(_ name: String) -> Value? {
         get { self[Units(name.utf16)] }
         set { self[Units(name.utf16)] = newValue }
+    }
+
+    mutating func restoreRegisterLocals(_ values: [Value?]) {
+        precondition(locals.count == values.count)
+        locals = values
+    }
+
+    mutating func clear(_ slots: [Int]) {
+        for slot in slots { locals[slot] = nil }
     }
 
     func visitValues(_ visit: (Value) -> Void) {
