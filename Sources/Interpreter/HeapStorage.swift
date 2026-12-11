@@ -244,6 +244,25 @@ final class HeapStorage {
 
     // Read the fields at their slot. Passing the entire HeapObject to a closure
     // can copy its property tables and retain every reference in the object.
+    // HasProperty on an ordinary object does not invoke a getter. Keep
+    // the distinction between a missing key and a present undefined value.
+    // Exotic objects may run guest code and must use the general path.
+    func ordinaryPresence(_ receiver: Int, _ key: PropertyKey) -> Bool? {
+        var cursor: Int? = receiver
+        while let id = cursor {
+            let slot = pages[id >> 8]!.slots[id & 255]!
+            guard slot.object.proxy == nil, slot.object.view == nil,
+                  slot.object.classDefinition?.pendingComputedName == nil else { return nil }
+            if slot.object.specializedStorage != nil {
+                guard slot.object.deferredModule == nil, slot.object.moduleBindings == nil,
+                      slot.object.indexedHost == nil, slot.object.virtualGetter == nil else { return nil }
+            }
+            if slot.object.values[key] != nil { return true }
+            cursor = slot.object.prototype
+        }
+        return false
+    }
+
     func ordinaryDataLookup(_ id: Int, _ key: PropertyKey) -> DataLookup {
         let slot = pages[id >> 8]!.slots[id & 255]!
         if slot.object.specializedStorage == nil, slot.object.proxy == nil,
@@ -801,7 +820,7 @@ final class HeapTrace {
         for (_,v) in s.options { value(v) }
         if let (first,second) = s.relativeNumbers { service(first); service(second) }
     }
-    func visit(_ obj: HeapObject, id: Int) -> Bool {
+    func visit(_ obj: borrowing HeapObject, id: Int) -> Bool {
         realm(obj.realmID)
         realm(obj.shadowRealmID)
         // Swift closures can retain VM values through their captures. Keep the

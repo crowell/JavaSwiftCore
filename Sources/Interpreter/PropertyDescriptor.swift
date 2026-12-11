@@ -69,7 +69,7 @@ extension JavaScriptRealm {
             if throwing { throw typeError(reason()) }
             return false
         }
-        if heap[id].wasmAggregate != nil { return try reject("Cannot define property for WebAssembly GC object") }
+        if heap.read(id,{ $0.wasmAggregate }) != nil { return try reject("Cannot define property for WebAssembly GC object") }
         if let entry = heap[id].virtualGetter, entry.key == key {
             if desc.isData || desc.enumerable == true || desc.configurable == true ||
                 desc.getter.map({ !$0.same(entry.getter) }) == true || desc.setter.map({ !$0.same(.undefined) }) == true {
@@ -78,12 +78,12 @@ extension JavaScriptRealm {
             return true
         }
         observeClassName(id,key)
-        if let p = heap[id].proxy {
+        if let p = heap.read(id,{ $0.proxy }) {
             return try proxyOperation(p, "defineProperty", [key.value, descriptorObject(desc)], throwing: throwing).booleanValue(in:self)
         }
-        if heap[id].indexedHost != nil && arrayIndex(key) != nil { return try reject("Cannot set indexed properties on this object") }
-        if heap[id].deferredModule != nil { try ensureDeferredEvaluation(id,key:key) }
-        if let bindings = heap[id].moduleBindings, case .string(let k) = key {
+        if heap.read(id,{ $0.indexedHost }) != nil && arrayIndex(key) != nil { return try reject("Cannot set indexed properties on this object") }
+        if heap.read(id,{ $0.deferredModule }) != nil { try ensureDeferredEvaluation(id,key:key) }
+        if let bindings = heap.read(id,{ $0.moduleBindings }), case .string(let k) = key {
             guard let binding = bindings[k] else { return try reject("Attempting to define property on object that is not extensible.") }
             if desc.isAccessor { return try reject("Cannot change module namespace object's binding to accessor") }
             if desc.writable == false { return try reject("Cannot change module namespace object's binding to non-writable attribute") }
@@ -94,7 +94,7 @@ extension JavaScriptRealm {
             }
             return true
         }
-        if let v = heap[id].view, v.kind != nil, let i = numericIndex(key) {
+        if let v = heap.read(id,{ $0.view }), v.kind != nil, let i = numericIndex(key) {
             guard i >= 0, i < Int(UInt32.max) else { return try reject("Attempting to store canonical numeric string property on a typed array") }
             func invalid(_ kind: String) -> String { "Attempting to store " + kind + " property on a typed array at index: " + String(i) }
             if v.store.detached { return try reject("Underlying ArrayBuffer has been detached from the view or out-of-bounds") }
@@ -108,17 +108,17 @@ extension JavaScriptRealm {
         }
         let lengthKey = PropertyKey.string(Units("length".utf16))
         var nextValue = desc.value
-        if heap[id].arrayLength != nil && key == lengthKey, let v = nextValue {
+        if heap.read(id,{ $0.arrayLength }) != nil && key == lengthKey, let v = nextValue {
             nextValue = try arrayLengthValue(v)
         }
-        let stored = heap[id].accessors[key]
+        let stored = heap.read(id,{ $0.accessors[key] })
         let previous: Value?
         if let stored, stored.isHostValue {
             previous = try readAccessor(stored.getter, receiver:objectValue(id))
         } else {
-            previous = heap[id].argumentMap?[key]?.value ?? heap[id].values[key]
+            previous = heap.read(id,{ $0.argumentMap?[key]?.value }) ?? heap.read(id,{ $0.values[key] })
         }
-        if previous == nil && !heap[id].extensible { return try reject("Attempting to define property on object that is not extensible.") }
+        if previous == nil && !heap.read(id,{ $0.extensible }) { return try reject("Attempting to define property on object that is not extensible.") }
         let pair = stored?.isHostValue == true ? nil : stored
         if previous != nil && heap[id].permanent.contains(key) {
             if desc.configurable == true { return try reject("Attempting to change configurable attribute of unconfigurable property.") }

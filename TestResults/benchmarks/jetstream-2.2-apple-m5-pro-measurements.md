@@ -8,7 +8,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 23.799 | 1.806 | 85.3 | 281.4 | 13.177× | Above target | 3 per engine | `sha256:02ab5c4a7a7c` |
+| Air | 24.285 | 1.819 | 94.3 | 281.4 | 13.350× | Above target | 3 per engine | `sha256:3e7cfe5159da` |
 | Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673× | Above target | 3 per engine | `sha256:42fe1c674eee` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 134.316 | 2.121 | 81.3 | 170.0 | 63.313× | Above target | 3 per engine | `39d6487d5ca0` |
@@ -33,7 +33,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | FlightPlanner | 63.248 | 1.142 | 356.4 | 491.4 | 55.376× | Above target | 3 per engine | `sha256:42fe1c674eee` |
 | OfflineAssembler | — | — | 332.3 | 47.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
 | UniPoker | 540.136 | 7.053 | 98.1 | 94.6 | — | Scored, unverified | Development | `0dd2cc1ae215` |
-| ai-astar | — | 3.713 | 1059.8 | 128.0 | — | Scored, unverified | Development | `30e807e93e18` |
+| ai-astar | 227.507 | 2.808 | 327.3 | 148.0 | 81.034× | Above target | 3 per engine | `sha256:a8422c0bc87b` |
 | gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242× | Met target | 3 per engine | `5e313a89b9e1` |
 | stanford-crypto-aes | 286.271 | 11.649 | 113.4 | 196.2 | — | Scored, unverified | Development | `30e807e93e18` |
 | stanford-crypto-pbkdf2 | 78.581 | 5.403 | 65.2 | 108.5 | 14.543× | Above target | 3 per engine | `d7e33a936028` |
@@ -54,7 +54,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | n-body-SP | 6.085 | 5.895 | 39.7 | 9.4 | 1.032× | Met target | 3 per engine | `sha256:42fe1c674eee` |
 | regex-dna-SP | 6.512 | 20.439 | 112.4 | 43.5 | — | Scored, unverified | Inventory | `c7b1632` |
 | string-unpack-code-SP | 73.507 | 0.926 | 124.9 | 139.7 | — | Scored, unverified | Inventory | `c7b1632` |
-| tagcloud-SP | 213.094 | 5.590 | 253.5 | 153.1 | — | Scored, unverified | Development | `sha256:687712b2d03a` |
+| tagcloud-SP | 186.548 | 2.871 | 481.1 | 280.4 | 64.977× | Above target | 3 per engine | `137df5ab9077` |
 | HashSet-wasm | 342.976 | 7.233 | 48.7 | 9.5 | 47.417× | Above target | 3 per engine | `38c056e71ae2` |
 | tsf-wasm | 505.489 | 17.716 | 1810.3 | 362.8 | — | Scored, unverified | Development | `d03bff75ee2c` |
 | quicksort-wasm | 8.628 | 0.249 | 20.8 | 7.4 | — | Scored, unverified | Inventory | `c7b1632` |
@@ -63,10 +63,10 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 102.931 | 2.568 | 667.2 | 400.3 | 40.087× | Above target | 3 per engine | `sha256:a8422c0bc87b` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
-| chai-wtb | 12.026 | 0.875 | 516.6 | 300.5 | 13.749× | Above target | 3 per engine | `sha256:02ab5c4a7a7c` |
+| chai-wtb | 12.176 | 0.883 | 515.3 | 301.2 | 13.791× | Above target | 3 per engine | `sha256:3e7cfe5159da` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900× | Above target | 3 per engine | `e64dd5c34735` |
-| lebab-wtb | 65.341 | 1.185 | 599.1 | 420.7 | 55.119× | Above target | 3 per engine | `sha256:02ab5c4a7a7c` |
+| lebab-wtb | 56.874 | 1.195 | 605.5 | 420.7 | 47.606× | Above target | 3 per engine | `sha256:3e7cfe5159da` |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031× | Above target | 3 per engine | `a43e29abf42f` |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017× | Above target | 3 per engine | `9463ac05dbdf` |

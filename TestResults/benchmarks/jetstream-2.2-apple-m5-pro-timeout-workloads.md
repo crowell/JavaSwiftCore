@@ -6,15 +6,15 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 The first HashSet-wasm comparison and the interrupted Air comparison on December 6 overlapped Spotlight indexing. The raw trials are recorded under `excluded_nonidle_series`. Fresh comparisons after that event also sample external CPU use before and during each timed engine process.
 
-4 of 48 workloads met the target. 16 measured above target. 28 have no completed six-run comparison.
+4 of 48 workloads met the target. 18 measured above target. 26 have no completed six-run comparison.
 
-Before this change, 4 workloads had met the target on published revisions through `693ccc1803b6`.
+Before this change, 4 workloads had met the target on published revisions through `70ff5dd2d700`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 23.799 | 1.806 | 85.3 | 281.4 | 13.177 | `sha256:02ab5c4a7a7c` | over target |
+| Air | 24.285 | 1.819 | 94.3 | 281.4 | 13.350 | `sha256:3e7cfe5159da` | over target |
 | Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673 | `sha256:42fe1c674eee` | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | 134.316 | 2.121 | 81.3 | 170.0 | 63.313 | `39d6487d5ca0` | over target |
@@ -34,7 +34,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | FlightPlanner | 63.248 | 1.142 | 356.4 | 491.4 | 55.376 | `sha256:42fe1c674eee` | over target |
 | OfflineAssembler | — | — | — | — | — | — | unverified |
 | UniPoker | — | — | — | — | — | — | unverified |
-| ai-astar | — | — | — | — | — | — | unverified |
+| ai-astar | 227.507 | 2.808 | 327.3 | 148.0 | 81.034 | `sha256:a8422c0bc87b` | over target |
 | gaussian-blur | 24.120 | 19.416 | 45.4 | 41.2 | 1.242 | `5e313a89b9e1` (published) | pass |
 | stanford-crypto-aes | — | — | — | — | — | — | unverified |
 | stanford-crypto-pbkdf2 | 78.581 | 5.403 | 65.2 | 108.5 | 14.543 | `d7e33a936028` (development) | over target |
@@ -48,18 +48,18 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | date-format-tofte-SP | — | — | — | — | — | — | unverified |
 | date-format-xparb-SP | — | — | — | — | — | — | unverified |
 | n-body-SP | 6.085 | 5.895 | 39.7 | 9.4 | 1.032 | `sha256:42fe1c674eee` | pass |
-| tagcloud-SP | — | — | — | — | — | — | unverified |
+| tagcloud-SP | 186.548 | 2.871 | 481.1 | 280.4 | 64.977 | `137df5ab9077` | over target |
 | HashSet-wasm | 342.976 | 7.233 | 48.7 | 9.5 | 47.417 | `38c056e71ae2` (published) | over target |
 | tsf-wasm | — | — | — | — | — | — | unverified |
 | gcc-loops-wasm | — | — | — | — | — | — | unverified |
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | 102.931 | 2.568 | 667.2 | 400.3 | 40.087 | `sha256:a8422c0bc87b` | over target |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
-| chai-wtb | 12.026 | 0.875 | 516.6 | 300.5 | 13.749 | `sha256:02ab5c4a7a7c` | over target |
+| chai-wtb | 12.176 | 0.883 | 515.3 | 301.2 | 13.791 | `sha256:3e7cfe5159da` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900 | `e64dd5c34735` (published) | over target |
-| lebab-wtb | 65.341 | 1.185 | 599.1 | 420.7 | 55.119 | `sha256:02ab5c4a7a7c` | over target |
+| lebab-wtb | 56.874 | 1.195 | 605.5 | 420.7 | 47.606 | `sha256:3e7cfe5159da` | over target |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031 | `a43e29abf42f` (development) | over target |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017 | `9463ac05dbdf` (published) | over target |
 
@@ -133,6 +133,24 @@ Each entry compares the public parent and optimized release in three interleaved
 | [5c782c047f](https://github.com/crowell/JavaSwiftCore/commit/5c782c047f46b3663b69787fb854211807554c24) | Air, direct receiver-field getters | 88.649 | 82.562 | 149.73 | 150.72 | 139 release regressions |
 
 ## Optimization in this snapshot
+
+**lebab-wtb took 7.2% less wall time on Swift.** All three rounds improved on the previous build. The new median was 47.61× JSC’s time. The last column counts the rounds in which Swift beat its paired Swift control.
+
+| Workload | Control s | Swift s | JSC s | Control MiB | Swift MiB | JSC MiB | Swift/JSC | Faster rounds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| lebab-wtb | 61.255 | 56.874 | 1.195 | 604.7 | 605.5 | 420.7 | 47.606× | 3/3 |
+| chai-wtb | 12.520 | 12.176 | 0.883 | 519.2 | 515.3 | 301.2 | 13.791× | 3/3 |
+| Air | 24.926 | 24.285 | 1.819 | 97.4 | 94.3 | 281.4 | 13.350× | 2/3 |
+
+Air improved in two of three paired rounds. Its median remained above the earlier 23.799 s result on `137df5a`, and peak RSS was 94.3 MiB versus 85.3 MiB then. The new lebab-wtb and chai-wtb medians beat their controls in all three rounds. None of these three workloads met the 1.25× budget.
+
+Each round ran JIT-disabled JSC, Swift control `70ff5dd2d700` and Swift candidate `sha256:3e7cfe5159da` in fresh processes on the same Apple M5 Pro. Wall time and peak RSS are medians of three accepted runs per engine. Trials affected by unrelated CPU load were repeated. Testing and profiling ran separately.
+
+The interpreter now borrows heap objects when resolving calls, property writes and iteration. For ordinary objects it can check properties and compute standard object tags in register bytecode. Calls that could observe a proxy, getter or a custom Symbol.toStringTag retain ordinary dispatch.
+
+The Swift safety check, 215 release tests, 312 corpus comparisons, 84 runner tests and 13,152 generated comparisons passed. Both engines passed 86,966 pinned Test262 scenarios and failed 15,396. All 102,362 verdicts matched.
+
+## Packed vector operations at `70ff5dd2d700`
 
 **3d-cube-SP took 63.6% less wall time on Swift.** All three runs finished faster than their paired controls. The median remained 14.94× JSC’s time against a 1.25× budget of 5.616 seconds.
 
@@ -326,7 +344,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:ef9f2cbeadd4`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:3e7cfe5159da`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 

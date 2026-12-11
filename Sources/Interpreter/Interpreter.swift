@@ -603,7 +603,7 @@ public final class JavaScriptRealm {
     }
 
     func observeClassName(_ id: Int, _ key: PropertyKey) {
-        if let cls = heap[id].classDefinition, cls.pendingComputedName != nil, key == .string([110,97,109,101]) {
+        if let cls = heap.read(id,{ $0.classDefinition }), cls.pendingComputedName != nil, key == .string([110,97,109,101]) {
             cls.pendingComputedName = nil
         }
     }
@@ -745,35 +745,35 @@ public final class JavaScriptRealm {
     func setProperty(_ id: Int, _ key: PropertyKey, _ value: Value, throwing: Bool = false) throws {
         observeClassName(id,key)
         if heap.setWritableOrdinaryProperty(id, key, value) { return }
-        if heap[id].indexedHost != nil, arrayIndex(key) != nil {
+        if heap.read(id,{ $0.indexedHost }) != nil, arrayIndex(key) != nil {
             let success = try reflect("Reflect.set", [objectValue(id), key.value, value])
             if !success.booleanValue(in: self) && (throwing || frame.strict) { throw typeError("Cannot set indexed properties on this object") }
             return
         }
-        if let v = heap[id].view, v.kind != nil, let i = numericIndex(key) { try writeElement(v, i, value); return }
+        if let v = heap.read(id,{ $0.view }), v.kind != nil, let i = numericIndex(key) { try writeElement(v, i, value); return }
         var owner: Int? = id
         while let current = owner {
-            if heap[current].wasmAggregate != nil { throw typeError("Cannot set property for WebAssembly GC object") }
-            if heap[current].moduleBindings != nil {
+            if heap.read(current,{ $0.wasmAggregate }) != nil { throw typeError("Cannot set property for WebAssembly GC object") }
+            if heap.read(current,{ $0.moduleBindings }) != nil {
                 if throwing || frame.strict { throw typeError("Attempted to assign to readonly property.") }
                 return
             }
-            if let p = heap[current].proxy {
+            if let p = heap.read(current,{ $0.proxy }) {
                 _ = try proxyOperation(p, "set", [key.value, value, objectValue(id)], throwing: throwing || frame.strict)
                 return
             }
-            if let v = heap[current].view, v.kind != nil, let i = numericIndex(key) {
+            if let v = heap.read(current,{ $0.view }), v.kind != nil, let i = numericIndex(key) {
                 if i < 0 || i >= v.length { return }
                 break
             }
-            if heap[current].indexedHost?.contains(key) == true {
+            if heap.read(current,{ $0.indexedHost })?.contains(key) == true {
                 if throwing || frame.strict { throw typeError("Attempted to assign to readonly property.") }
                 return
             }
-            if heap[current].values[key] != nil {
-                if let accessor = heap[current].accessors[key] {
+            if heap.read(current,{ $0.values[key] }) != nil {
+                if let accessor = heap.read(current,{ $0.accessors[key] }) {
                     if accessor.isHostValue {
-                        if heap[current].readOnly.contains(key) {
+                        if heap.read(current,{ $0.readOnly.contains(key) }) {
                             if throwing || frame.strict { throw typeError("Attempted to assign to readonly property.") }
                             return
                         }
@@ -787,21 +787,21 @@ public final class JavaScriptRealm {
                     return
                 }
                 // JSC allows an ordinary receiver to shadow an inherited String wrapper index.
-                if current != id && heap[current].boxedStringIndex(key) { break }
-                if heap[current].readOnly.contains(key) {
+                if current != id && heap.read(current,{ $0.boxedStringIndex(key) }) { break }
+                if heap.read(current,{ $0.readOnly.contains(key) }) {
                     if throwing || frame.strict { throw typeError("Attempted to assign to readonly property.") }
                     return
                 }
                 break
             }
-            owner = heap[current].prototype
+            owner = heap.read(current,{ $0.prototype })
         }
-        if !heap[id].extensible && heap[id].values[key] == nil {
+        if !heap.read(id,{ $0.extensible }) && heap.read(id,{ $0.values[key] }) == nil {
             if throwing || frame.strict { throw typeError("Attempting to define property on object that is not extensible.") }
             return
         }
-        if heap[id].arrayLength != nil && (key == .string(Units("length".utf16)) || arrayIndex(key) != nil) {
-            let exists = heap[id].values[key] != nil
+        if heap.read(id,{ $0.arrayLength }) != nil && (key == .string(Units("length".utf16)) || arrayIndex(key) != nil) {
+            let exists = heap.read(id,{ $0.values[key] }) != nil
             let value = try key == .string(Units("length".utf16)) ? arrayLengthValue(value) : value
             let descriptor = exists ? PropertyDescriptor(value: value) :
                 PropertyDescriptor(enumerable: true, configurable: true, writable: true, value: value)
@@ -1357,24 +1357,24 @@ public final class JavaScriptRealm {
 
     private func invokeInRealm(_ target: Value, receiver: Value, arguments: [Value], construct: Bool, directEval: Bool = false, newTarget: Value? = nil, tail: Bool) throws {
         let actualTarget = construct ? (newTarget ?? target) : .undefined
-        if construct, case .object(let id) = target, heap[id].shellHiddenValue != nil {
+        if construct, case .object(let id) = target, heap.read(id,{ $0.shellHiddenValue }) != nil {
             throw typeError("object is not a constructor")
         }
-        if case .object(let id) = target, heap[id].masqueradesAsUndefined {
+        if case .object(let id) = target, heap.read(id,{ $0.masqueradesAsUndefined }) {
             guard !construct else { throw Problem.js("TypeError") }
             push(.null)
             return
         }
-        if case .object(let id) = target, let p = heap[id].proxy {
+        if case .object(let id) = target, let p = heap.read(id,{ $0.proxy }) {
             guard construct ? p.constructible : p.callable else { throw Problem.js("TypeError") }
-            push(try callProxy(p,owner:heap[id].realmID,caller:frame.realm,receiver:receiver,
+            push(try callProxy(p,owner:heap.read(id,{ $0.realmID }),caller:frame.realm,receiver:receiver,
                                arguments:arguments,newTarget:construct ? actualTarget : nil))
             return
         }
-        if case .object(let id) = target, heap[id].bound != nil {
+        if case .object(let id) = target, heap.read(id,{ $0.bound }) != nil {
             var function = target, boundReceiver = receiver, constructor = actualTarget
             var prefixes: [[Value]] = [], count = arguments.count
-            while case .object(let id) = function, let bound = heap[id].bound {
+            while case .object(let id) = function, let bound = heap.read(id,{ $0.bound }) {
                 guard callers.count + prefixes.count < 1024, bound.arguments.count <= 100_000 - count else { throw stackOverflow() }
                 if constructor.same(function) { constructor = bound.target }
                 function = bound.target
@@ -1391,12 +1391,12 @@ public final class JavaScriptRealm {
             try invoke(function, receiver:boundReceiver, arguments:combined, construct:construct, newTarget:constructor, tail:tail)
             return
         }
-        if case .object(let id) = target, let callback = heap[id].nativeClosure {
+        if case .object(let id) = target, let callback = heap.read(id,{ $0.nativeClosure }) {
             guard !construct else { throw Problem.js("TypeError") }
             push(try callback.body(self, receiver, arguments))
             return
         }
-        if case .object(let id) = target, id == realmRecords[heap[id].realmID].prototypes["Function"] {
+        if case .object(let id) = target, id == realmRecords[heap.read(id,{ $0.realmID })].prototypes["Function"] {
             if construct { throw Problem.js("TypeError") }
             push(.undefined)
             return
@@ -1434,7 +1434,8 @@ public final class JavaScriptRealm {
                 push(allocate(HeapObject(dateValue:JSCalendar.clip(number), prototype:prototypes["Date"])))
                 return
             }
-            if !construct, case .object(let id) = receiver, let time = heap[id].dateValue {
+            if !construct, name == "Date.prototype.getTimezoneOffset" || name == "Date.prototype.setTime",
+               case .object(let id) = receiver, let time = heap.read(id,{ $0.dateValue }) {
                 switch name {
                 case "Date.prototype.getTimezoneOffset":
                     push(.number(time.isFinite ? Double(-dateOffsets.seconds(at:time)) / 60 : .nan))
@@ -2135,6 +2136,8 @@ public final class JavaScriptRealm {
     }
 
     private var callRedirectDepth = 0
+    var canRedirectRegisterCall: Bool { callRedirectDepth < 32 }
+
     private static let iteratorNextKey = PropertyKey.string(Units("next".utf16))
 
     func ordinaryArrayIterator(_ id: Int) -> Iteration? {
@@ -2384,6 +2387,29 @@ public final class JavaScriptRealm {
         let symbol = Value.string(Units("symbol".utf16))
         let bigint = Value.string(Units("bigint".utf16))
     }
+    // Return only ordinary tags. A @@toStringTag anywhere on the
+    // prototype chain may supply a custom string or invoke a getter.
+    private let ordinaryObjectTag = Value.string(Units("[object Object]".utf16))
+    private let ordinaryArrayTag = Value.string(Units("[object Array]".utf16))
+
+    func ordinaryTag(_ id: Int) -> Value? {
+        let tag = heap.read(id) { obj -> Value? in
+            guard obj.builtins == nil, obj.specializedStorage == nil, obj.proxy == nil, obj.view == nil,
+                  obj.argumentMap == nil, obj.classDefinition == nil, obj.nativeClosure == nil,
+                  obj.closure == nil, !obj.masqueradesAsUndefined,
+                  id != realmRecords[obj.realmID].prototypes["Function"] else { return nil }
+            return obj.arrayLength == nil ? ordinaryObjectTag : ordinaryArrayTag
+        }
+        guard let tag else { return nil }
+        let key = PropertyKey.symbol(.wellKnown("toStringTag"))
+        var cursor: Int? = id
+        while let current = cursor {
+            guard case .parent(let next) = heap.ordinaryDataLookup(current,key) else { return nil }
+            cursor = next
+        }
+        return tag
+    }
+
     private let typeNames = TypeNames()
 
     func typeOf(_ value: Value) -> Value {

@@ -346,3 +346,30 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func registerIntrinsicMethodsRespectOverridesAndTagEffects() throws {
+    let result = try JavaScriptRealm().evaluate("""
+        "use strict";
+        const tag=Object.prototype.toString, own=Object.prototype.hasOwnProperty;
+        function getTag(value){return tag.call(value)}
+        function check(o,k){return own.call(o,k)}
+        const a = {key:undefined}, proto = {};
+        const child = Object.create(proto);
+        for(let i=0;i<100;++i) {
+            if(!check(a,'key') || check(child,'key') || getTag(child)!=='[object Object]' ||
+               getTag([])!=='[object Array]') throw 'ordinary';
+        }
+        let log = [];
+        Object.defineProperty(proto,Symbol.toStringTag,{get(){log.push('tag');return 'custom'}});
+        if(getTag(child)!=='[object custom]' || log.join()!=='tag') throw 'tag';
+        const p=new Proxy(a,{getOwnPropertyDescriptor(t,k){log.push('desc');return undefined;}});
+        if(check(p,'key') || log.join()!=='tag,desc') throw 'desc';
+        Object.defineProperty(own,'call',{configurable:true,get(){log.push('custom');return function(){return 42}}});
+        if(check(a,'key')!==42 || log.join()!=='tag,desc,custom') throw 'call';
+        delete own.call;
+        if(check(a,'key')!==true) throw 'restore';
+        const revoked=Proxy.revocable({},{}); revoked.revoke();
+        try { getTag(revoked.proxy);throw 'revocation'; } catch(e){ if(!(e instanceof TypeError)) throw e; }
+        """)
+    #expect(result.kind == "return")
+}

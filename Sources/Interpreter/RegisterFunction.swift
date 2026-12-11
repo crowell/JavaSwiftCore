@@ -732,6 +732,26 @@ final class RegisterFunction {
     private static func primitiveCall(_ name: String, registers: borrowing RegisterBank, base: Int,
                                       count: Int, realm: JavaScriptRealm) -> Value? {
         switch name {
+        case "Function.prototype.call":
+            guard realm.canRedirectRegisterCall, count >= 1, case .constructor(let target,let owner) = registers[base],
+                  owner == realm.activeRealm, case .object(let receiver) = registers[base+1] else { return nil }
+            switch target {
+            case "Object.prototype.toString": return realm.ordinaryTag(receiver)
+            case "Object.prototype.hasOwnProperty":
+                guard count == 2 else { return nil }
+                let key: PropertyKey
+                switch registers[base+2] {
+                case .string(let text): key = .string(text)
+                case .symbol(let symbol): key = .symbol(symbol)
+                default: return nil
+                }
+                switch realm.heap.ordinaryDataLookup(receiver,key) {
+                case .value: return .bool(true)
+                case .parent: return .bool(false)
+                case .exotic: return nil
+                }
+            default: return nil
+            }
         case "Reflect.get", "Reflect.has":
             guard count == 2, case .object(let receiver) = registers[base+1] else { return nil }
             let key: PropertyKey
@@ -740,15 +760,16 @@ final class RegisterFunction {
             case .symbol(let s): key = .symbol(s)
             default: return nil
             }
+            if name == "Reflect.has" { return realm.heap.ordinaryPresence(receiver,key).map(Value.bool) }
             var cursor: Int? = receiver
             while let id = cursor {
                 switch realm.heap.ordinaryDataLookup(id,key) {
-                case .value(let value): return name == "Reflect.has" ? .bool(true) : value
+                case .value(let value): return value
                 case .parent(let next): cursor = next
                 case .exotic: return nil
                 }
             }
-            return name == "Reflect.has" ? .bool(false) : .undefined
+            return .undefined
         case "Array.prototype.indexOf":
             // Bound the native work. Holes may consult the prototype, so
             // only search a prefix of own data without observable reads.
@@ -1257,6 +1278,13 @@ final class RegisterFunction {
                         }
                     case nil: break dispatch
                     }
+                } else if case .constructor(let name,let owner) = base, owner == realm.activeRealm,
+                          let id = realm.realmRecords[owner].intrinsics[name] {
+                    // An intrinsic is materialized lazily. A cold lookup,
+                    // accessor or proxy must still use the original receiver.
+                    guard case .value(let data) = realm.heap.member(id,at:site,realm:owner) ??
+                        realm.uncachedRegisterMember(id,key:site.key) else { break dispatch }
+                    value = data
                 } else if case .string(let text) = base, site.key == Self.lengthKey { value = .number(Double(text.count)) }
                 else if method, case .string = base, arrayIndex(site.key) == nil,
                         let proto = realm.prototypes["String"] {

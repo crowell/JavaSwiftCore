@@ -148,6 +148,7 @@ extension JavaScriptRealm {
         }
         var current = prototype(of: base)
         if let id = objectID(base) { current = id }
+        if let current, let found = heap.ordinaryPresence(current,key) { return found }
         while let id = current {
             if heap[id].deferredModule != nil { try ensureDeferredEvaluation(id,key:key) }
             observeClassName(id,key)
