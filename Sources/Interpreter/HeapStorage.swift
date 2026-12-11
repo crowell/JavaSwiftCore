@@ -414,6 +414,23 @@ final class HeapStorage {
         return true
     }
 
+    // A literal defines its own element, even when Array.prototype has a
+    // setter at that index. No user code can see the array until it is built.
+    func appendLiteralElement(_ id: Int, _ value: Value) -> Bool {
+        let slot = pages[id >> 8]!.slots[id & 255]!
+        guard let length = slot.object.arrayLength, length < UInt32.max,
+              slot.object.extensible, slot.object.proxy == nil, slot.object.indexedHost == nil,
+              slot.object.virtualGetter == nil, slot.object.accessors.isEmpty,
+              slot.object.readOnly.isEmpty, slot.object.regExpPropertyWatches == nil,
+              slot.object.values.hasDensePrefix(Int(length)) else { return false }
+        slot.invalidate()
+        slot.object.values.updatePackedPrefix { $0.append(value) }
+        slot.object.arrayLength = length+1
+        slot.object.values[Self.arrayLengthKey] = .number(Double(length+1))
+        packedGrowth += 1
+        return true
+    }
+
     func pushPacked(_ id: Int, count: Int, values: [Value]) -> Int? {
         let slot = pages[id >> 8]!.slots[id & 255]!
         guard let length = slot.object.arrayLength, count == Int(length),

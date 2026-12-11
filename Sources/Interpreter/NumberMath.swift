@@ -1,5 +1,12 @@
 import Foundation
 
+func roundNumber(_ a: Double) -> Double {
+    if a == 0 || !a.isFinite { return a }
+    if a >= -0.5 && a < 0 { return -0.0 }
+    let floor = a.rounded(.down)
+    return a - floor >= 0.5 ? floor + 1 : floor
+}
+
 func numberPower(_ base: Double, _ exponent: Double) -> Double {
     if exponent == 0 { return 1 }
     if exponent.isNaN || base.isNaN || (abs(base) == 1 && exponent.isInfinite) { return .nan }

@@ -154,7 +154,8 @@ final class RegisterFunction {
     private enum Op {
         case shortCircuit(Int, Int, Bool)
         case dispatch(Int, SwitchTable)
-        case array(Int), arrayIterator(Int), advance(Int,Int), close
+        case arrayConstructor(Int), packedDot(PackedDotLoop)
+        case array(Int), arrayElement(Int), arrayIterator(Int), advance(Int,Int), close
         case pattern(Int), patternMember(Int,Int,Units), reset([Int])
         case call(Int,Int,Int), relay(Int,Int,Int)
         indirect case closure(Int,FunctionCode)
@@ -170,7 +171,7 @@ final class RegisterFunction {
     private enum Opcode: UInt8 {
         case shortCircuit
         case dispatch
-        case array, arrayIterator, advance, close
+        case packedDot, array, arrayElement, arrayIterator, advance, close
         case pattern, patternMember, reset, call, relay, closure
         case exit, barrier, nop, literal, local, captured, receiver, argumentCount, localMethod, capturedMethod, localType, capturedType
         case member, indexed, storeElement, updateField, binary, negate, logicalNot, write, assign, update, copy
@@ -210,6 +211,7 @@ final class RegisterFunction {
     }
     private struct Constants {
         var tables: [SwitchTable] = []
+        var dots: [PackedDotLoop] = []
         var bindings: [ScopeStorage.ReadSite] = []
         var values: [Value] = []
         var keys: [Units] = []
@@ -245,7 +247,12 @@ final class RegisterFunction {
             case .closure(let dest,let function):
                 functions.append(function)
                 return Word(.closure,e,a:dest,index:functions.count-1)
+            case .packedDot(let loop):
+                dots.append(loop)
+                return Word(.packedDot,e,index:dots.count-1)
+            case .arrayConstructor(let dest): return Word(.array,e,a:dest,flag:true)
             case .array(let dest): return Word(.array,e,a:dest)
+            case .arrayElement(let dest): return Word(.arrayElement,e,a:dest)
             case .exit:
                 return Word(.exit,e)
             case .barrier:
@@ -464,9 +471,19 @@ final class RegisterFunction {
                 stack.removeLast()
                 op = .dispatch(top,table)
                 table.visitDestinations { work.append((pc+$0,stack)) }
+            case .packedDotLoop(let loop) where !callbackProbe && relaySlot == nil && stack.isEmpty:
+                op = .packedDot(loop)
+                next = loop.test
+            case .call(0,true) where !callbackProbe && relaySlot == nil && stack.last == .method:
+                op = .arrayConstructor(top)
+                stack[stack.count-1] = .value
             case .array where !callbackProbe && relaySlot == nil:
                 op = .array(dest)
                 stack.append(.value)
+            case .arrayElement(true) where !callbackProbe && relaySlot == nil
+                    && stack.suffix(2).elementsEqual([.value,.value]):
+                op = .arrayElement(top-1)
+                stack.removeLast()
             case .iterate(false) where stack == [.value] && !callbackProbe && relaySlot == nil:
                 // One loop at the base of this activation. A nested loop or
                 // destructuring pattern continues in the general interpreter.
@@ -754,6 +771,11 @@ final class RegisterFunction {
                 if c >= start && c < start+26 { result[i] = c ^ 32 }
             }
             return .string(result)
+        case "Math.round", "Math.sqrt", "Math.sin", "Math.cos":
+            guard count == 1, case .number(let x) = registers[base+1] else { return nil }
+            if name == "Math.round" { return .number(roundNumber(x)) }
+            if name == "Math.sqrt" { return .number(x.squareRoot()) }
+            return try? .number(elementaryMath(name,x,.nan))
         case "Math.floor", "Math.sign", "Math.abs":
             guard count == 1, case .number(let x) = registers[base+1] else { return nil }
             if name == "Math.floor" { return .number(x.rounded(.down)) }
@@ -944,9 +966,24 @@ final class RegisterFunction {
                 cost += target.cost-1
                 next = pc+target.offset
             case .exit, .barrier: break dispatch
+            case .packedDot:
+                let loop = active.constants.dots[entry.index]
+                guard !speculative, loop.cost <= budget-cost-entry.charge, loop.cost <= fuel,
+                      let last = loop.run(heap:realm.heap,read:{ r[$0] }) else { break dispatch }
+                r[loop.counter] = .number(Double(loop.count))
+                localsChanged = true
+                completion = .number(last)
+                cost += loop.cost
+                fuel -= loop.cost
+            case .arrayElement:
+                guard !speculative, case .object(let id) = r[entry.a], let value = r[entry.a+1],
+                      realm.heap.appendLiteralElement(id,value) else { break dispatch }
             case .array:
                 guard !speculative, realm.canEnterRegisterGetter,
                       realm.heap.collectionOptions.allocationsBetweenCollections == 0 else { break dispatch }
+                if entry.flag {
+                    guard case .constructor("Array",let owner) = r[entry.a], owner == realm.activeRealm else { break dispatch }
+                }
                 r[entry.a] = realm.makeArray([])
                 if realm.heap.collectionRequested {
                     cost += entry.charge

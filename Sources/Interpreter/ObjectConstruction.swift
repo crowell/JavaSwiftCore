@@ -26,10 +26,16 @@ final class ObjectConstruction {
     }
     private let factory: Factory?
     private let fields: [(PropertyKey,Input)]
+    private enum Element { case parameter(Int), literal(Value) }
+    private struct ArrayField {
+        let index: Int
+        let elements: [Element]
+    }
+    private let arrays: [ArrayField]
     private let cost: Int
     private static let prototypeKey = PropertyKey.string(Units("prototype".utf16))
 
-    init?(_ code: [Instruction], layout: SimpleActivation) {
+    init?(_ code: [Instruction], layout: SimpleActivation, strict: Bool) {
         guard let first = code.first, code.count <= 256 else { return nil }
         var pc = 0, cost = 0
         func input() -> Input? {
@@ -38,11 +44,11 @@ final class ObjectConstruction {
             switch code[pc] {
             case .push(let value): pc += 1; return .literal(value)
             case .localValue(_,_,let slot) where pc+1 < code.count:
-                guard case .read = code[pc+1], let i = layout.parameterSlots.firstIndex(of:slot) else { return nil }
+                guard case .read = code[pc+1], let i = layout.parameterSlots.lastIndex(of:slot) else { return nil }
                 pc += 2
                 return .parameter(i)
             case .readIdentifier(_,let site) where pc+1 < code.count:
-                guard case .read = code[pc+1], layout.slots[site.key] == nil else { return nil }
+                guard strict, case .read = code[pc+1], layout.slots[site.key] == nil else { return nil }
                 pc += 2
                 let binding = ScopeStorage.ReadSite(site.key)
                 if pc+2 < code.count, case .memberValue(let key,false) = code[pc],
@@ -62,7 +68,7 @@ final class ObjectConstruction {
             factory = nil
             result = nil
         case .identifierCallee(let name,let site,nil):
-            guard name != "eval", layout.slots[site.key] == nil, code.count >= 6,
+            guard strict, name != "eval", layout.slots[site.key] == nil, code.count >= 6,
                   case .prepareCall = code[1] else { return nil }
             pc = 2
             var arguments: [Input] = []
@@ -81,6 +87,7 @@ final class ObjectConstruction {
         default: return nil
         }
 
+        var arrays: [ArrayField] = []
         var fields: [(PropertyKey,Input)] = []
         while pc < code.count {
             if let result {
@@ -94,13 +101,38 @@ final class ObjectConstruction {
             guard pc+1 < code.count, case .push(.string(let key)) = code[pc],
                   case .property = code[pc+1], arrayIndex(key) == nil else { return nil }
             pc += 2
-            guard let value = input(), pc+1 < code.count, case .assign = code[pc],
+            let value: Input
+            if pc < code.count, case .array = code[pc] {
+                // Only constant and parameter reads are infallible. Captured
+                // values, spreads and elisions retain ordinary VM semantics.
+                var elements: [Element] = []
+                pc += 1
+                cost += 1
+                while pc < code.count {
+                    if case .assign = code[pc] { break }
+                    guard let element = input(), pc < code.count, case .arrayElement(true) = code[pc] else { return nil }
+                    switch element {
+                    case .parameter(let i): elements.append(.parameter(i))
+                    case .literal(let v): elements.append(.literal(v))
+                    case .captured: return nil
+                    }
+                    pc += 1
+                    cost += 1
+                }
+                arrays.append(ArrayField(index:fields.count,elements:elements))
+                value = .literal(.undefined)
+            } else {
+                guard let field = input() else { return nil }
+                value = field
+            }
+            guard pc+1 < code.count, case .assign = code[pc],
                   case .complete = code[pc+1] else { return nil }
             fields.append((.string(key),value))
             pc += 2
             cost += 5
         }
         guard !fields.isEmpty, result == nil || pc == code.count-1 else { return nil }
+        self.arrays = arrays
         self.fields = fields
         self.cost = cost
     }
@@ -148,7 +180,7 @@ final class ObjectConstruction {
         if let factory {
             guard case .object(let target) = realm.scopes.read(factory.target,from:closure.environment,in:realm),
                   let ctor = realm.heap.read(target,{ $0.closure }), ctor.function.preparation.constructed,
-                  let stores = ctor.function.body.construction, stores.factory == nil,
+                  let stores = ctor.function.body.construction, stores.factory == nil, stores.arrays.isEmpty,
                   stores.cost <= budget-cost else { return nil }
             constructor = target
             prefix = stores
@@ -186,6 +218,23 @@ final class ObjectConstruction {
             guard let v = input.read(arguments,environment:closure.environment,in:realm) else { return nil }
             values[layout.offsets[index]] = v
             index += 1
+        }
+        // Validate all potentially observable reads before allocating. Do
+        // not restore a value overwritten by a later field assignment.
+        if !arrays.isEmpty {
+            guard arrays.count < realm.heap.maximumLiveObjects-realm.heap.liveCount else { return nil }
+            let start = index-fields.count
+            for field in arrays {
+                let slot = layout.offsets[start+field.index]
+                if layout.offsets[(start+field.index+1)...].contains(slot) { continue }
+                let elements = field.elements.map { input -> Value in
+                    switch input {
+                    case .literal(let v): return v
+                    case .parameter(let i): return i < arguments.count ? arguments[i] : .undefined
+                    }
+                }
+                values[slot] = realm.makeArray(elements)
+            }
         }
         var instance = HeapObject(prototype:prototype)
         instance.values = PropertyStorage(layout:layout.shape,fields:values)

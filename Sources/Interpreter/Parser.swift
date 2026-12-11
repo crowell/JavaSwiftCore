@@ -8,6 +8,7 @@ indirect enum Instruction {
     case typedDotLoop(TypedDotLoop)
     case saveIterationResource(Int?), addResource(asynchronous: Bool), disposeResources(resumeAt: Int)
     case fillLoop(ArrayFillLoop)
+    case packedDotLoop(PackedDotLoop)
     case indexedNumericLoop(IndexedNumericLoop)
     case primitiveLoop(PrimitiveLoop)
     case codeUnitAppendLoop(CodeUnitAppendLoop)
@@ -425,7 +426,9 @@ struct Program {
                let function = NumericFunction(code,parameters:parameters,layout:activation,capturing:site.key) {
                 capturedNumberFunction = (site.key,function)
             }
-            if strict { construction = ObjectConstruction(code,layout:activation) }
+            // A direct construction always receives a fresh object, even in
+            // non-strict code. Factories still require strict bindings.
+            construction = ObjectConstruction(code,layout:activation,strict:strict)
             guardedReturn = GuardedReturn(code,layout:activation)
             if parameters.simple && parameters.names.isEmpty {
                 receiverComparison = ReceiverComparison(code,activation:activation)
@@ -501,7 +504,9 @@ struct Program {
                 code[i] = .primitiveLoop(loop)
                 continue
             }
-            if case .jump(let body) = code[i], body > i, let loop = IndexedNumericLoop(code,branch:i) {
+            if case .jump(let body) = code[i], body > i, let loop = PackedDotLoop(code,branch:i) {
+                code[i] = .packedDotLoop(loop)
+            } else if case .jump(let body) = code[i], body > i, let loop = IndexedNumericLoop(code,branch:i) {
                 code[i] = .indexedNumericLoop(loop)
             } else if case .jump(let body) = code[i], body > i, let loop = CodeUnitAppendLoop(code,branch:i) {
                 code[i] = .codeUnitAppendLoop(loop)

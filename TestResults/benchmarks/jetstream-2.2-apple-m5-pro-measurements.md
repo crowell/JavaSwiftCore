@@ -43,7 +43,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | async-fs | 566.564 | 12.585 | 361.3 | 45.7 | — | Scored, unverified | Development | `02640783bda0` |
 | float-mm.c | 133.643 | 200.199 | 89.4 | 9.8 | 0.668× | Met target | 3 per engine | `5e313a89b9e1` |
 | hash-map | — | 13.356 | 295.2 | 85.2 | — | Scored, unverified | Development | `f801e8df6bfa` |
-| 3d-cube-SP | 271.233 | 6.353 | 195.5 | 202.0 | — | Scored, unverified | Development | `sha256:6c8fa4074365` |
+| 3d-cube-SP | 67.114 | 4.492 | 55.4 | 272.2 | 14.939× | Above target | 3 per engine | `sha256:ef9f2cbeadd4` |
 | 3d-raytrace-SP | — | 8.222 | 83.5 | 85.5 | — | Scored, unverified | Development | `30e807e93e18` |
 | base64-SP | 8.261 | 6.464 | 44.6 | 274.1 | — | Scored, unverified | Inventory | `c7b1632` |
 | crypto-aes-SP | 365.673 | 8.090 | 82.1 | 189.5 | — | Scored, unverified | Development | `30e807e93e18` |

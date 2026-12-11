@@ -6,9 +6,9 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 The first HashSet-wasm comparison and the interrupted Air comparison on December 6 overlapped Spotlight indexing. The raw trials are recorded under `excluded_nonidle_series`. Fresh comparisons after that event also sample external CPU use before and during each timed engine process.
 
-4 of 48 workloads met the target. 15 measured above target. 29 have no completed six-run comparison.
+4 of 48 workloads met the target. 16 measured above target. 28 have no completed six-run comparison.
 
-Before this change, 4 workloads had met the target on published revisions through `137df5ab9077`.
+Before this change, 4 workloads had met the target on published revisions through `693ccc1803b6`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -42,7 +42,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | async-fs | — | — | — | — | — | — | unverified |
 | float-mm.c | 133.643 | 200.199 | 89.4 | 9.8 | 0.668 | `5e313a89b9e1` (published) | pass |
 | hash-map | — | — | — | — | — | — | unverified |
-| 3d-cube-SP | — | — | — | — | — | — | unverified |
+| 3d-cube-SP | 67.114 | 4.492 | 55.4 | 272.2 | 14.939 | `sha256:ef9f2cbeadd4` | over target |
 | 3d-raytrace-SP | — | — | — | — | — | — | unverified |
 | crypto-aes-SP | — | — | — | — | — | — | unverified |
 | date-format-tofte-SP | — | — | — | — | — | — | unverified |
@@ -133,6 +133,20 @@ Each entry compares the public parent and optimized release in three interleaved
 | [5c782c047f](https://github.com/crowell/JavaSwiftCore/commit/5c782c047f46b3663b69787fb854211807554c24) | Air, direct receiver-field getters | 88.649 | 82.562 | 149.73 | 150.72 | 139 release regressions |
 
 ## Optimization in this snapshot
+
+**3d-cube-SP took 63.6% less wall time on Swift.** All three runs finished faster than their paired controls. The median remained 14.94× JSC’s time against a 1.25× budget of 5.616 seconds.
+
+| Workload | Swift control s | Swift s | JSC s | Control MiB | Swift MiB | JSC MiB | Swift/JSC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 3d-cube-SP | 184.237 | 67.114 | 4.492 | 57.0 | 55.4 | 272.2 | 14.939× |
+
+Each round ran JIT-disabled JSC, Swift control `693ccc1803b6` and Swift candidate `sha256:ef9f2cbeadd4` in fresh processes on the same Apple M5 Pro. Values are medians of three accepted runs per engine. We repeated 38 attempts interrupted by unrelated CPU load. Profiling and regression tests ran separately.
+
+A full profile on the parent found repeated dispatch, lexical loads and heap copies for short vector and matrix operations. The interpreter now appends data elements directly to private array literals and runs guarded products on packed rows. It preserves JavaScript arithmetic order and charges the original instructions. A failed guard returns control to ordinary bytecode. The comparison measures the combined changes. It does not isolate the contribution of the constructor and math guards.
+
+The Swift safety check, 214 release tests, 312 corpus comparisons, 84 runner tests and 11,100 generated comparisons passed. Both engines passed 86,966 pinned Test262 scenarios and failed 15,396. All 102,362 verdicts matched.
+
+## Dense array storage at `693ccc1803b6`
 
 **acorn-wtb now finishes all three trials.** The published shell reached its live-object limit in every attempt, after a median of 52.518 s at 599.6 MiB. Those are measurements to failure. They cannot establish a speedup.
 
@@ -312,7 +326,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:a8422c0bc87b`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:ef9f2cbeadd4`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 

@@ -2854,6 +2854,15 @@ public final class JavaScriptRealm {
                 if batch.poll && nextPoll < instructionBudget { nextPoll = steps + 1 }
                 frame.pc = batch.next
             } else { frame.pc = loop.body }
+        case .packedDotLoop(let loop):
+            let env = frame.environment
+            if env == frame.variableEnvironment, frame.handlers.isEmpty,
+               let result = loop.run(in:self,environment:env,budget:min(instructionBudget-steps,nextPoll-steps)) {
+                scopes[env].values[slot:loop.counter] = .number(Double(loop.count))
+                frame.completion = .number(result)
+                steps += loop.cost
+                frame.pc = loop.test
+            } else { frame.pc = loop.body }
         case .indexedNumericLoop(let loop):
             let env = frame.environment
             if env == frame.variableEnvironment,
@@ -2932,7 +2941,9 @@ public final class JavaScriptRealm {
         case .array: push(makeArray([]))
         case .arrayElement(let present):
             let element = present ? try popValue() : .undefined
-            guard case .value(.object(let id)) = frame.stack.last, let n = heap[id].arrayLength else { throw InterpreterFault.invalidProgram }
+            guard case .value(.object(let id)) = frame.stack.last else { throw InterpreterFault.invalidProgram }
+            if present, heap.appendLiteralElement(id,element) { return }
+            guard let n = heap[id].arrayLength else { throw InterpreterFault.invalidProgram }
             if present { try createDataProperty(id, Units(String(n).utf16), element) }
             else { try setProperty(id, Units("length".utf16), .number(Double(n) + 1)) }
         case .beginClass(let code, let derived, let privateNames):

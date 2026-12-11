@@ -1095,11 +1095,7 @@ extension JavaScriptRealm {
         case "Math.trunc": return .number(a.rounded(.towardZero))
         case "Math.floor": return .number(a.rounded(.down))
         case "Math.ceil": return .number(a.rounded(.up))
-        case "Math.round":
-            if a == 0 || !a.isFinite { return .number(a) }
-            if a >= -0.5 && a < 0 { return .number(-0.0) }
-            let floor = a.rounded(.down)
-            return .number(a - floor >= 0.5 ? floor + 1 : floor)
+        case "Math.round": return .number(roundNumber(a))
         case "Math.sqrt": return .number(a.squareRoot())
         case "Math.sign": return .number(a.isNaN || a == 0 ? a : (a > 0 ? 1 : -1))
         case "Math.fround": return .number(Double(Float(a)))

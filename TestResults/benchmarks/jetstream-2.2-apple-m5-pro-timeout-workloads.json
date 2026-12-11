@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-11T03:33:25.955667+00:00",
+  "updated_utc": "2026-12-11T03:40:34.896036+00:00",
   "inventory_runs": 124,
   "inventory_final": true,
   "inventory_swift": {
@@ -40448,9 +40448,267 @@
         }
       ],
       "verification": {
-        "status": "unverified"
+        "source_commit": "sha256:ef9f2cbeadd43c4d68c05d72ca2ebc6f114d7df69bc1f23092440fe19458d9cf",
+        "status": "over_target",
+        "trials": [
+          {
+            "engine": "jsc",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 4.558464958,
+                "peak_rss_bytes": 285474816,
+                "cpu_seconds": 4.568663,
+                "score": 130.036,
+                "workload_scores": {
+                  "3d-cube-SP": 130.036
+                },
+                "started_workloads": [
+                  "3d-cube-SP"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.046,
+                  "other_cores": 0.548,
+                  "peak_cores": 0.207
+                },
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 4.037,
+                    "other_cores": 0.315,
+                    "peak_cores": 0.144
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "swift",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 66.272942958,
+                "peak_rss_bytes": 68173824,
+                "cpu_seconds": 66.17070199999999,
+                "score": 9.046,
+                "workload_scores": {
+                  "3d-cube-SP": 9.046
+                },
+                "started_workloads": [
+                  "3d-cube-SP"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.043,
+                  "other_cores": 0.391,
+                  "peak_cores": 0.266
+                },
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 17,
+                  "peak_external_sample": {
+                    "elapsed": 4.04,
+                    "other_cores": 0.755,
+                    "peak_cores": 0.225
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "jsc",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 4.478705667,
+                "peak_rss_bytes": 285392896,
+                "cpu_seconds": 4.485601999999999,
+                "score": 132.242,
+                "workload_scores": {
+                  "3d-cube-SP": 132.242
+                },
+                "started_workloads": [
+                  "3d-cube-SP"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.043,
+                  "other_cores": 0.2,
+                  "peak_cores": 0.082
+                },
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 0.52,
+                    "other_cores": 0.673,
+                    "peak_cores": 0.577
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "swift",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 67.113558167,
+                "peak_rss_bytes": 58064896,
+                "cpu_seconds": 67.05228,
+                "score": 8.958,
+                "workload_scores": {
+                  "3d-cube-SP": 8.958
+                },
+                "started_workloads": [
+                  "3d-cube-SP"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.051,
+                  "other_cores": 0.151,
+                  "peak_cores": 0.049
+                },
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 17,
+                  "peak_external_sample": {
+                    "elapsed": 4.037,
+                    "other_cores": 0.272,
+                    "peak_cores": 0.092
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "jsc",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 4.492499292,
+                "peak_rss_bytes": 285491200,
+                "cpu_seconds": 4.493199,
+                "score": 124.408,
+                "workload_scores": {
+                  "3d-cube-SP": 124.408
+                },
+                "started_workloads": [
+                  "3d-cube-SP"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.034,
+                  "other_cores": 0.666,
+                  "peak_cores": 0.194
+                },
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 2,
+                  "peak_external_sample": {
+                    "elapsed": 4.041,
+                    "other_cores": 0.369,
+                    "peak_cores": 0.2
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          },
+          {
+            "engine": "swift",
+            "attempts": [
+              {
+                "status": "complete",
+                "exit_code": 0,
+                "wall_seconds": 69.995028875,
+                "peak_rss_bytes": 57196544,
+                "cpu_seconds": 69.93112699999999,
+                "score": 8.776,
+                "workload_scores": {
+                  "3d-cube-SP": 8.776
+                },
+                "started_workloads": [
+                  "3d-cube-SP"
+                ],
+                "diagnostic": null,
+                "pre": {
+                  "elapsed": 3.053,
+                  "other_cores": 0.062,
+                  "peak_cores": 0.013
+                },
+                "workers": {
+                  "86493": "exited",
+                  "86551": "exited"
+                },
+                "check": {
+                  "accepted": true,
+                  "observations": 18,
+                  "peak_external_sample": {
+                    "elapsed": 4.038,
+                    "other_cores": 0.23,
+                    "peak_cores": 0.042
+                  }
+                },
+                "deadline_seconds": 14400
+              }
+            ]
+          }
+        ],
+        "swift_over_jsc": 14.939024762121209,
+        "isolation": {
+          "workers": {
+            "86493": "exited",
+            "86551": "exited"
+          },
+          "build": "cube1"
+        },
+        "shell_sha256": "a24c55b09f10991f9201f205d36ef85f670241555ec7c8e39689870187f4b419",
+        "jsc": {
+          "median_wall_seconds": 4.492499292,
+          "median_peak_rss_bytes": 285474816
+        },
+        "swift": {
+          "median_wall_seconds": 67.113558167,
+          "median_peak_rss_bytes": 58064896
+        }
       },
-      "verification_history": [],
+      "verification_history": [
+        {
+          "status": "unverified"
+        }
+      ],
       "background_load_history": [],
       "partial_isolated_comparisons": [],
       "reference_attempts": [
@@ -63525,6 +63783,13 @@
       "matching_verdicts": 102362,
       "swift_passed": 86966,
       "all_verdicts_match": true
+    },
+    "sha256:ef9f2cbeadd43c4d68c05d72ca2ebc6f114d7df69bc1f23092440fe19458d9cf": {
+      "webkit_revision": "5e62f67e97ebccc9da92e1ab166cfe640767dea4",
+      "scenarios": 102362,
+      "matching_verdicts": 102362,
+      "swift_passed": 86966,
+      "all_verdicts_match": true
     }
   },
   "published_optimizations": [
@@ -71349,39 +71614,42 @@
     }
   ],
   "optimization_in_this_snapshot": {
-    "name": "Complete large shell graphs and operate on packed arrays",
+    "name": "Build packed literals and run guarded products inside register calls",
     "tested_build": {
-      "source_sha256": "a8422c0bc87b00f9f9310de1fdd3b80bbd919d9daa589e97188539f85543121e",
-      "shell_sha256": "fcbcc63ba74e593398a61bc5fc8e454b2ae701958f404b1498c73ab4d2abec3f",
-      "parent_shell_sha256": "f9de4783c714a9fd0740c6bf39baf681a604feb849ec9634047c697c04386d6f"
+      "source_sha256": "ef9f2cbeadd43c4d68c05d72ca2ebc6f114d7df69bc1f23092440fe19458d9cf",
+      "shell_sha256": "a24c55b09f10991f9201f205d36ef85f670241555ec7c8e39689870187f4b419",
+      "parent_shell_sha256": "fcbcc63ba74e593398a61bc5fc8e454b2ae701958f404b1498c73ab4d2abec3f"
     },
-    "parent": "137df5ab9077a066119269b61de00e8dc76f6da4",
+    "parent": "693ccc1803b6eebc457267b94c81b64f90ae538a",
     "control": {
-      "source": "508f5b857d6bb288d8a7e3dc5ff2a06811e05206e2dd28b9e65c0730b32db40b",
-      "shell": "912a128873980bd252128f35d5c62cdb521d7a4f41e2a8f59509b40c17f349a6",
-      "change": "Raise the full shell live object limit to 1,000,000 on the parent. No array changes."
+      "source": "a8422c0bc87b00f9f9310de1fdd3b80bbd919d9daa589e97188539f85543121e",
+      "shell": "fcbcc63ba74e593398a61bc5fc8e454b2ae701958f404b1498c73ab4d2abec3f",
+      "corpus": 0,
+      "runner": 0,
+      "test262": 0
     },
     "before_after": {
-      "name": "acorn-wtb",
-      "method": "Three original runs to object limit, separately from three interleaved JSC and candidate pairs. Only complete scored runs enter the comparison.",
+      "name": "3d-cube-SP",
+      "method": "Three rounds of JSC, published Swift control and candidate Swift",
       "parent_runs": [
         {
-          "status": "incomplete",
-          "exit_code": 2,
-          "wall_seconds": 54.562155333,
-          "peak_rss_bytes": 628736000,
-          "cpu_seconds": 54.50126,
-          "score": null,
-          "workload_scores": {},
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 180.73357520800002,
+          "peak_rss_bytes": 56852480,
+          "cpu_seconds": 180.56474500000002,
+          "score": 3.358,
+          "workload_scores": {
+            "3d-cube-SP": 3.358
+          },
           "started_workloads": [
-            "acorn-wtb"
+            "3d-cube-SP"
           ],
-          "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")",
-          "engine": "original",
+          "diagnostic": null,
           "pre": {
-            "elapsed": 3.051,
-            "other_cores": 0.105,
-            "peak_cores": 0.023
+            "elapsed": 3.049,
+            "other_cores": 0.131,
+            "peak_cores": 0.02
           },
           "workers": {
             "86493": "exited",
@@ -71389,33 +71657,33 @@
           },
           "check": {
             "accepted": true,
-            "observations": 14,
+            "observations": 45,
             "peak_external_sample": {
-              "elapsed": 4.037,
-              "other_cores": 0.201,
-              "peak_cores": 0.042
+              "elapsed": 4.039,
+              "other_cores": 0.545,
+              "peak_cores": 0.047
             }
           },
-          "raw": "0-original-1796959044959375000",
           "deadline_seconds": 14400
         },
         {
-          "status": "incomplete",
-          "exit_code": 2,
-          "wall_seconds": 52.517899542,
-          "peak_rss_bytes": 635142144,
-          "cpu_seconds": 52.465676,
-          "score": null,
-          "workload_scores": {},
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 184.23700041700002,
+          "peak_rss_bytes": 59736064,
+          "cpu_seconds": 184.06044400000002,
+          "score": 3.322,
+          "workload_scores": {
+            "3d-cube-SP": 3.322
+          },
           "started_workloads": [
-            "acorn-wtb"
+            "3d-cube-SP"
           ],
-          "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")",
-          "engine": "original",
+          "diagnostic": null,
           "pre": {
-            "elapsed": 3.051,
-            "other_cores": 0.118,
-            "peak_cores": 0.039
+            "elapsed": 3.053,
+            "other_cores": 0.265,
+            "peak_cores": 0.059
           },
           "workers": {
             "86493": "exited",
@@ -71423,33 +71691,33 @@
           },
           "check": {
             "accepted": true,
-            "observations": 14,
+            "observations": 46,
             "peak_external_sample": {
-              "elapsed": 0.118,
-              "other_cores": 0.34,
-              "peak_cores": 0.085
+              "elapsed": 4.038,
+              "other_cores": 0.411,
+              "peak_cores": 0.124
             }
           },
-          "raw": "1-original-1796959637834463000",
           "deadline_seconds": 14400
         },
         {
-          "status": "incomplete",
-          "exit_code": 2,
-          "wall_seconds": 52.327550875,
-          "peak_rss_bytes": 628031488,
-          "cpu_seconds": 52.267241999999996,
-          "score": null,
-          "workload_scores": {},
+          "status": "complete",
+          "exit_code": 0,
+          "wall_seconds": 186.21469725,
+          "peak_rss_bytes": 62078976,
+          "cpu_seconds": 186.032291,
+          "score": 3.279,
+          "workload_scores": {
+            "3d-cube-SP": 3.279
+          },
           "started_workloads": [
-            "acorn-wtb"
+            "3d-cube-SP"
           ],
-          "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")",
-          "engine": "original",
+          "diagnostic": null,
           "pre": {
-            "elapsed": 3.046,
-            "other_cores": 0.204,
-            "peak_cores": 0.033
+            "elapsed": 3.05,
+            "other_cores": 0.252,
+            "peak_cores": 0.062
           },
           "workers": {
             "86493": "exited",
@@ -71457,232 +71725,481 @@
           },
           "check": {
             "accepted": true,
-            "observations": 13,
+            "observations": 47,
             "peak_external_sample": {
-              "elapsed": 4.04,
-              "other_cores": 0.205,
-              "peak_cores": 0.074
+              "elapsed": 4.039,
+              "other_cores": 0.693,
+              "peak_cores": 0.109
             }
           },
-          "raw": "2-original-1796959947066100000",
           "deadline_seconds": 14400
         }
       ],
-      "before_limit": {
-        "wall_seconds": 52.517899542,
-        "peak_rss_bytes": 628736000
+      "before": {
+        "wall_seconds": 184.23700041700002,
+        "peak_rss_bytes": 59736064
       },
       "after": {
-        "wall_seconds": 102.93139341700001,
-        "peak_rss_bytes": 699613184
-      }
+        "wall_seconds": 67.113558167,
+        "peak_rss_bytes": 58064896
+      },
+      "faster_trials": 3
     },
     "other_reverified_workloads": [],
-    "release_tests": 210,
-    "differential_cases": 10284,
+    "release_tests": 214,
+    "differential_cases": 11100,
     "corpus": 312,
     "runner_tests": 84,
     "safety": "passed",
     "excluded_trials": {
-      "arrays1/acorn-wtb": [
+      "cube1/3d-cube-SP": [
         {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "WindowServer",
-            "elapsed": 4.036,
-            "other_cores": 1.457,
-            "peak_cores": 0.362
-          }
-        },
-        {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "FaceTime",
-            "elapsed": 4.033,
-            "other_cores": 2.395,
-            "peak_cores": 0.409
-          }
-        },
-        {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "WindowServer",
-            "elapsed": 4.037,
-            "other_cores": 1.035,
-            "peak_cores": 0.238
-          }
-        },
-        {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "WindowServer",
-            "elapsed": 4.037,
-            "other_cores": 1.268,
-            "peak_cores": 0.359
-          }
-        },
-        {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "WindowServer",
-            "elapsed": 4.035,
-            "other_cores": 1.192,
-            "peak_cores": 0.446
-          }
-        },
-        {
-          "round": 2,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "WindowServer",
-            "elapsed": 4.035,
-            "other_cores": 1.916,
-            "peak_cores": 0.399
-          }
-        },
-        {
-          "round": 3,
-          "engine": "swift",
-          "monitor": {
-            "peak_process": "WindowServer",
-            "elapsed": 4.036,
-            "other_cores": 1.142,
-            "peak_cores": 0.404
-          }
-        },
-        {
-          "round": 3,
-          "engine": "swift",
+          "round": 1,
+          "engine": "parent",
           "monitor": {
             "peak_process": "WindowServer",
             "elapsed": 4.033,
-            "other_cores": 1.202,
-            "peak_cores": 0.278
+            "other_cores": 1.091,
+            "peak_cores": 0.317
           }
         },
         {
-          "round": 3,
-          "engine": "swift",
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.039,
+            "other_cores": 1.191,
+            "peak_cores": 0.421
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.033,
+            "other_cores": 1.034,
+            "peak_cores": 0.407
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.037,
+            "other_cores": 1.402,
+            "peak_cores": 0.384
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.035,
+            "other_cores": 1.095,
+            "peak_cores": 0.327
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.036,
+            "other_cores": 1.093,
+            "peak_cores": 0.312
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.034,
+            "other_cores": 1.269,
+            "peak_cores": 0.201
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.036,
+            "other_cores": 1.504,
+            "peak_cores": 0.374
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.034,
+            "other_cores": 1.128,
+            "peak_cores": 0.327
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
           "monitor": {
             "peak_process": "WindowServer",
             "elapsed": 4.038,
-            "other_cores": 1.003,
-            "peak_cores": 0.396
+            "other_cores": 1.501,
+            "peak_cores": 0.495
           }
         },
         {
-          "round": 3,
-          "engine": "swift",
+          "round": 1,
+          "engine": "parent",
           "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.036,
-            "other_cores": 1.001,
-            "peak_cores": 0.649
+            "peak_process": "WindowServer",
+            "elapsed": 4.038,
+            "other_cores": 1.218,
+            "peak_cores": 0.599
           }
         },
         {
-          "round": 3,
-          "engine": "swift",
+          "round": 1,
+          "engine": "parent",
           "monitor": {
-            "peak_process": "mediaanalysisd",
-            "elapsed": 4.04,
-            "other_cores": 1.057,
-            "peak_cores": 0.98
+            "peak_process": "UsageTrackingAgent",
+            "elapsed": 4.041,
+            "other_cores": 1.747,
+            "peak_cores": 0.918
           }
         },
         {
-          "round": 3,
-          "engine": "swift",
+          "round": 1,
+          "engine": "parent",
           "monitor": {
             "peak_process": "corespotlightd",
             "elapsed": 4.041,
-            "other_cores": 1.601,
-            "peak_cores": 1.408
+            "other_cores": 1.524,
+            "peak_cores": 1.282
           }
         },
         {
-          "round": 3,
-          "engine": "swift",
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.038,
+            "other_cores": 1.137,
+            "peak_cores": 0.319
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "com.apple.WebKit.WebContent",
+            "elapsed": 4.039,
+            "other_cores": 1.124,
+            "peak_cores": 0.357
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "du",
+            "elapsed": 4.038,
+            "other_cores": 1.018,
+            "peak_cores": 0.565
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.036,
+            "other_cores": 1.036,
+            "peak_cores": 0.339
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.038,
+            "other_cores": 1.196,
+            "peak_cores": 0.332
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.033,
+            "other_cores": 1.126,
+            "peak_cores": 0.384
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "com.apple.WebKit.WebContent",
+            "elapsed": 4.035,
+            "other_cores": 1.356,
+            "peak_cores": 0.357
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "WindowServer",
+            "elapsed": 4.037,
+            "other_cores": 1.018,
+            "peak_cores": 0.287
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.038,
+            "other_cores": 2.66,
+            "peak_cores": 1.473
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
           "monitor": {
             "peak_process": "corespotlightd",
             "elapsed": 4.037,
-            "other_cores": 1.633,
-            "peak_cores": 1.469
+            "other_cores": 0.666,
+            "peak_cores": 0.528
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "mediaanalysisd",
+            "elapsed": 4.04,
+            "other_cores": 1.164,
+            "peak_cores": 1.097
+          }
+        },
+        {
+          "round": 1,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.04,
+            "other_cores": 2.109,
+            "peak_cores": 1.973
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.035,
+            "other_cores": 0.644,
+            "peak_cores": 0.53
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.04,
+            "other_cores": 0.705,
+            "peak_cores": 0.517
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.04,
+            "other_cores": 0.998,
+            "peak_cores": 0.832
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.002,
+            "other_cores": 1.247,
+            "peak_cores": 1.149
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "TGOnDeviceInferenceProviderService",
+            "elapsed": 4.035,
+            "other_cores": 1.323,
+            "peak_cores": 0.23
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "mediaanalysisd",
+            "elapsed": 4.042,
+            "other_cores": 1.418,
+            "peak_cores": 0.648
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "mediaanalysisd",
+            "elapsed": 4.036,
+            "other_cores": 0.659,
+            "peak_cores": 0.57
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.039,
+            "other_cores": 1.579,
+            "peak_cores": 1.493
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.039,
+            "other_cores": 1.23,
+            "peak_cores": 1.114
+          }
+        },
+        {
+          "round": 2,
+          "engine": "parent",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.039,
+            "other_cores": 0.978,
+            "peak_cores": 0.782
+          }
+        },
+        {
+          "round": 2,
+          "engine": "swift",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.044,
+            "other_cores": 1.912,
+            "peak_cores": 1.481
+          }
+        },
+        {
+          "round": 2,
+          "engine": "swift",
+          "monitor": {
+            "peak_process": "mediaanalysisd",
+            "elapsed": 4.041,
+            "other_cores": 1.109,
+            "peak_cores": 1.007
+          }
+        },
+        {
+          "round": 2,
+          "engine": "swift",
+          "monitor": {
+            "peak_process": "corespotlightd",
+            "elapsed": 4.034,
+            "other_cores": 1.118,
+            "peak_cores": 1.001
           }
         }
       ]
     },
     "diagnostics": [
       {
-        "source_sha256": "508f5b857d6bb288d8a7e3dc5ff2a06811e05206e2dd28b9e65c0730b32db40b",
-        "shell_sha256": "912a128873980bd252128f35d5c62cdb521d7a4f41e2a8f59509b40c17f349a6",
-        "score": 1.626,
+        "source_sha256": "a8422c0bc87b00f9f9310de1fdd3b80bbd919d9daa589e97188539f85543121e",
+        "shell_sha256": "fcbcc63ba74e593398a61bc5fc8e454b2ae701958f404b1498c73ab4d2abec3f",
+        "score": 3.278,
         "flags": [
           "--useJIT=false",
           "--watchdog=0"
         ],
         "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
-        "workload": "ai-astar",
-        "active_thread_samples": 6985,
+        "workload": "3d-cube-SP",
+        "active_thread_samples": 4180,
         "deepest_interpreter_frame": [
           [
             "JavaScriptRealm.step(_:)",
-            612
-          ],
-          [
-            "JavaScriptRealm.indexedArrayMethod(_:_:_:)",
-            555
-          ],
-          [
-            "specialized HeapStorage.subscript.getter",
-            473
-          ],
-          [
-            "destroy for HeapObject",
-            348
-          ],
-          [
-            "JavaScriptRealm.nativeBuiltin(_:_:_:construct:)",
-            263
-          ],
-          [
-            "initializeWithCopy for HeapObject",
-            247
-          ],
-          [
-            "???",
-            244
+            635
           ],
           [
             "JavaScriptRealm.execute()",
-            243
-          ],
-          [
-            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
-            224
+            297
           ],
           [
             "ScopeStorage.subscript.read",
-            203
+            212
+          ],
+          [
+            "JavaScriptRealm.push(_:)",
+            186
+          ],
+          [
+            "destroy for HeapObject",
+            177
+          ],
+          [
+            "specialized HeapStorage.subscript.getter",
+            157
+          ],
+          [
+            "JavaScriptRealm.popValue()",
+            133
+          ],
+          [
+            "JavaScriptRealm.defineOwn(_:_:_:throwing:)",
+            109
+          ],
+          [
+            "specialized execute #1 <A>(_:) in PrimitiveLoop.run(in:environment:budget:)",
+            90
+          ],
+          [
+            "PropertyStorage.subscript.setter",
+            88
           ]
         ],
         "inclusive_samples": {
-          "JavaScriptRealm.step(_:)": 6985,
-          "JavaScriptRealm.nativeBuiltin(_:_:_:construct:)": 3231,
-          "JavaScriptRealm.indexedArrayMethod(_:_:_:)": 2575,
-          "JavaScriptRealm.hasProperty(_:_:)": 1118,
-          "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)": 681,
-          "JavaScriptRealm.resumeRegisterExecution()": 640,
-          "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 609
+          "JavaScriptRealm.step(_:)": 4180,
+          "JavaScriptRealm.stepLiteral(_:)": 1069,
+          "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)": 335,
+          "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 199,
+          "JavaScriptRealm.resumeRegisterExecution()": 109,
+          "JavaScriptRealm.nativeBuiltin(_:_:_:construct:)": 70
         }
       }
     ],
-    "profile_method": "CPU samples from an independent full unmodified ai-astar run with the same object budget as the candidate."
+    "profile_method": "CPU samples from an independent full unmodified 3d-cube-SP run on the previous published source."
   },
   "experiments_without_repeatable_gain": [
     {
@@ -73872,7 +74389,7 @@
     }
   ],
   "verification_on_main": {
-    "as_of": "137df5ab9077a066119269b61de00e8dc76f6da4",
+    "as_of": "693ccc1803b6eebc457267b94c81b64f90ae538a",
     "passing_workloads": [
       "navier-stokes",
       "gaussian-blur",
@@ -85915,6 +86432,342 @@
         }
       ],
       "profile_method": "Three two-second CPU samples per workload in separate untimed processes. The scores were checked after each workload finished."
+    },
+    "693ccc1803b6eebc457267b94c81b64f90ae538a": {
+      "name": "Complete large shell graphs and operate on packed arrays",
+      "tested_build": {
+        "source_sha256": "a8422c0bc87b00f9f9310de1fdd3b80bbd919d9daa589e97188539f85543121e",
+        "shell_sha256": "fcbcc63ba74e593398a61bc5fc8e454b2ae701958f404b1498c73ab4d2abec3f",
+        "parent_shell_sha256": "f9de4783c714a9fd0740c6bf39baf681a604feb849ec9634047c697c04386d6f"
+      },
+      "parent": "137df5ab9077a066119269b61de00e8dc76f6da4",
+      "control": {
+        "source": "508f5b857d6bb288d8a7e3dc5ff2a06811e05206e2dd28b9e65c0730b32db40b",
+        "shell": "912a128873980bd252128f35d5c62cdb521d7a4f41e2a8f59509b40c17f349a6",
+        "change": "Raise the full shell live object limit to 1,000,000 on the parent. No array changes."
+      },
+      "before_after": {
+        "name": "acorn-wtb",
+        "method": "Three original runs to object limit, separately from three interleaved JSC and candidate pairs. Only complete scored runs enter the comparison.",
+        "parent_runs": [
+          {
+            "status": "incomplete",
+            "exit_code": 2,
+            "wall_seconds": 54.562155333,
+            "peak_rss_bytes": 628736000,
+            "cpu_seconds": 54.50126,
+            "score": null,
+            "workload_scores": {},
+            "started_workloads": [
+              "acorn-wtb"
+            ],
+            "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")",
+            "engine": "original",
+            "pre": {
+              "elapsed": 3.051,
+              "other_cores": 0.105,
+              "peak_cores": 0.023
+            },
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "check": {
+              "accepted": true,
+              "observations": 14,
+              "peak_external_sample": {
+                "elapsed": 4.037,
+                "other_cores": 0.201,
+                "peak_cores": 0.042
+              }
+            },
+            "raw": "0-original-1796959044959375000",
+            "deadline_seconds": 14400
+          },
+          {
+            "status": "incomplete",
+            "exit_code": 2,
+            "wall_seconds": 52.517899542,
+            "peak_rss_bytes": 635142144,
+            "cpu_seconds": 52.465676,
+            "score": null,
+            "workload_scores": {},
+            "started_workloads": [
+              "acorn-wtb"
+            ],
+            "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")",
+            "engine": "original",
+            "pre": {
+              "elapsed": 3.051,
+              "other_cores": 0.118,
+              "peak_cores": 0.039
+            },
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "check": {
+              "accepted": true,
+              "observations": 14,
+              "peak_external_sample": {
+                "elapsed": 0.118,
+                "other_cores": 0.34,
+                "peak_cores": 0.085
+              }
+            },
+            "raw": "1-original-1796959637834463000",
+            "deadline_seconds": 14400
+          },
+          {
+            "status": "incomplete",
+            "exit_code": 2,
+            "wall_seconds": 52.327550875,
+            "peak_rss_bytes": 628031488,
+            "cpu_seconds": 52.267241999999996,
+            "score": null,
+            "workload_scores": {},
+            "started_workloads": [
+              "acorn-wtb"
+            ],
+            "diagnostic": "Exception: SwiftHarness: shell I/O or interpreter failure: limit(\"object limit\")",
+            "engine": "original",
+            "pre": {
+              "elapsed": 3.046,
+              "other_cores": 0.204,
+              "peak_cores": 0.033
+            },
+            "workers": {
+              "86493": "exited",
+              "86551": "exited"
+            },
+            "check": {
+              "accepted": true,
+              "observations": 13,
+              "peak_external_sample": {
+                "elapsed": 4.04,
+                "other_cores": 0.205,
+                "peak_cores": 0.074
+              }
+            },
+            "raw": "2-original-1796959947066100000",
+            "deadline_seconds": 14400
+          }
+        ],
+        "before_limit": {
+          "wall_seconds": 52.517899542,
+          "peak_rss_bytes": 628736000
+        },
+        "after": {
+          "wall_seconds": 102.93139341700001,
+          "peak_rss_bytes": 699613184
+        }
+      },
+      "other_reverified_workloads": [],
+      "release_tests": 210,
+      "differential_cases": 10284,
+      "corpus": 312,
+      "runner_tests": 84,
+      "safety": "passed",
+      "excluded_trials": {
+        "arrays1/acorn-wtb": [
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.036,
+              "other_cores": 1.457,
+              "peak_cores": 0.362
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "FaceTime",
+              "elapsed": 4.033,
+              "other_cores": 2.395,
+              "peak_cores": 0.409
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.037,
+              "other_cores": 1.035,
+              "peak_cores": 0.238
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.037,
+              "other_cores": 1.268,
+              "peak_cores": 0.359
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.035,
+              "other_cores": 1.192,
+              "peak_cores": 0.446
+            }
+          },
+          {
+            "round": 2,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.035,
+              "other_cores": 1.916,
+              "peak_cores": 0.399
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.036,
+              "other_cores": 1.142,
+              "peak_cores": 0.404
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.033,
+              "other_cores": 1.202,
+              "peak_cores": 0.278
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "WindowServer",
+              "elapsed": 4.038,
+              "other_cores": 1.003,
+              "peak_cores": 0.396
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.036,
+              "other_cores": 1.001,
+              "peak_cores": 0.649
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "mediaanalysisd",
+              "elapsed": 4.04,
+              "other_cores": 1.057,
+              "peak_cores": 0.98
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.041,
+              "other_cores": 1.601,
+              "peak_cores": 1.408
+            }
+          },
+          {
+            "round": 3,
+            "engine": "swift",
+            "monitor": {
+              "peak_process": "corespotlightd",
+              "elapsed": 4.037,
+              "other_cores": 1.633,
+              "peak_cores": 1.469
+            }
+          }
+        ]
+      },
+      "diagnostics": [
+        {
+          "source_sha256": "508f5b857d6bb288d8a7e3dc5ff2a06811e05206e2dd28b9e65c0730b32db40b",
+          "shell_sha256": "912a128873980bd252128f35d5c62cdb521d7a4f41e2a8f59509b40c17f349a6",
+          "score": 1.626,
+          "flags": [
+            "--useJIT=false",
+            "--watchdog=0"
+          ],
+          "upstream": "332d8ee1e4d5c40d9492c56f6865e64a9525ee9f",
+          "workload": "ai-astar",
+          "active_thread_samples": 6985,
+          "deepest_interpreter_frame": [
+            [
+              "JavaScriptRealm.step(_:)",
+              612
+            ],
+            [
+              "JavaScriptRealm.indexedArrayMethod(_:_:_:)",
+              555
+            ],
+            [
+              "specialized HeapStorage.subscript.getter",
+              473
+            ],
+            [
+              "destroy for HeapObject",
+              348
+            ],
+            [
+              "JavaScriptRealm.nativeBuiltin(_:_:_:construct:)",
+              263
+            ],
+            [
+              "initializeWithCopy for HeapObject",
+              247
+            ],
+            [
+              "???",
+              244
+            ],
+            [
+              "JavaScriptRealm.execute()",
+              243
+            ],
+            [
+              "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)",
+              224
+            ],
+            [
+              "ScopeStorage.subscript.read",
+              203
+            ]
+          ],
+          "inclusive_samples": {
+            "JavaScriptRealm.step(_:)": 6985,
+            "JavaScriptRealm.nativeBuiltin(_:_:_:construct:)": 3231,
+            "JavaScriptRealm.indexedArrayMethod(_:_:_:)": 2575,
+            "JavaScriptRealm.hasProperty(_:_:)": 1118,
+            "JavaScriptRealm.invokeGuestFunction(_:_:receiver:arguments:construct:actualTarget:tail:canForward:)": 681,
+            "JavaScriptRealm.resumeRegisterExecution()": 640,
+            "RegisterFunction.evaluate(in:closure:receiver:arguments:budget:input:depth:fuel:binding:speculative:)": 609
+          }
+        }
+      ],
+      "profile_method": "CPU samples from an independent full unmodified ai-astar run with the same object budget as the candidate."
     }
   },
   "additional_verifications": {
