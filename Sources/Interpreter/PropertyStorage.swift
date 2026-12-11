@@ -23,7 +23,25 @@ final class FieldLayout {
     // The transition to this layout adds one specific property. Creating
     // that property is safe only while the complete prototype path is clear.
     var creationPath: (prototype: Int, guards: [ReadWitness])?
-    private final class Budget { var available = 2048 }
+    // A burst of one-off property names must not consume every shape
+    // before frequently allocated records arrive. Keep half the existing
+    // bound for repeated transitions. Collisions only affect admission.
+    private final class Budget {
+        var available = 2048
+        private var counts: [UInt8] = []
+
+        func admit(_ key: Units, from shape: FieldLayout) -> Bool {
+            guard available <= 1024 else { return true }
+            if counts.isEmpty { counts = Array(repeating:0,count:16384) }
+            let index = (key.hashValue ^ ObjectIdentifier(shape).hashValue) & 16383
+            if counts[index] < 4 {
+                counts[index] += 1
+                return false
+            }
+            counts[index] = 0
+            return true
+        }
+    }
     private let budget: Budget
     let keys: [PropertyKey]
     let offsets: [PropertyKey:Int]
@@ -46,7 +64,7 @@ final class FieldLayout {
     func adding(_ key: PropertyKey) -> FieldLayout? {
         if let next = transitions[key] { return next }
         guard budget.available > 0, keys.count < 32, case .string(let name) = key,
-              name.count <= 64, arrayIndex(name) == nil else { return nil }
+              name.count <= 64, arrayIndex(name) == nil, budget.admit(name,from:self) else { return nil }
         let owned = PropertyKey.string(Units(Array(name)))
         let next = FieldLayout(parent:self,key:owned)
         transitions[owned] = next

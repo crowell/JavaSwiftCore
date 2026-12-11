@@ -8,13 +8,13 @@ The first HashSet-wasm comparison and the interrupted Air comparison on December
 
 4 of 48 workloads met the target. 18 measured above target. 26 have no completed six-run comparison.
 
-Before this change, 4 workloads had met the target on published revisions through `70ff5dd2d700`.
+Before this change, 4 workloads had met the target on published revisions through `65f69e13f9b3`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
 | Workload | Swift median s | JSC median s | Swift peak RSS | JSC peak RSS | Swift/JSC | Tested revision | Status |
 |---|---:|---:|---:|---:|---:|---|---|
-| Air | 24.285 | 1.819 | 94.3 | 281.4 | 13.350 | `sha256:3e7cfe5159da` | over target |
+| Air | 25.225 | 1.840 | 93.3 | 281.5 | 13.708 | `sha256:4055fe7c8b09` | over target |
 | Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673 | `sha256:42fe1c674eee` | over target |
 | ML | — | — | — | — | — | — | unverified |
 | Babylon | 134.316 | 2.121 | 81.3 | 170.0 | 63.313 | `39d6487d5ca0` | over target |
@@ -55,11 +55,11 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | WSL | — | — | — | — | — | — | unverified |
 | acorn-wtb | 102.931 | 2.568 | 667.2 | 400.3 | 40.087 | `sha256:a8422c0bc87b` | over target |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
-| chai-wtb | 12.176 | 0.883 | 515.3 | 301.2 | 13.791 | `sha256:3e7cfe5159da` | over target |
+| chai-wtb | 12.278 | 0.903 | 506.9 | 301.6 | 13.597 | `sha256:4055fe7c8b09` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
 | espree-wtb | — | — | — | — | — | — | unverified |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900 | `e64dd5c34735` (published) | over target |
-| lebab-wtb | 56.874 | 1.195 | 605.5 | 420.7 | 47.606 | `sha256:3e7cfe5159da` | over target |
+| lebab-wtb | 56.166 | 1.189 | 576.9 | 420.7 | 47.238 | `sha256:4055fe7c8b09` | over target |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031 | `a43e29abf42f` (development) | over target |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017 | `9463ac05dbdf` (published) | over target |
 
@@ -133,6 +133,26 @@ Each entry compares the public parent and optimized release in three interleaved
 | [5c782c047f](https://github.com/crowell/JavaSwiftCore/commit/5c782c047f46b3663b69787fb854211807554c24) | Air, direct receiver-field getters | 88.649 | 82.562 | 149.73 | 150.72 | 139 release regressions |
 
 ## Optimization in this snapshot
+
+**lebab-wtb took 4.6% less wall time on Swift.** All three rounds improved on the previous build. The new median was 47.24× JSC’s time. The last column counts the rounds in which Swift beat its paired Swift control.
+
+| Workload | Control s | Swift s | JSC s | Control MiB | Swift MiB | JSC MiB | Swift/JSC | Faster rounds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| lebab-wtb | 58.868 | 56.166 | 1.189 | 613.0 | 576.9 | 420.7 | 47.238× | 3/3 |
+| chai-wtb | 12.593 | 12.278 | 0.903 | 515.3 | 506.9 | 301.6 | 13.597× | 2/3 |
+| Air | 24.464 | 25.225 | 1.840 | 93.2 | 93.3 | 281.5 | 13.708× | 1/3 |
+
+**Air regressed by 3.1% in this comparison.** Its median rose from 24.464 to 25.225 seconds. The candidate was slower in two of three rounds. The earlier diagnostic run used only 418 layouts on Air, below the threshold for the new frequency table. These runs do not establish why Air slowed down. The change saved 36.1 MiB of median peak RSS on lebab-wtb and improved its time in all three rounds.
+
+Separate CPU profiles found that Swift reference counting, allocation and exclusivity checks together accounted for 50.2% of active samples before and 47.5% after on lebab-wtb, and 53.8% before and 53.0% after on Air. These are shares of all active samples, so they do not measure time saved by the cache.
+
+Each round ran JIT-disabled JSC, Swift control `65f69e13f9b3` and Swift candidate `sha256:4055fe7c8b09` in fresh processes on the same Apple M5 Pro. Wall time and peak RSS are medians of three accepted runs per engine. Trials affected by unrelated CPU load were repeated. Testing and profiling ran separately.
+
+An instrumented full lebab-wtb run on 137df5a recorded 1,789,928 missed transitions after the heap reached its 2,048-layout budget. Over 98% of those misses occurred on the first two fields. The revised cache reserves half of that same budget for repeated transitions. It uses a 16 KiB frequency table only after the initial 1,024 transitions have been allocated. Hash collisions can affect admission. Actual access still checks the key and layout.
+
+The Swift safety check, 217 release tests, 312 corpus comparisons, 84 runner tests and 14,112 generated comparisons passed. Both engines passed 86,966 pinned Test262 scenarios and failed 15,396. All 102,362 verdicts matched.
+
+## Object access at `65f69e13f9b3`
 
 **lebab-wtb took 7.2% less wall time on Swift.** All three rounds improved on the previous build. The new median was 47.61× JSC’s time. The last column counts the rounds in which Swift beat its paired Swift control.
 
@@ -344,7 +364,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:3e7cfe5159da`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:4055fe7c8b09`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 

@@ -8,7 +8,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 
 | Workload | Swift s | JSC s | Swift peak MiB | JSC peak MiB | Swift/JSC | Outcome | Method | Swift revision or fingerprint |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Air | 24.285 | 1.819 | 94.3 | 281.4 | 13.350× | Above target | 3 per engine | `sha256:3e7cfe5159da` |
+| Air | 25.225 | 1.840 | 93.3 | 281.5 | 13.708× | Above target | 3 per engine | `sha256:4055fe7c8b09` |
 | Basic | 42.925 | 2.299 | 78.6 | 274.0 | 18.673× | Above target | 3 per engine | `sha256:42fe1c674eee` |
 | ML | 3081.274 | 23.037 | 251.3 | 124.4 | — | Scored, unverified | Development | `sha256:9bcbef3dad98` |
 | Babylon | 134.316 | 2.121 | 81.3 | 170.0 | 63.313× | Above target | 3 per engine | `39d6487d5ca0` |
@@ -63,10 +63,10 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
 | acorn-wtb | 102.931 | 2.568 | 667.2 | 400.3 | 40.087× | Above target | 3 per engine | `sha256:a8422c0bc87b` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
-| chai-wtb | 12.176 | 0.883 | 515.3 | 301.2 | 13.791× | Above target | 3 per engine | `sha256:3e7cfe5159da` |
+| chai-wtb | 12.278 | 0.903 | 506.9 | 301.6 | 13.597× | Above target | 3 per engine | `sha256:4055fe7c8b09` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |
 | espree-wtb | — | 7.779 | 1048.8 | 310.2 | — | Scored, unverified | Development | `94853f75bdf7` |
 | jshint-wtb | 43.619 | 0.971 | 764.8 | 413.5 | 44.900× | Above target | 3 per engine | `e64dd5c34735` |
-| lebab-wtb | 56.874 | 1.195 | 605.5 | 420.7 | 47.606× | Above target | 3 per engine | `sha256:3e7cfe5159da` |
+| lebab-wtb | 56.166 | 1.189 | 576.9 | 420.7 | 47.238× | Above target | 3 per engine | `sha256:4055fe7c8b09` |
 | prepack-wtb | 59.145 | 1.182 | 799.7 | 341.0 | 50.031× | Above target | 3 per engine | `a43e29abf42f` |
 | uglify-js-wtb | 82.373 | 1.471 | 774.5 | 462.2 | 56.017× | Above target | 3 per engine | `9463ac05dbdf` |
