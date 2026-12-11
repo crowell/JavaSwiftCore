@@ -3553,3 +3553,17 @@ import Testing
         """)
     #expect(result.kind == "return")
 }
+
+@Test func shellHeapBudgetsAreBoundedPerRealmAndEnforcedAfterCollection() throws {
+    let embedded = JavaScriptRealm(), mini = JavaScriptRealm(), full = JavaScriptRealm()
+    mini.installTestShell(arguments:[], compact:true, output:{ _ in })
+    full.installTestShell(arguments:[], output:{ _ in })
+    #expect(embedded.heap.maximumLiveObjects == 250_000)
+    #expect(mini.heap.maximumLiveObjects == embedded.heap.maximumLiveObjects)
+    #expect(full.heap.maximumLiveObjects == 1_000_000)
+    #expect(mini.shellFeatures.compact && !full.shellFeatures.compact)
+    full.heap.maximumLiveObjects = full.heap.liveCount + 16
+    let limited = try full.evaluate("let keep=[];for(let i=0;i<1024;i++){keep.push({i})}")
+    #expect(limited.kind == "limit")
+    #expect(embedded.heap.maximumLiveObjects == 250_000)
+}

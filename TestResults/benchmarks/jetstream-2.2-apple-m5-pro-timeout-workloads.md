@@ -6,9 +6,9 @@ The complete 124-process inventory recorded 48 Swift timeouts. Both shells used 
 
 The first HashSet-wasm comparison and the interrupted Air comparison on December 6 overlapped Spotlight indexing. The raw trials are recorded under `excluded_nonidle_series`. Fresh comparisons after that event also sample external CPU use before and during each timed engine process.
 
-4 of 48 workloads met the target. 14 measured above target. 30 have no completed six-run comparison.
+4 of 48 workloads met the target. 15 measured above target. 29 have no completed six-run comparison.
 
-Before this change, 4 workloads had met the target on published revisions through `8def025da007`.
+Before this change, 4 workloads had met the target on published revisions through `137df5ab9077`.
 
 Each entry uses three interleaved fresh processes per engine with valid workload and total scores. The table shows the newest tested main revision where available, otherwise the latest measured development revision. A commit publishing an optimization shows its measured candidate. The JSON retains other revisions and individual trials. The threshold uses the unrounded wall-time ratio. Peak RSS is in MiB.
 
@@ -53,7 +53,7 @@ Each entry uses three interleaved fresh processes per engine with valid workload
 | tsf-wasm | — | — | — | — | — | — | unverified |
 | gcc-loops-wasm | — | — | — | — | — | — | unverified |
 | WSL | — | — | — | — | — | — | unverified |
-| acorn-wtb | — | — | — | — | — | — | unverified |
+| acorn-wtb | 102.931 | 2.568 | 667.2 | 400.3 | 40.087 | `sha256:a8422c0bc87b` | over target |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178 | `f27c86e91b70` (development) | over target |
 | chai-wtb | 12.026 | 0.875 | 516.6 | 300.5 | 13.749 | `sha256:02ab5c4a7a7c` | over target |
 | coffeescript-wtb | — | — | — | — | — | — | unverified |
@@ -133,6 +133,22 @@ Each entry compares the public parent and optimized release in three interleaved
 | [5c782c047f](https://github.com/crowell/JavaSwiftCore/commit/5c782c047f46b3663b69787fb854211807554c24) | Air, direct receiver-field getters | 88.649 | 82.562 | 149.73 | 150.72 | 139 release regressions |
 
 ## Optimization in this snapshot
+
+**acorn-wtb now finishes all three trials.** The published shell reached its live-object limit in every attempt, after a median of 52.518 s at 599.6 MiB. Those are measurements to failure. They cannot establish a speedup.
+
+| Workload | Swift s | JSC s | Swift MiB | JSC MiB | Swift/JSC |
+|---|---:|---:|---:|---:|---:|
+| acorn-wtb | 102.931 | 2.568 | 667.2 | 400.3 | 40.087× |
+
+The scored runs used three interleaved fresh processes per engine on the same idle Apple M5 Pro. JIT-disabled JSC and Swift candidate `sha256:a8422c0bc87b` ran the upstream workload at default iterations. Profiling and tests ran separately.
+
+The 500 × 500 ai-astar graph alone retains 250,000 nodes. The full test shell now permits up to 1,000,000 live objects after collection, up from 250,000. This raises its potential memory use. The compact shell and embedded interpreter retain the original limit.
+
+An independent ai-astar profile on `137df5ab9077` with the higher limit found repeated property checks during array searches and removals. The new code searches packed values after index conversion and removes the last element directly when its descriptor permits. Arrays with holes, accessors and exotic behavior retain ordinary property operations. The equal-limit Swift control series still lacks three uninterrupted rounds, so there is no before-and-after speed claim for these changes.
+
+The Swift safety check, 210 release tests, 312 corpus comparisons, 84 runner tests and 10,284 generated comparisons passed. Both engines passed 86,966 pinned Test262 scenarios and failed 15,396. All 102,362 verdicts matched.
+
+## Register interpreter at `137df5ab9077`
 
 **chai-wtb took 14.582 s on the parent and 12.026 s on the candidate (17.5% less wall time). Median peak RSS went from 503.3 to 516.6 MiB.** lebab-wtb took 70.656 s on the parent and 65.341 s on the candidate (7.5% less wall time). Median peak RSS went from 603.5 to 599.1 MiB. Air took 23.978 s on the parent and 23.799 s on the candidate (0.7% less wall time). Median peak RSS went from 87.8 to 85.3 MiB. Both web workloads improved in all three paired trials. Air improved in two of three. Its median moved by less than 1%, so this run gives no clear evidence of an Air speedup.
 
@@ -296,7 +312,7 @@ These experiments ran three interleaved fresh processes per Swift build. Publica
 
 ## Pinned Test262 verdicts
 
-The latest completed check tested `sha256:02ab5c4a7a7c`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
+The latest completed check tested `sha256:a8422c0bc87b`. Swift matched 102,362 of 102,362 JIT-disabled JSC verdicts. Swift passed 86,966 scenarios. The WebKit pin was `5e62f67e97ebccc9da92e1ab166cfe640767dea4`.
 
 ## Full-workload profiles
 

@@ -255,10 +255,10 @@ extension JavaScriptRealm {
         repeat {
             while jobCursor < jobs.count {
                 try checkJobBudget()
-                if heap.count >= heap.nextCollection || heap.collectionRequested || heap.liveCount > HeapStorage.maximumLiveObjects {
+                if heap.count >= heap.nextCollection || heap.collectionRequested || heap.liveCount > heap.maximumLiveObjects {
                     collectObjects(betweenJobs: watermark)
                 }
-                guard heap.liveCount <= HeapStorage.maximumLiveObjects else { throw Problem.limit("promise job budget") }
+                guard heap.liveCount <= heap.maximumLiveObjects else { throw Problem.limit("promise job budget") }
                 guard let job = jobs[jobCursor] else { throw InterpreterFault.invalidProgram }
                 jobs[jobCursor] = nil
                 jobCursor += 1

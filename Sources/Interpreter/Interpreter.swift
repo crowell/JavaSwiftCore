@@ -288,6 +288,10 @@ public final class JavaScriptRealm {
         // without a watchdog use the deterministic instruction budget.
         scriptByteLimit = maximumShellScriptBytes
         instructionBudget = Int.max
+        // The full shell runs programs that retain large graphs, such as
+        // syntax trees. Every mode still collects before enforcing its limit.
+        shellFeatures.compact = compact
+        heap.maximumLiveObjects = compact ? HeapStorage.defaultObjectLimit : HeapStorage.fullShellObjectLimit
         scopes.compact = compact
         shellQuit = onQuit
         if onQuit != nil { heap[global].hidden("quit",builtin("TestShell.quit")) }
@@ -506,7 +510,7 @@ public final class JavaScriptRealm {
     func newRegisterClosure(_ code: FunctionCode, in environment: ScopeHandle) -> Value? {
         guard frame.environment == environment, frame.variableEnvironment == environment,
               frame.realm == activeRealm, !collectionDueAtDispatch,
-              heap.liveCount < HeapStorage.maximumLiveObjects else { return nil }
+              heap.liveCount < heap.maximumLiveObjects else { return nil }
         // Use the ordinary allocation path for identity, descriptors, lexical
         // this, and GC accounting. No user code is called by this operation.
         return function(code,namedExpression:true)
@@ -514,7 +518,7 @@ public final class JavaScriptRealm {
 
     var canEnterRegisterGetter: Bool {
         callers.count < 1008 && reentries < callbackNestingLimit-6 && scopes.count < 249_984 &&
-            heap.liveCount < HeapStorage.maximumLiveObjects && !collectionDueAtDispatch
+            heap.liveCount < heap.maximumLiveObjects && !collectionDueAtDispatch
     }
 
     // A forwarding call has its own bytecode and never enters another fast
@@ -646,7 +650,7 @@ public final class JavaScriptRealm {
         if case .object(let id) = getter, case .object(let base) = receiver,
            reentries < callbackNestingLimit, callers.count < 1018,
            !collectionDueAtDispatch, scopes.count < 249_998,
-           heap.liveCount < HeapStorage.maximumLiveObjects, min(instructionBudget,nextPoll) - steps > 3,
+           heap.liveCount < heap.maximumLiveObjects, min(instructionBudget,nextPoll) - steps > 3,
            let function = heap.read(id, { object -> FunctionCode? in
                guard object.realmID == activeRealm, object.classDefinition == nil, object.proxy == nil,
                      object.nativeClosure == nil, object.bound == nil, !object.masqueradesAsUndefined else { return nil }
@@ -1674,7 +1678,7 @@ public final class JavaScriptRealm {
     func skippedCallbackCost(_ plan: CallbackPredicate, wrapper: Closure, receiver: Value, arguments: RegisterFunction.Arguments, budget: Int, binding: InlineCallback.Binding? = nil) -> Int? {
         guard plan.callback < arguments.count, reentries < callbackNestingLimit,
               !collectionDueAtDispatch,
-              scopes.count < 249_996, heap.liveCount < HeapStorage.maximumLiveObjects,
+              scopes.count < 249_996, heap.liveCount < heap.maximumLiveObjects,
               plan.rest == nil || canForwardFreshRest() else { return nil }
         guard plan.cost < budget else { return nil }
         // Compose the two receiver reads when the final condition only
@@ -1873,7 +1877,7 @@ public final class JavaScriptRealm {
            case .forwardingCall(let plan,_) = fn.function.body.code.first,
            plan.cost < min(instructionBudget,nextPoll)-steps,
            !collectionDueAtDispatch,
-           scopes.count < 249_999, heap.liveCount < HeapStorage.maximumLiveObjects,
+           scopes.count < 249_999, heap.liveCount < heap.maximumLiveObjects,
            let call = plan.prepare(in:self,closure:fn,arguments:arguments,
                                    receiver:fn.function.arrow ? fn.lexicalThis.receiver : receiver),
            case .object(let callee) = call.target,
@@ -1907,7 +1911,7 @@ public final class JavaScriptRealm {
             if let condition = guarded.fieldCondition, arguments.indices.contains(condition.argument),
                case .object(let id) = arguments[condition.argument], reentries < callbackNestingLimit,
                !collectionDueAtDispatch,
-               scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
+               scopes.count < 249_998, heap.liveCount < heap.maximumLiveObjects,
                guarded.cost + 6 < min(nextPoll,instructionBudget) - steps,
                let cost = matchingFieldCost(condition,base:id) {
                 steps += guarded.cost + cost
@@ -1950,7 +1954,7 @@ public final class JavaScriptRealm {
         var enterWithEnvironment = false
         if canForward, !construct, !tail, cls == nil, callers.count < 1018,
            !collectionDueAtDispatch,
-           scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects {
+           scopes.count < 249_998, heap.liveCount < heap.maximumLiveObjects {
             preparation.prepareRegisters(fn.function)
             if preparation.registerFunction?.startsWithCapture == true {
                 // A suspended register call already tried this path. Its
@@ -3511,7 +3515,7 @@ public final class JavaScriptRealm {
         // retains ownership of suspension and iterator result construction.
         guard !callers.isEmpty, frame.constructed == nil, frame.asyncPromise == nil,
               budget > 0, !collectionDueAtDispatch,
-              scopes.count < 249_998, heap.liveCount < HeapStorage.maximumLiveObjects,
+              scopes.count < 249_998, heap.liveCount < heap.maximumLiveObjects,
               frame.environment == frame.variableEnvironment, frame.handlers.isEmpty,
               let id = frame.calleeID, let fn = heap.read(id, { $0.closure }),
               let program = caller?.program ?? (frame.generatorID == nil ? fn.function.preparation.registerFunction
@@ -3570,9 +3574,9 @@ public final class JavaScriptRealm {
             }
             guard steps <= instructionBudget else { throw Problem.limit("instruction budget") }
             guard scopes.count <= 250_000 else { throw Problem.limit("scope limit") }
-            if heap.liveCount > HeapStorage.maximumLiveObjects {
+            if heap.liveCount > heap.maximumLiveObjects {
                 collectObjects()
-                guard heap.liveCount <= HeapStorage.maximumLiveObjects else { throw Problem.limit("object limit") }
+                guard heap.liveCount <= heap.maximumLiveObjects else { throw Problem.limit("object limit") }
             }
             let op = frame.program.code[frame.pc]
             frame.pc += 1

@@ -68,7 +68,9 @@ final class HeapStorage {
     }
 
     let emptyLayout = FieldLayout()
-    static let maximumLiveObjects = 250_000
+    static let defaultObjectLimit = 250_000
+    static let fullShellObjectLimit = 1_000_000
+    var maximumLiveObjects = defaultObjectLimit
 
     // Object.prototype carries regexp invalidation watches even in a
     // pristine realm. A write to a fresh child does not mutate its parents.
@@ -505,7 +507,7 @@ final class HeapStorage {
         }
     }
 
-    func shiftPacked(_ id: Int, count: Int) -> Value? {
+    func removePacked(_ id: Int, count: Int, first: Bool) -> Value? {
         let slot = pages[id >> 8]!.slots[id & 255]!
         guard let length = slot.object.arrayLength, Int(length) == count, length != 0,
               slot.object.proxy == nil, slot.object.view == nil, slot.object.indexedHost == nil,
@@ -513,11 +515,11 @@ final class HeapStorage {
               slot.object.accessors.isEmpty, slot.object.readOnly.isEmpty, slot.object.regExpPropertyWatches == nil,
               slot.object.nonEnumerable.count == 1, slot.object.nonEnumerable.contains(Self.arrayLengthKey),
               slot.object.permanent.count == 1, slot.object.permanent.contains(Self.arrayLengthKey),
-              let first = slot.object.values.shiftPacked(at:count) else { return nil }
+              let removed = slot.object.values.removePacked(at:count,first:first) else { return nil }
         slot.invalidate()
         slot.object.arrayLength = length-1
         slot.object.values[Self.arrayLengthKey] = .number(Double(length-1))
-        return first
+        return removed
     }
 
     func existingArrayElement(_ id: Int, at index: Int) -> Value? {

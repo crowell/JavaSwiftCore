@@ -123,6 +123,7 @@ extension JavaScriptRealm {
             return .number(Double(n+args.count))
         case "pop":
             if n == 0 { try size(0); return .undefined }
+            if let value = heap.removePacked(id,count:n,first:false) { return value }
             let v = try property(obj, key(n-1))
             try remove(n-1); try size(n-1); return v
         case "at":
@@ -167,6 +168,14 @@ extension JavaScriptRealm {
             let includes = method == "includes"
             guard n > 0 else { return includes ? .bool(false) : .number(-1) }
             let start = try relativePosition(b, length: n)
+            // Converting fromIndex can run JavaScript. Check the live array
+            // after conversion and search only the original length. The
+            // generic path handles oversized searches and partial prefixes.
+            if n - start <= 1_048_576, let elements = heap.existingNumericPrefix(id,writing:false),
+               elements.count >= n {
+                let index = elements.search(a,in:start..<n,includes:includes)
+                return includes ? .bool(index != nil) : .number(Double(index ?? -1))
+            }
             for i in start..<n {
                 guard i-start < 1_048_576 else { throw Problem.limit("array search length") }
                 if !includes, try !hasProperty(obj, key(i)) { continue }

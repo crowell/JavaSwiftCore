@@ -52,7 +52,7 @@ python3 Tools/test_minibrowser.py --webkit "$webkit"
 
 These graphs track the 62 shell workloads at their upstream iteration counts on an Apple M5 Pro with JSC's JIT disabled. Coverage counts each workload once across the tested Swift revisions. We compare three interleaved fresh-process runs per engine against the 1.25× target. The graphs include follow-up measurements for both inspector code-load workloads alongside the original 48 Swift timeouts.
 
-[Register interpreter measurements](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-timeout-workloads.md#optimization-in-this-snapshot) show a 17.5% reduction in chai-wtb wall time from 14.582 to 12.026 seconds. Median peak RSS went from 503.3 to 516.6 MiB. The same build took 13.75× JSC’s time on chai-wtb, 55.12× on lebab-wtb and 13.18× on Air. Across the 48 original timeouts, 4 workloads have met the 1.25× target, 14 measured above it and 30 await a complete comparison.
+[Packed array measurements](TestResults/benchmarks/jetstream-2.2-apple-m5-pro-timeout-workloads.md#optimization-in-this-snapshot) show acorn-wtb completing in 102.931 s at 667.2 MiB, 40.09× JSC’s time. The previous shell hit its object limit in all three trials. The full test shell now allows more live objects after collection. Across the 48 original timeouts, 4 workloads have met the 1.25× target, 15 measured above it and 29 await a complete comparison.
 
 ![JetStream workload coverage. Each named workload shows whether it scored and, where measured, whether it met the time target.](docs/images/jetstream-shell-coverage.svg)
 

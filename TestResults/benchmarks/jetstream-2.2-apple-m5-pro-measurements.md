@@ -61,7 +61,7 @@ The 1.25× target uses the median wall time of three interleaved fresh processes
 | gcc-loops-wasm | — | 82.867 | 50.0 | 10.3 | — | Scored, unverified | Development | `15e8748a104b` |
 | richards-wasm | — | 10.539 | — | 208.2 | — | Error / no score | Inventory | `c7b1632` |
 | WSL | — | 213.016 | 1030.6 | 267.0 | — | Scored, unverified | Development | `30e807e93e18` |
-| acorn-wtb | 178.748 | 6.678 | 770.4 | 288.4 | — | Scored, unverified | Development | `f27c86e91b70` |
+| acorn-wtb | 102.931 | 2.568 | 667.2 | 400.3 | 40.087× | Above target | 3 per engine | `sha256:a8422c0bc87b` |
 | babylon-wtb | 69.880 | 1.582 | 1075.4 | 301.4 | 44.178× | Above target | 3 per engine | `f27c86e91b70` |
 | chai-wtb | 12.026 | 0.875 | 516.6 | 300.5 | 13.749× | Above target | 3 per engine | `sha256:02ab5c4a7a7c` |
 | coffeescript-wtb | 335.044 | 38.434 | 906.4 | 293.9 | — | Scored, unverified | Development | `30e807e93e18` |

@@ -195,9 +195,9 @@ struct PropertyStorage {
         return body(&packed)
     }
 
-    mutating func shiftPacked(at length: Int) -> Value? {
+    mutating func removePacked(at length: Int, first: Bool) -> Value? {
         guard length > 0, packsIndices, packed.count == length, holes.isEmpty, !hasSparseIndices else { return nil }
-        return packed.removeFirst()
+        return first ? packed.removeFirst() : packed.popLast()
     }
 
     func packedElement(at index: Int) -> Value? {

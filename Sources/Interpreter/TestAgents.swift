@@ -2,6 +2,7 @@ import Dispatch
 import Synchronization
 
 struct ShellFeatures: Sendable {
+    var compact = false
     var watchdogMilliseconds: UInt32 = 10_000
     var bigIntMath = false
     var dollarVM = false
@@ -111,7 +112,7 @@ private final class TestAgent: RealmAgentHost, Sendable {
             realm.wasmFeatures = features.wasm
             _ = realm.setShellWasmOption("--useWasm",enabled:features.wasmEnabled)
             _ = realm.setShellWasmOption("--useWasmMemoryToBufferAPIs",enabled:features.wasmMemoryBufferAPIs)
-            realm.installTestShell(arguments:[],watchdogMilliseconds:features.watchdogMilliseconds, bigIntMath:features.bigIntMath, dollarVM:features.dollarVM, temporal:features.temporal, resources:features.resources, shadowRealm:features.shadowRealm, promiseIsPromise:features.promiseIsPromise, currencyChoices:features.currencyChoices, deferredImports:features.deferredImports, iteratorMethods:features.iteratorMethods, asyncStackTrace:features.asyncStackTrace, output:{ print($0) })
+            realm.installTestShell(arguments:[],compact:features.compact,watchdogMilliseconds:features.watchdogMilliseconds, bigIntMath:features.bigIntMath, dollarVM:features.dollarVM, temporal:features.temporal, resources:features.resources, shadowRealm:features.shadowRealm, promiseIsPromise:features.promiseIsPromise, currencyChoices:features.currencyChoices, deferredImports:features.deferredImports, iteratorMethods:features.iteratorMethods, asyncStackTrace:features.asyncStackTrace, output:{ print($0) })
             do {
                 let result = try realm.runScript(source)
                 if result.kind != "return" { throw Problem.unsupported("agent " + (result.name ?? result.detail ?? result.kind)) }

@@ -52,6 +52,29 @@ struct PackedElements: RandomAccessCollection, ExpressibleByArrayLiteral {
         for value in items { append(value) }
     }
 
+    // The caller has already ruled out holes and accessors. Nothing in
+    // this search converts an object or invokes a user-defined operation.
+    func search(_ item: Value, in range: Range<Int>, includes: Bool) -> Int? {
+        if let numbers {
+            guard case .number(let needle) = item else { return nil }
+            if includes && needle.isNaN { return range.first { numbers[$0].isNaN } }
+            return range.first { numbers[$0] == needle }
+        }
+        if case .object(let wanted) = item {
+            for i in range {
+                if case .object(let id) = values[i], id == wanted { return i }
+            }
+            return nil
+        }
+        if includes, case .number(let n) = item, n.isNaN {
+            for i in range {
+                if case .number(let x) = values[i], x.isNaN { return i }
+            }
+            return nil
+        }
+        return range.first { values[$0].same(item) }
+    }
+
     mutating func removeFirst() -> Value {
         if numbers != nil { return .number(numbers!.removeFirst()) }
         return values.removeFirst()

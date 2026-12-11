@@ -44,7 +44,7 @@ extension JavaScriptRealm {
         case "shift":
             if n == 0 { try size(0); return .undefined }
             // The ordinary path charges two operations per dense element.
-            if n <= maximumOperations/2, let value = heap.shiftPacked(id,count:n) { return value }
+            if n <= maximumOperations/2, let value = heap.removePacked(id,count:n,first:true) { return value }
             let value = try get(0)
             for j in 1..<n { try move(j,j-1) }
             try remove(n-1); try size(n-1); return value
